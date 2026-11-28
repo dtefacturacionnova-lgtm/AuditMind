@@ -79,6 +79,25 @@
   }
 }
 
+@layer base {
+  :root {
+    /* Alto de la barra superior (TopNav). */
+    --nc-topbar-h: 48px;
+  }
+}
+
+/*
+ * Marco con barra superior: las pantallas que se dimensionaban a todo el alto de la ventana (h-screen / min-h-screen, unas 19) ahora tienen
+ * la barra arriba, así que descuentan su alto. Acotado a `.nc-shell` (el marco del dashboard): ni las pantallas públicas ni el acceso cambian,
+ * y no hace falta editar ninguna de esas pantallas.
+ */
+.nc-shell .h-screen {
+  height: calc(100vh - var(--nc-topbar-h));
+}
+.nc-shell .min-h-screen {
+  min-height: calc(100vh - var(--nc-topbar-h));
+}
+
 @layer utilities {
   .scrollbar-thin::-webkit-scrollbar {
     width: 4px;

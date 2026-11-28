@@ -9,6 +9,7 @@
 - Las pantallas se migran de a una, con la prueba de que lo no migrado no cambia.
 - **Modelo por tarea** (regla global): el diseño ya está hecho y escrito en el canvas, así que se ejecuta con **Sonnet**; Haiku para pruebas y documentación sobre patrones existentes; Opus solo si aparece un fallo raro o una decisión de arquitectura de navegación.
 - Nada se despliega sin aprobación del usuario. Ver «Decisiones abiertas».
+- **REGLA DURA (usuario, 2026-11-28): el rediseño es solo visual. No se cambian, quitan, renombran ni reordenan las opciones existentes de las interfaces; tampoco su lógica (permisos por rol, módulos del plan con candado, modalidad Interna/Externa, avisos de fase, formularios, validaciones y textos de ayuda).** Lo que cambia es el aspecto y el lugar donde se muestra cada opción. Cada fase debe poder demostrarlo: la fase 1 lo hace con un registro congelado de las 48 opciones del menú contra el que las pruebas comparan, y con el acceso restilizado sin tocar su lógica.
 
 ## Valores de marca (resumen; fuente en código `apps/web/src/lib/brand/tokens.ts`)
 | | Oscuro (base del diseño) | Claro |
@@ -33,12 +34,33 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - **Pruebas** (`tokens.spec.ts`, 45): las cifras de contraste del diseño son ciertas; TypeScript, CSS y Tailwind dicen lo mismo; Tailwind no pisa lo existente; geometría del logo.
 - **Verificación:** el CSS compilado de toda la aplicación antes y después solo **añade** líneas (0 quitadas); barrido de 22 mutaciones sin sobrevivientes.
 
-### Fase 1 — Acceso y marco de la aplicación · Sonnet (revisión Opus si se reestructura la navegación)
-- Pantalla de acceso (lámina P1): logo completo, reglas de cuaderno, pie legal.
-- Barra superior (P2): logo, pestañas, buscador `Ctrl K`, avatar. Ver decisión de navegación.
-- **Selector de tema** (claro / oscuro / sistema) y su persistencia; activar `preload` de las fuentes.
-- Título de la pestaña, favicon y metadatos con la marca.
-- Páginas públicas que ve el cliente del despacho: `/firmar`, `/verificar` y el portal PBC (primera impresión externa).
+### Fase 1 — Acceso y marco de la aplicación · Sonnet (revisión Opus del marco)
+**Estado (2026-11-28): CONSTRUIDA, SIN COMMIT NI DEPLOY** — marco con barra superior y acceso. Falta (1b): páginas públicas, favicon/título y verificación visual con sesión real. Detalle abajo.
+**Decisión del usuario (2026-11-28): navegación = barra superior (opción B).** Comparación en https://claude.ai/artifact/FsUwV2q2LdQvfJysSgoV6U.
+- **Menú de datos único** (`components/layout/nav-config.ts`): el árbol de opciones y su filtro (modalidad, rol, SUPER_ADMIN, plan) pasan de `Sidebar.tsx` a un módulo compartido SIN cambiar una línea de su contenido. **Registro congelado** (`__fixtures__/nav-golden.json`, generado desde la barra lateral de `main` antes del cambio): 10 grupos y 48 opciones con su ruta, rol mínimo, modalidad, fase y texto de ayuda; la prueba exige que el menú actual sea idéntico.
+- **Barra superior** (`TopNav`): una pestaña por grupo con menú desplegable; los grupos con una sola opción visible son enlace directo; «Administración» (14 opciones) y los datos de la sesión (organización, rol, correo, cerrar sesión) pasan al menú del usuario. Mismo filtro, mismos candados del plan, mismas insignias de fase y mismos textos de ayuda que la barra lateral. En pantallas menores a 1280 px, botón de menú con todos los grupos.
+- **Nombres de pestaña acortados** solo en la barra («Planificación», «Ejecución», «Horas», «Riesgos»); el nombre completo se conserva en el menú, en la ayuda y en la lógica del plan. Horas se abre en dos columnas **en el mismo orden de siempre, sin títulos de sección nuevos**.
+- **Marco:** las 19 pantallas que usan `h-screen` se ajustan con una regla de CSS acotada al marco (alto − barra), sin editar esas pantallas.
+- **Tema:** la fase 1 deja el tema fijo en CLARO (`data-theme="light"`): el contenido de las pantallas aún usa la paleta anterior y un tema oscuro solo en el marco se vería roto. El selector claro/oscuro/sistema se activa al terminar la fase 2.
+- **Acceso (P1):** nuevo aspecto del logo, campos y botones; **sin tocar** los tres modos (contraseña, enlace mágico, recuperar), sus validaciones, mensajes ni el flujo.
+- Fuente Space Grotesk con `preload` (la usa el logo en cada pantalla). Título de pestaña y favicon con la marca.
+- **No se construye el buscador `Ctrl K` del diseño:** hoy no existe ninguna búsqueda global y pintarlo sería un botón falso. Queda como funcionalidad nueva para decidir aparte.
+- Páginas públicas que ve el cliente del despacho (`/firmar`, `/verificar`, portal PBC): fase 1b.
+- La barra lateral (`Sidebar.tsx`) queda en el repositorio sin usarse hasta la fase 4, para poder volver atrás con un solo cambio en `dashboard/layout.tsx`.
+
+**Cómo se garantizó que no cambió nada (pruebas, 72 en `components/layout`):**
+- El menú es **idéntico** al registro congelado (10 grupos, 48 opciones, mismos permisos, fases y ayudas, mismo orden).
+- Para **36 combinaciones de rol y modalidad** (9 roles × 4), la barra superior alcanza exactamente el mismo conjunto de rutas que la lateral, sin repetir ninguna y en el mismo orden (Administración pasa al final).
+- La regla del plan (oculta / con candado / normal) es **una sola función pura** (`navState`) que usan los cuatro lugares de la barra y que se probó contra la regla de la lateral.
+- La lógica del **acceso** tiene una huella (sha256) del código anterior: estado, aviso de enlace vencido y los tres envíos son byte a byte los de antes; los textos de todos los modos siguen presentes.
+- Barrido de mutaciones de estas protecciones (menú, filtro, barra, plan, acceso, marco): todos detectados tras cerrar dos huecos hallados.
+- CSS compilado de toda la aplicación antes y después: solo desaparecen 2 reglas, ambas de los enlaces del acceso anterior.
+
+**Desviaciones deliberadas (mínimas, a confirmar):**
+- Un grupo sin ninguna opción visible (p. ej. «Cartera» para un Auditor, que la barra lateral mostraba como un grupo vacío) **no se pinta** en la barra superior: no ofrece nada que hacer.
+- «Horas» se parte en dos columnas en el orden de siempre, **sin** los títulos de sección que mostraba la maqueta («Mi trabajo» / «Gestión de la firma»).
+- Se descartó el buscador `Ctrl K` (no existe hoy).
+- Sin sesión, el menú de usuario (con Administración y «Cerrar sesión») no se pudo ver renderizado; su código reutiliza el mismo filtro y las mismas reglas.
 
 ### Fase 2 — Componentes y pantallas de trabajo · Sonnet (pruebas de lógica: Haiku)
 - Componentes base (lámina S3): botón principal/secundario/de texto, campo, etiqueta de estado con ícono, indicador de riesgo, marcas de auditoría (✓ cotejado, ^ sumado, A ajuste, F por confirmar), tabla de cuaderno con fila de 32 / 40 px y **total con doble raya**, cifras tabulares a la derecha.
@@ -58,8 +80,8 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 ## Decisiones abiertas
 | # | Decisión | Propuesta | Cuándo hace falta |
 |---|---|---|---|
-| 1 | **Navegación:** el diseño usa barra superior con pestañas; la aplicación tiene barra lateral | Decidir antes de la fase 1; la barra superior alcanza para 5 módulos pero hoy hay más (Cartera, Horas, Comité, Administración, Biblioteca…) | Fase 1 |
-| 2 | **Tema por defecto:** el diseño parte del oscuro | Seguir el del sistema, con selector manual | Fase 1 |
+| 1 | ~~Navegación~~ | **RESUELTA (2026-11-28): barra superior (B)**, con grupos desplegables y Administración en el menú del usuario | — |
+| 2 | **Tema por defecto:** el diseño parte del oscuro | Claro fijo durante la fase 1; luego seguir el del sistema con selector manual | Fin de la fase 2 |
 | 3 | **Razón social del pie:** «NOVATECH INTELLIGENT SYSTEMS, S.A. de C.V.» | Confirmar que es la correcta antes de publicarla | Fase 1 |
 | 4 | **Isotipo NovaTech:** las láminas N1/N2 son variantes; las pantallas usan la versión «círculo con N» | Confirmar cuál es la definitiva | Fase 1 |
 | 5 | **Desplegar el renombre de texto antes o junto con la fase 1** | Junto, para no mostrar el nombre nuevo con el estilo viejo | Antes de desplegar `main` |

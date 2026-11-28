@@ -333,16 +333,16 @@ export function SignFlow() {
         <>
           <Stepper current={1} />
           <Card>
-            <Heading subtitle={<><strong className="text-gray-800">{stage.request.orgName}</strong> te envió un documento para tu firma electrónica.</>}>
+            <Heading subtitle={<><strong className="text-nc-text">{stage.request.orgName}</strong> te envió un documento para tu firma electrónica.</>}>
               Tienes un documento para firmar
             </Heading>
-            <dl className="mb-5 grid gap-x-6 gap-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm sm:grid-cols-2">
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Documento</dt><dd className="mt-0.5 font-medium text-gray-900">{stage.request.title}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Tipo</dt><dd className="mt-0.5 text-gray-900">{stage.request.documentLabel}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Enviado a</dt><dd className="mt-0.5 text-gray-900">{stage.request.maskedEmail}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Puedes firmar hasta</dt><dd className="mt-0.5 text-gray-900">{formatDateSv(stage.request.expiresAt)}</dd></div>
+            <dl className="mb-5 grid gap-x-6 gap-y-3 rounded-nc border border-nc-line bg-nc-bg p-4 text-sm sm:grid-cols-2">
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-nc-muted">Documento</dt><dd className="mt-0.5 font-medium text-nc-text">{stage.request.title}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-nc-muted">Tipo</dt><dd className="mt-0.5 text-nc-text">{stage.request.documentLabel}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-nc-muted">Enviado a</dt><dd className="mt-0.5 text-nc-text">{stage.request.maskedEmail}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-nc-muted">Puedes firmar hasta</dt><dd className="mt-0.5 text-nc-text">{formatDateSv(stage.request.expiresAt)}</dd></div>
             </dl>
-            <ol className="mb-6 list-decimal space-y-2 pl-5 text-sm text-gray-700 marker:font-semibold marker:text-blue-700">
+            <ol className="mb-6 list-decimal space-y-2 pl-5 text-sm text-nc-text marker:font-semibold marker:text-nc-accent">
               <li>Te enviamos un <strong>código de 6 dígitos</strong> a tu correo para comprobar que eres tú.</li>
               <li>Lees el documento y llenas tu respuesta.</li>
               <li>Firmas con tu nombre. Recibes una constancia con un código para verificarla.</li>
@@ -350,7 +350,7 @@ export function SignFlow() {
             <button type="button" onClick={() => goToCode('sign')} disabled={busy} className={primaryButton}>
               <Mail className="h-4 w-4" aria-hidden="true" /> Enviar código a mi correo
             </button>
-            <p className="mt-4 text-xs text-gray-500">Si no esperabas este documento, puedes ignorarlo: nadie puede verlo ni firmarlo sin el código que llega a tu correo.</p>
+            <p className="mt-4 text-xs text-nc-muted">Si no esperabas este documento, puedes ignorarlo: nadie puede verlo ni firmarlo sin el código que llega a tu correo.</p>
           </Card>
         </>
       );
@@ -359,7 +359,7 @@ export function SignFlow() {
       return (
         <StatusScreen tone="green" icon={<CheckCircle2 className="h-7 w-7" />} title="Este documento ya fue firmado"
           action={<button type="button" className={primaryButton} onClick={() => goToCode('download')}><Download className="h-4 w-4" aria-hidden="true" /> Descargar copia firmada</button>}>
-          {stage.request.signedAt ? <span className="mb-1 block font-medium text-gray-800">Firmado el {formatDateTimeSv(stage.request.signedAt)}</span> : null}
+          {stage.request.signedAt ? <span className="mb-1 block font-medium text-nc-text">Firmado el {formatDateTimeSv(stage.request.signedAt)}</span> : null}
           Para descargar tu copia te pediremos verificar tu correo otra vez.
         </StatusScreen>
       );
@@ -424,17 +424,17 @@ function SignedScreen({ orgName, code, onDownload }: { orgName: string; code: st
     <>
       <Stepper current={3} />
       <Card className="text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50" aria-hidden="true">
-          <CheckCircle2 className="h-7 w-7 text-emerald-600" />
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-nc-success bg-nc-panel" aria-hidden="true">
+          <CheckCircle2 className="h-7 w-7 text-nc-success" />
         </div>
         <Heading>Tu firma quedó registrada</Heading>
-        <p className="mx-auto max-w-md text-sm leading-relaxed text-gray-600">
+        <p className="mx-auto max-w-md text-sm leading-relaxed text-nc-muted">
           Avisamos a {orgName}. Guarda este código: sirve para comprobar la autenticidad del documento en cualquier momento.
         </p>
-        <div className="mx-auto mt-5 max-w-sm rounded-2xl border-2 border-blue-900/80 px-4 py-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Código de verificación</p>
-          <p className="mt-1 select-all font-mono text-xl font-bold tracking-wider text-blue-950 sm:text-2xl" aria-label={`Código de verificación ${code.split('').join(' ')}`}>{code}</p>
-          <button type="button" onClick={() => void copy()} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:underline">
+        <div className="mx-auto mt-5 max-w-sm rounded-nc border-2 border-nc-text px-4 py-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-nc-muted">Código de verificación</p>
+          <p className="mt-1 select-all font-mono text-xl font-bold tracking-wider text-nc-text sm:text-2xl" aria-label={`Código de verificación ${code.split('').join(' ')}`}>{code}</p>
+          <button type="button" onClick={() => void copy()} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-nc-accent hover:underline">
             <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {copied ? 'Copiado' : 'Copiar código'}
           </button>
         </div>

@@ -34,7 +34,7 @@ export function CodeStep({ maskedEmail, purpose, sent, error, notice, locked, bu
       <Heading
         subtitle={
           <>Por seguridad, {purpose === 'sign' ? 'antes de mostrarte el documento' : 'antes de entregarte tu copia'} enviamos un código de 6 dígitos a{' '}
-            <strong className="text-gray-800">{maskedEmail}</strong>.</>
+            <strong className="text-nc-text">{maskedEmail}</strong>.</>
         }
       >
         {purpose === 'sign' ? 'Verifica tu correo' : 'Verifica tu correo para descargar tu copia'}
@@ -53,14 +53,14 @@ export function CodeStep({ maskedEmail, purpose, sent, error, notice, locked, bu
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="otp" className="mb-1.5 block text-sm font-medium text-gray-800">Código de 6 dígitos</label>
+              <label htmlFor="otp" className="mb-1.5 block text-sm font-medium text-nc-text">Código de 6 dígitos</label>
               <input
                 id="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} autoFocus
                 value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 disabled={locked} aria-invalid={error ? true : undefined} aria-describedby={error ? 'otp-error' : 'otp-help'}
                 className={`${inputClass} max-w-[14rem] text-center text-2xl font-semibold tracking-[0.5em]`} placeholder="••••••"
               />
-              <p id="otp-help" className="mt-1.5 text-xs text-gray-500">Vence en 10 minutos. Si no lo ves, revisa la carpeta de correo no deseado.</p>
+              <p id="otp-help" className="mt-1.5 text-xs text-nc-muted">Vence en 10 minutos. Si no lo ves, revisa la carpeta de correo no deseado.</p>
             </div>
             {error && <Alert tone="red" id="otp-error">{error}</Alert>}
             <div className="flex flex-wrap items-center gap-3">

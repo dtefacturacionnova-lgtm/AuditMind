@@ -82,7 +82,7 @@ export function VerifyDocument() {
           Verificar un documento firmado
         </Heading>
         <form onSubmit={submit} className="space-y-3" noValidate>
-          <label htmlFor="vcode" className="block text-sm font-medium text-gray-800">Código de verificación</label>
+          <label htmlFor="vcode" className="block text-sm font-medium text-nc-text">Código de verificación</label>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input
               id="vcode" value={code} onChange={(e) => setCode(formatVerificationInput(e.target.value))}
@@ -105,10 +105,10 @@ export function VerifyDocument() {
           <Card>
             {result.valid ? (
               <div className="mb-4 flex items-start gap-3">
-                <BadgeCheck className="mt-0.5 h-8 w-8 shrink-0 text-emerald-600" aria-hidden="true" />
+                <BadgeCheck className="mt-0.5 h-8 w-8 shrink-0 text-nc-success" aria-hidden="true" />
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Firma registrada y vigente</h2>
-                  <p className="text-sm text-gray-600">Este documento fue firmado electrónicamente y su constancia existe en Nova Criterio.</p>
+                  <h2 className="text-lg font-bold text-nc-text">Firma registrada y vigente</h2>
+                  <p className="text-sm text-nc-muted">Este documento fue firmado electrónicamente y su constancia existe en Nova Criterio.</p>
                 </div>
               </div>
             ) : (
@@ -132,7 +132,7 @@ export function VerifyDocument() {
               {result.valid && !result.sealing && <Item label="Sello de tiempo de tercero" value={result.timestamped ? 'Sí (RFC 3161)' : 'Pendiente o no aplicado'} />}
             </dl>
             {result.sealFingerprint && (
-              <p className="mt-4 break-all rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-[11px] text-gray-600">
+              <p className="mt-4 break-all rounded-nc border border-nc-line bg-nc-bg px-3 py-2 font-mono text-[11px] text-nc-muted">
                 Huella del sello de la organización (SHA-256): {result.sealFingerprint}
               </p>
             )}
@@ -140,8 +140,8 @@ export function VerifyDocument() {
 
           {result.valid && (
             <Card>
-              <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-gray-900"><FileSearch className="h-5 w-5 text-blue-600" aria-hidden="true" /> Comprobar tu copia del PDF</h2>
-              <p className="mb-4 text-sm text-gray-600">
+              <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-nc-text"><FileSearch className="h-5 w-5 text-nc-accent" aria-hidden="true" /> Comprobar tu copia del PDF</h2>
+              <p className="mb-4 text-sm text-nc-muted">
                 Selecciona el PDF firmado que tienes. Calculamos su huella <strong>en tu navegador</strong> y la comparamos con la registrada: el archivo no se sube a ningún servidor.
               </p>
               {verifyHashState(result) === 'sealing' ? (
@@ -183,8 +183,8 @@ export function VerifyDocument() {
 function Item({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</dt>
-      <dd className="mt-0.5 break-words text-gray-900">{value}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-nc-muted">{label}</dt>
+      <dd className="mt-0.5 break-words text-nc-text">{value}</dd>
     </div>
   );
 }
@@ -199,8 +199,8 @@ function FileDrop({ onFile }: { onFile: (f: File | undefined) => void }) {
       <button
         type="button" onClick={() => input.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
-        className={`flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-          over ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-gray-300 bg-gray-50 text-gray-600 hover:border-blue-400 hover:bg-blue-50/50'}`}
+        className={`flex w-full flex-col items-center gap-2 rounded-nc border-2 border-dashed px-4 py-8 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text ${
+          over ? 'border-nc-accent bg-nc-hover text-nc-accent' : 'border-nc-line-strong bg-nc-bg text-nc-muted hover:border-nc-accent hover:bg-nc-hover'}`}
       >
         <Upload className="h-6 w-6" aria-hidden="true" />
         <span className="font-medium">Elige el PDF o suéltalo aquí</span>

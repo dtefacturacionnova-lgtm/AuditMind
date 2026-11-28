@@ -120,13 +120,13 @@ export function PdfPages({ data, onFailed }: { data: ArrayBuffer; onFailed: () =
   return (
     <div
       ref={hostRef}
-      className="max-h-[70vh] min-h-[320px] space-y-3 overflow-y-auto rounded-xl border border-gray-300 bg-gray-100 p-2.5"
+      className="max-h-[70vh] min-h-[320px] space-y-3 overflow-y-auto rounded-nc border border-nc-line-strong bg-nc-hover p-2.5"
       role="document"
       aria-label={`Documento a firmar, ${boxes.length} ${boxes.length === 1 ? 'página' : 'páginas'}`}
       tabIndex={0}
     >
       {boxes.map((box, i) => (
-        <div key={i} data-page={i} className="mx-auto w-full max-w-3xl bg-white shadow-sm" style={{ aspectRatio: `${box.width} / ${box.height}` }}>
+        <div key={i} data-page={i} className="mx-auto w-full max-w-3xl bg-nc-panel" style={{ aspectRatio: `${box.width} / ${box.height}` }}>
           <canvas ref={(el) => { canvases.current[i] = el; }} className="block h-full w-full" aria-label={`Página ${i + 1} de ${boxes.length}`} />
         </div>
       ))}

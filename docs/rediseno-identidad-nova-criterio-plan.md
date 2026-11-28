@@ -35,7 +35,25 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - **Verificación:** el CSS compilado de toda la aplicación antes y después solo **añade** líneas (0 quitadas); barrido de 22 mutaciones sin sobrevivientes.
 
 ### Fase 1 — Acceso y marco de la aplicación · Sonnet (revisión Opus del marco)
-**Estado (2026-11-28): CONSTRUIDA, SIN COMMIT NI DEPLOY** — marco con barra superior y acceso. Falta (1b): páginas públicas, favicon/título y verificación visual con sesión real. Detalle abajo.
+**Estado (2026-11-28): fase 1 en `main` (`64fc23d`, sin deploy). Fase 1b (páginas públicas y de acceso, favicon) CONSTRUIDA, SIN COMMIT NI DEPLOY.** Pendiente de ambas: verificación visual con sesión real y con enlaces reales. Detalle abajo.
+
+**Fase 1b — qué cambió (solo aspecto):**
+- **Firma y verificación** (`/firmar`, `/verificar`): marco (`PublicShell`), pantalla de error (`PublicError`) y las piezas compartidas (`signature/ui.tsx`: tarjeta, avisos por tono, indicador de pasos, botones, campos, pantalla de estado) con la identidad nueva; y los pasos interiores (código, documento, firma, verificación, visor de PDF), solo con equivalencias de clases.
+- **Portal del auditado** (`/portal`): encabezado y pie con el logo, la pantalla del código y la página interior (solo equivalencias de clases).
+- **Acceso:** el «papel rayado» pasó a una pieza compartida (`components/brand/LedgerPage.tsx`, con las clases de campo y botón) que usan el acceso, **crear contraseña** (`/auth/set-password`) y verificar acceso (`/auth/callback`).
+- **Favicon** (`app/icon.svg`): el símbolo del logo, con modo claro y oscuro del navegador. Los títulos de pestaña ya decían «Nova Criterio».
+- **Colores:** equivalencias fijas de la paleta anterior (azul, gris, verde, rojo, ámbar) a los tokens `nc-*`; esquinas de 2 px y sin sombras. Los textos sobre el acento usan `text-nc-on-accent` (sirve en claro y en oscuro).
+
+**Cómo se garantizó que no cambió la lógica:**
+- Las 9 piezas interiores (firma, verificación, portal) se pasaron con un script que **solo toca clases de Tailwind** y, después, compara contra la versión anterior quitando las clases de estilo: el resto del código (lógica, textos, atributos) es idéntico. La prueba se validó con controles negativos (detecta un cambio de texto, de condición, de llamada o de atributo).
+- Huella (sha256) de la lógica de **crear contraseña** y de **verificar acceso**, además de la del acceso; textos presentes; marcas de `noindex` y `no-referrer` de firma, verificación y portal intactas.
+- Una prueba exige que **no quede ningún color de la paleta anterior** en esas 15 superficies (con control de que la expresión sí los reconoce) y otra que el favicon sea el dibujo del logo.
+- 80 pruebas en `components/layout`, web 888 verdes, mutaciones (16) detectadas tras corregir un hueco.
+
+**No se tocó (queda para después):**
+- **Precios** (`/precios`): la página está apagada (404); se restiliza al encenderla.
+- **Pasos interiores sin verlos renderizados con un enlace real:** `DocumentStep`, `SignFlow`, `VerifyDocument`, `PdfViewer` y la página interior del portal (se vieron las piezas compartidas con datos de ejemplo, no estos flujos). Hace falta abrir un enlace de firma y uno del portal reales para dar la revisión visual por hecha.
+- Razón social del pie del acceso (decisión pendiente).
 **Decisión del usuario (2026-11-28): navegación = barra superior (opción B).** Comparación en https://claude.ai/artifact/FsUwV2q2LdQvfJysSgoV6U.
 - **Menú de datos único** (`components/layout/nav-config.ts`): el árbol de opciones y su filtro (modalidad, rol, SUPER_ADMIN, plan) pasan de `Sidebar.tsx` a un módulo compartido SIN cambiar una línea de su contenido. **Registro congelado** (`__fixtures__/nav-golden.json`, generado desde la barra lateral de `main` antes del cambio): 10 grupos y 48 opciones con su ruta, rol mínimo, modalidad, fase y texto de ayuda; la prueba exige que el menú actual sea idéntico.
 - **Barra superior** (`TopNav`): una pestaña por grupo con menú desplegable; los grupos con una sola opción visible son enlace directo; «Administración» (14 opciones) y los datos de la sesión (organización, rol, correo, cerrar sesión) pasan al menú del usuario. Mismo filtro, mismos candados del plan, mismas insignias de fase y mismos textos de ayuda que la barra lateral. En pantallas menores a 1280 px, botón de menú con todos los grupos.

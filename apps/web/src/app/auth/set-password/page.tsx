@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
+import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { LedgerPage, ncInput, ncLabel, ncPrimary } from '@/components/brand/LedgerPage';
 
 
 /** Traduce el error de supabase.auth.updateUser a un mensaje que el usuario pueda accionar. */
@@ -86,79 +88,69 @@ export default function SetPasswordPage() {
   if (checkingSession) return null;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-3">
-            <div className="w-10 h-10 bg-[#0F2D4A] rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-            </div>
-            <span className="text-2xl font-bold text-[#0F2D4A]">Nova Criterio</span>
+    <LedgerPage>
+      <div className="mb-10"><NovaCriterioLogo variant="lockup" size={56} /></div>
+
+      <div className="border border-nc-line bg-nc-bg p-6">
+        <h1 className="mb-1 font-nc-display text-2xl font-semibold leading-tight text-nc-text">Crea tu contraseña</h1>
+        <p className="mb-6 text-sm text-nc-muted">
+          Define tu contraseña para las próximas veces.
+        </p>
+
+        {error && (
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-nc border border-nc-danger bg-nc-panel p-3 text-sm text-nc-danger">
+            <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M8 2.5L14 13H2zM8 6.8v3M8 11.4v.1" />
+            </svg>
+            <span>{error}</span>
           </div>
-          <p className="text-[#64748B] text-sm">Plataforma de Auditoría Inteligente</p>
-        </div>
+        )}
 
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E2E8F0] p-8">
-          <h1 className="text-xl font-semibold text-[#0F172A] mb-1">Crea tu contraseña</h1>
-          <p className="text-[#64748B] text-sm mb-6">
-            Define tu contraseña para las próximas veces.
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="new-password" className={ncLabel}>
+              Nueva contraseña
+            </label>
+            <input
+              id="new-password"
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Mínimo 8 caracteres"
+              required
+              minLength={8}
+              className={ncInput}
+            />
+          </div>
+          <p className="text-xs text-nc-muted -mt-2">
+            Usa al menos 10 caracteres combinando mayúsculas, minúsculas, números y un símbolo.
           </p>
-
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
-                Nueva contraseña
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                required
-                minLength={8}
-                className="w-full px-3.5 py-2.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-shadow"
-              />
-            </div>
-            <p className="text-xs text-[#64748B] -mt-2">
-              Usa al menos 10 caracteres combinando mayúsculas, minúsculas, números y un símbolo.
-            </p>
-            <div>
-              <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
-                Confirmar contraseña
-              </label>
-              <input
-                type="password"
-                value={confirm}
-                onChange={e => setConfirm(e.target.value)}
-                placeholder="Repite la contraseña"
-                required
-                minLength={8}
-                className="w-full px-3.5 py-2.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-shadow"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#0F2D4A] text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-[#1A4A7A] transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
+          <div>
+            <label htmlFor="confirm-password" className={ncLabel}>
+              Confirmar contraseña
+            </label>
+            <input
+              id="confirm-password"
+              type="password"
+              value={confirm}
+              onChange={e => setConfirm(e.target.value)}
+              placeholder="Repite la contraseña"
+              required
+              minLength={8}
+              className={ncInput}
+            />
+          </div>
+          <div className="pt-2">
+            <button type="submit" disabled={loading} className={ncPrimary}>
               {loading ? 'Guardando...' : 'Guardar y continuar'}
             </button>
-          </form>
-        </div>
-
-        <p className="text-center text-xs text-[#94A3B8] mt-6">
-          Nova Criterio © 2026 · Todos los derechos reservados
-        </p>
+          </div>
+        </form>
       </div>
-    </div>
+
+      <p className="mt-6 text-xs text-nc-muted">
+        Nova Criterio © 2026 · Todos los derechos reservados
+      </p>
+    </LedgerPage>
   );
 }

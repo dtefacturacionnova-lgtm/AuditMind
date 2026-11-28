@@ -1,3 +1,5 @@
+import { NovaCriterioSymbol } from '@/components/brand/NovaCriterioLogo';
+
 // Página PÚBLICA para el auditado externo: nunca debe indexarse ni enviar Referer
 // (los encabezados HTTP equivalentes se fijan en next.config.js).
 export const metadata = {
@@ -10,22 +12,18 @@ export const metadata = {
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-nc-bg text-nc-text">
         {/* Branded header */}
-        <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <header className="bg-nc-bg border-b border-nc-line sticky top-0 z-10">
           <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600">
-              <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 text-white" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
+            <NovaCriterioSymbol size={26} decorative />
             <div>
-              <p className="text-sm font-bold text-gray-800 leading-none">Nova Criterio</p>
-              <p className="text-[10px] text-gray-400">Portal del Auditado</p>
+              <p className="font-nc-display text-base font-semibold text-nc-text leading-none tracking-tight">Nova Criterio</p>
+              <p className="mt-1 text-[10px] text-nc-muted">Portal del Auditado</p>
             </div>
             <div className="ml-auto">
-              <span className="flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="flex items-center gap-1.5 text-xs text-nc-text bg-nc-panel border border-nc-line px-2.5 py-1 rounded-nc font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-nc-success animate-pulse" />
                 Conexión segura
               </span>
             </div>
@@ -38,7 +36,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </main>
 
         {/* Footer */}
-        <footer className="text-center py-6 text-xs text-gray-400">
+        <footer className="text-center py-6 text-xs text-nc-muted">
           © {new Date().getFullYear()} Nova Criterio — Plataforma de auditoría inteligente
         </footer>
       </div>

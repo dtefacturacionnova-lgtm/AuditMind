@@ -96,3 +96,83 @@ describe('acceso: la lógica no cambió', () => {
     }
   });
 });
+
+/**
+ * Fase 1b: páginas públicas y de acceso con la identidad nueva. Mismo principio: solo cambia el aspecto.
+ */
+describe('páginas públicas y de acceso (fase 1b)', () => {
+  const files = [
+    ['components', 'signature', 'PublicShell.tsx'], ['components', 'signature', 'PublicError.tsx'], ['components', 'signature', 'ui.tsx'],
+    ['components', 'signature', 'CodeStep.tsx'], ['components', 'signature', 'DocumentStep.tsx'], ['components', 'signature', 'SignFlow.tsx'],
+    ['components', 'signature', 'VerifyDocument.tsx'], ['components', 'signature', 'PdfViewer.tsx'], ['components', 'signature', 'PdfPages.tsx'],
+    ['components', 'portal', 'PortalCodeStep.tsx'], ['app', 'portal', 'layout.tsx'], ['app', 'portal', 'page.tsx'],
+    ['app', 'auth', 'set-password', 'page.tsx'], ['app', 'auth', 'callback', 'page.tsx'], ['app', '(auth)', 'login', 'page.tsx'],
+  ];
+
+  it('ya no queda ningún color de la paleta anterior (azul, gris, verde, rojo, ámbar ni hexadecimales sueltos)', () => {
+    const OLD = /(?<![A-Za-z0-9:_-])(?:[a-z-]+:)*(?:bg|text|border|ring|outline|accent|marker|placeholder|divide)-(?:gray|slate|blue|emerald|red|amber|green|orange)(?:-\d+)?|(?:bg|text|border)-\[#[0-9A-Fa-f]{3,6}\]/;
+    // Control: la expresión tiene que reconocer de verdad los colores de la paleta anterior (si no, esta prueba pasaría sin comprobar nada).
+    for (const old of ['bg-blue-600', 'hover:bg-gray-50', 'text-emerald-700', 'border-red-200', 'bg-[#F8FAFC]', 'focus:ring-blue-200', 'divide-gray-100']) expect(OLD.test('className="x ' + old + ' y"')).toBe(true);
+    for (const nuevo of ['bg-nc-accent', 'text-nc-muted', 'border-nc-line-strong', 'focus:outline-nc-text', 'rounded-nc']) expect(OLD.test('className="' + nuevo + '"')).toBe(false);
+    const left = files.filter((f) => OLD.test(read(...f))).map((f) => f.join('/'));
+    expect(left).toEqual([]);
+  });
+
+  it('el marco público conserva sus textos y el aviso de conexión segura', () => {
+    const shell = read('components', 'signature', 'PublicShell.tsx');
+    for (const t of ['Nova Criterio', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
+      expect(shell).toContain(t);
+    }
+    const portal = read('app', 'portal', 'layout.tsx');
+    for (const t of ['Portal del Auditado', 'Conexión segura', 'Plataforma de auditoría inteligente', "robots: { index: false, follow: false, nocache: true }", "referrer: 'no-referrer'"]) {
+      expect(portal).toContain(t);
+    }
+  });
+
+  it('las páginas de firma y verificación siguen sin indexarse ni enviar Referer (no se tocaron)', () => {
+    for (const d of ['firmar', 'verificar']) {
+      const l = read('app', d, 'layout.tsx');
+      expect(l).toContain("robots: { index: false, follow: false, nocache: true }");
+      expect(l).toContain("referrer: 'no-referrer'");
+    }
+  });
+
+  it('el portal y las pantallas de firma usan las mismas piezas compartidas de siempre', () => {
+    const ui = read('components', 'signature', 'ui.tsx');
+    for (const x of ['export function Card(', 'export function Alert(', 'export function Spinner(', 'export function Heading(', 'export function StatusScreen(',
+      'export const primaryButton =', 'export const secondaryButton =', 'export const inputClass =', 'export function Field(', 'export function Stepper(']) {
+      expect(ui).toContain(x);
+    }
+  });
+
+  it('crear contraseña: el estado, los mensajes de error y el guardado son exactamente los de antes del rediseño', () => {
+    const s = read('app', 'auth', 'set-password', 'page.tsx');
+    const logic = s.slice(s.indexOf('function describePasswordError'), s.indexOf('  if (checkingSession) return null;'));
+    expect(createHash('sha256').update(logic).digest('hex')).toBe('5fdb67cebcb32cc2cc6d957306637226c64ca1e3af91bdd2d667b141b3f268bc');
+    for (const t of ['Crea tu contraseña', 'Nueva contraseña', 'Confirmar contraseña', 'Guardar y continuar', 'Guardando...', 'Mínimo 8 caracteres', 'Repite la contraseña',
+      'Usa al menos 10 caracteres combinando mayúsculas, minúsculas, números y un símbolo.', "router.push('/dashboard')"]) {
+      expect(s).toContain(t);
+    }
+  });
+
+  it('verificación de acceso: la lógica es la de antes y solo cambió el aspecto', () => {
+    const s = read('app', 'auth', 'callback', 'page.tsx');
+    const logic = s.slice(s.indexOf('export default'), s.indexOf('  if (error) return null;'));
+    expect(createHash('sha256').update(logic).digest('hex')).toBe('8e784d91fc4fdfa696d97bac4727f3abec73a6a5f5f17653d53c2345998dbbd4');
+    expect(s).toContain('Verificando acceso…');
+  });
+
+  it('el favicon es el símbolo del logo (mismo dibujo) y se adapta al modo oscuro', () => {
+    const svg = readFileSync(join(SRC, 'app', 'icon.svg'), 'utf-8');
+    expect(svg).toContain('M3.5 11.5L9.5 5.5L15.5 11.5');
+    expect(svg).toContain('M3 16.5H21M3 21H21');
+    expect(svg).toContain('stroke-width="2.75"');
+    expect(svg).toContain('prefers-color-scheme: dark');
+  });
+
+  it('el aspecto de las pantallas de acceso es una sola pieza compartida', () => {
+    const ledger = read('components', 'brand', 'LedgerPage.tsx');
+    for (const x of ['export function LedgerPage', 'export const ncInput', 'export const ncPrimary', 'export const ncLabel', 'export const ncTextButton']) expect(ledger).toContain(x);
+    for (const f of [['app', '(auth)', 'login', 'page.tsx'], ['app', 'auth', 'set-password', 'page.tsx']]) expect(read(...f)).toContain("from '@/components/brand/LedgerPage'");
+  });
+});

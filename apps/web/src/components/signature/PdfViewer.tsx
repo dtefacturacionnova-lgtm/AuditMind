@@ -68,7 +68,7 @@ export function PdfViewer({ load, expectedSha256, onIntegrity }: {
       <Alert tone="amber">
         <p className="font-semibold">No pudimos cargar el documento.</p>
         <p className="mt-1">Revisa tu conexión y vuelve a intentarlo. No podrás firmar hasta verlo.</p>
-        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900 underline underline-offset-2 hover:no-underline">
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-nc-text underline underline-offset-2 hover:no-underline">
           <RefreshCw className="h-4 w-4" aria-hidden="true" /> Reintentar
         </button>
       </Alert>
@@ -88,28 +88,28 @@ export function PdfViewer({ load, expectedSha256, onIntegrity }: {
           <p className="mt-1">Ábrelo en una pestaña nueva o descárgalo con los enlaces de abajo, léelo completo y vuelve aquí para firmar.</p>
         </Alert>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-300 bg-gray-100">
-          <iframe src={src} title="Documento a firmar (PDF)" className="block h-[65vh] min-h-[420px] w-full bg-white" />
+        <div className="overflow-hidden rounded-nc border border-nc-line-strong bg-nc-hover">
+          <iframe src={src} title="Documento a firmar (PDF)" className="block h-[65vh] min-h-[420px] w-full bg-nc-panel" />
         </div>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-blue-700 hover:underline">
+        <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-nc-accent hover:underline">
           <ExternalLink className="h-4 w-4" aria-hidden="true" /> Abrir en una pestaña nueva
         </a>
-        <a href={src} download="documento.pdf" className="inline-flex items-center gap-1.5 font-medium text-blue-700 hover:underline">
+        <a href={src} download="documento.pdf" className="inline-flex items-center gap-1.5 font-medium text-nc-accent hover:underline">
           <Download className="h-4 w-4" aria-hidden="true" /> Descargar PDF
         </a>
         {!useReader && !readerFailed && (
-          <span className="text-xs text-gray-500 sm:ml-auto">Si no ves todas las páginas aquí, ábrelo en una pestaña nueva.</span>
+          <span className="text-xs text-nc-muted sm:ml-auto">Si no ves todas las páginas aquí, ábrelo en una pestaña nueva.</span>
         )}
       </div>
 
-      <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      <div className="mt-3 flex items-start gap-2 rounded-nc border border-nc-success bg-nc-panel px-3.5 py-2.5 text-xs text-nc-text">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-nc-success" aria-hidden="true" />
         <div className="min-w-0">
           <p className="font-semibold">Huella verificada en tu navegador</p>
-          <p className="mt-0.5 break-all font-mono text-[11px] text-emerald-800">SHA-256: {expectedSha256}</p>
+          <p className="mt-0.5 break-all font-mono text-[11px] text-nc-success">SHA-256: {expectedSha256}</p>
         </div>
       </div>
     </div>

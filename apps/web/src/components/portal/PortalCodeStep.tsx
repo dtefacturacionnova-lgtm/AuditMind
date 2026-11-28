@@ -39,8 +39,8 @@ export function PortalCodeStep({ orgName, maskedEmail, sent, error, notice, lock
     <Card>
       <Heading
         subtitle={
-          <>Por seguridad, antes de mostrarte las solicitudes de <strong className="text-gray-800">{orgName}</strong> enviamos un código de 6 dígitos a{' '}
-            <strong className="text-gray-800">{maskedEmail}</strong>. Es el correo registrado por el equipo auditor para esta solicitud.</>
+          <>Por seguridad, antes de mostrarte las solicitudes de <strong className="text-nc-text">{orgName}</strong> enviamos un código de 6 dígitos a{' '}
+            <strong className="text-nc-text">{maskedEmail}</strong>. Es el correo registrado por el equipo auditor para esta solicitud.</>
         }
       >
         Verifica tu correo
@@ -65,14 +65,14 @@ export function PortalCodeStep({ orgName, maskedEmail, sent, error, notice, lock
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="portal-otp" className="mb-1.5 block text-sm font-medium text-gray-800">Código de 6 dígitos</label>
+              <label htmlFor="portal-otp" className="mb-1.5 block text-sm font-medium text-nc-text">Código de 6 dígitos</label>
               <input
                 id="portal-otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} autoFocus
                 value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 disabled={locked} aria-invalid={error ? true : undefined} aria-describedby={error ? 'portal-otp-error' : 'portal-otp-help'}
                 className={`${inputClass} max-w-[14rem] text-center text-2xl font-semibold tracking-[0.5em]`} placeholder="••••••"
               />
-              <p id="portal-otp-help" className="mt-1.5 text-xs text-gray-500">Vence en 10 minutos. Si no lo ves, revisa la carpeta de correo no deseado.</p>
+              <p id="portal-otp-help" className="mt-1.5 text-xs text-nc-muted">Vence en 10 minutos. Si no lo ves, revisa la carpeta de correo no deseado.</p>
             </div>
             {error && <Alert tone="red" id="portal-otp-error">{error}</Alert>}
             <div className="flex flex-wrap items-center gap-3">

@@ -5,32 +5,13 @@ import { createClient } from '../../../lib/supabase/client';
 import { markPasswordReset } from '@/lib/password-reset-flag';
 import { isUnknownUserError, magicLinkOptions } from '@/lib/magic-link';
 import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { LedgerPage as Ledger, ncFocus as FOCUS, ncInput as INPUT, ncLabel as LABEL, ncPrimary as PRIMARY, ncTextButton as TEXT_BUTTON } from '@/components/brand/LedgerPage';
 import { useRouter } from 'next/navigation';
 
 /*
  * Acceso. Rediseño Nova Criterio (fase 1, lámina P1 «Acceso»): SOLO CAMBIA EL ASPECTO. Los tres modos (contraseña, enlace mágico y recuperar
  * contraseña), sus validaciones, sus mensajes, el envío del correo y la navegación al entrar son exactamente los de antes.
  */
-
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text';
-const LABEL = 'mb-1 block text-[11px] font-medium text-nc-muted';
-const INPUT = `h-10 w-full rounded-nc border border-nc-muted bg-nc-panel px-3 text-sm text-nc-text placeholder:text-nc-muted focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-nc-text`;
-const PRIMARY = `flex h-10 items-center justify-center gap-2 rounded-nc border border-nc-accent bg-nc-accent px-5 text-sm font-semibold text-nc-on-accent hover:border-nc-accent-hover hover:bg-nc-accent-hover disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`;
-const TEXT_BUTTON = `h-8 border-b border-nc-muted text-sm font-medium text-nc-text hover:border-nc-text ${FOCUS}`;
-
-/** Papel rayado de cuaderno contable: reglas de 1 px cada 40 px y, desde pantallas anchas, la doble raya vertical del diseño. */
-function Ledger({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className="relative min-h-screen bg-nc-bg text-nc-text"
-      style={{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--nc-line) 39px, var(--nc-line) 40px)' }}
-    >
-      <div aria-hidden="true" className="absolute inset-y-0 left-[640px] hidden border-l border-nc-line-strong lg:block" />
-      <div aria-hidden="true" className="absolute inset-y-0 left-[644px] hidden border-l border-nc-line-strong lg:block" />
-      <div className="relative mx-auto w-full max-w-[440px] px-4 pb-12 pt-10 lg:mx-0 lg:ml-24 lg:px-0">{children}</div>
-    </div>
-  );
-}
 
 function Spinner() {
   return (

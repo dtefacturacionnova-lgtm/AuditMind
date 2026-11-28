@@ -27,17 +27,17 @@ function MessageBubble({ msg }: {
   if (msg.isAuditor) {
     return (
       <div className="flex justify-start gap-3">
-        <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5">
+        <div className="w-7 h-7 rounded-full bg-nc-accent flex items-center justify-center text-nc-on-accent text-xs font-bold shrink-0 mt-0.5">
           A
         </div>
         <div className="max-w-[78%]">
-          <p className="text-[10px] text-gray-400 mb-1">Equipo auditor</p>
-          <div className="bg-white border border-gray-200 rounded-2xl rounded-tl-sm px-4 py-2.5 shadow-sm">
-            <p className="text-sm text-gray-800 leading-relaxed">{msg.content}</p>
+          <p className="text-[10px] text-nc-muted mb-1">Equipo auditor</p>
+          <div className="bg-nc-panel border border-nc-line rounded-nc rounded-tl-sm px-4 py-2.5">
+            <p className="text-sm text-nc-text leading-relaxed">{msg.content}</p>
             {Array.isArray(msg.attachmentUrls) && msg.attachmentUrls.length > 0 && (
-              <div className="mt-2 space-y-1 border-t border-gray-100 pt-2">
+              <div className="mt-2 space-y-1 border-t border-nc-line pt-2">
                 {(msg.attachmentUrls as string[]).map((url, i) => (
-                  <div key={i} className="flex items-center gap-1.5 text-gray-500 text-xs">
+                  <div key={i} className="flex items-center gap-1.5 text-nc-muted text-xs">
                     <Paperclip className="w-3 h-3" />
                     <span>{url}</span>
                   </div>
@@ -45,7 +45,7 @@ function MessageBubble({ msg }: {
               </div>
             )}
           </div>
-          <p className="text-[10px] text-gray-400 mt-1">{formatRelativeTime(msg.createdAt)}</p>
+          <p className="text-[10px] text-nc-muted mt-1">{formatRelativeTime(msg.createdAt)}</p>
         </div>
       </div>
     );
@@ -54,13 +54,13 @@ function MessageBubble({ msg }: {
   return (
     <div className="flex justify-end gap-3">
       <div className="max-w-[78%]">
-        <p className="text-[10px] text-gray-400 mb-1 text-right">Tú</p>
-        <div className="bg-blue-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-sm">
+        <p className="text-[10px] text-nc-muted mb-1 text-right">Tú</p>
+        <div className="bg-nc-accent text-nc-on-accent rounded-nc rounded-tr-sm px-4 py-2.5">
           <p className="text-sm leading-relaxed">{msg.content}</p>
           {Array.isArray(msg.attachmentUrls) && msg.attachmentUrls.length > 0 && (
-            <div className="mt-2 space-y-1 border-t border-blue-500 pt-2">
+            <div className="mt-2 space-y-1 border-t border-nc-accent pt-2">
               {(msg.attachmentUrls as string[]).map((url, i) => (
-                <div key={i} className="flex items-center gap-1.5 text-blue-100 text-xs">
+                <div key={i} className="flex items-center gap-1.5 text-nc-on-accent text-xs">
                   <Paperclip className="w-3 h-3" />
                   <span>{url}</span>
                 </div>
@@ -68,9 +68,9 @@ function MessageBubble({ msg }: {
             </div>
           )}
         </div>
-        <p className="text-[10px] text-gray-400 mt-1 text-right">{formatRelativeTime(msg.createdAt)}</p>
+        <p className="text-[10px] text-nc-muted mt-1 text-right">{formatRelativeTime(msg.createdAt)}</p>
       </div>
-      <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xs font-bold shrink-0 mt-0.5">
+      <div className="w-7 h-7 rounded-full bg-nc-line flex items-center justify-center text-nc-muted text-xs font-bold shrink-0 mt-0.5">
         U
       </div>
     </div>
@@ -80,10 +80,10 @@ function MessageBubble({ msg }: {
 // ─── File tag ─────────────────────────────────────────────────────────────────
 function FileTag({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
-    <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded-full px-2.5 py-1">
+    <div className="flex items-center gap-1.5 bg-nc-hover border border-nc-line-strong text-nc-accent text-xs rounded-full px-2.5 py-1">
       <Paperclip className="w-3 h-3 shrink-0" />
       <span className="max-w-[180px] truncate">{name}</span>
-      <button onClick={onRemove} className="hover:text-red-500 transition-colors">
+      <button onClick={onRemove} className="hover:text-nc-danger transition-colors">
         <X className="w-3 h-3" />
       </button>
     </div>
@@ -95,10 +95,10 @@ function LinkProblem({ icon, title, children, onRetry }: { icon: React.ReactNode
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4 text-center" role="alert">
       {icon}
-      <h2 className="text-lg font-semibold text-gray-700">{title}</h2>
-      <p className="text-gray-500 text-sm max-w-sm">{children}</p>
+      <h2 className="text-lg font-semibold text-nc-text">{title}</h2>
+      <p className="text-nc-muted text-sm max-w-sm">{children}</p>
       {onRetry && (
-        <button onClick={onRetry} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700">Reintentar</button>
+        <button onClick={onRetry} className="px-4 py-2 text-sm bg-nc-accent text-nc-on-accent rounded-nc hover:bg-nc-accent-hover">Reintentar</button>
       )}
     </div>
   );
@@ -123,14 +123,14 @@ export default function PortalPage() {
   if (!captured) return null;
   if (captured.kind === 'missing') {
     return (
-      <LinkProblem icon={<LinkIcon className="w-12 h-12 text-amber-300" />} title="Abre el enlace completo que te enviaron">
+      <LinkProblem icon={<LinkIcon className="w-12 h-12 text-nc-warning" />} title="Abre el enlace completo que te enviaron">
         Esta página necesita el enlace completo. Si recargaste la página o copiaste solo una parte de la dirección, vuelve a abrir el enlace original o pide uno nuevo al equipo auditor.
       </LinkProblem>
     );
   }
   if (captured.kind === 'malformed') {
     return (
-      <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-red-300" />} title="Enlace inválido">
+      <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-danger" />} title="Enlace inválido">
         Este enlace no es válido. Pide uno nuevo al equipo auditor.
       </LinkProblem>
     );
@@ -209,25 +209,25 @@ function PortalGate({ token }: { token: string }) {
     case 'loading':
       return (
         <div className="flex flex-col items-center justify-center py-24 gap-4">
-          <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-500 text-sm">Abriendo el enlace…</p>
+          <div className="w-10 h-10 border-2 border-nc-accent border-t-transparent rounded-full animate-spin" />
+          <p className="text-nc-muted text-sm">Abriendo el enlace…</p>
         </div>
       );
     case 'invalid':
       return (
-        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-red-300" />} title="Enlace inválido o reemplazado">
+        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-danger" />} title="Enlace inválido o reemplazado">
           Este enlace no es válido o fue reemplazado por uno más reciente. Revisa el último mensaje que recibiste o contacta al equipo auditor.
         </LinkProblem>
       );
     case 'expired':
       return (
-        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-red-300" />} title="Este enlace venció">
+        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-danger" />} title="Este enlace venció">
           El plazo de este enlace terminó. Contacta al equipo auditor para obtener uno nuevo.
         </LinkProblem>
       );
     case 'unavailable':
       return (
-        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-amber-300" />} title="No pudimos abrir la solicitud"
+        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-warning" />} title="No pudimos abrir la solicitud"
           onRetry={() => { dispatch({ type: 'RESTART' }); void loadCover(); }}>
           {stage.message || 'Inténtalo de nuevo en un momento.'}
         </LinkProblem>
@@ -286,7 +286,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
   if (terminal) {
     return (
-      <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-red-300" />} title={terminal === 'expired' ? 'Este enlace venció' : 'Enlace inválido o reemplazado'}>
+      <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-danger" />} title={terminal === 'expired' ? 'Este enlace venció' : 'Enlace inválido o reemplazado'}>
         {terminal === 'expired'
           ? 'El plazo de este enlace terminó. Contacta al equipo auditor para obtener uno nuevo.'
           : 'Este enlace ya no es válido: el equipo auditor pudo haber generado uno nuevo. Revisa el último mensaje que recibiste.'}
@@ -297,8 +297,8 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
   if (isLoading || sessionGone) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-4">
-        <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-500 text-sm">Cargando solicitud…</p>
+        <div className="w-10 h-10 border-2 border-nc-accent border-t-transparent rounded-full animate-spin" />
+        <p className="text-nc-muted text-sm">Cargando solicitud…</p>
       </div>
     );
   }
@@ -307,13 +307,13 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
     const status = error instanceof PortalApiError ? error.status : 404;
     if (status === 0 || status >= 500 || status === 429) {
       return (
-        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-amber-300" />} title="No pudimos abrir la solicitud" onRetry={() => void refetch()}>
+        <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-warning" />} title="No pudimos abrir la solicitud" onRetry={() => void refetch()}>
           {error instanceof PortalApiError ? error.message : 'Inténtalo de nuevo en un momento.'}
         </LinkProblem>
       );
     }
     return (
-      <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-red-300" />} title={status === 410 ? 'Este enlace venció' : 'Enlace inválido o reemplazado'}>
+      <LinkProblem icon={<AlertTriangle className="w-12 h-12 text-nc-danger" />} title={status === 410 ? 'Este enlace venció' : 'Enlace inválido o reemplazado'}>
         {status === 410
           ? 'El plazo de este enlace terminó. Contacta al equipo auditor para obtener uno nuevo.'
           : 'Este enlace no es válido o fue reemplazado por uno más reciente. Revisa el último mensaje que recibiste o contacta al equipo auditor.'}
@@ -368,15 +368,15 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
     <div className="space-y-6">
 
       {/* ── Header card ── */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+      <div className="bg-nc-panel rounded-nc border border-nc-line p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-1">
+            <p className="text-xs text-nc-muted font-medium uppercase tracking-wide mb-1">
               {request.audit?.title ?? 'Auditoría'}
             </p>
-            <h1 className="text-xl font-bold text-gray-900 leading-tight">{request.title}</h1>
+            <h1 className="text-xl font-bold text-nc-text leading-tight">{request.title}</h1>
             {request.description && (
-              <p className="text-sm text-gray-600 mt-2 leading-relaxed">{request.description}</p>
+              <p className="text-sm text-nc-muted mt-2 leading-relaxed">{request.description}</p>
             )}
           </div>
           <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap ${st.bg} ${st.color}`}>
@@ -385,12 +385,12 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
           </span>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-4 text-xs text-gray-500">
+        <div className="mt-4 flex flex-wrap gap-4 text-xs text-nc-muted">
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
             <span>
               Fecha límite:{' '}
-              <span className={isOverdue ? 'text-red-600 font-semibold' : 'text-gray-700 font-medium'}>
+              <span className={isOverdue ? 'text-nc-danger font-semibold' : 'text-nc-text font-medium'}>
                 {formatDate(request.dueDate)}
                 {isOverdue && ' (vencida)'}
               </span>
@@ -398,8 +398,8 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
           </div>
           {request.submittedAt && (
             <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Enviada el <span className="text-gray-700 font-medium">{formatDate(request.submittedAt)}</span></span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-nc-success" />
+              <span>Enviada el <span className="text-nc-text font-medium">{formatDate(request.submittedAt)}</span></span>
             </div>
           )}
         </div>
@@ -407,11 +407,11 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
       {/* ── Accepted / Rejected banners ── */}
       {request.status === 'ACCEPTED' && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+        <div className="bg-nc-panel border border-nc-success rounded-nc p-5 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-nc-success shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold text-emerald-700">¡Solicitud aceptada!</p>
-            <p className="text-xs text-emerald-600 mt-0.5">
+            <p className="text-sm font-semibold text-nc-success">¡Solicitud aceptada!</p>
+            <p className="text-xs text-nc-success mt-0.5">
               El equipo auditor ha revisado y aceptado tu respuesta el {formatDate(request.acceptedAt!)}. No se requieren acciones adicionales.
             </p>
           </div>
@@ -419,32 +419,32 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
       )}
 
       {request.status === 'REJECTED' && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+        <div className="bg-nc-panel border border-nc-danger rounded-nc p-5 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-nc-danger shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold text-red-700">Solicitud rechazada — se requiere corrección</p>
+            <p className="text-sm font-semibold text-nc-danger">Solicitud rechazada — se requiere corrección</p>
             {request.rejectionReason && (
-              <p className="text-xs text-red-600 mt-0.5">{request.rejectionReason}</p>
+              <p className="text-xs text-nc-danger mt-0.5">{request.rejectionReason}</p>
             )}
-            <p className="text-xs text-red-500 mt-1">Contacta al equipo auditor para más instrucciones.</p>
+            <p className="text-xs text-nc-danger mt-1">Contacta al equipo auditor para más instrucciones.</p>
           </div>
         </div>
       )}
 
       {/* ── Chat thread ── */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
-          <p className="text-sm font-semibold text-gray-700">Conversación</p>
-          <span className="text-xs text-gray-400">{messages.length} mensaje{messages.length !== 1 ? 's' : ''}</span>
+      <div className="bg-nc-panel rounded-nc border border-nc-line overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-nc-line flex items-center justify-between">
+          <p className="text-sm font-semibold text-nc-text">Conversación</p>
+          <span className="text-xs text-nc-muted">{messages.length} mensaje{messages.length !== 1 ? 's' : ''}</span>
         </div>
 
         {/* Messages */}
         <div className="p-5 space-y-4 overflow-y-auto" style={{ maxHeight: 480 }}>
           {messages.length === 0 ? (
             <div className="py-12 text-center">
-              <FileText className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-              <p className="text-sm text-gray-400">No hay mensajes aún</p>
-              <p className="text-xs text-gray-300 mt-1">El equipo auditor te enviará instrucciones aquí</p>
+              <FileText className="w-10 h-10 text-nc-line-strong mx-auto mb-3" />
+              <p className="text-sm text-nc-muted">No hay mensajes aún</p>
+              <p className="text-xs text-nc-line-strong mt-1">El equipo auditor te enviará instrucciones aquí</p>
             </div>
           ) : (
             messages.map(msg => <MessageBubble key={msg.id} msg={msg} />)
@@ -454,7 +454,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
         {/* Input area */}
         {!isLocked && (
-          <div className="border-t border-gray-100 p-4 space-y-3">
+          <div className="border-t border-nc-line p-4 space-y-3">
             {/* Files attached */}
             {files.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -464,11 +464,11 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
               </div>
             )}
 
-            {sendError && <p role="alert" className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{sendError}</p>}
+            {sendError && <p role="alert" className="text-xs text-nc-danger bg-nc-panel rounded-nc px-3 py-2">{sendError}</p>}
 
             {/* Message row */}
             <div className="flex gap-2 items-end">
-              <div className="flex-1 border border-gray-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
+              <div className="flex-1 border border-nc-line rounded-nc overflow-hidden focus-within:ring-2 focus-within:ring-nc-accent">
                 <textarea
                   rows={2}
                   value={msgText}
@@ -483,12 +483,12 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                   className="w-full px-3 py-2.5 text-sm resize-none focus:outline-none"
                 />
                 {/* File actions bar */}
-                <div className="flex items-center gap-1 px-3 py-1.5 border-t border-gray-100 bg-gray-50">
+                <div className="flex items-center gap-1 px-3 py-1.5 border-t border-nc-line bg-nc-bg">
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     title="Adjuntar archivo"
-                    className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                    className="p-1 text-nc-muted hover:text-nc-accent transition-colors"
                   >
                     <Paperclip className="w-4 h-4" />
                   </button>
@@ -499,14 +499,14 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                     onChange={e => setFileInput(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddFile(); }}}
                     placeholder="o pega una URL de archivo y presiona Enter…"
-                    className="flex-1 text-xs bg-transparent focus:outline-none text-gray-500 placeholder:text-gray-400"
+                    className="flex-1 text-xs bg-transparent focus:outline-none text-nc-muted placeholder:text-nc-muted"
                   />
                 </div>
               </div>
               <button
                 onClick={handleSendMessage}
                 disabled={!msgText.trim() || addMessage.isPending}
-                className="p-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-40 transition-colors shrink-0"
+                className="p-3 bg-nc-accent text-nc-on-accent rounded-nc hover:bg-nc-accent-hover disabled:opacity-40 transition-colors shrink-0"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -517,12 +517,12 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
       {/* ── Submit response ── */}
       {!isLocked && request.status !== 'SUBMITTED' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+        <div className="bg-nc-panel rounded-nc border border-nc-line p-5">
           <div className="flex items-start gap-3 mb-4">
-            <Upload className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+            <Upload className="w-5 h-5 text-nc-accent shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-gray-800">Enviar respuesta formal</p>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-sm font-semibold text-nc-text">Enviar respuesta formal</p>
+              <p className="text-xs text-nc-muted mt-0.5">
                 Una vez enviada, el equipo auditor recibirá una notificación para revisar tu respuesta.
               </p>
             </div>
@@ -531,7 +531,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
           {!showSubmit ? (
             <button
               onClick={() => setShowSubmit(true)}
-              className="w-full py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-colors"
+              className="w-full py-2.5 bg-nc-accent text-nc-on-accent text-sm font-semibold rounded-nc hover:bg-nc-accent-hover transition-colors"
             >
               Preparar envío
             </button>
@@ -539,14 +539,14 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
             <div className="space-y-3">
               {/* Additional files */}
               <div>
-                <p className="text-xs font-medium text-gray-600 mb-2">Archivos adjuntos</p>
+                <p className="text-xs font-medium text-nc-muted mb-2">Archivos adjuntos</p>
                 <div
                   onClick={() => fileRef.current?.click()}
-                  className="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center cursor-pointer hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                  className="border-2 border-dashed border-nc-line rounded-nc p-6 text-center cursor-pointer hover:border-nc-accent hover:bg-nc-hover transition-colors"
                 >
-                  <Paperclip className="w-6 h-6 text-gray-300 mx-auto mb-2" />
-                  <p className="text-xs text-gray-500">Haz clic para adjuntar archivos</p>
-                  <p className="text-[10px] text-gray-400 mt-1">Los nombres de archivo quedarán registrados</p>
+                  <Paperclip className="w-6 h-6 text-nc-line-strong mx-auto mb-2" />
+                  <p className="text-xs text-nc-muted">Haz clic para adjuntar archivos</p>
+                  <p className="text-[10px] text-nc-muted mt-1">Los nombres de archivo quedarán registrados</p>
                 </div>
                 {files.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -559,29 +559,29 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
               {/* Notes */}
               <div>
-                <p className="text-xs font-medium text-gray-600 mb-1">Notas de envío (opcional)</p>
+                <p className="text-xs font-medium text-nc-muted mb-1">Notas de envío (opcional)</p>
                 <textarea
                   rows={3}
                   value={submitNotes}
                   onChange={e => setSubmitNotes(e.target.value)}
                   placeholder="Agrega comentarios adicionales sobre tu respuesta…"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full border border-nc-line rounded-nc px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-accent"
                 />
               </div>
 
-              {sendError && <p role="alert" className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{sendError}</p>}
+              {sendError && <p role="alert" className="text-xs text-nc-danger bg-nc-panel rounded-nc px-3 py-2">{sendError}</p>}
 
               <div className="flex gap-2">
                 <button
                   onClick={() => setShowSubmit(false)}
-                  className="flex-1 py-2.5 border border-gray-200 text-gray-600 text-sm rounded-xl hover:bg-gray-50"
+                  className="flex-1 py-2.5 border border-nc-line text-nc-muted text-sm rounded-nc hover:bg-nc-hover"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleSubmit}
                   disabled={submit.isPending}
-                  className="flex-1 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 bg-nc-accent text-nc-on-accent text-sm font-semibold rounded-nc hover:bg-nc-accent-hover disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {submit.isPending ? 'Enviando…' : 'Enviar respuesta'}
@@ -594,11 +594,11 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
       {/* ── Already submitted ── */}
       {request.status === 'SUBMITTED' && (
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 flex items-start gap-3">
-          <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+        <div className="bg-nc-hover border border-nc-line-strong rounded-nc p-5 flex items-start gap-3">
+          <CheckCircle2 className="w-5 h-5 text-nc-accent shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold text-blue-700">Respuesta enviada</p>
-            <p className="text-xs text-blue-600 mt-0.5">
+            <p className="text-sm font-semibold text-nc-accent">Respuesta enviada</p>
+            <p className="text-xs text-nc-accent mt-0.5">
               Tu respuesta fue enviada el {request.submittedAt ? formatDate(request.submittedAt) : '—'}. El equipo auditor la está revisando.
               Puedes seguir enviando mensajes si necesitas agregar información.
             </p>

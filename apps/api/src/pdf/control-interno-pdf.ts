@@ -84,7 +84,7 @@ function renderSummaryStrip(summary: IntegratedReportData['summary']): string {
   const chip = (label: string, n: number, cls: string) => `
     <div style="flex:1;text-align:center;padding:3mm 2mm;">
       <div style="font-size:20pt;font-weight:700;" class="${cls}">${n}</div>
-      <div style="font-size:8pt;color:#718096;text-transform:uppercase;letter-spacing:0.5px;">${esc(label)}</div>
+      <div style="font-size:8pt;color:#5A5F66;text-transform:uppercase;letter-spacing:0.5px;">${esc(label)}</div>
     </div>`;
   return `
     <div class="meta-strip" style="display:flex;align-items:center;">

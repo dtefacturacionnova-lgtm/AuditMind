@@ -33,7 +33,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
-  UPLOADED:     { label: 'Subida — sin procesar',       color: '#718096', bg: '#F7FAFC' },
+  UPLOADED:     { label: 'Subida — sin procesar',       color: '#5A5F66', bg: '#F6F3EC' },
   TRANSCRIBING: { label: 'Transcribiendo',                color: '#B45309', bg: '#FFFBEB' },
   EXTRACTING:   { label: 'Extrayendo hallazgos',          color: '#B45309', bg: '#FFFBEB' },
   READY:        { label: 'Lista — hallazgos disponibles', color: '#047857', bg: '#ECFDF5' },
@@ -43,7 +43,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }>
 const DISPOSITION_LABEL: Record<string, { label: string; color: string; bg: string }> = {
   PENDING:   { label: 'Sin revisar',            color: '#B45309', bg: '#FFFBEB' },
   ACCEPTED:  { label: 'Aceptado',               color: '#047857', bg: '#ECFDF5' },
-  DISCARDED: { label: 'Descartado',             color: '#718096', bg: '#F7FAFC' },
+  DISCARDED: { label: 'Descartado',             color: '#5A5F66', bg: '#F6F3EC' },
   PROMOTED:  { label: 'Promovido a hallazgo',   color: '#6B21A8', bg: '#F5F3FF' },
 };
 
@@ -54,7 +54,7 @@ const RISK_LABEL: Record<string, { label: string; color: string; bg: string }> =
 };
 
 function badge(cfg: { label: string; color: string; bg: string } | undefined, fallback: string): string {
-  if (!cfg) return `<span style="color:#A0AEC0;">${esc(fallback)}</span>`;
+  if (!cfg) return `<span style="color:#5A5F66;">${esc(fallback)}</span>`;
   return `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7pt;font-weight:700;color:${cfg.color};background:${cfg.bg};">${esc(cfg.label)}</span>`;
 }
 
@@ -89,8 +89,8 @@ function evidenceContentHtml(e: FieldEvidencePdf): string {
   const texto = e.transcript?.texto?.trim();
   if (texto) {
     return `
-      <div style="background:#F8FAFC;border-left:2px solid #0F2D4A;padding:2mm 3mm;margin-top:2mm;">
-        <p style="font-size:7pt;font-weight:700;color:#718096;text-transform:uppercase;margin:0 0 1mm 0;">Transcripción</p>
+      <div style="background:#F6F3EC;border-left:2px solid #8A6A1F;padding:2mm 3mm;margin-top:2mm;">
+        <p style="font-size:7pt;font-weight:700;color:#5A5F66;text-transform:uppercase;margin:0 0 1mm 0;">Transcripción</p>
         <p class="pre-wrap text-small" style="margin:0;">${esc(texto)}</p>
       </div>`;
   }
@@ -114,7 +114,7 @@ function findingsTableHtml(findings: FieldEvidenceFindingPdf[]): string {
           <tr>
             <td class="text-small">${esc(f.tipo ?? '—').replace(/_/g, ' ')}</td>
             <td class="pre-wrap text-small">${esc(f.descripcion ?? '')}</td>
-            <td class="pre-wrap text-small" style="font-style:italic;color:#4A5568;">&ldquo;${esc(f.citaTextual ?? '')}&rdquo;${f.fuenteRef ? ` <span class="text-muted">(${esc(f.fuenteRef)})</span>` : ''}</td>
+            <td class="pre-wrap text-small" style="font-style:italic;color:#5A5F66;">&ldquo;${esc(f.citaTextual ?? '')}&rdquo;${f.fuenteRef ? ` <span class="text-muted">(${esc(f.fuenteRef)})</span>` : ''}</td>
             <td>${badge(f.nivelRiesgo ? RISK_LABEL[f.nivelRiesgo] : undefined, f.nivelRiesgo ?? '—')}</td>
             <td>${badge(f.disposition ? DISPOSITION_LABEL[f.disposition] : undefined, f.disposition ?? '—')}</td>
           </tr>`).join('')}
@@ -125,13 +125,13 @@ function findingsTableHtml(findings: FieldEvidenceFindingPdf[]): string {
 function evidenceCardHtml(e: FieldEvidencePdf, i: number): string {
   const findings = e.findings ?? [];
   return `
-    <div class="no-break" style="border:1px solid #E2E8F0;border-radius:3mm;padding:3mm;margin-bottom:3mm;background:#FFFFFF;">
+    <div class="no-break" style="border:1px solid #D8D2C2;border-radius:3mm;padding:3mm;margin-bottom:3mm;background:#FFFFFF;">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:2mm;flex-wrap:wrap;">
         <div>
-          <p style="font-size:9pt;font-weight:700;color:#2D3748;margin:0;">
+          <p style="font-size:9pt;font-weight:700;color:#0B0E14;margin:0;">
             ${i + 1}. ${esc(KIND_LABEL[e.kind ?? ''] ?? e.kind ?? 'Evidencia')}
           </p>
-          <p style="font-size:7pt;color:#94A3B8;margin:0.5mm 0 0 0;">
+          <p style="font-size:7pt;color:#5A5F66;margin:0.5mm 0 0 0;">
             ${fmtDate(e.capturedAt)} &middot; Capturado por ${esc(e.capturedByName ?? '—')}
             ${e.lugar ? ` &middot; ${esc(e.lugar)}` : ''}
           </p>
@@ -150,7 +150,7 @@ function evidenceCardHtml(e: FieldEvidencePdf, i: number): string {
 
       ${evidenceContentHtml(e)}
       ${findings.length > 0 ? `
-        <p style="font-size:7pt;font-weight:700;color:#718096;text-transform:uppercase;margin:2.5mm 0 0 0;">
+        <p style="font-size:7pt;font-weight:700;color:#5A5F66;text-transform:uppercase;margin:2.5mm 0 0 0;">
           Hallazgos identificados (${findings.length})
         </p>
         ${findingsTableHtml(findings)}` : ''}

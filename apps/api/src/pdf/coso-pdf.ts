@@ -152,9 +152,9 @@ function renderGuide(): string {
   return `
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:3mm 0;">
       ${steps.map(([t, d]) => `
-        <div style="background:#F7FAFC;border-radius:2mm;padding:3mm;">
+        <div style="background:#F6F3EC;border-radius:2mm;padding:3mm;">
           <p style="font-size:8pt;font-weight:700;color:#7c3aed;margin:0 0 1mm 0;">${esc(t)}</p>
-          <p style="font-size:8pt;color:#4A5568;margin:0;line-height:1.4;">${esc(d)}</p>
+          <p style="font-size:8pt;color:#5A5F66;margin:0;line-height:1.4;">${esc(d)}</p>
         </div>`).join('')}
     </div>`;
 }
@@ -163,18 +163,18 @@ function renderScoreSummary(score: ReturnType<typeof computeCosoScore>): string 
   const { totalScore, totalConfidencePct, band, allComplete, totalAnswered, totalPrinciples } = score;
   const pct = Math.min(100, Math.max(0, ((totalScore - 100) / 300) * 100));
   return `
-    <div class="no-break" style="border:1px solid #E2E8F0;border-radius:3mm;padding:5mm;margin:3mm 0;">
+    <div class="no-break" style="border:1px solid #D8D2C2;border-radius:3mm;padding:5mm;margin:3mm 0;">
       <div style="display:flex;align-items:baseline;gap:8mm;margin-bottom:3mm;">
-        <div><span style="font-size:20pt;font-weight:700;color:${band.color};">${totalScore.toFixed(0)}</span><span style="font-size:8pt;color:#A0AEC0;"> / 400</span></div>
-        <div><span style="font-size:20pt;font-weight:700;color:${band.color};">${totalConfidencePct.toFixed(0)}%</span><span style="font-size:8pt;color:#A0AEC0;"> confianza global</span></div>
+        <div><span style="font-size:20pt;font-weight:700;color:${band.color};">${totalScore.toFixed(0)}</span><span style="font-size:8pt;color:#5A5F66;"> / 400</span></div>
+        <div><span style="font-size:20pt;font-weight:700;color:${band.color};">${totalConfidencePct.toFixed(0)}%</span><span style="font-size:8pt;color:#5A5F66;"> confianza global</span></div>
         <span style="display:inline-block;padding:1.5mm 4mm;border-radius:5mm;font-size:9pt;font-weight:700;color:${band.color};background:${band.bg};border:1px solid ${band.border};">${esc(band.label)}</span>
         ${!allComplete ? `<span style="font-size:7.5pt;color:#B45309;">${totalAnswered}/${totalPrinciples} principios calificados — puntaje parcial</span>` : ''}
       </div>
       <div style="position:relative;height:3mm;border-radius:1.5mm;overflow:hidden;display:flex;">
         ${BANDS.map(b => `<div style="flex:${b.max - b.min + (b.min === 100 ? 1 : 0)};background:${b.color};opacity:0.25;"></div>`).join('')}
-        <div style="position:absolute;top:-0.5mm;height:4mm;width:1mm;background:#2D3748;border-radius:1mm;left:calc(${pct}% - 0.5mm);"></div>
+        <div style="position:absolute;top:-0.5mm;height:4mm;width:1mm;background:#0B0E14;border-radius:1mm;left:calc(${pct}% - 0.5mm);"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:6.5pt;color:#A0AEC0;margin-top:1mm;">
+      <div style="display:flex;justify-content:space-between;font-size:6.5pt;color:#5A5F66;margin-top:1mm;">
         <span>100 · Efectivo</span><span>175</span><span>250</span><span>325</span><span>400 · No Confiable</span>
       </div>
     </div>`;
@@ -205,12 +205,12 @@ function renderRadarSvg(componentData: ComponentResult[]): string {
 
   const rings = [0.25, 0.5, 0.75, 1].map(f => {
     const pts = componentData.map((_, i) => polar(angleAt(i), maxR * f));
-    return `<polygon points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#E2E8F0" stroke-width="0.6" />`;
+    return `<polygon points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#D8D2C2" stroke-width="0.6" />`;
   }).join('');
 
   const axes = componentData.map((_, i) => {
     const p = polar(angleAt(i), maxR);
-    return `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.6" />`;
+    return `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#D8D2C2" stroke-width="0.6" />`;
   }).join('');
 
   const dataPts = componentData.map((c, i) => polar(angleAt(i), ((c.avg ?? 0) / 4) * maxR));
@@ -219,7 +219,7 @@ function renderRadarSvg(componentData: ComponentResult[]): string {
   const labels = componentData.map((c, i) => {
     const p = polar(angleAt(i), maxR + 14);
     const anchor = Math.abs(p.x - cx) < 4 ? 'middle' : p.x > cx ? 'start' : 'end';
-    return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" font-size="8" fill="#4A5568" text-anchor="${anchor}" dominant-baseline="middle">${esc(c.short)}</text>`;
+    return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" font-size="8" fill="#5A5F66" text-anchor="${anchor}" dominant-baseline="middle">${esc(c.short)}</text>`;
   }).join('');
 
   return `<svg viewBox="0 0 200 200" width="70mm" height="70mm">${rings}${axes}${dataPolygon}${labels}</svg>`;
@@ -230,16 +230,16 @@ function renderHorizontalBars(rows: { label: string; pct: number; hasData: boole
     <div style="position:relative;padding-top:${referenceLine != null ? '4mm' : '0'};">
       ${referenceLine != null ? `
         <div style="position:absolute;top:4mm;bottom:0;left:38mm;right:14mm;">
-          <div style="position:absolute;top:-3mm;left:${referenceLine}%;transform:translateX(-50%);font-size:6.5pt;color:#718096;white-space:nowrap;">${referenceLine.toFixed(0)}% global</div>
-          <div style="position:absolute;top:0;bottom:0;left:${referenceLine}%;border-left:0.5mm dashed #718096;"></div>
+          <div style="position:absolute;top:-3mm;left:${referenceLine}%;transform:translateX(-50%);font-size:6.5pt;color:#5A5F66;white-space:nowrap;">${referenceLine.toFixed(0)}% global</div>
+          <div style="position:absolute;top:0;bottom:0;left:${referenceLine}%;border-left:0.5mm dashed #5A5F66;"></div>
         </div>` : ''}
       ${rows.map(r => `
         <div style="display:flex;align-items:center;gap:2mm;margin:1.2mm 0;">
-          <div style="width:36mm;font-size:7.5pt;color:#4A5568;flex-shrink:0;">${esc(r.label)}</div>
-          <div style="flex:1;background:#F1F5F9;border-radius:1mm;height:3.5mm;position:relative;">
-            <div style="width:${Math.max(1, r.pct)}%;height:100%;border-radius:1mm;background:${r.hasData ? riskColor(r.pct) : '#E2E8F0'};"></div>
+          <div style="width:36mm;font-size:7.5pt;color:#5A5F66;flex-shrink:0;">${esc(r.label)}</div>
+          <div style="flex:1;background:#F6F3EC;border-radius:1mm;height:3.5mm;position:relative;">
+            <div style="width:${Math.max(1, r.pct)}%;height:100%;border-radius:1mm;background:${r.hasData ? riskColor(r.pct) : '#D8D2C2'};"></div>
           </div>
-          <div style="width:12mm;font-size:7.5pt;color:#64748B;text-align:right;flex-shrink:0;">${r.hasData ? r.pct.toFixed(0) + '%' : '—'}</div>
+          <div style="width:12mm;font-size:7.5pt;color:#5A5F66;text-align:right;flex-shrink:0;">${r.hasData ? r.pct.toFixed(0) + '%' : '—'}</div>
         </div>`).join('')}
     </div>`;
 }
@@ -282,13 +282,13 @@ export function renderCosoResultsBlock(sections: CosoSection[]): string {
     </div>
 
     <div class="no-break" style="margin-bottom:4mm;">
-      <p style="font-size:8pt;font-weight:700;color:#718096;text-transform:uppercase;margin:0 0 2mm 0;">Nivel componente — confianza (%), línea punteada = resultado global</p>
+      <p style="font-size:8pt;font-weight:700;color:#5A5F66;text-transform:uppercase;margin:0 0 2mm 0;">Nivel componente — confianza (%), línea punteada = resultado global</p>
       ${renderHorizontalBars(componentBarRows, score.totalConfidencePct)}
     </div>
 
     ${allPrinciplesRows.length > 0 ? `
       <div style="margin-bottom:4mm;">
-        <p style="font-size:8pt;font-weight:700;color:#718096;text-transform:uppercase;margin:0 0 2mm 0;">Confianza por principio (%) — verde ≥75% · ámbar ≥50% · naranja ≥25% · rojo &lt;25%</p>
+        <p style="font-size:8pt;font-weight:700;color:#5A5F66;text-transform:uppercase;margin:0 0 2mm 0;">Confianza por principio (%) — verde ≥75% · ámbar ≥50% · naranja ≥25% · rojo &lt;25%</p>
         ${renderHorizontalBars(allPrinciplesRows)}
       </div>` : ''}
   `;
@@ -304,8 +304,8 @@ export function renderCosoQuestionTable(rows: unknown[]): string {
   const respuestaKey  = findKey(objRows[0], ['respuesta']);
   const evidenciaKey  = findKey(objRows[0], ['evidencia']);
 
-  const ANSWER_COLOR: Record<string, string> = { si: '#059669', no: '#DC2626', na: '#718096' };
-  const ANSWER_BG: Record<string, string>    = { si: '#ECFDF5', no: '#FEF2F2', na: '#F7FAFC' };
+  const ANSWER_COLOR: Record<string, string> = { si: '#059669', no: '#DC2626', na: '#5A5F66' };
+  const ANSWER_BG: Record<string, string>    = { si: '#ECFDF5', no: '#FEF2F2', na: '#F6F3EC' };
 
   let html = `<table class="text-small" style="width:100%;">
     <thead><tr><th>Pregunta</th><th style="width:22mm;">Respuesta</th><th style="width:40mm;">Evidencia y Observaciones</th></tr></thead>
@@ -319,7 +319,7 @@ export function renderCosoQuestionTable(rows: unknown[]): string {
       const answered = respuestaKey ? groupRows.map(x => normAnswer(x[respuestaKey])) : [];
       const si = answered.filter(a => a === 'si').length;
       const total = answered.filter(a => a === 'si' || a === 'no').length;
-      html += `<tr style="background:#F7FAFC;"><td colspan="3" style="font-weight:700;color:#4A5568;">
+      html += `<tr style="background:#F6F3EC;"><td colspan="3" style="font-weight:700;color:#5A5F66;">
         ${esc(principio)}
         ${total > 0 ? `<span style="margin-left:2mm;font-size:7pt;font-weight:600;padding:0.5mm 2mm;border-radius:3mm;background:${si === total ? '#ECFDF5' : si === 0 ? '#FEF2F2' : '#FFFBEB'};color:${si === total ? '#059669' : si === 0 ? '#DC2626' : '#B45309'};">${si}/${total} Sí</span>` : ''}
       </td></tr>`;
@@ -329,7 +329,7 @@ export function renderCosoQuestionTable(rows: unknown[]): string {
     const ansLabel = respuestaKey ? String(r[respuestaKey] ?? '').trim() : '';
     html += `<tr>
       <td>${esc(r[preguntaKey] ?? '—')}</td>
-      <td>${ansLabel ? `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7.5pt;font-weight:600;color:${ANSWER_COLOR[ans ?? ''] ?? '#4A5568'};background:${ANSWER_BG[ans ?? ''] ?? '#F7FAFC'};">${esc(ansLabel)}</span>` : '<span class="text-muted">—</span>'}</td>
+      <td>${ansLabel ? `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7.5pt;font-weight:600;color:${ANSWER_COLOR[ans ?? ''] ?? '#5A5F66'};background:${ANSWER_BG[ans ?? ''] ?? '#F6F3EC'};">${esc(ansLabel)}</span>` : '<span class="text-muted">—</span>'}</td>
       <td class="text-small">${evidenciaKey && r[evidenciaKey] ? esc(r[evidenciaKey]) : '<span class="text-muted">—</span>'}</td>
     </tr>`;
   }

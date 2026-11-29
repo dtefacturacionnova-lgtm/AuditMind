@@ -73,7 +73,7 @@ function kpiGrid(entries: Array<[string, unknown]>): string {
     ${entries.map(([k, v]) => `
       <div class="meta-strip" style="margin:0;">
         <dt style="font-size:8pt;text-transform:uppercase;letter-spacing:0.5px;">${esc(label(k))}</dt>
-        <dd style="font-size:14pt;font-weight:700;color:#0F2D4A;">${esc(fmt(v))}</dd>
+        <dd style="font-size:14pt;font-weight:700;color:#0B0E14;font-family:'JetBrains Mono',Consolas,monospace;">${esc(fmt(v))}</dd>
       </div>`).join('')}
   </div>`;
 }
@@ -86,12 +86,12 @@ function findingsSection(findings: FindingLike[]): string {
     const rows = (f.sample_records ?? []).slice(0, 5);
     const cols = rows.length > 0 && typeof rows[0] === 'object' ? Object.keys(rows[0] as object) : [];
     return `
-      <div class="no-break" style="border:1px solid #E2E8F0;border-radius:2mm;padding:4mm;margin:3mm 0;">
+      <div class="no-break" style="border:1px solid #D8D2C2;border-radius:2mm;padding:4mm;margin:3mm 0;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:10.5pt;color:#1a202c;">${esc(TEST_NAME_LABELS[f.test_name] ?? f.test_name)}</strong>
+          <strong style="font-size:10.5pt;color:#0B0E14;">${esc(TEST_NAME_LABELS[f.test_name] ?? f.test_name)}</strong>
           <span class="badge ${RISK_BADGE[f.risk_level] ?? 'badge-info'}">${esc(RISK_LABEL[f.risk_level] ?? f.risk_level)} · ${esc(f.record_count)} registro(s)</span>
         </div>
-        <p class="text-small" style="margin-top:2mm;color:#4A5568;">${esc(f.description)}</p>
+        <p class="text-small" style="margin-top:2mm;color:#5A5F66;">${esc(f.description)}</p>
         ${cols.length > 0 ? `
           <table style="margin-top:2mm;font-size:8pt;">
             <thead><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join('')}</tr></thead>

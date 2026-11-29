@@ -15,6 +15,17 @@ const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic'], weigh
 export const metadata: Metadata = {
   title: 'Nova Criterio — Intelligence Platform',
   description: 'Plataforma de auditoría inteligente',
+  // Al declarar `icons` aquí Next deja de agregar solos los archivos `icon.svg` y `apple-icon.png`, así que se listan también: primero el vectorial
+  // (se adapta a claro/oscuro), después los PNG de respaldo para los navegadores que no usan SVG.
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icons/icon-48.png', sizes: '48x48', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 // data-theme="light": en la fase 1 solo el marco y el acceso usan la identidad nueva y el contenido de las pantallas sigue en la paleta clara

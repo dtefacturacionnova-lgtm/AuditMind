@@ -10,6 +10,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
+import { BRAND, BRAND_FONT, BRAND_RADIUS_PX } from '../common/brand/brand';
 
 export interface SendEmailInput {
   to:       string | string[];
@@ -130,8 +131,8 @@ export class EmailService {
       <tr>
         <td align="center" style="padding: 24px 0 8px 0;">
           <a href="${escHtml(opts.ctaUrl)}" target="_blank"
-             style="display: inline-block; background: #0F2D4A; color: #ffffff;
-                    padding: 12px 28px; border-radius: 12px; text-decoration: none;
+             style="display: inline-block; background: ${BRAND.accent}; color: ${BRAND.onAccent};
+                    padding: 12px 28px; border-radius: ${BRAND_RADIUS_PX}px; text-decoration: none;
                     font-weight: 600; font-size: 14px;">
             ${escHtml(opts.ctaLabel)}
           </a>
@@ -139,9 +140,11 @@ export class EmailService {
       </tr>` : '';
 
     const paragraphsHtml = paragraphs.map(p =>
-      `<p style="margin: 0 0 14px 0; color: #4a5568; font-size: 14px; line-height: 1.6;">${p}</p>`
+      `<p style="margin: 0 0 14px 0; color: ${BRAND.text}; font-size: 14px; line-height: 1.6;">${p}</p>`
     ).join('\n');
 
+    // Identidad «Cuaderno contable»: papel hueso, tarjeta blanca con regla fina, cabecera con doble raya y esquinas de 2 px. Los correos no cargan
+    // fuentes web, así que la familia de la marca va con alternativas del sistema.
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -149,21 +152,21 @@ export class EmailService {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${heading}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #F0F4F8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-  <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F0F4F8; padding: 32px 16px;">
+<body style="margin: 0; padding: 0; background-color: ${BRAND.bg}; font-family: ${BRAND_FONT.body};">
+  <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: ${BRAND.bg}; padding: 32px 16px;">
     <tr>
       <td align="center">
         <table cellpadding="0" cellspacing="0" border="0" width="560"
-               style="background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 16px rgba(15,45,74,0.08); overflow: hidden;">
+               style="background-color: ${BRAND.panel}; border: 1px solid ${BRAND.line}; border-radius: ${BRAND_RADIUS_PX}px; overflow: hidden;">
           <!-- Header -->
           <tr>
-            <td style="background: linear-gradient(135deg, #0F2D4A 0%, #1a4a7a 100%); padding: 24px 32px;">
+            <td style="background-color: ${BRAND.panel}; padding: 22px 32px 16px 32px; border-bottom: 3px double ${BRAND.text};">
               <table cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
-                  <td style="color: #ffffff; font-size: 18px; font-weight: 700; letter-spacing: -0.3px;">
+                  <td style="color: ${BRAND.text}; font-family: ${BRAND_FONT.display}; font-size: 18px; font-weight: 600; letter-spacing: -0.2px;">
                     Nova Criterio
                   </td>
-                  <td align="right" style="color: rgba(255,255,255,0.65); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px;">
+                  <td align="right" style="color: ${BRAND.accent}; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
                     Notificación
                   </td>
                 </tr>
@@ -173,18 +176,18 @@ export class EmailService {
           <!-- Body -->
           <tr>
             <td style="padding: 32px;">
-              ${heading ? `<h1 style="margin: 0 0 16px 0; color: #1a202c; font-size: 20px; font-weight: 700; line-height: 1.3;">${heading}</h1>` : ''}
+              ${heading ? `<h1 style="margin: 0 0 16px 0; color: ${BRAND.text}; font-family: ${BRAND_FONT.display}; font-size: 20px; font-weight: 600; line-height: 1.3;">${heading}</h1>` : ''}
               ${paragraphsHtml}
             </td>
           </tr>
           ${ctaBlock}
           <!-- Footer -->
           <tr>
-            <td style="background-color: #F7FAFC; padding: 20px 32px; border-top: 1px solid #E2E8F0;">
-              <p style="margin: 0; color: #718096; font-size: 11px; line-height: 1.5;">
+            <td style="background-color: ${BRAND.bg}; padding: 20px 32px; border-top: 1px solid ${BRAND.line};">
+              <p style="margin: 0; color: ${BRAND.muted}; font-size: 11px; line-height: 1.5;">
                 ${footer}
               </p>
-              <p style="margin: 6px 0 0 0; color: #A0AEC0; font-size: 10px;">
+              <p style="margin: 6px 0 0 0; color: ${BRAND.muted}; font-size: 10px;">
                 Este mensaje fue enviado automáticamente. Si recibiste este correo por error, simplemente ignóralo.
               </p>
             </td>
@@ -387,7 +390,7 @@ export class EmailService {
         heading: 'Tu código de verificación',
         paragraphs: [
           `Usa este código para continuar con la firma del documento de <strong>${escHtml(p.orgName)}</strong>:`,
-          `<span style="display:inline-block;font-size:30px;font-weight:700;letter-spacing:8px;color:#0F2D4A;">${escHtml(p.code)}</span>`,
+          `<span style="display:inline-block;font-size:30px;font-weight:700;letter-spacing:8px;color:${BRAND.text};font-family:${BRAND_FONT.mono};">${escHtml(p.code)}</span>`,
           'El código vence en 10 minutos. Si no lo pediste, ignora este correo: sin el código nadie puede ver ni firmar el documento.',
         ],
       },
@@ -403,7 +406,7 @@ export class EmailService {
         heading: 'Tu firma quedó registrada',
         paragraphs: [
           `Firmaste «${escHtml(p.title)}» de <strong>${escHtml(p.orgName)}</strong> el ${escHtml(p.signedAt)}.`,
-          `Código de verificación del documento:<br/><span style="font-size:20px;font-weight:700;letter-spacing:2px;color:#0F2D4A;">${escHtml(p.verificationCode)}</span>`,
+          `Código de verificación del documento:<br/><span style="font-size:20px;font-weight:700;letter-spacing:2px;color:${BRAND.text};font-family:${BRAND_FONT.mono};">${escHtml(p.verificationCode)}</span>`,
           'Puedes descargar una copia firmada desde el mismo enlace que recibiste, durante los próximos 30 días (se te pedirá un código de verificación). Cualquier persona puede comprobar la autenticidad del documento con el código de arriba.',
         ],
         ctaLabel: 'Verificar documento',
@@ -497,7 +500,7 @@ export class EmailService {
         heading: 'Tu código de verificación',
         paragraphs: [
           `Usa este código para abrir las solicitudes de documentos de <strong>${escHtml(p.orgName)}</strong>:`,
-          `<span style="display:inline-block;font-size:30px;font-weight:700;letter-spacing:8px;color:#0F2D4A;">${escHtml(p.code)}</span>`,
+          `<span style="display:inline-block;font-size:30px;font-weight:700;letter-spacing:8px;color:${BRAND.text};font-family:${BRAND_FONT.mono};">${escHtml(p.code)}</span>`,
           'El código vence en 10 minutos. Si no lo pediste, ignora este correo: sin el código nadie puede ver ni responder la solicitud.',
         ],
       },

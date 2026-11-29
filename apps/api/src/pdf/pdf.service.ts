@@ -9,6 +9,7 @@
  */
 import { Injectable, Logger, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { isPublicHost } from '../common/utils/ssrf.util';
+import { BRAND, BRAND_FONT, BRAND_RADIUS_PX, brandTag, type BrandTone } from '../common/brand/brand';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Browser = any;
@@ -167,12 +168,12 @@ export class PdfService implements OnModuleDestroy {
       });
 
       const footerTemplate = opts.printPageNumbers
-        ? `<div style="width: 100%; padding: 0 15mm; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;">
-             <div style="border-top: 1px solid #E2E8F0; padding-top: 2mm; display: flex; justify-content: space-between; align-items: center; font-size: 8px; color: #94a3b8;">
+        ? `<div style="width: 100%; padding: 0 15mm; font-family: ${BRAND_FONT.body};">
+             <div style="border-top: 1px solid ${BRAND.line}; padding-top: 2mm; display: flex; justify-content: space-between; align-items: center; font-size: 8px; color: ${BRAND.muted};">
                <span>Nova Criterio &middot; Plataforma de Auditoría Inteligente${opts.footerNote ? ` &middot; ${escFooter(opts.footerNote)}` : ''}</span>
                <span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
              </div>
-             ${opts.hideLegalNotice ? '' : `<div style="padding-top: 1mm; font-size: 6.5px; color: #b0b8c4; line-height: 1.3;">${escFooter(LEGAL_NOTICE)}</div>`}
+             ${opts.hideLegalNotice ? '' : `<div style="padding-top: 1mm; font-size: 6.5px; color: ${BRAND.muted}; line-height: 1.3;">${escFooter(LEGAL_NOTICE)}</div>`}
            </div>`
         : '<div></div>';
 
@@ -217,84 +218,91 @@ export class PdfService implements OnModuleDestroy {
     subtitle?: string;
     body:     string;
   }): string {
+    const tag = (tone: BrandTone) => { const c = brandTag(tone); return `background: ${c.bg}; color: ${c.fg}; border: 0.25mm solid ${c.border};`; };
     return `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>${escFooter(opts.title)}</title>
   <style>
+    /* Identidad Nova Criterio, dirección «Cuaderno contable» (lámina R1): papel claro, reglas finas, esquinas de ${BRAND_RADIUS_PX} px y cifras tabulares. Los valores salen de common/brand/brand.ts. */
     @page { size: A4; }
     * { box-sizing: border-box; }
     body {
       margin: 0; padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-      color: #1a202c; font-size: 11pt; line-height: 1.5;
-      background: #ffffff;
+      font-family: ${BRAND_FONT.body};
+      color: ${BRAND.text}; font-size: 11pt; line-height: 1.5;
+      background: ${BRAND.panel};
     }
     .pdf-header {
-      background: linear-gradient(135deg, #0F2D4A 0%, #1a4a7a 100%);
-      color: #ffffff;
-      padding: 18mm 15mm 12mm 15mm;
+      background: ${BRAND.bg};
+      color: ${BRAND.text};
+      padding: 16mm 15mm 8mm 15mm;
+      border-bottom: 3px double ${BRAND.text};
       page-break-after: avoid;
     }
     .pdf-header .brand {
-      font-size: 10pt; font-weight: 700; letter-spacing: 1px;
-      color: rgba(255,255,255,0.7); text-transform: uppercase;
+      font-family: ${BRAND_FONT.display};
+      font-size: 9pt; font-weight: 600; letter-spacing: 1.5px;
+      color: ${BRAND.accent}; text-transform: uppercase;
     }
     .pdf-header .title {
-      font-size: 22pt; font-weight: 700; margin-top: 6mm; line-height: 1.2;
-      letter-spacing: -0.5px;
+      font-family: ${BRAND_FONT.display};
+      font-size: 22pt; font-weight: 600; margin-top: 5mm; line-height: 1.2;
+      letter-spacing: -0.3px;
     }
     .pdf-header .subtitle {
-      font-size: 11pt; margin-top: 3mm; color: rgba(255,255,255,0.85);
+      font-size: 11pt; margin-top: 3mm; color: ${BRAND.muted};
     }
     .pdf-body {
       padding: 8mm 15mm 12mm 15mm;
     }
-    h1 { font-size: 16pt; margin: 12mm 0 4mm 0; color: #0F2D4A; page-break-after: avoid; }
-    h2 { font-size: 13pt; margin: 10mm 0 3mm 0; color: #0F2D4A; page-break-after: avoid; border-bottom: 1px solid #E2E8F0; padding-bottom: 2mm; }
-    h3 { font-size: 11pt; margin: 6mm 0 2mm 0; color: #2D3748; page-break-after: avoid; }
+    h1 { font-family: ${BRAND_FONT.display}; font-weight: 600; font-size: 16pt; margin: 12mm 0 4mm 0; color: ${BRAND.text}; page-break-after: avoid; }
+    h2 { font-family: ${BRAND_FONT.display}; font-weight: 600; font-size: 13pt; margin: 10mm 0 3mm 0; color: ${BRAND.text}; page-break-after: avoid; border-bottom: 1px solid ${BRAND.line}; padding-bottom: 2mm; }
+    h3 { font-family: ${BRAND_FONT.display}; font-weight: 600; font-size: 11pt; margin: 6mm 0 2mm 0; color: ${BRAND.text}; page-break-after: avoid; }
     p { margin: 0 0 3mm 0; }
-    table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 9.5pt; page-break-inside: auto; }
+    table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 9.5pt; page-break-inside: auto; font-variant-numeric: tabular-nums; }
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; }
-    th, td { border: 1px solid #E2E8F0; padding: 2.5mm 3mm; text-align: left; vertical-align: top; }
-    th { background-color: #F7FAFC; color: #4A5568; font-weight: 600; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; }
+    th, td { border: 0; border-bottom: 1px solid ${BRAND.line}; padding: 2.5mm 3mm; text-align: left; vertical-align: top; }
+    th { background-color: transparent; color: ${BRAND.muted}; font-weight: 600; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid ${BRAND.text}; }
+    tfoot td { border-top: 1px solid ${BRAND.text}; border-bottom: 3px double ${BRAND.text}; font-weight: 600; }
     .badge {
-      display: inline-block; padding: 1mm 2.5mm; border-radius: 3mm;
+      display: inline-block; padding: 1mm 2.5mm; border-radius: ${BRAND_RADIUS_PX}px;
       font-size: 8.5pt; font-weight: 600; line-height: 1;
     }
-    .badge-critical { background: #FED7D7; color: #C53030; }
-    .badge-high     { background: #FEEBC8; color: #C05621; }
-    .badge-medium   { background: #FEF3C7; color: #B45309; }
-    .badge-low      { background: #C6F6D5; color: #276749; }
-    .badge-info     { background: #BEE3F8; color: #2C5282; }
+    .badge-critical { ${tag('danger')} }
+    .badge-high     { ${tag('warning')} }
+    .badge-medium   { ${tag('accent')} }
+    .badge-low      { ${tag('success')} }
+    .badge-info     { ${tag('neutral')} }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
     .kv { font-size: 9.5pt; }
-    .kv-label { font-weight: 600; color: #4A5568; }
+    .kv-label { font-weight: 600; color: ${BRAND.muted}; }
     .meta-strip {
-      background-color: #F7FAFC; border: 1px solid #E2E8F0; border-radius: 3mm;
+      background-color: ${BRAND.bg}; border: 1px solid ${BRAND.line}; border-radius: ${BRAND_RADIUS_PX}px;
       padding: 4mm 5mm; margin: 4mm 0; font-size: 10pt;
     }
-    .meta-strip dt { font-weight: 600; color: #4A5568; }
+    .meta-strip dt { font-weight: 600; color: ${BRAND.muted}; }
     .meta-strip dd { margin: 0 0 2mm 0; }
-    .text-muted { color: #718096; }
+    .text-muted { color: ${BRAND.muted}; }
     .text-small { font-size: 9pt; }
     .pre-wrap { white-space: pre-wrap; }
     .page-break { page-break-after: always; }
     .no-break { page-break-inside: avoid; }
+    .mono { font-family: ${BRAND_FONT.mono}; font-variant-numeric: tabular-nums; }
     .signature-block {
-      margin-top: 16mm; padding-top: 6mm; border-top: 1px solid #CBD5E0;
+      margin-top: 16mm; padding-top: 6mm; border-top: 1px solid ${BRAND.lineStrong};
       font-size: 10pt;
     }
-    .signature-line { display: inline-block; width: 70mm; border-bottom: 1px solid #2D3748; margin-bottom: 1mm; }
+    .signature-line { display: inline-block; width: 70mm; border-bottom: 1px solid ${BRAND.text}; margin-bottom: 1mm; }
     blockquote {
-      border-left: 3px solid #0F2D4A;
+      border-left: 3px solid ${BRAND.accent};
       padding: 2mm 0 2mm 5mm;
       margin: 4mm 0;
-      background-color: #F7FAFC;
+      background-color: ${BRAND.bg};
       font-style: italic;
-      color: #4A5568;
+      color: ${BRAND.muted};
     }
   </style>
 </head>

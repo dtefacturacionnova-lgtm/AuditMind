@@ -48,24 +48,24 @@ const fmtSv = (d: Date) =>
   }).format(d) + ' (hora de El Salvador)';
 
 const row = (label: string, value: string) =>
-  `<tr><td style="width:34%;padding:1.2mm 2mm;color:#4a5568;vertical-align:top;border-bottom:1px solid #EDF2F7;">${esc(label)}</td>` +
-  `<td style="padding:1.2mm 2mm;vertical-align:top;border-bottom:1px solid #EDF2F7;word-break:break-word;">${value}</td></tr>`;
+  `<tr><td style="width:34%;padding:1.2mm 2mm;color:#5A5F66;vertical-align:top;border-bottom:1px solid #D8D2C2;">${esc(label)}</td>` +
+  `<td style="padding:1.2mm 2mm;vertical-align:top;border-bottom:1px solid #D8D2C2;word-break:break-word;">${value}</td></tr>`;
 
 const mono = (v: string) => `<span style="font-family:Consolas,monospace;font-size:7.5pt;">${esc(v)}</span>`;
-const h = (t: string) => `<h3 style="margin:5mm 0 1.5mm 0;color:#0F2D4A;font-size:10pt;">${esc(t)}</h3>`;
+const h = (t: string) => `<h3 style="margin:5mm 0 1.5mm 0;color:#0B0E14;font-size:10pt;">${esc(t)}</h3>`;
 const table = (rows: string) => `<table style="width:100%;border-collapse:collapse;font-size:8.5pt;">${rows}</table>`;
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export function renderEvidenceBody(d: EvidenceData): string {
   const parts: string[] = [];
 
-  parts.push(`<p style="margin:0 0 2mm 0;font-size:8.5pt;color:#4a5568;">Constancia generada por Nova Criterio para <strong>${esc(d.orgName)}</strong>. ` +
+  parts.push(`<p style="margin:0 0 2mm 0;font-size:8.5pt;color:#5A5F66;">Constancia generada por Nova Criterio para <strong>${esc(d.orgName)}</strong>. ` +
     `Acompaña al documento «${esc(d.title)}» (${esc(d.documentLabel)}) y forma parte de un mismo archivo sellado.</p>`);
 
-  parts.push(`<div style="border:1.5px solid #0F2D4A;border-radius:3mm;padding:3mm 4mm;margin:2mm 0 3mm 0;">` +
-    `<div style="font-size:7.5pt;text-transform:uppercase;letter-spacing:.5px;color:#718096;">Código de verificación</div>` +
-    `<div style="font-size:15pt;font-weight:700;letter-spacing:2px;color:#0F2D4A;">${esc(d.verificationCode)}</div>` +
-    `<div style="font-size:8pt;color:#4a5568;margin-top:1mm;">Compruébalo en ${esc(d.verifyUrl)}</div></div>`);
+  parts.push(`<div style="border:1.5px solid #0B0E14;border-radius:2px;padding:3mm 4mm;margin:2mm 0 3mm 0;">` +
+    `<div style="font-size:7.5pt;text-transform:uppercase;letter-spacing:.5px;color:#5A5F66;">Código de verificación</div>` +
+    `<div style="font-size:15pt;font-weight:700;letter-spacing:2px;color:#0B0E14;">${esc(d.verificationCode)}</div>` +
+    `<div style="font-size:8pt;color:#5A5F66;margin-top:1mm;">Compruébalo en ${esc(d.verifyUrl)}</div></div>`);
 
   parts.push(h('Firmante'));
   parts.push(table(
@@ -101,7 +101,7 @@ export function renderEvidenceBody(d: EvidenceData): string {
     row(`${e.seq}. ${EVENT_LABEL[e.type] ?? e.type}`, `${esc(fmtUtc(e.at))}${e.ip ? ` · ${esc(e.ip)}` : ''}`)).join('')));
   parts.push(table(row('Huella de la bitácora (cabeza de la cadena)', mono(d.headHash))));
 
-  parts.push(`<p style="margin:5mm 0 0 0;font-size:8pt;color:#718096;">Firma electrónica simple registrada por Nova Criterio y sellada por ${esc(d.orgName)}. ` +
+  parts.push(`<p style="margin:5mm 0 0 0;font-size:8pt;color:#5A5F66;">Firma electrónica simple registrada por Nova Criterio y sellada por ${esc(d.orgName)}. ` +
     `La bitácora está encadenada por huellas: cualquier alteración posterior se detecta al verificarla.</p>`);
 
   return parts.join('\n');

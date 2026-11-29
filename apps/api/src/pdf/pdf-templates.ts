@@ -80,7 +80,7 @@ export function renderAuditReportBody(data: AuditReportData): string {
     `).join('');
 
   const findingDetailSections = findings.map((f, i) => `
-    <div class="no-break" style="margin: 8mm 0 6mm 0; border: 1px solid #E2E8F0; border-radius: 3mm; padding: 5mm;">
+    <div class="no-break" style="margin: 8mm 0 6mm 0; border: 1px solid #D8D2C2; border-radius: 3mm; padding: 5mm;">
       <h3 style="margin-top: 0; display: flex; align-items: center; gap: 3mm;">
         <span style="font-weight: 700;">${i + 1}.</span>
         <span>${esc(f.title)}</span>
@@ -349,7 +349,7 @@ const SEVERITY_BADGE_PDF: Record<'high' | 'medium' | 'low', { label: string; col
 };
 
 function renderSeverityBadgePdf(sev: MatrixSeverity): string {
-  if (!sev) return '<span style="color:#A0AEC0;">—</span>';
+  if (!sev) return '<span style="color:#5A5F66;">—</span>';
   const s = SEVERITY_BADGE_PDF[sev];
   return `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7pt;font-weight:600;color:${s.color};background:${s.bg};">${s.label}</span>`;
 }
@@ -415,8 +415,8 @@ function renderSamplingResult(val: Record<string, unknown>): string {
     const display = MONETARY_PARAM_KEYS.has(k) ? fmtUSD(numV)
                   : PCT_PARAM_KEYS.has(k)      ? `${v}%`
                   : String(v);
-    return `<tr><td style="padding:2mm 3mm;border:1px solid #E2E8F0;color:#4A5568;">${esc(label)}</td>
-                <td style="padding:2mm 3mm;border:1px solid #E2E8F0;font-weight:600;font-family:monospace;">${esc(display)}</td></tr>`;
+    return `<tr><td style="padding:2mm 3mm;border:1px solid #D8D2C2;color:#5A5F66;">${esc(label)}</td>
+                <td style="padding:2mm 3mm;border:1px solid #D8D2C2;font-weight:600;font-family:monospace;">${esc(display)}</td></tr>`;
   }).join('');
 
   // MUS extra metrics row
@@ -433,9 +433,9 @@ function renderSamplingResult(val: Record<string, unknown>): string {
         ${sampleSize === totalItems && monetaryUnits != null && monetaryUnits > totalItems
           ? '<p style="font-size:7pt;color:#C05621;margin:0.5mm 0 0 0;">⚠ Selección 100%</p>' : ''}
       </div>
-      <div style="border:1px solid #E2E8F0;background:#F7FAFC;border-radius:2mm;padding:2mm 3mm;flex:1;">
-        <p style="font-size:7pt;color:#718096;text-transform:uppercase;margin:0 0 0.5mm 0;">Partidas en Población (N)</p>
-        <p style="font-size:12pt;font-weight:700;font-family:monospace;color:#2D3748;margin:0;">${totalItems}</p>
+      <div style="border:1px solid #D8D2C2;background:#F6F3EC;border-radius:2mm;padding:2mm 3mm;flex:1;">
+        <p style="font-size:7pt;color:#5A5F66;text-transform:uppercase;margin:0 0 0.5mm 0;">Partidas en Población (N)</p>
+        <p style="font-size:12pt;font-weight:700;font-family:monospace;color:#0B0E14;margin:0;">${totalItems}</p>
       </div>
       ${interval != null ? `<div style="border:1px solid #D6BCFA;background:#FAF5FF;border-radius:2mm;padding:2mm 3mm;flex:1;">
         <p style="font-size:7pt;color:#6B46C1;text-transform:uppercase;margin:0 0 0.5mm 0;">Intervalo de Muestreo (IMM)</p>
@@ -447,9 +447,9 @@ function renderSamplingResult(val: Record<string, unknown>): string {
         <p style="font-size:7pt;color:#2B6CB0;text-transform:uppercase;margin:0 0 0.5mm 0;">Muestra (n)</p>
         <p style="font-size:12pt;font-weight:700;font-family:monospace;color:#2C5282;margin:0;">${sampleSize}</p>
       </div>
-      <div style="border:1px solid #E2E8F0;background:#F7FAFC;border-radius:2mm;padding:2mm 3mm;flex:1;">
-        <p style="font-size:7pt;color:#718096;text-transform:uppercase;margin:0 0 0.5mm 0;">Partidas en Población (N)</p>
-        <p style="font-size:12pt;font-weight:700;font-family:monospace;color:#2D3748;margin:0;">${totalItems}</p>
+      <div style="border:1px solid #D8D2C2;background:#F6F3EC;border-radius:2mm;padding:2mm 3mm;flex:1;">
+        <p style="font-size:7pt;color:#5A5F66;text-transform:uppercase;margin:0 0 0.5mm 0;">Partidas en Población (N)</p>
+        <p style="font-size:12pt;font-weight:700;font-family:monospace;color:#0B0E14;margin:0;">${totalItems}</p>
       </div>
     </div>`;
 
@@ -459,7 +459,7 @@ function renderSamplingResult(val: Record<string, unknown>): string {
   const colKeys     = displayRows.length > 0 ? Object.keys(displayRows[0]).filter(k => k !== 'item') : [];
   const selectedTableHtml = displayRows.length > 0 ? `
     <div style="margin-top:4mm;">
-      <p style="font-size:9pt;font-weight:700;color:#2D3748;margin:0 0 2mm 0;">Partidas Seleccionadas en la Muestra</p>
+      <p style="font-size:9pt;font-weight:700;color:#0B0E14;margin:0 0 2mm 0;">Partidas Seleccionadas en la Muestra</p>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:8pt;">
           <thead>
@@ -470,37 +470,37 @@ function renderSamplingResult(val: Record<string, unknown>): string {
           </thead>
           <tbody>
             ${displayRows.map((row, i) => `
-              <tr style="${i % 2 === 1 ? 'background:#F7FAFC;' : ''}">
-                <td style="padding:1.5mm 3mm;border:1px solid #E2E8F0;color:#718096;font-family:monospace;">${i + 1}</td>
+              <tr style="${i % 2 === 1 ? 'background:#F6F3EC;' : ''}">
+                <td style="padding:1.5mm 3mm;border:1px solid #D8D2C2;color:#5A5F66;font-family:monospace;">${i + 1}</td>
                 ${colKeys.map(c => {
                   const v     = row[c];
                   const isMnt = c === 'monto' && isMUS;
                   const disp  = isMnt && typeof v === 'number' ? fmtUSD(v)
                               : isMnt && typeof v === 'string'  ? fmtUSD(parseFloat(v) || 0)
                               : esc(String(v ?? '—'));
-                  return `<td style="padding:1.5mm 3mm;border:1px solid #E2E8F0;${isMnt ? 'font-family:monospace;color:#2C5282;font-weight:600;' : 'color:#4A5568;'}">${disp}</td>`;
+                  return `<td style="padding:1.5mm 3mm;border:1px solid #D8D2C2;${isMnt ? 'font-family:monospace;color:#2C5282;font-weight:600;' : 'color:#5A5F66;'}">${disp}</td>`;
                 }).join('')}
               </tr>`).join('')}
           </tbody>
         </table>
-        ${hasMore ? `<p style="font-size:7pt;color:#718096;margin:1mm 0 0 0;">… y ${selected.length - 200} partidas más (ver Excel exportado para la lista completa)</p>` : ''}
+        ${hasMore ? `<p style="font-size:7pt;color:#5A5F66;margin:1mm 0 0 0;">… y ${selected.length - 200} partidas más (ver Excel exportado para la lista completa)</p>` : ''}
       </div>
     </div>` : '';
 
   return `
     <div style="font-size:8pt;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2mm;">
-        <span style="font-size:9pt;font-weight:700;color:#2D3748;">
+        <span style="font-size:9pt;font-weight:700;color:#0B0E14;">
           ${mode === 'MUS' ? 'MUS — Monetary Unit Sampling (NIA 530)' : 'Muestreo por Atributos (NIA 530)'}
         </span>
-        <span style="font-size:7pt;color:#718096;">Ejecutado: ${esc(executedAt)}</span>
+        <span style="font-size:7pt;color:#5A5F66;">Ejecutado: ${esc(executedAt)}</span>
       </div>
       ${extraMetrics}
       <table style="border-collapse:collapse;font-size:8pt;margin-bottom:3mm;">
         <thead>
-          <tr style="background:#F7FAFC;">
-            <th style="padding:2mm 3mm;border:1px solid #E2E8F0;text-align:left;color:#718096;font-size:7pt;text-transform:uppercase;white-space:nowrap;">Parámetro</th>
-            <th style="padding:2mm 3mm;border:1px solid #E2E8F0;text-align:left;color:#718096;font-size:7pt;text-transform:uppercase;">Valor</th>
+          <tr style="background:#F6F3EC;">
+            <th style="padding:2mm 3mm;border:1px solid #D8D2C2;text-align:left;color:#5A5F66;font-size:7pt;text-transform:uppercase;white-space:nowrap;">Parámetro</th>
+            <th style="padding:2mm 3mm;border:1px solid #D8D2C2;text-align:left;color:#5A5F66;font-size:7pt;text-transform:uppercase;">Valor</th>
           </tr>
         </thead>
         <tbody>${paramsHtml}</tbody>
@@ -547,7 +547,7 @@ const RESIDUAL_COLOR: Record<string, string> = {
   bajo: '#10b981', moderado: '#f59e0b', alto: '#f97316', 'muy alto': '#dc2626',
 };
 function residualColor(level: string): string {
-  return RESIDUAL_COLOR[level.toLowerCase().trim()] ?? '#94a3b8';
+  return RESIDUAL_COLOR[level.toLowerCase().trim()] ?? '#5A5F66';
 }
 
 /**
@@ -597,7 +597,7 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
     return `
       <rect x="${minX}" y="${top}" width="${w}" height="${bottom - top}" fill="${color}" fill-opacity="0.35" stroke="${border}" stroke-width="1" />
       <foreignObject x="${minX}" y="${top}" width="${LANE_LABEL_W}" height="${bottom - top}">
-        <div xmlns="http://www.w3.org/1999/xhtml" style="writing-mode:vertical-rl;transform:rotate(180deg);height:100%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#334155;text-align:center;overflow:hidden;">${esc(band.lane)}</div>
+        <div xmlns="http://www.w3.org/1999/xhtml" style="writing-mode:vertical-rl;transform:rotate(180deg);height:100%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#0B0E14;text-align:center;overflow:hidden;">${esc(band.lane)}</div>
       </foreignObject>`;
   }).join('');
 
@@ -622,13 +622,13 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
       sx = dx > 0 ? sX + sDim.w : sX; sy = scy;
       tx = dx > 0 ? tX : tX + tDim.w; ty = tcy;
       bend = Math.max(24, Math.abs(tx - sx) / 2);
-      return `<path d="M ${sx},${sy} C ${sx + (dx > 0 ? bend : -bend)},${sy} ${tx + (dx > 0 ? -bend : bend)},${ty} ${tx},${ty}" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#flow-arrow)" />`;
+      return `<path d="M ${sx},${sy} C ${sx + (dx > 0 ? bend : -bend)},${sy} ${tx + (dx > 0 ? -bend : bend)},${ty} ${tx},${ty}" fill="none" stroke="#5A5F66" stroke-width="1.6" marker-end="url(#flow-arrow)" />`;
     }
     // Eje vertical dominante — ancla en el borde inferior/superior.
     sx = scx; sy = dy > 0 ? sY + sDim.h : sY;
     tx = tcx; ty = dy > 0 ? tY : tY + tDim.h;
     bend = Math.max(24, Math.abs(ty - sy) / 2);
-    return `<path d="M ${sx},${sy} C ${sx},${sy + (dy > 0 ? bend : -bend)} ${tx},${ty + (dy > 0 ? -bend : bend)} ${tx},${ty}" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#flow-arrow)" />`;
+    return `<path d="M ${sx},${sy} C ${sx},${sy + (dy > 0 ? bend : -bend)} ${tx},${ty + (dy > 0 ? -bend : bend)} ${tx},${ty}" fill="none" stroke="#5A5F66" stroke-width="1.6" marker-end="url(#flow-arrow)" />`;
   }).join('');
 
   const nodesSvg = nodes.map(n => {
@@ -648,7 +648,7 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
         <circle cx="${cx}" cy="${cy}" r="${FLOW_CONTROL_D / 2}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="1.6" />
         <foreignObject x="${x - 20}" y="${y + FLOW_CONTROL_D + 1}" width="${FLOW_CONTROL_D + 40}" height="22">
           <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:inherit;text-align:center;overflow:hidden;">
-            <div style="font-size:7px;font-weight:600;color:#1e293b;line-height:1.1;">${esc(String(n.label ?? ''))}</div>
+            <div style="font-size:7px;font-weight:600;color:#0B0E14;line-height:1.1;">${esc(String(n.label ?? ''))}</div>
             ${linkLine}
           </div>
         </foreignObject>
@@ -667,8 +667,8 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
             fill="${style.fill}" stroke="${style.stroke}" stroke-width="1.6"${dash} />
       <foreignObject x="${x + 6}" y="${y + 4}" width="${FLOW_NODE_W - 12}" height="${FLOW_NODE_H - 8}">
         <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:inherit;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;">
-          <div style="font-size:9px;font-weight:600;color:#1e293b;line-height:1.15;">${esc(String(n.label ?? ''))}</div>
-          <div style="font-size:7px;color:#64748b;margin-top:1px;">${esc(FLOW_KIND_LABEL[kind] ?? kind)}</div>
+          <div style="font-size:9px;font-weight:600;color:#0B0E14;line-height:1.15;">${esc(String(n.label ?? ''))}</div>
+          <div style="font-size:7px;color:#5A5F66;margin-top:1px;">${esc(FLOW_KIND_LABEL[kind] ?? kind)}</div>
           ${linkLine}
         </div>
       </foreignObject>
@@ -679,7 +679,7 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
     <svg viewBox="${minX} ${minY} ${w} ${h}" width="170mm" height="${Math.min(230, Math.round((h / w) * 170))}mm" style="max-width:100%;">
       <defs>
         <marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#5A5F66" />
         </marker>
       </defs>
       ${laneBandsSvg}
@@ -791,27 +791,27 @@ export function renderWorkingPaperBody(data: WorkingPaperReportData): string {
         const atts = p.attachments ?? [];
         const refs = p.crossRefs ?? [];
         return `
-        <div class="no-break" style="margin-bottom: 5mm; border: 1px solid #E2E8F0; border-radius: 3mm; padding: 4mm;">
+        <div class="no-break" style="margin-bottom: 5mm; border: 1px solid #D8D2C2; border-radius: 3mm; padding: 4mm;">
           <h3 style="margin: 0 0 1.5mm 0;">
             ${i + 1}. ${esc(p.title ?? p.area ?? 'Procedimiento')}
             ${p.niaRef ? `<span style="font-size: 8pt; color: #2C5282; background: #BEE3F8; padding: 0.5mm 1.5mm; border-radius: 2mm; margin-left: 2mm;">${esc(p.niaRef)}</span>` : ''}
           </h3>
           <p class="pre-wrap" style="margin: 0 0 2mm 0;">${esc(p.statement ?? p.procedure ?? '')}</p>
           ${p.development ? `
-            <div style="background: #F7FAFC; border-left: 2px solid #0F2D4A; padding: 2mm 3mm; margin-top: 2mm;">
-              <p style="font-size: 8pt; font-weight: 600; color: #718096; text-transform: uppercase; margin: 0 0 1mm 0;">Desarrollo</p>
+            <div style="background: #F6F3EC; border-left: 2px solid #8A6A1F; padding: 2mm 3mm; margin-top: 2mm;">
+              <p style="font-size: 8pt; font-weight: 600; color: #5A5F66; text-transform: uppercase; margin: 0 0 1mm 0;">Desarrollo</p>
               <p class="pre-wrap text-small" style="margin: 0;">${esc(p.development)}</p>
             </div>` : ''}
           ${atts.length > 0 ? `
             <div style="margin-top: 2mm;">
-              <p style="font-size: 8pt; font-weight: 600; color: #718096; text-transform: uppercase; margin: 0 0 1mm 0;">📎 Soportes adjuntos</p>
+              <p style="font-size: 8pt; font-weight: 600; color: #5A5F66; text-transform: uppercase; margin: 0 0 1mm 0;">📎 Soportes adjuntos</p>
               <ul style="margin: 0; padding-left: 5mm; font-size: 9pt;">
                 ${atts.map(a => `<li>${esc(a.filename)}${a.size ? ` <span class="text-muted">(${(a.size / 1024).toFixed(0)} KB)</span>` : ''}</li>`).join('')}
               </ul>
             </div>` : ''}
           ${refs.length > 0 ? `
             <div style="margin-top: 2mm;">
-              <p style="font-size: 8pt; font-weight: 600; color: #718096; text-transform: uppercase; margin: 0 0 1mm 0;">🔗 Referencias cruzadas</p>
+              <p style="font-size: 8pt; font-weight: 600; color: #5A5F66; text-transform: uppercase; margin: 0 0 1mm 0;">🔗 Referencias cruzadas</p>
               <p style="margin: 0; font-size: 9pt;">${refs.map(r => `<span style="background: #EBF8FF; color: #2C5282; padding: 0.5mm 1.5mm; border-radius: 2mm; margin-right: 1.5mm;">${esc(r.code)} — ${esc(r.title)}</span>`).join('')}</p>
             </div>` : ''}
         </div>`;

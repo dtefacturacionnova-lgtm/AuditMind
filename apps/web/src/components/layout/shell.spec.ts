@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { readFileSync } from 'fs';
+import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 
 /**
@@ -269,5 +269,33 @@ describe('componentes propios del diseño (fase 2b)', () => {
     expect(tags).toContain('rounded-nc border border-nc-line');
     expect(tags).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(tags).toContain('aria-hidden="true"');
+  });
+});
+
+describe('retiro del azul `primary` (fase 4)', () => {
+  const PRIMARY_CLASS = /\b(?:bg|text|border|ring|from|to|via|fill|stroke|outline|divide|accent|decoration|caret|shadow|placeholder)-primary(?:-(?:light|\d{2,3}))?(?:\/\d+)?\b/;
+
+  it('ninguna pantalla ni componente usa clases de la paleta primary (que ya no existe)', () => {
+    const left: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) { walk(full); continue; }
+        if (!/\.(tsx?|css)$/.test(name) || /\.spec\.tsx?$/.test(name)) continue;
+        if (PRIMARY_CLASS.test(readFileSync(full, 'utf-8'))) left.push(full.slice(SRC.length + 1));
+      }
+    };
+    walk(SRC);
+    expect(left).toEqual([]);
+  });
+
+  it('la prueba detecta lo que debe detectar (control negativo)', () => {
+    for (const s of ['bg-primary', 'hover:bg-primary-light', 'text-primary-600', 'ring-primary/50', 'outline-primary']) expect(PRIMARY_CLASS.test(s)).toBe(true);
+    for (const s of ['primaryButton', 'bg-nc-accent', 'primary ?', 'isPrimary']) expect(PRIMARY_CLASS.test(s)).toBe(false);
+  });
+
+  it('la página de precios usa el puente y los colores de la marca', () => {
+    expect(read('components', 'pricing', 'PricingChrome.tsx')).toContain('nc-bridge flex min-h-screen');
+    expect(read('components', 'pricing', 'PricingCatalog.tsx')).toContain('bg-nc-accent');
   });
 });

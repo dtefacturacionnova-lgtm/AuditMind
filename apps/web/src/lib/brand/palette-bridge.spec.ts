@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import tailwind from '../../../tailwind.config';
 import {
-  ACCENT, BRIDGED_PALETTES, BRIDGE_SCOPE, DANGER, NEUTRAL, NOT_BRIDGED, PRIMARY_MAP, SHADES, SUCCESS, WARNING, WHITE_TOKEN,
+  ACCENT, BRIDGED_PALETTES, BRIDGE_SCOPE, DANGER, NEUTRAL, NOT_BRIDGED, SHADES, SUCCESS, WARNING, WHITE_TOKEN,
   bridgeCss, bridgeMono, bridgeRadius, bridgeShadows,
 } from './palette-bridge';
 import { NC_DARK, NC_DERIVED_KEYS, NC_LIGHT, NC_TOKEN_KEYS, NcAnyKey, NcPalette, contrastRatio, deriveTokens, hexToChannels, blend, ncRgbVarName } from './tokens';
@@ -13,8 +13,7 @@ const SRC = join(__dirname, '..', '..');
 const CSS_FILE = join(SRC, 'app', 'nc-bridge.css');
 const ext = tailwind.theme?.extend as Record<string, Record<string, unknown>>;
 const extColors = ext.colors as Record<string, Record<string, string> | string>;
-const primaryKeys = Object.keys(extColors.primary as Record<string, string>);
-const generated = bridgeCss(primaryKeys);
+const generated = bridgeCss();
 
 if (process.env.UPDATE_NC_BRIDGE) writeFileSync(CSS_FILE, generated, 'utf-8');
 const onDisk = () => readFileSync(CSS_FILE, 'utf-8').replace(/\r\n/g, '\n');
@@ -45,13 +44,9 @@ describe('fuera del marco del dashboard nada cambia', () => {
     }
     expect(extColors.white).toBe('rgb(var(--lg-white, 255 255 255) / <alpha-value>)');
   });
-  it('la paleta primary conserva sus valores originales como defecto', () => {
-    const primary = extColors.primary as Record<string, string>;
-    const m = (k: string) => /var\(--lg-primary-[a-z0-9]+, ([0-9 ]+)\)/.exec(primary[k])![1];
-    expect(m('DEFAULT')).toBe(hexToChannels('#0F2D4A'));
-    expect(m('light')).toBe(hexToChannels('#1a4a7a'));
-    expect(m('50')).toBe(hexToChannels('#e8f0f9'));
-    expect(Object.keys(PRIMARY_MAP).sort()).toEqual([...primaryKeys].sort());
+  it('la paleta `primary` (azul marino) ya no existe: ni en Tailwind ni en el puente (fase 4)', () => {
+    expect(extColors).not.toHaveProperty('primary');
+    expect(generated).not.toMatch(/--lg-primary/);
   });
   it('los radios y sombras traen los valores de Tailwind como defecto', () => {
     expect(bridgeRadius().lg).toBe('var(--nc-r-lg, 0.5rem)');
@@ -95,7 +90,6 @@ describe('equivalencias de la marca', () => {
   it('cada tono de cada paleta apunta a un token que existe en los dos temas', () => {
     const known = new Set<string>([...NC_TOKEN_KEYS, ...NC_DERIVED_KEYS]);
     for (const map of [NEUTRAL, ACCENT, SUCCESS, WARNING, DANGER]) for (const s of SHADES) expect(known.has(map[s])).toBe(true);
-    for (const v of Object.values(PRIMARY_MAP)) expect(known.has(v)).toBe(true);
     for (const k of known) {
       expect(generated).toContain(`${ncRgbVarName(k as NcAnyKey)}: ${hexToChannels(tokenHex(NC_LIGHT, k as NcAnyKey))};`);
       expect(generated).toContain(`${ncRgbVarName(k as NcAnyKey)}: ${hexToChannels(tokenHex(NC_DARK, k as NcAnyKey))};`);
@@ -110,7 +104,6 @@ describe('equivalencias de la marca', () => {
     expect(WHITE_TOKEN).toBe('panel');
     expect([NEUTRAL[50], NEUTRAL[100], NEUTRAL[200], NEUTRAL[500], NEUTRAL[900]]).toEqual(['bg', 'hover', 'line', 'muted', 'text']);
     expect([ACCENT[50], ACCENT[600], ACCENT[700]]).toEqual(['accentT1', 'accent', 'accentHover']);
-    expect(PRIMARY_MAP.DEFAULT).toBe('accent');
   });
   it('las versiones suaves se calculan mezclando el color sobre el panel', () => {
     expect(deriveTokens(NC_LIGHT).accentT1).toBe(blend(NC_LIGHT.accent, NC_LIGHT.panel, 0.08));

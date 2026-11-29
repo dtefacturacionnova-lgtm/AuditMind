@@ -8,7 +8,7 @@ import {
   type PublicAudience, type PublicCatalog, type PublicContact, type PublicPlan,
 } from '@/lib/billing/public-catalog';
 
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-accent';
 
 /** Selector de una opción entre varias, con radios nativos (se usa con teclado y lector de pantalla sin código extra). */
 function Segmented<T extends string | number>({ legend, name, value, options, onChange }: {
@@ -22,7 +22,7 @@ function Segmented<T extends string | number>({ legend, name, value, options, on
         {options.map((o) => (
           <label key={String(o.value)} className="relative">
             <input type="radio" name={name} value={String(o.value)} checked={o.value === value} onChange={() => onChange(o.value)} className="peer sr-only" />
-            <span className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900 peer-checked:bg-white peer-checked:font-semibold peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
+            <span className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900 peer-checked:bg-white peer-checked:font-semibold peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-nc-accent">
               {o.label}
               {o.badge && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">{o.badge}</span>}
             </span>
@@ -39,7 +39,7 @@ function CtaLink({ href, primary, children }: { href: string | null; primary: bo
     <a
       href={href}
       className={`block rounded-lg px-4 py-2.5 text-center text-sm font-semibold transition-colors ${FOCUS} ${
-        primary ? 'bg-primary text-white hover:bg-primary-light' : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+        primary ? 'bg-nc-accent text-white hover:bg-nc-accent-hover' : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
       }`}
     >
       {children}
@@ -60,10 +60,10 @@ function PlanCard({ plan, months, contact }: { plan: PublicPlan; months: number 
   return (
     <article
       aria-labelledby={headingId}
-      className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-card ${plan.featured ? 'border-primary ring-2 ring-primary' : 'border-slate-200'}`}
+      className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-card ${plan.featured ? 'border-nc-accent ring-2 ring-nc-accent' : 'border-slate-200'}`}
     >
       {plan.featured && (
-        <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white">Más elegido</span>
+        <span className="absolute -top-3 left-6 rounded-full bg-nc-accent px-3 py-1 text-xs font-semibold text-white">Más elegido</span>
       )}
       <h3 id={headingId} className="text-lg font-bold text-slate-900">{plan.name}</h3>
       <p className="mt-1 min-h-[2.5rem] text-sm leading-relaxed text-slate-600">{plan.description}</p>
@@ -159,7 +159,7 @@ export function PricingCatalog({ catalog }: { catalog: PublicCatalog }) {
   return (
     <>
       <section className="mx-auto w-full max-w-7xl px-4 pb-6 pt-12 text-center sm:px-6 lg:px-8">
-        <p className="text-sm font-semibold uppercase tracking-widest text-primary-600">Planes y precios</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-nc-accent">Planes y precios</p>
         <h1 className="mx-auto mt-2 max-w-3xl text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
           Planes para auditores independientes y equipos de auditoría
         </h1>
@@ -233,13 +233,13 @@ export function PricingCatalog({ catalog }: { catalog: PublicCatalog }) {
           <li className="rounded-xl border border-slate-200 bg-white p-4"><strong className="block text-slate-900">Cambia cuando quieras</strong>Pasa a otro plan o amplía tu espacio y tus peticiones de IA sin perder lo que ya guardaste.</li>
         </ul>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary px-6 py-5 text-white">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-nc-accent px-6 py-5 text-white">
           <p className="max-w-2xl text-sm leading-relaxed">
             <strong className="block text-base">¿Auditoría interna corporativa o gobierno?</strong>
             Plan Institucional a convenir, con más usuarios, espacio y asistentes.
           </p>
           {(corporateHref || demoHref) && (
-            <a href={corporateHref ?? demoHref!} className={`rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-50 ${FOCUS}`}>
+            <a href={corporateHref ?? demoHref!} className={`rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-nc-accent transition-colors hover:bg-nc-hover ${FOCUS}`}>
               Hablar con ventas
             </a>
           )}

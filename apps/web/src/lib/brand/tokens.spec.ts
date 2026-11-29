@@ -116,12 +116,12 @@ describe('los mismos valores en TypeScript, CSS y Tailwind', () => {
     expect(Object.keys(nc).sort()).toEqual(NC_TOKEN_KEYS.map(kebab).sort());
     for (const k of NC_TOKEN_KEYS) expect(nc[kebab(k)]).toBe(`rgb(var(${ncRgbVarName(k)}) / <alpha-value>)`);
   });
-  it('Tailwind: font-sans y font-serif no se redefinen; font-mono, primary, los colores y los radios pasan por el puente de paleta (palette-bridge.spec.ts)', () => {
+  it('Tailwind: font-sans y font-serif no se redefinen; font-mono, los colores y los radios pasan por el puente de paleta (palette-bridge.spec.ts)', () => {
     const ext = tailwind.theme?.extend as Record<string, Record<string, unknown>>;
     expect(ext.fontFamily).not.toHaveProperty('serif');
     expect((ext.fontFamily.mono as string[])[0]).toBe('var(--nc-font-mono, ui-monospace)');
     expect(ext.borderRadius).toHaveProperty('nc', '2px');
-    expect(String((ext.colors.primary as Record<string, string>).DEFAULT)).toMatch(/^rgb\(var\(--lg-primary-default, 15 45 74\)/);
+    expect(ext.colors).not.toHaveProperty('primary');
   });
   it('los nombres de variable salen del nombre del token', () => {
     expect(ncCssVarName('accentHover')).toBe('--nc-accent-hover');

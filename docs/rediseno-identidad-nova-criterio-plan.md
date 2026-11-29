@@ -125,6 +125,12 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - Iconos de aplicación y de la página (PWA/favicon) en todos los tamaños.
 
 ### Fase 4 — Cierre · Haiku (la limpieza de la paleta antigua: Sonnet)
+**Estado (2026-11-29): CONSTRUIDA, SIN COMMIT.** Fases 0–3 DESPLEGADAS el 2026-11-29 (ver abajo).
+- **`primary` retirado:** la página de precios (`/precios`, apagada) pasó a los tokens `nc-*` y al puente (`nc-bridge`); se eliminó la paleta `primary` de `tailwind.config.ts` y del puente (`PRIMARY_MAP`, `bridgeColors()`/`bridgeCss()` sin argumentos); el CSS generado perdió 12 líneas. Una prueba (`shell.spec.ts`) impide volver a usar clases `*-primary` y otra comprueba que la paleta no existe.
+- **Guía de marca:** `docs/guia-de-marca-nova-criterio.md` (colores, tipos, cómo construir una pantalla, logo, correos/PDF, qué vigilan las pruebas). Los criterios de uso de una tinta vs color están marcados «por confirmar contra el canvas».
+- **NO retirado (a propósito):** `Sidebar.tsx` (barra lateral anterior, sin usar; conserva su azul marino `#0F2D4A` y es el plan de vuelta atrás; `shell.spec.ts` lo protege), los hex en línea de gráficos/estilos (~127) y los nombres de color de Tailwind del código de las pantallas: siguen funcionando por el puente, que es la forma definitiva de migrarlos sin tocar cada pantalla. Retirarlos uno por uno cambia cientos de archivos sin cambio visible.
+- **Pruebas de contraste y regresión:** ya cubiertas por `tokens.spec`/`palette-bridge.spec` (WCAG, legibilidad, valores originales fuera del marco); no se agregaron nuevas más allá de las de `primary`.
+- **Sigue pendiente (decisiones del usuario):** tema oscuro y selector, razón social del pie, isotipo definitivo, tamaño carta, logo de una tinta en correo/PDF, fuentes en el Chromium del VPS, borrar `Sidebar.tsx`.
 - Retirar el azul `primary` y los estilos sueltos cuando ya no quede ninguna pantalla que los use.
 - Pruebas de contraste y de regresión sobre las pantallas migradas.
 - Guía de marca breve para el equipo (qué color, qué tipo, cuándo la versión de una tinta).

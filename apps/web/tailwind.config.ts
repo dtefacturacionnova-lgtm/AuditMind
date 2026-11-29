@@ -1,22 +1,6 @@
 import type { Config } from 'tailwindcss';
 import { bridgeColors, bridgeMono, bridgeRadius, bridgeShadows } from './src/lib/brand/palette-bridge';
 
-/** La paleta `primary` (azul marino) de siempre; el puente de la marca decide a qué color pasa cada tono dentro del marco del dashboard. */
-const PRIMARY = {
-  DEFAULT: '#0F2D4A',
-  light: '#1a4a7a',
-  50: '#e8f0f9',
-  100: '#c5d8ef',
-  200: '#9ebce3',
-  300: '#77a0d7',
-  400: '#5a8cce',
-  500: '#3d78c5',
-  600: '#3570be',
-  700: '#2b64b5',
-  800: '#215aab',
-  900: '#0F2D4A',
-};
-
 const config: Config = {
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -44,9 +28,9 @@ const config: Config = {
           pressed: 'rgb(var(--nc-pressed-rgb) / <alpha-value>)',
           'on-accent': 'rgb(var(--nc-on-accent-rgb) / <alpha-value>)',
         },
-        // Los colores de Tailwind que usan las pantallas (gray, blue, red…, white y primary) pasan por el puente de paleta de la marca:
+        // Los colores de Tailwind que usan las pantallas (gray, blue, red… y white) pasan por el puente de paleta de la marca:
         // fuera del marco del dashboard valen lo de siempre; dentro, los de Nova Criterio (src/app/nc-bridge.css, generado).
-        ...bridgeColors(PRIMARY),
+        ...bridgeColors(),
       },
       // Identidad Nova Criterio (fase 0): claves nuevas con prefijo nc; font-sans no se redefine y font-mono pasa por el puente (valor de siempre fuera del marco).
       // Los colores nc-* salen de los canales --nc-*-rgb (src/app/nc-bridge.css), que cambian con el tema (claro/oscuro) y admiten opacidad: bg-nc-accent/10.

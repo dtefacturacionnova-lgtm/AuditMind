@@ -50,12 +50,6 @@ export const BRIDGED_PALETTES: Readonly<Record<string, ShadeMap>> = {
 
 export const NOT_BRIDGED = ['indigo', 'violet', 'purple', 'sky', 'cyan', 'teal', 'pink', 'fuchsia', 'lime', 'zinc', 'neutral', 'stone'] as const;
 
-/** La paleta `primary` del proyecto (azul marino): cada tono pasa al equivalente del acento. */
-export const PRIMARY_MAP: Readonly<Record<string, NcAnyKey>> = {
-  DEFAULT: 'accent', light: 'accentHover', 50: 'accentT1', 100: 'accentT2', 200: 'accentT3', 300: 'accentT3', 400: 'accent', 500: 'accent',
-  600: 'accent', 700: 'accentHover', 800: 'accentHover', 900: 'text',
-};
-
 /** El blanco (fondos de tarjeta y texto sobre color) pasa al panel; así el texto sobre el acento sigue legible en claro y en oscuro. */
 export const WHITE_TOKEN: NcAnyKey = 'panel';
 
@@ -65,14 +59,13 @@ const asColor = (variable: string, original: string) => `rgb(var(${variable}, ${
 type ColorTable = Record<string, string | Record<string, string>>;
 
 /** Colores para `theme.extend.colors` de Tailwind: mismo nombre, pero resueltos por variable (con el color original como valor por defecto). */
-export function bridgeColors(primaryOriginal: Record<string, string>): ColorTable {
+export function bridgeColors(): ColorTable {
   const out: ColorTable = {};
   const palette = colors as unknown as Record<string, Record<string, string>>;
   for (const name of Object.keys(BRIDGED_PALETTES)) {
     out[name] = Object.fromEntries(SHADES.map((s) => [s, asColor(lgVar(name, s), palette[name][s])]));
   }
   out.white = asColor('--lg-white', '#FFFFFF');
-  out.primary = Object.fromEntries(Object.keys(primaryOriginal).map((k) => [k, asColor(lgVar('primary', k), primaryOriginal[k])]));
   return out;
 }
 
@@ -116,13 +109,12 @@ const rgbBlock = (p: NcPalette, indent: string) => {
 export const BRIDGE_SCOPE = '.nc-shell, .nc-bridge';
 
 /** El contenido de `src/app/nc-bridge.css` (generado: no se edita a mano; `palette-bridge.spec.ts` lo comprueba). */
-export function bridgeCss(primaryKeys: string[]): string {
+export function bridgeCss(): string {
   const scope: string[] = [];
   for (const [name, map] of Object.entries(BRIDGED_PALETTES)) {
     for (const s of SHADES) scope.push(`  ${lgVar(name, s)}: var(${ncRgbVarName(map[s])});`);
   }
   scope.push(`  --lg-white: var(${ncRgbVarName(WHITE_TOKEN)});`);
-  for (const k of primaryKeys) scope.push(`  ${lgVar('primary', k)}: var(${ncRgbVarName(PRIMARY_MAP[k] ?? 'accent')});`);
   for (const s of IN_SCOPE_SHAPE) scope.push(`  ${s};`);
 
   return `/*

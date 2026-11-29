@@ -13,11 +13,11 @@ export function PricingUnavailable({ reason, contactHref }: { reason: 'error' | 
           : 'Muy pronto publicaremos aquí los planes y sus precios.'}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href="/login" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <Link href="/login" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-accent">
           Iniciar sesión
         </Link>
         {contactHref && (
-          <a href={contactHref} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <a href={contactHref} className="rounded-lg bg-nc-accent px-4 py-2 text-sm font-semibold text-white hover:bg-nc-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-accent">
             Escríbenos
           </a>
         )}

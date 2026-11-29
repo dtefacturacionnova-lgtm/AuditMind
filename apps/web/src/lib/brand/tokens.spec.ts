@@ -141,9 +141,12 @@ describe('fuentes de la marca', () => {
     expect(layout).toContain('className={inter.className}');
     expect(layout).not.toMatch(/inter = localFont\(\{[^}]*\bvariable:/);
   });
-  it('la escala tipográfica es la de la lámina S2', () => {
+  it('la escala tipográfica es la del manual de marca 1.0 (p. 9): 24/30, 16/22, 13.5/20, 12, 10.5', () => {
     expect(NC_TYPE_SCALE.t1).toMatchObject({ size: 24, line: 30, weight: 600, family: 'display' });
-    expect(NC_TYPE_SCALE.t3).toMatchObject({ size: 13, line: 18, family: 'body' });
+    expect(NC_TYPE_SCALE.t2).toMatchObject({ size: 16, line: 22, family: 'display' });
+    expect(NC_TYPE_SCALE.t3).toMatchObject({ size: 13.5, line: 20, family: 'body' });
+    expect(NC_TYPE_SCALE.t5).toMatchObject({ size: 12, weight: 500, family: 'body' });
+    expect(NC_TYPE_SCALE.t8).toMatchObject({ size: 10.5, family: 'body' });
     expect(NC_TYPE_SCALE.t6).toMatchObject({ size: 12, line: 16, family: 'mono' });
   });
 });

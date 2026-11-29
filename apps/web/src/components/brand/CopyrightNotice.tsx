@@ -11,7 +11,7 @@ export function CopyrightNotice({ variant = 'responsive', className }: { variant
     <img src={src} width={14} height={14} alt="" aria-hidden="true" className={`mt-px h-3.5 w-3.5 flex-none ${extra}`} style={{ maxWidth: 'none' }} />
   );
   return (
-    <p className={`flex items-start justify-center gap-2 text-[10.5px] leading-4 text-nc-muted ${className ?? ''}`} aria-label={`Derechos de ${COPYRIGHT_OWNER}`}>
+    <p className={`flex items-start justify-center gap-2 text-nc-foot text-nc-muted ${className ?? ''}`} aria-label={`Derechos de ${COPYRIGHT_OWNER}`}>
       {iso(NOVATECH_ISOTYPE_FILES.light, 'nc-logo-light')}
       {iso(NOVATECH_ISOTYPE_FILES.dark, 'nc-logo-dark')}
       {variant === 'responsive' ? (

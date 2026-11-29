@@ -47,7 +47,7 @@ describe('dónde va el aviso', () => {
     expect(c).toContain("copyrightText('full', year)");
     expect(c).toContain("copyrightText('short', year)");
     expect(c).toContain('new Date().getFullYear()');
-    expect(c).toContain('text-[10.5px]');
+    expect(c).toContain('text-nc-foot');
   });
 
   it('no queda ningún «©» escrito a mano con año fijo ni el pie anterior', () => {

@@ -6,6 +6,7 @@ import {
 } from './brand';
 import { LOCKUP_CLARO_SVG, LOCKUP_UNA_TINTA_NEGRO_SVG, NT_ISOTYPE_CLARO_SVG } from './brand-assets';
 import { PdfService } from '../../pdf/pdf.service';
+import { EmailService } from '../../email/email.service';
 
 const WEB = join(__dirname, '..', '..', '..', '..', 'web');
 const web = (...p: string[]) => readFileSync(join(WEB, ...p), 'utf-8');
@@ -80,6 +81,18 @@ describe('etiquetas del semáforo en el PDF', () => {
     for (const f of ['pdf-templates.ts', 'coso-pdf.ts', 'nia530-pdf.ts', 'caats-pdf.ts', 'control-interno-pdf.ts', 'field-evidence-pdf.ts', 'pdf.service.ts']) {
       expect(readFileSync(join(dir, f), 'utf-8')).not.toMatch(OLD);
     }
+  });
+});
+
+describe('logo oficial en el correo', () => {
+  const html = new EmailService({ get: (k: string, d?: string) => (k === 'APP_URL' ? 'https://auditoria.ianovatechsystems.com' : d) } as never).renderEmailLayout({
+    heading: 'Hola', paragraphs: ['Texto'],
+  });
+
+  it('usa el PNG del logo horizontal servido por la web (los correos no admiten SVG), con texto alternativo', () => {
+    expect(html).toContain('src="https://auditoria.ianovatechsystems.com/brand/email/horizontal-claro-email.png"');
+    expect(html).toContain('alt="Nova Criterio"');
+    expect(html).not.toMatch(/Sistema de auditor[ií]a|por NovaTech/i);
   });
 });
 

@@ -46,6 +46,16 @@ const config: Config = {
         'nc-mono': ['var(--font-jetbrains-mono)', "'JetBrains Mono'", 'ui-monospace', 'monospace'],
         'nc-tagline': ['var(--font-playfair)', "'Playfair Display'", 'Georgia', 'serif'],
       },
+      // Escala tipográfica del manual de marca (p. 9): título de pantalla 24/30, bloque 16/22, cuerpo 13.5/20, etiquetas 12, pies 10.5. `text-sm` pasa a ser el
+      // cuerpo de la marca (13.5/20, antes 14/20); `text-xs` ya es 12/16.
+      fontSize: {
+        sm: ['13.5px', '20px'],
+        'nc-title': ['24px', '30px'],
+        'nc-block': ['16px', '22px'],
+        'nc-body': ['13.5px', '20px'],
+        'nc-label': ['12px', '16px'],
+        'nc-foot': ['10.5px', '16px'],
+      },
       borderRadius: {
         ...bridgeRadius(),
         nc: '2px',

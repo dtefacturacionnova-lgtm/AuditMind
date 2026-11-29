@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 
 /** Marco de la página pública de precios: encabezado con la marca, el acceso de clientes y (si hay contacto) la demo; y pie. */
 
@@ -32,7 +33,7 @@ export function PricingFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-slate-600 sm:px-6 lg:px-8">
-        <p>© {new Date().getFullYear()} Nova Criterio · Plataforma de auditoría inteligente</p>
+        <CopyrightNotice />
         <p>Precios en dólares (USD).</p>
       </div>
     </footer>

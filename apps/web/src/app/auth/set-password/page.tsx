@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
 import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 import { LedgerPage, ncInput, ncLabel, ncPrimary } from '@/components/brand/LedgerPage';
 
 
@@ -148,9 +149,7 @@ export default function SetPasswordPage() {
         </form>
       </div>
 
-      <p className="mt-6 text-xs text-nc-muted">
-        Nova Criterio © 2026 · Todos los derechos reservados
-      </p>
+      <CopyrightNotice variant="full" className="mt-6 !justify-start" />
     </LedgerPage>
   );
 }

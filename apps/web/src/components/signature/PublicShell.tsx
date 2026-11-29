@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 
 /** Marco común de las páginas públicas de firma y verificación: cabecera de marca, contenido y pie. Sin lógica. */
 export function PublicShell({ subtitle, children }: { subtitle: string; children: ReactNode }) {
@@ -22,7 +23,7 @@ export function PublicShell({ subtitle, children }: { subtitle: string; children
 
       <footer className="px-4 py-6 text-center text-xs text-nc-muted">
         <p>Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.</p>
-        <p className="mt-1">© {new Date().getFullYear()} Nova Criterio</p>
+        <CopyrightNotice className="mt-2" />
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
 import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 
 // Página PÚBLICA para el auditado externo: nunca debe indexarse ni enviar Referer
 // (los encabezados HTTP equivalentes se fijan en next.config.js).
@@ -35,8 +36,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </main>
 
         {/* Footer */}
-        <footer className="text-center py-6 text-xs text-nc-muted">
-          © {new Date().getFullYear()} Nova Criterio — Plataforma de auditoría inteligente
+        <footer className="py-6">
+          <CopyrightNotice />
         </footer>
       </div>
     </>

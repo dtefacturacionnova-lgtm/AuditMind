@@ -1,4 +1,5 @@
 import { TopNav } from '@/components/layout/TopNav';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 import { OrganizationProvider } from '@/contexts/OrganizationContext';
 import { BillingProvider } from '@/contexts/BillingContext';
 import { ContextualHelpProvider } from '@/contexts/ContextualHelpContext';
@@ -24,6 +25,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <PlanBanner />
               <PlanGate>{children}</PlanGate>
             </main>
+            <footer className="flex-none border-t border-nc-line bg-nc-bg px-4 py-1.5">
+              <CopyrightNotice />
+            </footer>
           </div>
           <ContextualHelpWidget />
           <BillingNoticeHost />

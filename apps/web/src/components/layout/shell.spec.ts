@@ -115,7 +115,7 @@ describe('acceso: la lógica no cambió', () => {
   it('conserva los tres modos, sus textos y la navegación al entrar', () => {
     for (const t of ['Iniciar sesión', 'Recuperar contraseña', 'Contraseña', 'Enlace mágico', 'Correo electrónico', 'Ingresar', 'Ingresando...',
       '¿Olvidaste tu contraseña?', 'Volver a iniciar sesión', 'Enviar enlace para crear contraseña', 'Enviar enlace de acceso', 'Revisa tu correo',
-      'Usar otro método', 'Nova Criterio © 2026 · Todos los derechos reservados', "router.push('/dashboard')"]) {
+      'Usar otro método', '<CopyrightNotice variant="full"', "router.push('/dashboard')"]) {
       expect(login).toContain(t);
     }
   });
@@ -144,11 +144,11 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
 
   it('el marco público conserva sus textos y el aviso de conexión segura', () => {
     const shell = read('components', 'signature', 'PublicShell.tsx');
-    for (const t of ['Nova Criterio', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
+    for (const t of ['<NovaCriterioLogo', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
       expect(shell).toContain(t);
     }
     const portal = read('app', 'portal', 'layout.tsx');
-    for (const t of ['Portal del Auditado', 'Conexión segura', 'Plataforma de auditoría inteligente', "robots: { index: false, follow: false, nocache: true }", "referrer: 'no-referrer'"]) {
+    for (const t of ['Portal del Auditado', 'Conexión segura', '<CopyrightNotice', "robots: { index: false, follow: false, nocache: true }", "referrer: 'no-referrer'"]) {
       expect(portal).toContain(t);
     }
   });

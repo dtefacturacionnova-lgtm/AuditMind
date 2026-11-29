@@ -391,7 +391,7 @@ export default function RisksPage() {
                       </span>
                       <div className="flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden">
                         <div
-                          className="bg-nc-accent h-full rounded-full transition-all"
+                          className="bg-nc-text h-full rounded-[2px] transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

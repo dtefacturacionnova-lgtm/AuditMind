@@ -34,6 +34,8 @@ La fuente única es `apps/web/src/lib/brand/tokens.ts`. En la API, `apps/api/src
 
 Eslogan: «Inteligencia con criterio. Auditoría con confianza.» · firma «por NovaTech».
 
+**Las fuentes viven en el repositorio** (`apps/web/src/app/fonts/`, archivos `.woff2` variables del subconjunto latin, licencia OFL; detalle y cómo actualizarlas en `fonts/LEEME.md`) y se sirven con `next/font/local`. **No uses `next/font/google`:** descargaba las fuentes en cada `next build` y, de forma intermitente, dejaba el despliegue a medias y la web caída (lección #50). Una prueba impide volver a importarlo.
+
 ## 3. Cómo construir una pantalla nueva
 
 1. **Dentro del dashboard no hace falta nada especial:** el marco (`dashboard/layout.tsx`) aplica el «puente de paleta». Los nombres de color de Tailwind (`gray`, `blue`, `red`, `emerald`, `amber`, `white`…) ya resuelven a los colores de la marca, los radios son de 2 px y las sombras son planas. Fuera del marco valen los de Tailwind de siempre.
@@ -56,7 +58,7 @@ Eslogan: «Inteligencia con criterio. Auditoría con confianza.» · firma «por
 
 - **Correos de la API** (`email.service.ts`) y **PDF** (`pdf.service.ts` → `renderBrandedLayout`): papel hueso, tarjeta blanca, cabecera con doble raya, botón ocre de 2 px, cifras tabulares. Los colores salen de `common/brand/brand.ts`.
 - **Correos de Supabase Auth:** plantillas en `docs/plantillas-correo-supabase-nova-criterio.md`; se pegan a mano en el panel de Supabase.
-- Los PDF siguen en **A4** a propósito (las firmas selladas fijan ese tamaño). Las fuentes de la marca no están instaladas en el Chromium del servidor: el PDF usa la alternativa del sistema.
+- Los PDF siguen en **A4** a propósito (las firmas selladas fijan ese tamaño). Las fuentes de la marca no están instaladas en el Chromium del servidor (las de `src/app/fonts` son del navegador, no del PDF): el PDF usa la alternativa del sistema.
 
 ## 6. Qué vigilan las pruebas
 

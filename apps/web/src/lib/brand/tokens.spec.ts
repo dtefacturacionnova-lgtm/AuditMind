@@ -140,7 +140,7 @@ describe('fuentes de la marca', () => {
   it('layout.tsx expone las variables que usan Tailwind y el logo, sin sustituir la fuente del cuerpo', () => {
     for (const v of ['--font-space-grotesk', '--font-jetbrains-mono', '--font-playfair']) expect(layout).toContain(`'${v}'`);
     expect(layout).toContain('className={inter.className}');
-    expect(layout).not.toMatch(/Inter\(\{[^}]*variable/);
+    expect(layout).not.toMatch(/inter = localFont\(\{[^}]*\bvariable:/);
   });
   it('la escala tipográfica es la de la lámina S2', () => {
     expect(NC_TYPE_SCALE.t1).toMatchObject({ size: 24, line: 30, weight: 600, family: 'display' });

@@ -39,11 +39,34 @@ describe('layout raíz', () => {
     expect(root).toContain('<html lang="es" data-theme="light"');
   });
   it('precarga Space Grotesk (logo en cada pantalla) y JetBrains Mono (cifras del dashboard); Playfair solo sale en el eslogan y no se precarga', () => {
-    expect(root).toMatch(/Space_Grotesk\(\{[^}]*display: 'swap' \}\)/);
-    expect(root).not.toMatch(/Space_Grotesk\(\{[^}]*preload: false/);
-    expect(root).toMatch(/JetBrains_Mono\(\{[^}]*weight: \['400', '500', '600', '700'\][^}]*display: 'swap' \}\)/);
-    expect(root).not.toMatch(/JetBrains_Mono\(\{[^}]*preload: false/);
-    expect(root).toMatch(/Playfair_Display\(\{[^}]*preload: false/);
+    expect(root).toMatch(/spaceGrotesk = localFont\(\{[^}]*display: 'swap' \}\)/);
+    expect(root).not.toMatch(/spaceGrotesk = localFont\(\{[^}]*preload: false/);
+    expect(root).toMatch(/jetbrainsMono = localFont\(\{[^}]*weight: '100 800'[^}]*display: 'swap' \}\)/);
+    expect(root).not.toMatch(/jetbrainsMono = localFont\(\{[^}]*preload: false/);
+    expect(root).toMatch(/playfair = localFont\(\{[^}]*preload: false/);
+  });
+  it('las fuentes se sirven desde el repositorio, NO desde Google Fonts (el build no depende de la red: lección #50)', () => {
+    expect(root).toContain("from 'next/font/local'");
+    expect(root).not.toContain('next/font/google');
+    for (const f of ['Inter-latin-variable', 'SpaceGrotesk-latin-variable', 'JetBrainsMono-latin-variable', 'PlayfairDisplay-Italic-latin-variable']) {
+      expect(root).toContain(`./fonts/${f}.woff2`);
+      const bytes = readFileSync(join(SRC, 'app', 'fonts', `${f}.woff2`));
+      expect(bytes.subarray(0, 4).toString('latin1')).toBe('wOF2'); // es un woff2 de verdad, no una página de error descargada
+      expect(bytes.length).toBeGreaterThan(10_000);
+    }
+  });
+  it('ningún archivo del código vuelve a importar next/font/google', () => {
+    const left: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) { walk(full); continue; }
+        if (!/\.tsx?$/.test(name) || /\.spec\.tsx?$/.test(name)) continue;
+        if (readFileSync(full, 'utf-8').includes('next/font/google')) left.push(full.slice(SRC.length + 1));
+      }
+    };
+    walk(SRC);
+    expect(left).toEqual([]);
   });
 });
 

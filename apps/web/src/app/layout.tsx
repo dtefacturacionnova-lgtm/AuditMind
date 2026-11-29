@@ -1,16 +1,19 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono, Playfair_Display, Space_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Providers } from '@/components/providers';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+// Las fuentes viven EN EL REPOSITORIO (src/app/fonts, subconjunto «latin» de Google Fonts, licencia OFL; ver src/app/fonts/LEEME.md) y se sirven con
+// next/font/local. Antes se descargaban de Google Fonts en cada `next build` y, de forma intermitente, Google devolvía una URL de fuente sin extensión:
+// el build fallaba (lección #50) y dejaba la web caída. Todas son fuentes variables: un solo archivo cubre todos los pesos.
+const inter = localFont({ src: './fonts/Inter-latin-variable.woff2', weight: '100 900', style: 'normal', display: 'swap' });
 
 // Fuentes de la identidad Nova Criterio (fase 0 del rediseño): solo se exponen como variables CSS; el cuerpo sigue en Inter como hasta hoy.
 // Space Grotesk la usa el logo en cada pantalla desde la fase 1 y JetBrains Mono las cifras del dashboard desde la fase 2b (se precargan). Playfair solo
 // sale en el eslogan del acceso: sin precarga (no se descarga hasta que una regla CSS la pida).
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600'], variable: '--font-space-grotesk', display: 'swap' });
-const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-jetbrains-mono', display: 'swap' });
-const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic'], weight: ['400', '700'], variable: '--font-playfair', display: 'swap', preload: false });
+const spaceGrotesk = localFont({ src: './fonts/SpaceGrotesk-latin-variable.woff2', weight: '300 700', style: 'normal', variable: '--font-space-grotesk', display: 'swap' });
+const jetbrainsMono = localFont({ src: './fonts/JetBrainsMono-latin-variable.woff2', weight: '100 800', style: 'normal', variable: '--font-jetbrains-mono', display: 'swap' });
+const playfair = localFont({ src: './fonts/PlayfairDisplay-Italic-latin-variable.woff2', weight: '400 900', style: 'italic', variable: '--font-playfair', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
   title: 'Nova Criterio — Intelligence Platform',

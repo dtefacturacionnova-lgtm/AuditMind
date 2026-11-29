@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { RISK_LEVELS, RiskLevel, SEM_FILL_CLASS, riskLevelFromScore } from '@/lib/brand/semaforo';
 import { apiClient } from '@/lib/api-client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -50,27 +51,29 @@ export interface UpdateRiskData extends Partial<CreateRiskData> {}
 
 // ─── Color helpers ────────────────────────────────────────────────────────────
 
+/** Color de un puntaje de riesgo: el semáforo del manual de marca (relleno + tinta oscura). Cortes en lib/brand/semaforo.ts: Bajo 1–4, Medio 5–9, Alto 10–19, Crítico 20 o más. */
 export function getRiskColor(score: number): {
-  bg: string; text: string; border: string; label: string;
+  bg: string; text: string; border: string; label: string; level: RiskLevel;
 } {
-  if (score >= 20) return { bg: 'bg-red-100',    text: 'text-red-700',    border: 'border-red-300',    label: 'Crítico' };
-  if (score >= 15) return { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-300', label: 'Alto' };
-  if (score >= 8)  return { bg: 'bg-amber-100',  text: 'text-amber-700',  border: 'border-amber-300',  label: 'Medio' };
-  return                  { bg: 'bg-green-100',  text: 'text-green-700',  border: 'border-green-300',  label: 'Bajo' };
+  const level = riskLevelFromScore(score);
+  const info = RISK_LEVELS[level];
+  return { bg: SEM_FILL_CLASS[info.color].split(' ')[0], text: 'text-sem-ink', border: 'border-transparent', label: info.label, level };
 }
 
 export const RISK_CATEGORIES: RiskCategory[] = [
   'estratégico', 'operacional', 'financiero', 'TI', 'compliance', 'reputacional', 'ESG',
 ];
 
+/** Las categorías se distinguen por su nombre: los colores del semáforo son solo para riesgo y estado, no para decorar (manual de marca, p. 8). */
+const CATEGORY_TAG = 'border border-nc-line bg-nc-panel text-nc-text';
 export const CATEGORY_COLORS: Record<RiskCategory, string> = {
-  'estratégico':  'bg-purple-100 text-purple-700',
-  'operacional':  'bg-blue-100   text-blue-700',
-  'financiero':   'bg-green-100  text-green-700',
-  'TI':           'bg-cyan-100   text-cyan-700',
-  'compliance':   'bg-amber-100  text-amber-700',
-  'reputacional': 'bg-pink-100   text-pink-700',
-  'ESG':          'bg-teal-100   text-teal-700',
+  'estratégico': CATEGORY_TAG,
+  'operacional': CATEGORY_TAG,
+  'financiero': CATEGORY_TAG,
+  'TI': CATEGORY_TAG,
+  'compliance': CATEGORY_TAG,
+  'reputacional': CATEGORY_TAG,
+  'ESG': CATEGORY_TAG,
 };
 
 export const TREND_CONFIG: Record<RiskTrend, { icon: string; color: string; label: string }> = {

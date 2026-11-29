@@ -271,17 +271,18 @@ describe('componentes propios del diseño (fase 2b)', () => {
     }
   });
 
-  it('la lista de hallazgos usa barras de riesgo y etiqueta de estado, con la misma abreviatura y el mismo texto', () => {
+  it('la lista de hallazgos usa la etiqueta de riesgo del semáforo y la de estado, con la misma abreviatura y el mismo texto', () => {
     const page = read('app', 'dashboard', 'findings', 'page.tsx');
-    expect(page).toContain('<RiskBars level={finding.severity} />');
+    expect(page).toContain('<RiskTag level={finding.severity}');
     expect(page).toContain('{sev.label.slice(0, 3).toUpperCase()}');
     expect(page).toContain('<FindingStatusTag status={finding.status} label={st.label} />');
     expect(page).toContain('↩ Recurrente');
   });
 
-  it('las etiquetas son neutras (borde de línea, 2 px) y los tonos salen de los tokens de marca', () => {
+  it('las etiquetas son del semáforo (relleno, tinta oscura, 3 px, sin píldora) y los tonos salen de los tokens de marca', () => {
     const tags = read('components', 'brand', 'NcTags.tsx');
-    expect(tags).toContain('rounded-nc border border-nc-line');
+    expect(tags).toContain('rounded-[3px]');
+    expect(tags).not.toContain('rounded-full');
     expect(tags).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(tags).toContain('aria-hidden="true"');
   });

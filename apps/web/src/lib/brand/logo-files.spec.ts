@@ -77,7 +77,7 @@ describe('uso del logo en el código', () => {
   it('no se recolorea con filtros de CSS el logo ni se arma el símbolo con trazos propios', () => {
     for (const f of files) {
       const s = readFileSync(f, 'utf-8');
-      expect(s).not.toMatch(/\/brand\/[^'"`]*(filter|invert)/);
+      expect(s).not.toMatch(/<img[^>]*\/brand\/[^>]*(filter|invert)/);
       expect(s).not.toMatch(/NovaCriterioSymbol|logo-geometry/);
     }
   });

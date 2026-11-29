@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss';
 import { bridgeColors, bridgeMono, bridgeRadius, bridgeShadows } from './src/lib/brand/palette-bridge';
+import { SEMAFORO, SEMAFORO_INK } from './src/lib/brand/semaforo';
 
 const config: Config = {
   content: [
@@ -8,6 +9,7 @@ const config: Config = {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
     // las clases de las etiquetas de estado/riesgo viven en lib/brand/status-visual.ts
     './src/lib/brand/status-visual.ts',
+    './src/lib/brand/semaforo.ts',
   ],
   theme: {
     extend: {
@@ -28,6 +30,8 @@ const config: Config = {
           pressed: 'rgb(var(--nc-pressed-rgb) / <alpha-value>)',
           'on-accent': 'rgb(var(--nc-on-accent-rgb) / <alpha-value>)',
         },
+        // Semáforo de riesgo y estado (manual de marca p. 11): un solo valor en claro y en oscuro. `sem-ink` es la tinta oscura del texto sobre cualquier relleno.
+        sem: { ...SEMAFORO, ink: SEMAFORO_INK },
         // Los colores de Tailwind que usan las pantallas (gray, blue, red… y white) pasan por el puente de paleta de la marca:
         // fuera del marco del dashboard valen lo de siempre; dentro, los de Nova Criterio (src/app/nc-bridge.css, generado).
         ...bridgeColors(),

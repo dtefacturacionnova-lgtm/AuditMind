@@ -103,6 +103,24 @@ describe('importar el balance de B-00 como siempre (sin visita)', () => {
     expect(t.created.data).not.toHaveProperty('asOfDate');
   });
 
+  it('una diferencia de UN centavo ya NO cuadra (en centavos enteros, sin errores de decimales de punto flotante)', async () => {
+    const t = setup();
+    await t.svc.importTrialBalance('aud1', { filename: 'x.csv', periodLabel: 'P', accounts: [{ ...accounts[0], debit: 1000.01 }, accounts[1]] }, user());
+    expect(t.created.data).toMatchObject({ totalDebit: 1000.01, totalCredit: 1000, isBalanced: false });
+  });
+
+  it('el ruido de los decimales no descuadra un balance que sí cuadra (0.1 + 0.2 contra 0.3)', async () => {
+    const t = setup();
+    await t.svc.importTrialBalance('aud1', {
+      filename: 'x.csv', periodLabel: 'P',
+      accounts: [
+        { code: '1', name: 'A', debit: 0.1, credit: 0, balance: 0.1 }, { code: '2', name: 'B', debit: 0.2, credit: 0, balance: 0.2 },
+        { code: '3', name: 'C', debit: 0, credit: 0.3, balance: -0.3 },
+      ],
+    }, user());
+    expect(t.created.data.isBalanced).toBe(true);
+  });
+
   it('un balance que no cuadra se guarda igual, marcado como no cuadrado', async () => {
     const t = setup();
     await t.svc.importTrialBalance('aud1', { filename: 'x.csv', periodLabel: 'P', accounts: [{ ...accounts[0], debit: 1500 }, accounts[1]] }, user());

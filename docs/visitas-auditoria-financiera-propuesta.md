@@ -242,7 +242,7 @@ Seguimiento de observaciones por visita (F3), matriz de cobertura y diferencias 
 - Las 35 + 19 pruebas de integración con Postgres real (Docker) no se corrieron en esta sesión (Docker apagado); no cambió nada de lo que cubren.
 
 **Cosas halladas (sin cambiar, para decidir):**
-1. `AuditsService.importTrialBalance` (el importador de siempre) sigue decidiendo `isBalanced` con `Math.abs(débito − crédito) < 0.01` en flotantes: una diferencia de **un centavo** puede darse por cuadrada. La carga por visita ya usa centavos enteros. No se tocó para no cambiar el comportamiento previo; el arreglo es de una línea si el usuario lo aprueba.
+1. ~~`AuditsService.importTrialBalance` decidía `isBalanced` con flotantes~~ **ARREGLADO (2026-11-29, a pedido del usuario):** ahora compara en centavos enteros (`toCents`, igual que la carga por visita): un centavo de diferencia ya no cuadra y el ruido de decimales (0.1 + 0.2 contra 0.3) no descuadra un balance que sí cuadra. Dos pruebas nuevas en `visits-regression.spec.ts` (mutación comprobada). Las demás comparaciones `< 0.01` del código son de conciliaciones (otro alcance) y no se tocaron.
 2. `listTrialBalances` y el barrido de Benford leen **todos** los `TrialBalance` del encargo, incluidos los ligados a una visita (no filtran `visitId`). Es coherente con el diseño (son balances reales del encargo), pero un encargo con visitas mostrará esas cargas también en esos listados.
 
 **Falta:** verificación visual click a click con sesión real (pestaña Visitas, carga con vista previa, base de análisis, comparación y puente).

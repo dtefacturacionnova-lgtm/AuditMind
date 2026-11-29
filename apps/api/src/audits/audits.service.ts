@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageUsageService } from '../billing/storage-usage.service';
 import { CreateAuditDto } from './dto/create-audit.dto';
+import { toCents } from './visits/visit-rules';
 import { UpdateAuditDto, UpdateAuditStatusDto } from './dto/update-audit.dto';
 import { UpdateTeamMemberRateDto } from './dto/team-rate.dto';
 import { AddTeamMemberDto, UpdateTeamMemberDto } from './dto/team.dto';
@@ -452,7 +453,8 @@ export class AuditsService {
 
     const totalDebit  = dto.accounts.reduce((s, a) => s + (a.debit  ?? 0), 0);
     const totalCredit = dto.accounts.reduce((s, a) => s + (a.credit ?? 0), 0);
-    const isBalanced  = Math.abs(totalDebit - totalCredit) < 0.01;
+    // En centavos enteros: con decimales de punto flotante, 1000.01 − 1000 da 0.00999… y un centavo de diferencia se daba por cuadrado.
+    const isBalanced  = toCents(totalDebit) === toCents(totalCredit);
 
     return this.prisma.trialBalance.create({
       data: {

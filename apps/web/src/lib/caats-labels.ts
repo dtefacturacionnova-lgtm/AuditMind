@@ -230,10 +230,10 @@ export const RISK_LEVEL_LABELS: Record<string, string> = {
 };
 
 export const RISK_LEVEL_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
-  CRITICAL: { bg: 'bg-red-50',    text: 'text-red-700',    dot: 'bg-red-500' },
-  HIGH:     { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500' },
-  MEDIUM:   { bg: 'bg-amber-50',  text: 'text-amber-700',  dot: 'bg-amber-400' },
-  LOW:      { bg: 'bg-blue-50',   text: 'text-blue-700',   dot: 'bg-blue-400' },
+  CRITICAL: { bg: 'bg-sem-rojo',     text: 'text-sem-ink', dot: 'bg-sem-rojo' },
+  HIGH:     { bg: 'bg-sem-naranja',  text: 'text-sem-ink', dot: 'bg-sem-naranja' },
+  MEDIUM:   { bg: 'bg-sem-amarillo', text: 'text-sem-ink', dot: 'bg-sem-amarillo' },
+  LOW:      { bg: 'bg-sem-verde',    text: 'text-sem-ink', dot: 'bg-sem-verde' },
 };
 
 export const CONFORMITY_LABELS: Record<string, string> = {
@@ -242,10 +242,11 @@ export const CONFORMITY_LABELS: Record<string, string> = {
 };
 
 export const CONFORMITY_COLORS: Record<string, { bg: string; text: string }> = {
-  CLOSE:          { bg: 'bg-emerald-50', text: 'text-emerald-700' },
-  ACCEPTABLE:     { bg: 'bg-blue-50',    text: 'text-blue-700' },
-  SUSPECT:        { bg: 'bg-amber-50',   text: 'text-amber-700' },
-  NON_CONFORMING: { bg: 'bg-red-50',     text: 'text-red-700' },
+  // Semáforo del manual de marca, en orden de gravedad: muy cercano = verde, aceptable = amarillo, sospechoso = naranja, no conforme = rojo.
+  CLOSE:          { bg: 'bg-sem-verde',    text: 'text-sem-ink' },
+  ACCEPTABLE:     { bg: 'bg-sem-amarillo', text: 'text-sem-ink' },
+  SUSPECT:        { bg: 'bg-sem-naranja',  text: 'text-sem-ink' },
+  NON_CONFORMING: { bg: 'bg-sem-rojo',     text: 'text-sem-ink' },
 };
 
 // ─── Clasificación por área de auditoría (AuditArea en caats-methodology.ts) ──
@@ -259,10 +260,11 @@ export const AREA_LABELS: Record<string, string> = {
 };
 
 export const AREA_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
-  fiscal:      { bg: 'bg-purple-50', text: 'text-purple-700', dot: 'bg-purple-500' },
-  financiero:  { bg: 'bg-blue-50',   text: 'text-blue-700',   dot: 'bg-blue-500' },
-  operativo:   { bg: 'bg-amber-50',  text: 'text-amber-700',  dot: 'bg-amber-500' },
-  transversal: { bg: 'bg-slate-100', text: 'text-slate-700',  dot: 'bg-slate-500' },
+  // Las áreas son una categoría, no riesgo ni estado: neutras (se distinguen por su nombre).
+  fiscal:      { bg: 'bg-nc-panel', text: 'text-nc-text', dot: 'bg-nc-muted' },
+  financiero:  { bg: 'bg-nc-panel', text: 'text-nc-text', dot: 'bg-nc-accent' },
+  operativo:   { bg: 'bg-nc-panel', text: 'text-nc-text', dot: 'bg-nc-line-strong' },
+  transversal: { bg: 'bg-nc-panel', text: 'text-nc-text', dot: 'bg-nc-text' },
 };
 
 export function fieldLabel(key: string): string {

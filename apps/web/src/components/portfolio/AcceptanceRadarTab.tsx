@@ -39,7 +39,7 @@ function Semaforo({ result }: { result: AcceptanceRating }) {
   return (
     <div className={`flex items-center gap-3 rounded-2xl border-2 ${cfg.border} ${cfg.bg} px-5 py-4`}>
       <span className={`w-4 h-4 rounded-full ${
-        result === 'GREEN' ? 'bg-emerald-500' : result === 'YELLOW' ? 'bg-amber-500' : result === 'RED' ? 'bg-red-500' : 'bg-gray-300'
+        result === 'GREEN' ? 'bg-sem-ink' : result === 'YELLOW' ? 'bg-sem-ink' : result === 'RED' ? 'bg-sem-ink' : 'bg-sem-gris'
       }`} />
       <div>
         <p className={`text-sm font-bold ${cfg.color}`}>Resultado global: {cfg.label}</p>

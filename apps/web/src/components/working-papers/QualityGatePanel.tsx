@@ -3,14 +3,16 @@
 import { useState } from 'react';
 import { Sparkles, Loader2, CheckCircle2, AlertTriangle, XCircle, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 import { useQualityCheck, type QualityCheckResult, type QualityLevel } from '@/hooks/useWorkingPaperGraph';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Level display config ─────────────────────────────────────────────────────
 
 const LEVEL_CONFIG: Record<QualityLevel, { label: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
-  EXCELENTE:    { label: 'Excelente',    color: 'text-emerald-700', bg: 'bg-emerald-50',  border: 'border-emerald-200', icon: CheckCircle2 },
-  BUENA:        { label: 'Buena',        color: 'text-blue-700',    bg: 'bg-blue-50',     border: 'border-blue-200',    icon: ShieldCheck },
-  ACEPTABLE:    { label: 'Aceptable',    color: 'text-amber-700',   bg: 'bg-amber-50',    border: 'border-amber-200',   icon: AlertTriangle },
-  INSUFICIENTE: { label: 'Insuficiente', color: 'text-red-700',     bg: 'bg-red-50',      border: 'border-red-200',     icon: XCircle },
+  // Semáforo del manual de marca: excelente y buena = verde, aceptable = amarillo, insuficiente = rojo.
+  EXCELENTE:    { label: 'Excelente',    color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent', icon: CheckCircle2 },
+  BUENA:        { label: 'Buena',        color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent', icon: ShieldCheck },
+  ACEPTABLE:    { label: 'Aceptable',    color: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-transparent', icon: AlertTriangle },
+  INSUFICIENTE: { label: 'Insuficiente', color: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-transparent', icon: XCircle },
 };
 
 // ─── Score ring ───────────────────────────────────────────────────────────────
@@ -23,10 +25,10 @@ function ScoreRing({ score, level }: { score: number; level: QualityLevel }) {
   const dash  = circ * (score / 100);
 
   const strokeColor =
-    level === 'EXCELENTE'    ? '#10b981' :
-    level === 'BUENA'        ? '#3b82f6' :
-    level === 'ACEPTABLE'    ? '#f59e0b' :
-                               '#ef4444';
+    level === 'EXCELENTE'    ? SEMAFORO.verde :
+    level === 'BUENA'        ? SEMAFORO.verde :
+    level === 'ACEPTABLE'    ? SEMAFORO.amarillo :
+                               SEMAFORO.rojo;
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
@@ -132,7 +134,7 @@ export function QualityGatePanel({ paperId, existingScore, existingReport }: Qua
           <div className="flex items-center gap-5">
             <ScoreRing score={displayScore} level={displayLevel} />
             <div className="flex-1">
-              <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold mb-2 ${LEVEL_CONFIG[displayLevel].bg} ${LEVEL_CONFIG[displayLevel].color} ${LEVEL_CONFIG[displayLevel].border} border`}>
+              <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold mb-2 ${LEVEL_CONFIG[displayLevel].bg} ${LEVEL_CONFIG[displayLevel].color} ${LEVEL_CONFIG[displayLevel].border} border`}>
                 {(() => { const Icon = LEVEL_CONFIG[displayLevel].icon; return <Icon className="w-3 h-3" />; })()}
                 Calidad {LEVEL_CONFIG[displayLevel].label}
               </div>

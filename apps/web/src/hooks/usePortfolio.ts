@@ -818,10 +818,10 @@ export const CLIENT_STATUS_CONFIG: Record<ClientStatus, { label: string; color: 
 };
 
 export const ACCEPTANCE_RATING_CONFIG: Record<AcceptanceRating, { label: string; color: string; bg: string; border: string }> = {
-  PENDING: { label: 'Pendiente', color: 'text-gray-500',    bg: 'bg-gray-100',    border: 'border-gray-200' },
-  GREEN:   { label: 'Verde',     color: 'text-emerald-700', bg: 'bg-emerald-100', border: 'border-emerald-300' },
-  YELLOW:  { label: 'Amarillo',  color: 'text-amber-700',   bg: 'bg-amber-100',   border: 'border-amber-300' },
-  RED:     { label: 'Rojo',      color: 'text-red-700',     bg: 'bg-red-100',     border: 'border-red-300' },
+  PENDING: { label: 'Pendiente', color: 'text-nc-text', bg: 'bg-nc-panel',     border: 'border-nc-line' },
+  GREEN:   { label: 'Verde',     color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-sem-verde' },
+  YELLOW:  { label: 'Amarillo',  color: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-sem-amarillo' },
+  RED:     { label: 'Rojo',      color: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-sem-rojo' },
 };
 
 export const PROPOSAL_STATUS_CONFIG: Record<ProposalStatus, { label: string; color: string; bg: string }> = {

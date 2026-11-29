@@ -12,6 +12,7 @@ import {
   fieldLabel, testLabel, formatValue,
   RISK_LEVEL_LABELS, RISK_LEVEL_COLORS, CONFORMITY_LABELS, CONFORMITY_COLORS,
 } from '@/lib/caats-labels';
+import { RiskTag } from '@/components/brand/NcTags';
 
 export function ResultSection({
   title,
@@ -47,13 +48,7 @@ function KpiStat({ label, value }: { label: string; value: string }) {
 }
 
 function SeverityBadge({ level }: { level: string }) {
-  const c = RISK_LEVEL_COLORS[level] ?? RISK_LEVEL_COLORS.LOW;
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0', c.bg, c.text)}>
-      <span className={cn('w-1.5 h-1.5 rounded-full', c.dot)} />
-      {RISK_LEVEL_LABELS[level] ?? level}
-    </span>
-  );
+  return <RiskTag level={level} className="shrink-0 font-bold">{RISK_LEVEL_LABELS[level] ?? level}</RiskTag>;
 }
 
 export interface FindingLike {
@@ -210,7 +205,7 @@ export function AnalysisResultView({ result }: { result: Record<string, unknown>
         <div className={cn('rounded-xl px-4 py-3 flex items-center gap-3', CONFORMITY_COLORS[conformity]?.bg ?? 'bg-gray-50')}>
           <ShieldCheck className={cn('w-5 h-5 shrink-0', CONFORMITY_COLORS[conformity]?.text ?? 'text-gray-600')} />
           <div>
-            <p className="text-[11px] font-medium text-gray-500">Conformidad con Ley de Benford</p>
+            <p className={cn('text-[11px] font-medium', CONFORMITY_COLORS[conformity]?.text ?? 'text-gray-500')}>Conformidad con Ley de Benford</p>
             <p className={cn('text-sm font-bold', CONFORMITY_COLORS[conformity]?.text ?? 'text-gray-800')}>
               {CONFORMITY_LABELS[conformity] ?? conformity}
             </p>

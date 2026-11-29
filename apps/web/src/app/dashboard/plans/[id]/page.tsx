@@ -12,6 +12,8 @@ import {
 import NextLink from 'next/link';
 import { apiClient } from '@/lib/api-client';
 import { Header } from '@/components/layout/Header';
+import { RiskTag } from '@/components/brand/NcTags';
+import { SEMAFORO, SEM_FILL_CLASS } from '@/lib/brand/semaforo';
 import {
   usePlan, useApprovePlan, useActivatePlan, useClosePlan,
   useUpdatePlanItem, useRemovePlanItem, useUpdatePlan, useAddPlanAmendment, useDeletePlan, useAddPlanItem,
@@ -46,8 +48,8 @@ function fmtCurrency(v?: number | null) {
 function CapacityBar({ pct, allocated, remaining, total }: {
   pct: number; allocated: number; remaining: number; total: number;
 }) {
-  const color = pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500';
-  const textColor = pct >= 90 ? 'text-red-600' : pct >= 70 ? 'text-amber-600' : 'text-emerald-600';
+  const color = pct >= 90 ? 'bg-sem-rojo' : pct >= 70 ? 'bg-sem-amarillo' : 'bg-sem-verde';
+  const textColor = 'text-nc-text'; // el color del semáforo lo lleva la barra; el amarillo nunca es texto
   return (
     <div className="space-y-2">
       <div className="flex justify-between text-sm">
@@ -176,7 +178,7 @@ function ImportFromBancoPanel({ planId, planYear, onClose }: { planId: string; p
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-mono text-gray-400">{p.correlative}</span>
                             {p.finalRiskLevel && (
-                              <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${rl.bg} ${rl.color}`}>
+                              <span className={`text-xs px-1.5 py-0.5 rounded-[3px] font-semibold ${rl.bg} ${rl.color}`}>
                                 {rl.label}
                               </span>
                             )}
@@ -229,7 +231,7 @@ function ImportFromBancoPanel({ planId, planYear, onClose }: { planId: string; p
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-mono text-gray-400">{p.correlative}</span>
                             {p.finalRiskLevel && (
-                              <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${rl.bg} ${rl.color}`}>
+                              <span className={`text-xs px-1.5 py-0.5 rounded-[3px] font-semibold ${rl.bg} ${rl.color}`}>
                                 {rl.label}
                               </span>
                             )}
@@ -317,10 +319,6 @@ function QuickAddProjectForm({ planId, existingProjectIds, onAdded }: {
     } catch { /* el motivo se muestra abajo (importMut.error) */ }
   };
 
-  const RISK_COLORS: Record<string, string> = {
-    CRITICO: 'text-red-600', ALTO: 'text-orange-600', MEDIO: 'text-amber-600', BAJO: 'text-green-600',
-  };
-
   return (
     <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
       <div>
@@ -356,9 +354,7 @@ function QuickAddProjectForm({ planId, existingProjectIds, onAdded }: {
               <span className="font-mono text-gray-400 flex-shrink-0">{p.correlative}</span>
               <span className="flex-1 truncate text-gray-800 font-medium">{p.name}</span>
               {p.finalRiskLevel && (
-                <span className={`flex-shrink-0 font-semibold ${RISK_COLORS[p.finalRiskLevel] ?? 'text-gray-500'}`}>
-                  {p.finalRiskLevel}
-                </span>
+                <RiskTag level={p.finalRiskLevel} className="flex-shrink-0 font-semibold">{p.finalRiskLevel}</RiskTag>
               )}
               <span className="flex-shrink-0 text-gray-400">{p.planYear}</span>
             </label>
@@ -407,7 +403,7 @@ function PlanItemRow({ item, planId, canEdit }: { item: PlanItem; planId: string
   const realPct = realHours !== null && item.estimatedHours > 0
     ? Math.round((realHours / item.estimatedHours) * 100) : null;
   const realTone = realPct === null ? 'text-gray-500'
-    : realPct >= 100 ? 'text-red-600' : realPct >= 80 ? 'text-amber-600' : 'text-emerald-600';
+    : 'text-nc-text';
 
   const handleLink = async () => {
     if (!pickedAuditId) return;
@@ -456,9 +452,9 @@ function PlanItemRow({ item, planId, canEdit }: { item: PlanItem; planId: string
         </div>
       ) : (
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
-          (riskNum ?? 0) >= 80 ? 'bg-red-50 text-red-700' :
-          (riskNum ?? 0) >= 60 ? 'bg-amber-50 text-amber-700' :
-          'bg-green-50 text-green-700'
+          (riskNum ?? 0) >= 80 ? SEM_FILL_CLASS.rojo :
+          (riskNum ?? 0) >= 60 ? SEM_FILL_CLASS.amarillo :
+          SEM_FILL_CLASS.verde
         }`}>
           {riskNum ?? '—'}
         </div>
@@ -474,7 +470,7 @@ function PlanItemRow({ item, planId, canEdit }: { item: PlanItem; planId: string
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           {displaySub && <span className="text-xs text-gray-400">{displaySub}</span>}
           {isFromProject && rl && (
-            <span className={`text-xs px-1.5 py-0 rounded-full font-medium ${rl.bg} ${rl.color}`}>
+            <span className={`text-xs px-1.5 py-0 rounded-[3px] font-medium ${rl.bg} ${rl.color}`}>
               {rl.label}
             </span>
           )}
@@ -583,7 +579,7 @@ function PlanItemRow({ item, planId, canEdit }: { item: PlanItem; planId: string
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${pr.bg} ${pr.color}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-[3px] font-medium ${pr.bg} ${pr.color}`}>
             {pr.label}
           </span>
           <span className="text-xs font-mono text-gray-600 w-16 text-right">
@@ -684,17 +680,18 @@ function DonutChart({ segments, size = 130, strokeWidth = 22 }: {
 
 // ─── Quarterly Gantt Timeline ─────────────────────────────────────────────────
 const QUARTER_COLORS: Record<string, { label: string; bg: string; text: string; border: string }> = {
-  Q1: { label: 'T1 Ene–Mar', bg: 'bg-sky-50',    text: 'text-sky-700',    border: 'border-sky-200' },
-  Q2: { label: 'T2 Abr–Jun', bg: 'bg-violet-50', text: 'text-violet-700', border: 'border-violet-200' },
-  Q3: { label: 'T3 Jul–Sep', bg: 'bg-amber-50',  text: 'text-amber-700',  border: 'border-amber-200' },
-  Q4: { label: 'T4 Oct–Dic', bg: 'bg-emerald-50',text: 'text-emerald-700',border: 'border-emerald-200' },
+  // Los trimestres son una categoría, no riesgo ni estado: neutros.
+  Q1: { label: 'T1 Ene–Mar', bg: 'bg-nc-panel', text: 'text-nc-text', border: 'border-nc-line' },
+  Q2: { label: 'T2 Abr–Jun', bg: 'bg-nc-panel', text: 'text-nc-text', border: 'border-nc-line' },
+  Q3: { label: 'T3 Jul–Sep', bg: 'bg-nc-panel', text: 'text-nc-text', border: 'border-nc-line' },
+  Q4: { label: 'T4 Oct–Dic', bg: 'bg-nc-panel', text: 'text-nc-text', border: 'border-nc-line' },
 };
 
 const GANTT_RISK_COLORS: Record<string, string> = {
-  CRITICO: '#ef4444',
-  ALTO:    '#f97316',
-  MEDIO:   '#f59e0b',
-  BAJO:    '#22c55e',
+  CRITICO: SEMAFORO.rojo,
+  ALTO:    SEMAFORO.naranja,
+  MEDIO:   SEMAFORO.amarillo,
+  BAJO:    SEMAFORO.verde,
 };
 
 function getQuarter(date: Date): 'Q1' | 'Q2' | 'Q3' | 'Q4' {
@@ -766,7 +763,7 @@ function QuarterlyTimeline({ items, year }: { items: PlanItem[]; year: number })
               {qItems.map(item => {
                 const name = item.auditProject?.name ?? item.auditEntity?.name ?? '—';
                 const riskLevel = item.auditProject?.finalRiskLevel;
-                const barColor = GANTT_RISK_COLORS[riskLevel ?? ''] ?? '#60a5fa';
+                const barColor = GANTT_RISK_COLORS[riskLevel ?? ''] ?? SEMAFORO.gris;
 
                 const sd = new Date(item.tentativeStartDate!).getTime();
                 const ed = new Date(item.tentativeEndDate!).getTime();
@@ -900,10 +897,10 @@ function UniverseCoverageReport({ plan }: { plan: AuditPlan }) {
   }
 
   const RISK_COLORS: Record<string, { bg: string; text: string }> = {
-    CRITICO: { bg: 'bg-red-100',    text: 'text-red-700' },
-    ALTO:    { bg: 'bg-orange-100', text: 'text-orange-700' },
-    MEDIO:   { bg: 'bg-amber-100',  text: 'text-amber-700' },
-    BAJO:    { bg: 'bg-green-100',  text: 'text-green-700' },
+    CRITICO: { bg: 'bg-sem-rojo',     text: 'text-sem-ink' },
+    ALTO:    { bg: 'bg-sem-naranja',  text: 'text-sem-ink' },
+    MEDIO:   { bg: 'bg-sem-amarillo', text: 'text-sem-ink' },
+    BAJO:    { bg: 'bg-sem-verde',    text: 'text-sem-ink' },
   };
 
   return (
@@ -920,15 +917,12 @@ function UniverseCoverageReport({ plan }: { plan: AuditPlan }) {
         </div>
         <div className={cn(
           'rounded-xl border p-4 text-center',
-          pct >= 70 ? 'bg-emerald-50 border-emerald-200' :
-          pct >= 40 ? 'bg-amber-50 border-amber-200' :
-          'bg-red-50 border-red-200',
+          pct >= 70 ? 'bg-sem-verde border-transparent' :
+          pct >= 40 ? 'bg-sem-amarillo border-transparent' :
+          'bg-sem-rojo border-transparent',
         )}>
-          <p className={cn(
-            'text-3xl font-black',
-            pct >= 70 ? 'text-emerald-700' : pct >= 40 ? 'text-amber-700' : 'text-red-700',
-          )}>{pct}%</p>
-          <p className="text-xs text-gray-500 mt-1">Cobertura del banco</p>
+          <p className="text-3xl font-black text-sem-ink">{pct}%</p>
+          <p className="text-xs text-sem-ink mt-1">Cobertura del banco</p>
         </div>
       </div>
 
@@ -985,9 +979,9 @@ function UniverseCoverageReport({ plan }: { plan: AuditPlan }) {
               let gapLabel = 'Sin registro';
               let gapColor = 'text-gray-400';
               if (gapDays !== null) {
-                if (gapDays < 365) { gapLabel = `${Math.floor(gapDays / 30) || 1} meses`; gapColor = 'text-emerald-600'; }
-                else if (gapDays < 730) { gapLabel = `${Math.floor(gapDays / 30)} meses`; gapColor = 'text-amber-600'; }
-                else { gapLabel = `${(gapDays / 365).toFixed(1)} años`; gapColor = 'text-red-600'; }
+                if (gapDays < 365) { gapLabel = `${Math.floor(gapDays / 30) || 1} meses`; gapColor = 'text-nc-text'; }
+                else if (gapDays < 730) { gapLabel = `${Math.floor(gapDays / 30)} meses`; gapColor = 'text-nc-text'; }
+                else { gapLabel = `${(gapDays / 365).toFixed(1)} años`; gapColor = 'text-nc-text'; }
               }
 
               return (
@@ -1009,7 +1003,7 @@ function UniverseCoverageReport({ plan }: { plan: AuditPlan }) {
                   </td>
                   <td className="px-3 py-2.5 text-center">
                     {rl ? (
-                      <span className={`px-1.5 py-0.5 rounded-full font-semibold ${rl.bg} ${rl.text}`}>
+                      <span className={`px-1.5 py-0.5 rounded-[3px] font-semibold ${rl.bg} ${rl.text}`}>
                         {RISK_LEVEL_CONFIG[p.finalRiskLevel!]?.label ?? p.finalRiskLevel}
                       </span>
                     ) : <span className="text-gray-300">—</span>}
@@ -1083,10 +1077,10 @@ function CapacityHeatmap({ items, year }: { items: PlanItem[]; year: number }) {
   const heatColor = (hours: number) => {
     if (hours === 0) return 'bg-gray-50 text-gray-300';
     const pct = hours / maxHours;
-    if (pct >= 0.75) return 'bg-red-500 text-white';
-    if (pct >= 0.50) return 'bg-orange-400 text-white';
-    if (pct >= 0.25) return 'bg-amber-300 text-gray-800';
-    return 'bg-blue-100 text-blue-800';
+    if (pct >= 0.75) return SEM_FILL_CLASS.rojo;
+    if (pct >= 0.50) return SEM_FILL_CLASS.naranja;
+    if (pct >= 0.25) return SEM_FILL_CLASS.amarillo;
+    return SEM_FILL_CLASS.verde;
   };
 
   if (names.length === 0) {
@@ -1115,10 +1109,10 @@ function CapacityHeatmap({ items, year }: { items: PlanItem[]; year: number }) {
           Mapa de capacidad por auditor {year}
         </p>
         <div className="ml-auto flex items-center gap-2 text-[10px] text-gray-400">
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-100 inline-block"/>Bajo</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-amber-300 inline-block"/>Medio</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-orange-400 inline-block"/>Alto</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-500 inline-block"/>Crítico</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-[2px] bg-sem-verde inline-block"/>Bajo</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-[2px] bg-sem-amarillo inline-block"/>Medio</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-[2px] bg-sem-naranja inline-block"/>Alto</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-[2px] bg-sem-rojo inline-block"/>Crítico</span>
         </div>
       </div>
       <div className="overflow-x-auto">
@@ -1209,8 +1203,8 @@ function calcMaturityScore(plan: AuditPlan) {
 function MaturityScoreCard({ plan }: { plan: AuditPlan }) {
   const { score, dimensions } = calcMaturityScore(plan);
   if (plan.items.length === 0) return null;
-  const color = score >= 75 ? 'text-emerald-600' : score >= 50 ? 'text-amber-600' : 'text-red-600';
-  const bg    = score >= 75 ? 'bg-emerald-50 border-emerald-200' : score >= 50 ? 'bg-amber-50 border-amber-200' : 'bg-red-50 border-red-200';
+  const color = 'text-nc-text'; // el color del semáforo lo llevan la barra y el borde; el amarillo nunca es texto
+  const bg    = score >= 75 ? 'bg-white border-sem-verde' : score >= 50 ? 'bg-white border-sem-amarillo' : 'bg-white border-sem-rojo';
   const label = score >= 75 ? 'Plan maduro' : score >= 50 ? 'En desarrollo' : 'Necesita mejoras';
   return (
     <div className={`rounded-xl border p-4 ${bg}`}>
@@ -1232,7 +1226,7 @@ function MaturityScoreCard({ plan }: { plan: AuditPlan }) {
               <span className="text-[11px] font-bold text-gray-700">{d.pts}/{d.max}</span>
             </div>
             <div className="h-1.5 bg-white/70 rounded-full overflow-hidden mt-0.5">
-              <div className={`h-full rounded-full ${d.pts / d.max >= 0.8 ? 'bg-emerald-500' : d.pts / d.max >= 0.5 ? 'bg-amber-400' : 'bg-red-400'}`}
+              <div className={`h-full rounded-full ${d.pts / d.max >= 0.8 ? 'bg-sem-verde' : d.pts / d.max >= 0.5 ? 'bg-sem-amarillo' : 'bg-sem-rojo'}`}
                 style={{ width: `${(d.pts / d.max) * 100}%` }} />
             </div>
             <p className="text-[10px] text-gray-400 mt-0.5">{d.tip}</p>
@@ -1316,8 +1310,8 @@ function AuditorViewTab({ plan }: { plan: AuditPlan }) {
                 return (
                   <div key={item.id} className="flex items-center gap-2 py-1 border-b border-gray-50 last:border-0 text-xs">
                     {rl ? (
-                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${rl === 'CRITICO' ? 'bg-red-500' : rl === 'ALTO' ? 'bg-orange-500' : rl === 'MEDIO' ? 'bg-amber-400' : 'bg-green-500'}`} />
-                    ) : <span className="w-2 h-2 rounded-full flex-shrink-0 bg-blue-300" />}
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${rl === 'CRITICO' ? 'bg-sem-rojo' : rl === 'ALTO' ? 'bg-sem-naranja' : rl === 'MEDIO' ? 'bg-sem-amarillo' : 'bg-sem-verde'}`} />
+                    ) : <span className="w-2 h-2 rounded-full flex-shrink-0 bg-sem-gris" />}
                     <span className="flex-1 text-gray-700 truncate">{itemName}</span>
                     {item.tentativeStartDate && (
                       <span className="text-[10px] text-gray-400 flex-shrink-0 hidden sm:inline">
@@ -1352,11 +1346,11 @@ function AnalysisTab({ plan }: { plan: AuditPlan }) {
   }, [items]);
 
   const riskDonutSegments = [
-    { label: 'Crítico', value: riskCounts.CRITICO, color: '#ef4444', textColor: 'text-red-600' },
-    { label: 'Alto',    value: riskCounts.ALTO,    color: '#f97316', textColor: 'text-orange-600' },
-    { label: 'Medio',   value: riskCounts.MEDIO,   color: '#f59e0b', textColor: 'text-amber-600' },
-    { label: 'Bajo',    value: riskCounts.BAJO,    color: '#22c55e', textColor: 'text-green-600' },
-    { label: 'Sin nivel', value: riskCounts.SIN_NIVEL, color: '#cbd5e1', textColor: 'text-slate-500' },
+    { label: 'Crítico', value: riskCounts.CRITICO, color: SEMAFORO.rojo,     textColor: 'text-nc-text' },
+    { label: 'Alto',    value: riskCounts.ALTO,    color: SEMAFORO.naranja,  textColor: 'text-nc-text' },
+    { label: 'Medio',   value: riskCounts.MEDIO,   color: SEMAFORO.amarillo, textColor: 'text-nc-text' },
+    { label: 'Bajo',    value: riskCounts.BAJO,    color: SEMAFORO.verde,    textColor: 'text-nc-text' },
+    { label: 'Sin nivel', value: riskCounts.SIN_NIVEL, color: SEMAFORO.gris, textColor: 'text-nc-muted' },
   ].filter(s => s.value > 0);
 
   // ── Priority distribution ──
@@ -1417,7 +1411,7 @@ function AnalysisTab({ plan }: { plan: AuditPlan }) {
             value: `${schedPct}%`,
             sub:   `${withDates} de ${items.length} auditorías`,
             icon: <Calendar className="w-5 h-5 text-amber-600" />,
-            bg:   schedPct === 100 ? 'bg-emerald-50 border-emerald-200' : schedPct >= 50 ? 'bg-amber-50 border-amber-200' : 'bg-red-50 border-red-200',
+            bg:   schedPct === 100 ? 'bg-white border-sem-verde' : schedPct >= 50 ? 'bg-white border-sem-amarillo' : 'bg-white border-sem-rojo',
           },
           {
             label: 'Presupuesto total',
@@ -1542,11 +1536,11 @@ function AnalysisTab({ plan }: { plan: AuditPlan }) {
                 <p className="text-xs font-semibold text-slate-700">Distribución de prioridad</p>
                 <div className="flex gap-3 mt-1.5">
                   {[
-                    { label: 'Alta',  count: priorityCounts[1], color: 'bg-red-100 text-red-700' },
-                    { label: 'Media', count: priorityCounts[2], color: 'bg-amber-100 text-amber-700' },
-                    { label: 'Baja',  count: priorityCounts[3], color: 'bg-gray-100 text-gray-600' },
+                    { label: 'Alta',  count: priorityCounts[1], color: 'border border-nc-line bg-nc-panel text-nc-text' },
+                    { label: 'Media', count: priorityCounts[2], color: 'border border-nc-line bg-nc-panel text-nc-text' },
+                    { label: 'Baja',  count: priorityCounts[3], color: 'border border-nc-line bg-nc-panel text-nc-text' },
                   ].map(p => (
-                    <span key={p.label} className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${p.color}`}>
+                    <span key={p.label} className={`text-[11px] px-2 py-0.5 rounded-[3px] font-semibold ${p.color}`}>
                       {p.count} {p.label}
                     </span>
                   ))}
@@ -1982,7 +1976,7 @@ Genera en español un resumen ejecutivo de 3-4 párrafos (máximo 350 palabras) 
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-3xl font-black text-gray-900">{plan.year}</span>
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${st.bg} ${st.color}`}>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold ${st.bg} ${st.color}`}>
                     <StatusIcon className="w-3 h-3" />
                     {st.label}
                   </span>

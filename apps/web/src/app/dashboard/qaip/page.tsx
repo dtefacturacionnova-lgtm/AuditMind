@@ -40,7 +40,7 @@ function Semaforo({ result }: { result: AcceptanceRating }) {
   return (
     <div className={`flex items-center gap-3 rounded-2xl border-2 ${cfg.border} ${cfg.bg} px-5 py-4`}>
       <span className={`w-4 h-4 rounded-full ${
-        result === 'GREEN' ? 'bg-emerald-500' : result === 'YELLOW' ? 'bg-amber-500' : result === 'RED' ? 'bg-red-500' : 'bg-gray-300'
+        result === 'GREEN' ? 'bg-sem-ink' : result === 'YELLOW' ? 'bg-sem-ink' : result === 'RED' ? 'bg-sem-ink' : 'bg-sem-gris'
       }`} />
       <div>
         <p className={`text-sm font-bold ${cfg.color}`}>Resultado global: {cfg.label}</p>
@@ -304,7 +304,7 @@ function TrackPanel({ track }: { track: QaipTrack }) {
             }`}
           >
             <span>{a.period}</span>
-            <span className={`w-2 h-2 rounded-full ${QAIP_RATING_CONFIG[a.overallResult].bg.replace('100', '500')}`} />
+            <span className={`w-2 h-2 rounded-full ${QAIP_RATING_CONFIG[a.overallResult].bg}`} />
           </button>
         ))}
       </aside>
@@ -524,8 +524,8 @@ function FindingCard({ finding }: { finding: QaipFinding }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${sCfg.bg} ${sCfg.color}`}>{sCfg.label}</span>
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${stCfg.bg} ${stCfg.color}`}>{stCfg.label}</span>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[3px] ${sCfg.bg} ${sCfg.color}`}>{sCfg.label}</span>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[3px] ${stCfg.bg} ${stCfg.color}`}>{stCfg.label}</span>
             <span className="text-[11px] text-gray-400">{QAIP_TRACK_LABEL[finding.track].label} · {finding.source}</span>
           </div>
           <p className="text-sm text-gray-800">{finding.description}</p>

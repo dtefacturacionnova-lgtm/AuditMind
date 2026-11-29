@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { useUser, useMyProfile } from '@/hooks/useUser';
+import { semToneClass } from '@/lib/brand/semaforo';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -99,10 +100,10 @@ const TIMING_LABEL: Record<AuditTiming, string> = {
 };
 
 const RMM_COLOR: Record<string, string> = {
-  BAJO: 'bg-green-100 text-green-700',
-  MODERADO: 'bg-yellow-100 text-yellow-700',
-  ALTO: 'bg-orange-100 text-orange-700',
-  MUY_ALTO: 'bg-red-100 text-red-700',
+  BAJO: 'bg-sem-verde text-sem-ink',
+  MODERADO: 'bg-sem-amarillo text-sem-ink',
+  ALTO: 'bg-sem-naranja text-sem-ink',
+  MUY_ALTO: 'bg-sem-rojo text-sem-ink',
 };
 
 // ─── Referenciar papel de trabajo (referencia cruzada) ─────────────────────────
@@ -270,12 +271,12 @@ function AssignMeButton({ onAssign, label }: { onAssign: (name: string, id: stri
 }
 
 function ProcStatusBadge({ status }: { status: ProcStatus }) {
-  const base = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium';
+  const base = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-medium';
   const styles: Record<ProcStatus, string> = {
-    PENDING:     'bg-gray-100 text-gray-600',
-    IN_PROGRESS: 'bg-blue-100 text-blue-700',
-    COMPLETED:   'bg-emerald-100 text-emerald-700',
-    NA:          'bg-slate-100 text-slate-500',
+    PENDING:     semToneClass('neutral'),
+    IN_PROGRESS: semToneClass('neutral'),
+    COMPLETED:   semToneClass('verde'),
+    NA:          semToneClass('gris'),
   };
   const icons: Record<ProcStatus, React.ReactElement> = {
     PENDING:     <Clock className="w-3 h-3" />,
@@ -292,12 +293,12 @@ function ProcStatusBadge({ status }: { status: ProcStatus }) {
 }
 
 function ConclusionBadge({ conclusion }: { conclusion: StepConclusion }) {
-  const base = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium';
+  const base = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] text-xs font-medium';
   const styles: Record<StepConclusion, string> = {
-    PENDING:      'bg-gray-100 text-gray-500',
-    NO_EXCEPTION: 'bg-emerald-100 text-emerald-700',
-    EXCEPTION:    'bg-red-100 text-red-700',
-    NA:           'bg-slate-100 text-slate-500',
+    PENDING:      semToneClass('neutral'),
+    NO_EXCEPTION: semToneClass('verde'),
+    EXCEPTION:    semToneClass('rojo'),
+    NA:           semToneClass('gris'),
   };
   return <span className={`${base} ${styles[conclusion]}`}>{CONCLUSION_LABEL[conclusion]}</span>;
 }
@@ -1080,7 +1081,7 @@ function ProcCard({
               <span className="text-xs text-gray-500">{proc.assertions.join(' · ')}</span>
             )}
             {proc.rmmLevel && (
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${RMM_COLOR[proc.rmmLevel] ?? 'bg-gray-100 text-gray-600'}`}>
+              <span className={`px-1.5 py-0.5 rounded-[3px] text-[10px] font-semibold ${RMM_COLOR[proc.rmmLevel] ?? 'bg-sem-gris text-sem-ink'}`}>
                 RMM {proc.rmmLevel}
               </span>
             )}

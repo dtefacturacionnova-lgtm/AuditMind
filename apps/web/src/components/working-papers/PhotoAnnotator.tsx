@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Circle, ArrowUpRight, Type, Trash2 } from 'lucide-react';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 /**
  * Capa de marcado sobre una foto (EVD-14, Fase 3) — el auditor dibuja círculo/
@@ -126,28 +127,28 @@ export function PhotoAnnotator({ imageUrl, anotaciones, onChange }: Props) {
         >
           <defs>
             <marker id="flecha-punta" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-              <path d="M0,0 L8,4 L0,8 Z" fill="#dc2626" />
+              <path d="M0,0 L8,4 L0,8 Z" fill={SEMAFORO.rojo} />
             </marker>
           </defs>
           {anotaciones.map((a, i) => (
             <g key={i}>
               {a.tipo === 'circulo' && (
-                <circle cx={a.x * 100} cy={a.y * 100} r={(a.radio ?? 0.05) * 100} fill="none" stroke="#dc2626" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+                <circle cx={a.x * 100} cy={a.y * 100} r={(a.radio ?? 0.05) * 100} fill="none" stroke={SEMAFORO.rojo} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
               )}
               {a.tipo === 'flecha' && (
-                <line x1={a.x * 100} y1={a.y * 100} x2={(a.x2 ?? a.x) * 100} y2={(a.y2 ?? a.y) * 100} stroke="#dc2626" strokeWidth={1.2} vectorEffect="non-scaling-stroke" markerEnd="url(#flecha-punta)" />
+                <line x1={a.x * 100} y1={a.y * 100} x2={(a.x2 ?? a.x) * 100} y2={(a.y2 ?? a.y) * 100} stroke={SEMAFORO.rojo} strokeWidth={1.2} vectorEffect="non-scaling-stroke" markerEnd="url(#flecha-punta)" />
               )}
               {a.tipo === 'texto' && (
-                <circle cx={a.x * 100} cy={a.y * 100} r={1.6} fill="#dc2626" />
+                <circle cx={a.x * 100} cy={a.y * 100} r={1.6} fill={SEMAFORO.rojo} />
               )}
-              <text x={a.x * 100 + 2} y={a.y * 100 - 2} fontSize={4} fill="#dc2626" fontWeight="bold" stroke="white" strokeWidth={0.6} paintOrder="stroke">{i + 1}</text>
+              <text x={a.x * 100 + 2} y={a.y * 100 - 2} fontSize={4} fill={SEMAFORO.rojo} fontWeight="bold" stroke="white" strokeWidth={0.6} paintOrder="stroke">{i + 1}</text>
             </g>
           ))}
           {dibujando && herramienta === 'circulo' && (
-            <circle cx={dibujando.x * 100} cy={dibujando.y * 100} r={Math.hypot(dibujando.x2 - dibujando.x, dibujando.y2 - dibujando.y) * 100} fill="none" stroke="#dc2626" strokeWidth={1} strokeDasharray="2,2" vectorEffect="non-scaling-stroke" />
+            <circle cx={dibujando.x * 100} cy={dibujando.y * 100} r={Math.hypot(dibujando.x2 - dibujando.x, dibujando.y2 - dibujando.y) * 100} fill="none" stroke={SEMAFORO.rojo} strokeWidth={1} strokeDasharray="2,2" vectorEffect="non-scaling-stroke" />
           )}
           {dibujando && herramienta === 'flecha' && (
-            <line x1={dibujando.x * 100} y1={dibujando.y * 100} x2={dibujando.x2 * 100} y2={dibujando.y2 * 100} stroke="#dc2626" strokeWidth={1} strokeDasharray="2,2" vectorEffect="non-scaling-stroke" />
+            <line x1={dibujando.x * 100} y1={dibujando.y * 100} x2={dibujando.x2 * 100} y2={dibujando.y2 * 100} stroke={SEMAFORO.rojo} strokeWidth={1} strokeDasharray="2,2" vectorEffect="non-scaling-stroke" />
           )}
         </svg>
       </div>

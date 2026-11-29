@@ -282,40 +282,42 @@ export function useUpdateFindingAction(findingId: string) {
   });
 }
 
+// Colores del semáforo del manual de marca (lib/brand/semaforo.ts): relleno + tinta oscura; lo que no es riesgo ni estado de semáforo va neutro.
+const NEUTRAL_TAG = { color: 'text-nc-text', bg: 'border border-nc-line bg-nc-panel' } as const;
+
 export const ACTION_STATUS_CONFIG: Record<ActionStatus, { label: string; color: string; bg: string; dot: string }> = {
-  PENDING:     { label: 'Pendiente',  color: 'text-gray-600',   bg: 'bg-gray-100',   dot: 'bg-gray-400' },
-  IN_PROGRESS: { label: 'En curso',   color: 'text-blue-700',   bg: 'bg-blue-100',   dot: 'bg-blue-500' },
-  COMPLETED:   { label: 'Completada', color: 'text-emerald-700',bg: 'bg-emerald-100',dot: 'bg-emerald-500' },
-  OVERDUE:     { label: 'Vencida',    color: 'text-red-700',    bg: 'bg-red-100',    dot: 'bg-red-500' },
+  PENDING:     { label: 'Pendiente',  ...NEUTRAL_TAG, dot: 'bg-sem-gris' },
+  IN_PROGRESS: { label: 'En curso',   ...NEUTRAL_TAG, dot: 'bg-nc-muted' },
+  COMPLETED:   { label: 'Completada', color: 'text-sem-ink', bg: 'bg-sem-verde', dot: 'bg-sem-ink' },
+  OVERDUE:     { label: 'Vencida',    color: 'text-sem-ink', bg: 'bg-sem-rojo',  dot: 'bg-sem-ink' },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+// Severidad en cuatro niveles (Informativo = Bajo). `dot` es el punto suelto; sobre el relleno de la etiqueta el punto va en tinta oscura.
 export const SEVERITY_CONFIG: Record<FindingSeverity, { label: string; color: string; bg: string; dot: string }> = {
-  CRITICAL: { label: 'Crítico',      color: 'text-red-700',    bg: 'bg-red-50 border-red-200',      dot: 'bg-red-500' },
-  HIGH:     { label: 'Alto',         color: 'text-orange-700', bg: 'bg-orange-50 border-orange-200', dot: 'bg-orange-500' },
-  MEDIUM:   { label: 'Medio',        color: 'text-yellow-700', bg: 'bg-yellow-50 border-yellow-200', dot: 'bg-yellow-500' },
-  LOW:      { label: 'Bajo',         color: 'text-blue-700',   bg: 'bg-blue-50 border-blue-200',     dot: 'bg-blue-400' },
-  INFORMATIONAL: { label: 'Informativo', color: 'text-gray-600', bg: 'bg-gray-50 border-gray-200',  dot: 'bg-gray-400' },
+  CRITICAL: { label: 'Crítico',      color: 'text-sem-ink', bg: 'bg-sem-rojo border-transparent',     dot: 'bg-sem-rojo' },
+  HIGH:     { label: 'Alto',         color: 'text-sem-ink', bg: 'bg-sem-naranja border-transparent',  dot: 'bg-sem-naranja' },
+  MEDIUM:   { label: 'Medio',        color: 'text-sem-ink', bg: 'bg-sem-amarillo border-transparent', dot: 'bg-sem-amarillo' },
+  LOW:      { label: 'Bajo',         color: 'text-sem-ink', bg: 'bg-sem-verde border-transparent',    dot: 'bg-sem-verde' },
+  INFORMATIONAL: { label: 'Informativo', color: 'text-sem-ink', bg: 'bg-sem-verde border-transparent', dot: 'bg-sem-verde' },
 };
 
+// Estados del hallazgo: mismos tonos que FINDING_STATUS_VISUAL (lib/brand/status-visual.ts).
 export const STATUS_CONFIG: Record<FindingStatus, { label: string; color: string; bg: string }> = {
-  DRAFT:        { label: 'Borrador',     color: 'text-gray-600',   bg: 'bg-gray-100' },
-  IN_REVIEW:    { label: 'En Revisión',  color: 'text-blue-700',   bg: 'bg-blue-100' },
-  APPROVED:     { label: 'Aprobado',     color: 'text-emerald-700',bg: 'bg-emerald-100' },
-  IN_PROGRESS:  { label: 'En Progreso',  color: 'text-indigo-700', bg: 'bg-indigo-100' },
-  CLOSED:       { label: 'Cerrado',      color: 'text-green-700',  bg: 'bg-green-100' },
-  OVERDUE:      { label: 'Vencido',      color: 'text-red-700',    bg: 'bg-red-100' },
-  ACCEPTED_RISK:{ label: 'Riesgo Aceptado', color: 'text-purple-700', bg: 'bg-purple-100' },
+  DRAFT:        { label: 'Borrador',     ...NEUTRAL_TAG },
+  IN_REVIEW:    { label: 'En Revisión',  color: 'text-sem-ink', bg: 'bg-sem-amarillo' },
+  APPROVED:     { label: 'Aprobado',     color: 'text-sem-ink', bg: 'bg-sem-verde' },
+  IN_PROGRESS:  { label: 'En Progreso',  ...NEUTRAL_TAG },
+  CLOSED:       { label: 'Cerrado',      color: 'text-sem-ink', bg: 'bg-sem-gris' },
+  OVERDUE:      { label: 'Vencido',      color: 'text-sem-ink', bg: 'bg-sem-rojo' },
+  ACCEPTED_RISK:{ label: 'Riesgo Aceptado', color: 'text-sem-ink', bg: 'bg-sem-naranja' },
 };
 
-export function qualityScoreColor(score: number): string {
-  if (score >= 80) return 'text-emerald-600';
-  if (score >= 60) return 'text-amber-600';
-  return 'text-red-600';
+/** Calidad del hallazgo (0–100): la cifra va en texto normal; el color del semáforo lo llevan el anillo y las barras (el amarillo nunca es texto). */
+export function qualityScoreColor(_score: number): string {
+  return 'text-nc-text';
 }
 
-export function qualityScoreBg(score: number): string {
-  if (score >= 80) return 'bg-emerald-50 border-emerald-200';
-  if (score >= 60) return 'bg-amber-50 border-amber-200';
-  return 'bg-red-50 border-red-200';
+export function qualityScoreBg(_score: number): string {
+  return 'border-nc-line bg-nc-panel';
 }

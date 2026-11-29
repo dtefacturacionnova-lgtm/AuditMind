@@ -22,6 +22,9 @@ import { useUser } from '@/hooks/useUser';
 import { useAuditTimeEntries, useCreateTimeEntry, useDeleteTimeEntry } from '@/hooks/usePlans';
 import { useHoursCloseSettings } from '@/hooks/useHoursClose';
 import { useFindingsByAudit, SEVERITY_CONFIG, STATUS_CONFIG } from '@/hooks/useFindings';
+import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
+import { SEM_NEUTRAL_CLASS, semToneClass } from '@/lib/brand/semaforo';
+import { AUDIT_STATUS_TONE } from '@/lib/brand/status-visual';
 import { apiClient } from '@/lib/api-client';
 import { formatDate } from '@/lib/utils';
 import { MinervaAuditPanel } from '@/components/audits/MinervaAuditPanel';
@@ -39,13 +42,10 @@ import { WorkingPaperIndexReport }    from '@/components/audits/WorkingPaperInde
 import { DestructiveRestoreModal }    from '@/components/audits/DestructiveRestoreModal';
 import { DeleteAuditModal }           from '@/components/audits/DeleteAuditModal';
 
-const STATUS_STYLES: Record<string, string> = {
-  PLANNING: 'bg-blue-100 text-blue-700 border border-blue-200',
-  IN_PROGRESS: 'bg-indigo-100 text-indigo-700 border border-indigo-200',
-  REVIEW: 'bg-amber-100 text-amber-700 border border-amber-200',
-  CLOSED: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
-  CANCELLED: 'bg-red-50 text-red-600 border border-red-200',
-};
+// Estado de la auditoría en el semáforo del manual de marca: en revisión = amarillo; cerrada y cancelada = gris; planificación y en progreso, neutros.
+const STATUS_STYLES: Record<string, string> = Object.fromEntries(
+  Object.entries(AUDIT_STATUS_TONE).map(([status, tone]) => [status, semToneClass(tone)]),
+);
 
 const STATUS_LABELS: Record<string, string> = {
   PLANNING: 'Planificación', IN_PROGRESS: 'En Progreso',
@@ -234,7 +234,7 @@ export default function AuditDetailPage() {
               </div>
 
               <div className="flex items-center gap-2 flex-shrink-0">
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${STATUS_STYLES[audit.status] ?? ''}`}>
+                <span className={`px-3 py-1 rounded-[3px] text-sm font-medium ${STATUS_STYLES[audit.status] ?? SEM_NEUTRAL_CLASS}`}>
                   {STATUS_LABELS[audit.status] ?? audit.status}
                 </span>
                 {/* PDF Index */}
@@ -296,11 +296,11 @@ export default function AuditDetailPage() {
               icon={AlertTriangle}
               label="Hallazgos"
               value={audit._count?.findings ?? 0}
-              color="bg-orange-50 text-orange-600"
+              color="border border-nc-line bg-nc-panel text-nc-muted"
               sub={(audit.recurringFindingsCount ?? 0) > 0 ? `+ ${audit.recurringFindingsCount} de seguimiento` : undefined}
             />
-            <StatCard icon={Upload} label="PBC Pendientes" value={audit._count?.pbcRequests ?? 0} color="bg-violet-50 text-violet-600" />
-            <StatCard icon={BadgeCheck} label="Confirmaciones" value={audit._count?.externalConfirmations ?? 0} color="bg-emerald-50 text-emerald-600" />
+            <StatCard icon={Upload} label="PBC Pendientes" value={audit._count?.pbcRequests ?? 0} color="border border-nc-line bg-nc-panel text-nc-muted" />
+            <StatCard icon={BadgeCheck} label="Confirmaciones" value={audit._count?.externalConfirmations ?? 0} color="border border-nc-line bg-nc-panel text-nc-muted" />
           </div>
 
           {/* Tabs */}
@@ -460,7 +460,7 @@ export default function AuditDetailPage() {
                   className="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-nc-text hover:bg-blue-50/30 transition-colors text-left"
                 >
                   <span className="font-medium text-gray-800">{STATUS_LABELS[s] ?? s}</span>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[s]}`}>
+                  <span className={`px-2 py-0.5 rounded-[3px] text-xs font-medium ${STATUS_STYLES[s] ?? SEM_NEUTRAL_CLASS}`}>
                     {STATUS_LABELS[s]}
                   </span>
                 </button>
@@ -985,13 +985,13 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
             </h3>
             <div className="space-y-2">
               {[
-                { label: 'Materialidad Global (MG)', value: audit.materiality, color: 'bg-indigo-50 text-indigo-700' },
-                { label: 'Materialidad de Ejecución (ME)', value: audit.materialityExecution, color: 'bg-blue-50 text-blue-700' },
-                { label: 'Umbral de Acumulación (UAE)', value: audit.materialityAccumulation, color: 'bg-sky-50 text-sky-700' },
+                { label: 'Materialidad Global (MG)', value: audit.materiality, color: 'border border-nc-line bg-nc-panel text-nc-text' },
+                { label: 'Materialidad de Ejecución (ME)', value: audit.materialityExecution, color: 'border border-nc-line bg-nc-panel text-nc-text' },
+                { label: 'Umbral de Acumulación (UAE)', value: audit.materialityAccumulation, color: 'border border-nc-line bg-nc-panel text-nc-text' },
               ].map((item) => (
                 <div key={item.label} className="flex items-center justify-between bg-gray-50 rounded-xl p-3">
                   <span className="text-sm text-gray-600">{item.label}</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono ${item.color}`}>
+                  <span className={`px-2.5 py-0.5 rounded-[3px] text-xs font-bold font-mono ${item.color}`}>
                     {item.value ? `$${Number(item.value).toLocaleString('es-CL')}` : '—'}
                   </span>
                 </div>
@@ -1108,7 +1108,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
             const sev = SEVERITY_CONFIG[finding.severity];
             const sta = STATUS_CONFIG[finding.status];
             const score = finding.qualityScore ?? 0;
-            const scoreBarColor = score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-amber-500' : 'bg-red-500';
+            const scoreBarColor = score >= 80 ? 'bg-sem-verde' : score >= 60 ? 'bg-sem-amarillo' : 'bg-sem-rojo';
             const isOverdue = finding.dueDate
               ? new Date(finding.dueDate) < new Date()
               : false;
@@ -1119,13 +1119,8 @@ function FindingsTab({ auditId }: { auditId: string }) {
                 href={`/dashboard/findings/${finding.id}`}
                 className="flex items-center gap-3 bg-gray-50 hover:bg-blue-50/40 border border-gray-200 hover:border-nc-text/20 rounded-xl px-4 py-3 transition-colors group"
               >
-                {/* Severity dot */}
-                <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${sev.dot}`} />
-
                 {/* Severity badge */}
-                <span className={`text-xs font-medium px-2 py-0.5 rounded border flex-shrink-0 ${sev.color} ${sev.bg}`}>
-                  {sev.label}
-                </span>
+                <RiskTag level={finding.severity} className="flex-shrink-0">{sev.label}</RiskTag>
 
                 {/* Title */}
                 <span className="flex-1 text-sm font-medium text-gray-800 truncate min-w-0">
@@ -1133,9 +1128,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
                 </span>
 
                 {/* Status badge */}
-                <span className={`text-xs font-medium px-2 py-0.5 rounded flex-shrink-0 ${sta.color} ${sta.bg}`}>
-                  {sta.label}
-                </span>
+                <FindingStatusTag status={finding.status} label={sta.label} className="flex-shrink-0" />
 
                 {/* Quality score bar */}
                 <div className="flex items-center gap-1.5 flex-shrink-0 w-20">
@@ -1459,13 +1452,6 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
   const startDate  = audit.startDate ? new Date(audit.startDate) : new Date(audit.createdAt);
   const activeDays = Math.floor((Date.now() - startDate.getTime()) / (1000 * 60 * 60 * 24));
 
-  const RISK_BADGES: Record<string, string> = {
-    CRITICAL: 'bg-red-100 text-red-700',
-    HIGH:     'bg-orange-100 text-orange-700',
-    MEDIUM:   'bg-amber-100 text-amber-700',
-    LOW:      'bg-green-100 text-green-700',
-  };
-
   const currentIdx = STATUS_ORDER.indexOf(audit.status);
 
   return (
@@ -1486,18 +1472,18 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
               <div key={s} className="flex items-center flex-1 min-w-0">
                 <div className="flex flex-col items-center flex-shrink-0">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
-                    done    ? 'bg-emerald-500 border-emerald-500 text-white' :
+                    done    ? 'bg-sem-verde border-sem-verde text-sem-ink' :
                     current ? 'bg-blue-600 border-blue-600 text-white' :
                               'bg-white border-gray-200 text-gray-400'
                   }`}>
                     {done ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
                   </div>
                   <span className={`text-[10px] mt-1 font-medium text-center leading-tight max-w-[64px] ${
-                    done ? 'text-emerald-600' : current ? 'text-blue-700' : 'text-gray-400'
+                    done ? 'text-nc-text' : current ? 'text-blue-700' : 'text-gray-400'
                   }`}>{labels[s]}</span>
                 </div>
                 {i < STATUS_ORDER.length - 1 && (
-                  <div className={`flex-1 h-0.5 mx-1 ${i < currentIdx ? 'bg-emerald-400' : 'bg-gray-200'}`} />
+                  <div className={`flex-1 h-0.5 mx-1 ${i < currentIdx ? 'bg-sem-verde' : 'bg-gray-200'}`} />
                 )}
               </div>
             );
@@ -1512,16 +1498,18 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
             label: '% Avance de horas',
             value: `${progressPct}%`,
             sub:   `${audit.actualHours ?? 0}h de ${audit.estimatedHours ?? 0}h`,
-            color: progressPct >= 80 ? 'border-red-200 bg-red-50' : progressPct >= 50 ? 'border-amber-200 bg-amber-50' : 'border-blue-200 bg-blue-50',
-            textColor: progressPct >= 80 ? 'text-red-700' : progressPct >= 50 ? 'text-amber-700' : 'text-blue-700',
+            color: progressPct >= 80 ? 'border-transparent bg-sem-rojo' : progressPct >= 50 ? 'border-transparent bg-sem-amarillo' : 'border-nc-line bg-nc-panel',
+            textColor: progressPct >= 50 ? 'text-sem-ink' : 'text-nc-text',
+            subColor: progressPct >= 50 ? 'text-sem-ink' : 'text-nc-muted',
             icon: <Clock className="w-5 h-5 opacity-60" />,
           },
           {
             label: 'Hallazgos',
             value: audit._count?.findings ?? 0,
             sub:   'Identificados en la auditoría',
-            color: 'border-orange-200 bg-orange-50',
-            textColor: 'text-orange-700',
+            color: 'border-nc-line bg-nc-panel',
+            textColor: 'text-nc-text',
+            subColor: 'text-nc-muted',
             icon: <AlertTriangle className="w-5 h-5 opacity-60" />,
           },
           {
@@ -1530,23 +1518,25 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
             sub:   `Desde ${startDate.toLocaleDateString('es-CL', { day: '2-digit', month: 'short' })}`,
             color: 'border-slate-200 bg-slate-50',
             textColor: 'text-slate-700',
+            subColor: 'text-gray-400',
             icon: <Calendar className="w-5 h-5 opacity-60" />,
           },
           {
             label: 'Papeles de trabajo',
             value: audit._count?.workingPapers ?? 0,
             sub:   'En el expediente',
-            color: 'border-violet-200 bg-violet-50',
-            textColor: 'text-violet-700',
+            color: 'border-nc-line bg-nc-panel',
+            textColor: 'text-nc-text',
+            subColor: 'text-nc-muted',
             icon: <FileText className="w-5 h-5 opacity-60" />,
           },
         ].map(card => (
           <div key={card.label} className={`rounded-xl border p-4 ${card.color}`}>
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-gray-500 mb-1">{card.label}</p>
+                <p className={`text-xs mb-1 ${card.subColor}`}>{card.label}</p>
                 <p className={`text-2xl font-black ${card.textColor}`}>{card.value}</p>
-                <p className="text-[11px] text-gray-400 mt-1">{card.sub}</p>
+                <p className={`text-[11px] mt-1 ${card.subColor}`}>{card.sub}</p>
               </div>
               <span className={card.textColor}>{card.icon}</span>
             </div>
@@ -1559,13 +1549,13 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
         <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
           <div className="flex justify-between text-sm">
             <span className="text-gray-600">Horas ejecutadas vs. planificadas</span>
-            <span className={`font-bold ${progressPct >= 90 ? 'text-red-600' : progressPct >= 60 ? 'text-amber-600' : 'text-blue-600'}`}>
+            <span className="font-bold text-nc-text">
               {progressPct}%
             </span>
           </div>
           <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
             <div
-              className={`h-full rounded-full transition-all ${progressPct >= 90 ? 'bg-red-500' : progressPct >= 60 ? 'bg-amber-500' : 'bg-blue-500'}`}
+              className={`h-full rounded-full transition-all ${progressPct >= 90 ? 'bg-sem-rojo' : progressPct >= 60 ? 'bg-sem-amarillo' : 'bg-nc-accent'}`}
               style={{ width: `${Math.min(progressPct, 100)}%` }}
             />
           </div>
@@ -1581,9 +1571,7 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Nivel de riesgo</p>
           {audit.riskLevel ? (
-            <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${RISK_BADGES[audit.riskLevel] ?? 'bg-gray-100 text-gray-700'}`}>
-              {audit.riskLevel}
-            </span>
+            <RiskTag level={audit.riskLevel} className="h-auto px-3 py-1 text-sm font-semibold">{audit.riskLevel}</RiskTag>
           ) : (
             <span className="text-sm text-gray-400">No definido</span>
           )}
@@ -1626,8 +1614,8 @@ function BudgetVsActualPanel({ auditId }: { auditId: string }) {
   const { totalPresupuestado, totalReal, variacionPct, sinPresupuesto, costoTotal, porPersona } = data;
   const pct = totalPresupuestado && totalPresupuestado > 0
     ? Math.round((totalReal / totalPresupuestado) * 100) : null;
-  const tone = pct === null ? '' : pct >= 100 ? 'text-red-600' : pct >= 80 ? 'text-amber-600' : 'text-blue-600';
-  const barTone = pct === null ? 'bg-blue-500' : pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-blue-500';
+  const tone = 'text-nc-text'; // el color del semáforo lo lleva la barra; el amarillo nunca es texto
+  const barTone = pct === null ? 'bg-nc-accent' : pct >= 100 ? 'bg-sem-rojo' : pct >= 80 ? 'bg-sem-amarillo' : 'bg-nc-accent';
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">

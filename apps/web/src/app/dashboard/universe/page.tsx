@@ -21,6 +21,7 @@ import { useCreateProject } from '@/hooks/useAuditProjects';
 import { useEntityTypeConfigs, useProcessCategoryConfigs, type EntityTypeConfig, type ProcessCategoryConfig } from '@/hooks/useCatalogs';
 import { useStrategicObjectives } from '@/hooks/useStrategic';
 import { cn, mapRiskTypeToCategory } from '@/lib/utils';
+import { SEM_FILL_CLASS } from '@/lib/brand/semaforo';
 
 // ─── Tipos de Riesgo ──────────────────────────────────────────────────────────
 const RISK_TYPE_OPTIONS = [
@@ -37,36 +38,37 @@ const RISK_TYPE_OPTIONS = [
 // Derive accent color class from catalog color string (e.g. "bg-blue-100 text-blue-800" → "blue")
 function getAccentBorder(entityType: string): string {
   const map: Record<string, string> = {
-    CORPORATE:  'border-l-slate-500',
-    COMPANY:    'border-l-blue-500',
-    DIVISION:   'border-l-indigo-500',
-    DEPARTMENT: 'border-l-sky-500',
-    AREA:       'border-l-teal-500',
-    TEAM:       'border-l-green-500',
-    BRANCH:     'border-l-amber-500',
-    SUBSIDIARY: 'border-l-purple-500',
+    // Los tipos de unidad son una categoría, no riesgo ni estado: borde neutro.
+    CORPORATE:  'border-l-nc-line-strong',
+    COMPANY:    'border-l-nc-line-strong',
+    DIVISION:   'border-l-nc-line-strong',
+    DEPARTMENT: 'border-l-nc-line-strong',
+    AREA:       'border-l-nc-line-strong',
+    TEAM:       'border-l-nc-line-strong',
+    BRANCH:     'border-l-nc-line-strong',
+    SUBSIDIARY: 'border-l-nc-line-strong',
   };
-  return map[entityType] ?? 'border-l-slate-400';
+  return map[entityType] ?? 'border-l-nc-line-strong';
 }
 
 function getAccentDot(entityType: string): string {
   const map: Record<string, string> = {
-    CORPORATE:  'bg-slate-500',
-    COMPANY:    'bg-blue-500',
-    DIVISION:   'bg-indigo-500',
-    DEPARTMENT: 'bg-sky-500',
-    AREA:       'bg-teal-500',
-    TEAM:       'bg-green-500',
-    BRANCH:     'bg-amber-500',
-    SUBSIDIARY: 'bg-purple-500',
+    CORPORATE:  'bg-nc-muted',
+    COMPANY:    'bg-nc-muted',
+    DIVISION:   'bg-nc-muted',
+    DEPARTMENT: 'bg-nc-muted',
+    AREA:       'bg-nc-muted',
+    TEAM:       'bg-nc-muted',
+    BRANCH:     'bg-nc-muted',
+    SUBSIDIARY: 'bg-nc-muted',
   };
-  return map[entityType] ?? 'bg-slate-400';
+  return map[entityType] ?? 'bg-nc-muted';
 }
 
 function resolveTypeConfig(entityType: string, catalog?: EntityTypeConfig[]) {
   const cat = catalog?.find(t => t.value === entityType && t.active);
   if (cat) return { label: cat.label, icon: cat.icon, color: cat.color };
-  return ENTITY_TYPE_CONFIG[entityType] ?? { label: entityType, icon: '🏢', color: 'bg-slate-100 text-slate-700' };
+  return ENTITY_TYPE_CONFIG[entityType] ?? { label: entityType, icon: '🏢', color: 'border border-nc-line bg-nc-panel text-nc-text' };
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -90,10 +92,10 @@ const APQC_CATEGORIES = [
 const SCORE_LABELS: Record<number, string> = { 1: 'Muy bajo', 2: 'Bajo', 3: 'Medio', 4: 'Alto', 5: 'Muy alto' };
 const MATURITY_LABELS: Record<number, string> = { 1: 'Ad-hoc', 2: 'Inicial', 3: 'Definido', 4: 'Gestionado', 5: 'Optimizado' };
 const OPINION_OPTIONS = [
-  { value: 'SATISFACTORY',      label: 'Satisfactorio',    color: 'text-green-700' },
-  { value: 'NEEDS_IMPROVEMENT', label: 'Necesita mejoras', color: 'text-amber-700' },
-  { value: 'UNSATISFACTORY',    label: 'Insatisfactorio',  color: 'text-orange-700' },
-  { value: 'CRITICAL',          label: 'Crítico',          color: 'text-red-700' },
+  { value: 'SATISFACTORY',      label: 'Satisfactorio',    color: 'text-nc-text' },
+  { value: 'NEEDS_IMPROVEMENT', label: 'Necesita mejoras', color: 'text-nc-text' },
+  { value: 'UNSATISFACTORY',    label: 'Insatisfactorio',  color: 'text-nc-text' },
+  { value: 'CRITICAL',          label: 'Crítico',          color: 'text-nc-text' },
 ];
 
 // ─── ScoreSlider ──────────────────────────────────────────────────────────────
@@ -102,12 +104,12 @@ function ScoreSlider({ label, hint, value, onChange, labelMap = SCORE_LABELS }: 
   label: string; hint?: string; value: number;
   onChange: (v: number) => void; labelMap?: Record<number, string>;
 }) {
-  const colors = ['', 'bg-green-400', 'bg-lime-400', 'bg-amber-400', 'bg-orange-400', 'bg-red-500'];
+  const colors = ['', SEM_FILL_CLASS.verde, SEM_FILL_CLASS.verde, SEM_FILL_CLASS.amarillo, SEM_FILL_CLASS.naranja, SEM_FILL_CLASS.rojo];
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-700">{label}</span>
-        <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded text-white', colors[value])}>
+        <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-[3px]', colors[value])}>
           {value} — {labelMap[value]}
         </span>
       </div>
@@ -187,7 +189,7 @@ function ScoringModal({ unit, onClose }: { unit: AuditableUnit; onClose: () => v
               <p className="text-xs text-slate-500">Score Total (preview)</p>
               <p className={cn('text-2xl font-bold', rl.color)}>{totalScore.toFixed(1)}</p>
             </div>
-            <span className={cn('px-3 py-1 rounded-full text-sm font-semibold border', rl.bg, rl.color, rl.border)}>
+            <span className={cn('px-3 py-1 rounded-[3px] text-sm font-semibold border', rl.bg, rl.color, rl.border)}>
               {rl.label}
             </span>
           </div>
@@ -264,14 +266,15 @@ function ScoringModal({ unit, onClose }: { unit: AuditableUnit; onClose: () => v
 // ─── PlanCandidatesView helpers ──────────────────────────────────────────────
 
 const RISKTYPE_BADGE: Record<string, { label: string; cls: string }> = {
-  FINANCIERO:   { label: 'Financiero',   cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  OPERACIONAL:  { label: 'Operacional',  cls: 'bg-blue-100 text-blue-800 border-blue-200' },
-  TECNOLOGIA:   { label: 'Tecnología',   cls: 'bg-purple-100 text-purple-800 border-purple-200' },
-  CUMPLIMIENTO: { label: 'Cumplimiento', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
-  FRAUDE:       { label: 'Fraude',       cls: 'bg-red-100 text-red-800 border-red-200' },
-  ESTRATEGICO:  { label: 'Estratégico',  cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
-  LEGAL:        { label: 'Legal',        cls: 'bg-pink-100 text-pink-800 border-pink-200' },
-  ESG:          { label: 'ESG',          cls: 'bg-teal-100 text-teal-800 border-teal-200' },
+  // El tipo de riesgo es una categoría: etiqueta neutra con su nombre (los colores del semáforo son solo para riesgo y estado).
+  FINANCIERO:   { label: 'Financiero',   cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  OPERACIONAL:  { label: 'Operacional',  cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  TECNOLOGIA:   { label: 'Tecnología',   cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  CUMPLIMIENTO: { label: 'Cumplimiento', cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  FRAUDE:       { label: 'Fraude',       cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  ESTRATEGICO:  { label: 'Estratégico',  cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  LEGAL:        { label: 'Legal',        cls: 'bg-nc-panel text-nc-text border-nc-line' },
+  ESG:          { label: 'ESG',          cls: 'bg-nc-panel text-nc-text border-nc-line' },
 };
 
 const AUDIT_TYPE_SHORT: Record<string, string> = {
@@ -333,8 +336,8 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
   const yearsGap = lastPlanYear ? currentYear - lastPlanYear : null;
   const strategicLine = (u as any).strategicLine as { code: string; name: string } | null;
 
-  const scoreColor = score >= 75 ? 'text-red-600' : score >= 55 ? 'text-orange-600' : score >= 35 ? 'text-amber-600' : 'text-green-600';
-  const barColor   = score >= 75 ? 'bg-red-500' : score >= 55 ? 'bg-orange-400' : score >= 35 ? 'bg-amber-400' : 'bg-green-400';
+  const scoreColor = 'text-nc-text'; // el color del semáforo lo lleva la barra; el amarillo nunca es texto
+  const barColor   = score >= 75 ? 'bg-sem-rojo' : score >= 55 ? 'bg-sem-naranja' : score >= 35 ? 'bg-sem-amarillo' : 'bg-sem-verde';
 
   const handlePromote = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -404,7 +407,7 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
               </span>
             )}
             {u.alreadyInCurrentPlan && (
-              <span title={planMatchHint} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-green-100 text-green-700 border border-green-200">
+              <span title={planMatchHint} className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-semibold bg-sem-verde text-sem-ink">
                 ✓ En plan {currentYear}
               </span>
             )}
@@ -437,7 +440,7 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
           {/* Coverage + last plan */}
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             {covLabel && (
-              <span className="flex items-center gap-0.5 text-[11px] text-orange-600 font-medium">
+              <span className="flex items-center gap-0.5 text-[11px] text-nc-text font-medium">
                 <Clock className="w-3 h-3" /> {covLabel}
               </span>
             )}
@@ -454,7 +457,7 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
                 Último plan: {lastPlanYear} ({yearsGap} año{yearsGap !== 1 ? 's' : ''} atrás)
               </span>
             ) : lastPlanYear ? (
-              <span className="text-[11px] text-green-600 font-medium">Incluida en plan actual</span>
+              <span className="text-[11px] text-nc-text font-medium">Incluida en plan actual</span>
             ) : (
               <span className="text-[11px] text-slate-300 italic">Sin historial de planes</span>
             )}
@@ -579,7 +582,7 @@ function TierSection({ icon, title, count, headerCls, candidates, expandedId, on
   const tierSelected = candidates.filter(u => selectedIds.has(u.id)).length;
   return (
     <div className="rounded-xl border border-slate-200 overflow-hidden bg-white shadow-sm">
-      <div className={cn('flex items-center gap-2 px-4 py-2.5 text-white text-sm font-semibold', headerCls)}>
+      <div className={cn('flex items-center gap-2 px-4 py-2.5 text-sm font-semibold', headerCls)}>
         {icon}
         <span>{title}</span>
         <span className="ml-auto bg-white/25 px-2 py-0.5 rounded-full text-xs font-bold">{count}</span>
@@ -733,10 +736,10 @@ function PlanCandidatesView() {
 
   const LEVEL_BTNS = [
     { id: 'ALL',      label: 'Todos',    cls: 'bg-slate-100 text-slate-700 border-slate-200' },
-    { id: 'CRITICAL', label: 'Crítico',  cls: 'bg-red-50 text-red-700 border-red-200' },
-    { id: 'HIGH',     label: 'Alto',     cls: 'bg-orange-50 text-orange-700 border-orange-200' },
-    { id: 'MEDIUM',   label: 'Medio',    cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    { id: 'LOW',      label: 'Bajo',     cls: 'bg-green-50 text-green-700 border-green-200' },
+    { id: 'CRITICAL', label: 'Crítico',  cls: `${SEM_FILL_CLASS.rojo} border-transparent` },
+    { id: 'HIGH',     label: 'Alto',     cls: `${SEM_FILL_CLASS.naranja} border-transparent` },
+    { id: 'MEDIUM',   label: 'Medio',    cls: `${SEM_FILL_CLASS.amarillo} border-transparent` },
+    { id: 'LOW',      label: 'Bajo',     cls: `${SEM_FILL_CLASS.verde} border-transparent` },
     { id: 'UNSCORED', label: `Sin evaluar${data.unscored ? ` (${data.unscored})` : ''}`, cls: 'bg-slate-50 text-slate-600 border-slate-200' },
   ];
 
@@ -777,8 +780,8 @@ function PlanCandidatesView() {
             <span className={cn(
               'rounded-lg border px-3 py-1 text-xs font-medium',
               batchResult.errors > 0
-                ? 'border-amber-200 bg-amber-50 text-amber-700'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                ? 'border-transparent bg-sem-naranja text-sem-ink'
+                : 'border-transparent bg-sem-verde text-sem-ink',
             )}>
               ✓ {batchResult.created} proyecto{batchResult.created !== 1 ? 's' : ''} creado{batchResult.created !== 1 ? 's' : ''} en el Banco
               {batchResult.errors > 0 && ` · ${batchResult.errors} error(es)`}
@@ -807,11 +810,11 @@ function PlanCandidatesView() {
       <div className="grid grid-cols-6 gap-2">
         {[
           { label: 'Total candidatas', value: data.total,    cls: 'text-slate-800 border-slate-200 bg-white' },
-          { label: 'Obligatorias',     value: data.mandatory,cls: 'text-rose-700 border-rose-200 bg-rose-50' },
-          { label: 'Riesgo Crítico',   value: criticoCount,  cls: 'text-red-700 border-red-200 bg-red-50' },
-          { label: 'Riesgo Alto',      value: altoCount,     cls: 'text-orange-700 border-orange-200 bg-orange-50' },
-          { label: 'Cobertura vencida',value: data.overdue,  cls: 'text-amber-700 border-amber-200 bg-amber-50' },
-          { label: 'Ya en plan',       value: inPlanCount,   cls: 'text-green-700 border-green-200 bg-green-50' },
+          { label: 'Obligatorias',     value: data.mandatory,cls: 'text-nc-text border-nc-line bg-nc-panel' },
+          { label: 'Riesgo Crítico',   value: criticoCount,  cls: 'text-sem-ink border-transparent bg-sem-rojo' },
+          { label: 'Riesgo Alto',      value: altoCount,     cls: 'text-sem-ink border-transparent bg-sem-naranja' },
+          { label: 'Cobertura vencida',value: data.overdue,  cls: 'text-sem-ink border-transparent bg-sem-naranja' },
+          { label: 'Ya en plan',       value: inPlanCount,   cls: 'text-sem-ink border-transparent bg-sem-verde' },
         ].map(s => (
           <div key={s.label} className={cn('rounded-lg border px-3 py-2.5 text-center', s.cls)}>
             <p className="text-2xl font-bold leading-none">{s.value}</p>
@@ -866,10 +869,10 @@ function PlanCandidatesView() {
       {/* ── Tier 1: Obligatorias ── */}
       {obligatorias.length > 0 && (
         <TierSection
-          icon={<ShieldAlertIcon className="w-4 h-4 text-white" />}
+          icon={<ShieldAlertIcon className="w-4 h-4" />}
           title="Obligatorias — Requeridas por Ley o Norma Regulatoria"
           count={obligatorias.length}
-          headerCls="bg-rose-600"
+          headerCls="bg-sem-rojo text-sem-ink"
           expandedId={expandedId}
           onToggle={setExpandedId}
           candidates={obligatorias}
@@ -882,10 +885,10 @@ function PlanCandidatesView() {
       {/* ── Tier 2: Alta Prioridad ── */}
       {altoRiesgo.length > 0 && (
         <TierSection
-          icon={<TrendingUp className="w-4 h-4 text-white" />}
+          icon={<TrendingUp className="w-4 h-4" />}
           title="Alta Prioridad — Score ≥ 55 o Cobertura Vencida > 1 Año"
           count={altoRiesgo.length}
-          headerCls="bg-orange-500"
+          headerCls="bg-sem-naranja text-sem-ink"
           expandedId={expandedId}
           onToggle={setExpandedId}
           candidates={altoRiesgo}
@@ -898,10 +901,10 @@ function PlanCandidatesView() {
       {/* ── Tier 3: Otras Evaluadas ── */}
       {otras.length > 0 && (
         <TierSection
-          icon={<Layers className="w-4 h-4 text-white" />}
+          icon={<Layers className="w-4 h-4" />}
           title="Otras Evaluadas — Riesgo Medio / Bajo"
           count={otras.length}
-          headerCls="bg-slate-500"
+          headerCls="bg-slate-500 text-white"
           expandedId={expandedId}
           onToggle={setExpandedId}
           candidates={otras}
@@ -1168,10 +1171,10 @@ function EntityModal({ node, parentId, parentName, onClose }: {
 // ─── EntityCard ───────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG: Record<string, { label: string; dot: string }> = {
-  ACTIVE:         { label: 'Activo',           dot: 'bg-green-500'  },
-  INACTIVE:       { label: 'Inactivo',          dot: 'bg-gray-400'   },
-  RESTRUCTURING:  { label: 'Restructuración',   dot: 'bg-amber-500'  },
-  MERGED:         { label: 'Fusionado',          dot: 'bg-purple-500' },
+  ACTIVE:         { label: 'Activo',           dot: 'bg-sem-verde'  },
+  INACTIVE:       { label: 'Inactivo',          dot: 'bg-sem-gris'   },
+  RESTRUCTURING:  { label: 'Restructuración',   dot: 'bg-sem-amarillo' },
+  MERGED:         { label: 'Fusionado',          dot: 'bg-sem-gris' },
 };
 
 function EntityCard({
@@ -1389,7 +1392,7 @@ function EntityDetailModal({
                   {statusCfg.label}
                 </span>
                 {rl && rs > 0 && (
-                  <span className={cn('text-[11px] px-2 py-0.5 rounded-full font-medium border', rl.bg, rl.color, rl.border)}>
+                  <span className={cn('text-[11px] px-2 py-0.5 rounded-[3px] font-medium border', rl.bg, rl.color, rl.border)}>
                     Riesgo {rl.label}
                   </span>
                 )}
@@ -2563,9 +2566,9 @@ function AuditableUnitsTab() {
                           </div>
                           <div className="h-1 rounded-full bg-slate-200 w-20 mx-auto">
                             <div className={cn('h-1 rounded-full',
-                              a.totalScore >= 75 ? 'bg-red-500' :
-                              a.totalScore >= 55 ? 'bg-orange-400' :
-                              a.totalScore >= 35 ? 'bg-amber-400' : 'bg-green-400'
+                              a.totalScore >= 75 ? 'bg-sem-rojo' :
+                              a.totalScore >= 55 ? 'bg-sem-naranja' :
+                              a.totalScore >= 35 ? 'bg-sem-amarillo' : 'bg-sem-verde'
                             )} style={{ width: `${Math.min(a.totalScore, 100)}%` }} />
                           </div>
                         </div>
@@ -2578,11 +2581,11 @@ function AuditableUnitsTab() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       {neverAudited
-                        ? <span className="text-xs text-orange-600 font-medium">⚠ Nunca auditada</span>
+                        ? <span className="text-xs text-nc-text font-medium">⚠ Nunca auditada</span>
                         : overdue
-                        ? <span className="text-xs text-orange-600 font-medium">⚠ {a!.coverageGapDays}d vencida</span>
+                        ? <span className="text-xs text-nc-text font-medium">⚠ {a!.coverageGapDays}d vencida</span>
                         : a?.nextRecommendedDate
-                          ? <span className="text-xs text-green-600">✓ Al día</span>
+                          ? <span className="text-xs text-nc-text">✓ Al día</span>
                           : <span className="text-xs text-slate-400">—</span>}
                     </td>
                     <td className="px-4 py-3">
@@ -2644,14 +2647,14 @@ export default function UniversePage() {
         {/* Risk summary */}
         <div className="grid grid-cols-4 gap-3">
           {[
-            { label: 'Crítico', value: riskSummary?.CRITICAL ?? 0, color: 'text-red-600',    bg: 'bg-red-50',    border: 'border-red-200'    },
-            { label: 'Alto',    value: riskSummary?.HIGH    ?? 0, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200' },
-            { label: 'Medio',   value: riskSummary?.MEDIUM  ?? 0, color: 'text-amber-600',  bg: 'bg-amber-50',  border: 'border-amber-200'  },
-            { label: 'Bajo',    value: riskSummary?.LOW     ?? 0, color: 'text-green-600',  bg: 'bg-green-50',  border: 'border-green-200'  },
+            { label: 'Crítico', value: riskSummary?.CRITICAL ?? 0, color: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-transparent' },
+            { label: 'Alto',    value: riskSummary?.HIGH    ?? 0, color: 'text-sem-ink', bg: 'bg-sem-naranja',  border: 'border-transparent' },
+            { label: 'Medio',   value: riskSummary?.MEDIUM  ?? 0, color: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-transparent' },
+            { label: 'Bajo',    value: riskSummary?.LOW     ?? 0, color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent' },
           ].map((s) => (
             <div key={s.label} className={cn('rounded-lg border p-4 text-center', s.bg, s.border)}>
               <p className={cn('text-2xl font-bold', s.color)}>{s.value}</p>
-              <p className="text-xs text-slate-600 mt-0.5">Riesgo {s.label}</p>
+              <p className="text-xs text-sem-ink mt-0.5">Riesgo {s.label}</p>
             </div>
           ))}
         </div>

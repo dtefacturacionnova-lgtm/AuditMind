@@ -29,6 +29,7 @@ import { useFindingsByAudit } from '@/hooks/useFindings';
 import { useAuditTimeEntries } from '@/hooks/usePlans';
 import { usePbcRequestsForAudit } from '@/hooks/usePbc';
 import { useConfirmationsForAudit } from '@/hooks/useConfirmations';
+import { SEMAFORO, SEMAFORO_INK, type SemColor } from '@/lib/brand/semaforo';
 
 // ─── Colores / estilos reutilizables ─────────────────────────────────────────
 
@@ -45,6 +46,12 @@ const C = {
   grayLight:'#9ca3af',
   border:   '#e5e7eb',
 };
+
+/** Calidad (0–100): relleno del semáforo con la cifra en tinta oscura (el amarillo nunca es texto). */
+const scoreChip = (score: number): React.CSSProperties => ({
+  fontSize: 9, fontWeight: 700, padding: '0 4px', borderRadius: 3, color: SEMAFORO_INK,
+  background: score >= 80 ? SEMAFORO.verde : score >= 60 ? SEMAFORO.amarillo : SEMAFORO.rojo,
+});
 
 const TH: React.CSSProperties = {
   padding: '4px 8px', fontSize: 8, fontWeight: 700,
@@ -107,39 +114,43 @@ const WP_TYPE_LABEL: Record<string, string> = {
   NORMATIVE_ANALYSIS:     'Análisis Norm.',
 };
 
+// Estados en el semáforo del manual de marca (relleno + tinta oscura); los neutros llevan borde de línea. Hoja imprimible: estilos en línea.
+const PRINT_NEUTRAL = { color: SEMAFORO_INK, bg: '#ffffff', border: '#C9C3B2' };
+const printTone = (c: SemColor) => ({ color: SEMAFORO_INK, bg: SEMAFORO[c], border: SEMAFORO[c] });
+
 const STATUS_PRINT: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  NOT_STARTED:    { label: 'No iniciado',    color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
-  IN_PROGRESS:    { label: 'En progreso',    color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  PENDING_REVIEW: { label: 'Pend. revisión', color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
-  RETURNED:       { label: 'Devuelto',       color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
-  REVIEWED:       { label: 'Revisado',       color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
-  SIGNED_OFF:     { label: 'Firmado',        color: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
-  CLOSED:         { label: 'Cerrado',        color: '#047857', bg: '#d1fae5', border: '#6ee7b7' },
-  DRAFT:          { label: 'Borrador',       color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
-  IN_REVIEW:      { label: 'En revisión',    color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
-  APPROVED:       { label: 'Aprobado',       color: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
-  ARCHIVED:       { label: 'Archivado',      color: '#374151', bg: '#f3f4f6', border: '#d1d5db' },
-  OPEN:           { label: 'Abierto',        color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
-  RESOLVED:       { label: 'Resuelto',       color: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
-  OVERDUE:        { label: 'Vencido',        color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
-  PENDING:        { label: 'Pendiente',      color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
-  SENT:           { label: 'Enviada',        color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  RECEIVED:       { label: 'Recibida',       color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
-  CONFIRMED:      { label: 'Confirmada',     color: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
-  EXCEPTION:      { label: 'Excepción',      color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
-  NO_RESPONSE:    { label: 'Sin respuesta',  color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
-  ALTERNATIVE:    { label: 'Alt. proc.',     color: '#374151', bg: '#f3f4f6', border: '#d1d5db' },
-  SUBMITTED:      { label: 'Enviado',        color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  ACCEPTED:       { label: 'Aceptado',       color: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
-  REJECTED:       { label: 'Rechazado',      color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
+  NOT_STARTED: { label: 'No iniciado', ...PRINT_NEUTRAL },
+  IN_PROGRESS: { label: 'En progreso', ...PRINT_NEUTRAL },
+  PENDING_REVIEW: { label: 'Pend. revisión', ...printTone('amarillo') },
+  RETURNED: { label: 'Devuelto', ...printTone('rojo') },
+  REVIEWED: { label: 'Revisado', ...PRINT_NEUTRAL },
+  SIGNED_OFF: { label: 'Firmado', ...printTone('verde') },
+  CLOSED: { label: 'Cerrado', ...printTone('gris') },
+  DRAFT: { label: 'Borrador', ...PRINT_NEUTRAL },
+  IN_REVIEW: { label: 'En revisión', ...printTone('amarillo') },
+  APPROVED: { label: 'Aprobado', ...printTone('verde') },
+  ARCHIVED: { label: 'Archivado', ...printTone('gris') },
+  OPEN: { label: 'Abierto', ...printTone('rojo') },
+  RESOLVED: { label: 'Resuelto', ...printTone('verde') },
+  OVERDUE: { label: 'Vencido', ...printTone('rojo') },
+  PENDING: { label: 'Pendiente', ...printTone('amarillo') },
+  SENT: { label: 'Enviada', ...PRINT_NEUTRAL },
+  RECEIVED: { label: 'Recibida', ...PRINT_NEUTRAL },
+  CONFIRMED: { label: 'Confirmada', ...printTone('verde') },
+  EXCEPTION: { label: 'Excepción', ...printTone('naranja') },
+  NO_RESPONSE: { label: 'Sin respuesta', ...printTone('rojo') },
+  ALTERNATIVE: { label: 'Alt. proc.', ...PRINT_NEUTRAL },
+  SUBMITTED: { label: 'Enviado', ...PRINT_NEUTRAL },
+  ACCEPTED: { label: 'Aceptado', ...printTone('verde') },
+  REJECTED: { label: 'Rechazado', ...printTone('rojo') },
 };
 
-const SEVERITY_PRINT: Record<string, { label: string; color: string; bg: string }> = {
-  CRITICAL: { label: 'Crítico',     color: '#991b1b', bg: '#fee2e2' },
-  HIGH:     { label: 'Alto',        color: '#c2410c', bg: '#ffedd5' },
-  MEDIUM:   { label: 'Medio',       color: '#92400e', bg: '#fef3c7' },
-  LOW:      { label: 'Bajo',        color: '#1e40af', bg: '#dbeafe' },
-  INFO:     { label: 'Informativo', color: '#374151', bg: '#f3f4f6' },
+const SEVERITY_PRINT: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  CRITICAL: { label: 'Crítico',     ...printTone('rojo') },
+  HIGH:     { label: 'Alto',        ...printTone('naranja') },
+  MEDIUM:   { label: 'Medio',       ...printTone('amarillo') },
+  LOW:      { label: 'Bajo',        ...printTone('verde') },
+  INFO:     { label: 'Informativo', ...printTone('verde') },
 };
 
 const PHASE_HEADER_COLOR: Record<string, string> = {
@@ -178,7 +189,7 @@ function Badge({ status }: { status: string }) {
   return (
     <span style={{
       display: 'inline-block', fontSize: 9, fontWeight: 600,
-      padding: '1px 7px', borderRadius: 12,
+      padding: '1px 7px', borderRadius: 3,
       color: s.color, background: s.bg, border: `1px solid ${s.border}`,
       whiteSpace: 'nowrap',
     }}>{s.label}</span>
@@ -190,7 +201,7 @@ function SevBadge({ sev }: { sev: string }) {
   return (
     <span style={{
       display: 'inline-block', fontSize: 9, fontWeight: 700,
-      padding: '1px 7px', borderRadius: 12,
+      padding: '1px 7px', borderRadius: 3,
       color: s.color, background: s.bg, whiteSpace: 'nowrap',
     }}>{s.label}</span>
   );
@@ -461,7 +472,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={handlePrint} disabled={isLoading} style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            padding: '8px 20px', background: isLoading ? '#475569' : '#2563eb',
+            padding: '8px 20px', background: isLoading ? '#475569' : 'var(--nc-accent)',
             color: '#fff', border: 'none', borderRadius: 8,
             fontWeight: 600, fontSize: 13,
             cursor: isLoading ? 'not-allowed' : 'pointer',
@@ -486,7 +497,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 300, gap: 12, color: '#64748b' }}>
             <div style={{
               width: 40, height: 40, borderRadius: '50%',
-              border: '3px solid #bfdbfe', borderTopColor: '#2563eb',
+              border: '3px solid var(--nc-line)', borderTopColor: 'var(--nc-accent)',
               animation: 'spin 1s linear infinite',
             }} />
             <p style={{ margin: 0, fontSize: 14 }}>Cargando datos del expediente…</p>
@@ -741,12 +752,12 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
                           <td style={{ ...TD, textAlign: 'center' }}><SevBadge sev={f.severity} /></td>
                           <td style={{ ...TD, textAlign: 'center' }}><Badge status={f.status} /></td>
                           <td style={{ ...TD, fontSize: 9, color: C.gray }}>{(f as any).responsible?.name ?? '—'}</td>
-                          <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: f.dueDate && new Date(f.dueDate) < new Date() ? '#dc2626' : C.grayMid }}>
+                          <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: f.dueDate && new Date(f.dueDate) < new Date() ? SEMAFORO.rojo : C.grayMid }}>
                             {fmtShort(f.dueDate)}
                           </td>
                           <td style={{ ...TD, textAlign: 'center' }}>
                             {f.qualityScore != null
-                              ? <span style={{ fontSize: 9, fontWeight: 700, color: f.qualityScore >= 80 ? C.green : f.qualityScore >= 60 ? '#d97706' : '#dc2626' }}>{f.qualityScore}</span>
+                              ? <span style={scoreChip(f.qualityScore)}>{f.qualityScore}</span>
                               : <span style={{ color: '#d1d5db', fontSize: 9 }}>—</span>}
                           </td>
                           <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: f.isMaterial ? '#b45309' : C.grayLight, fontWeight: f.isMaterial ? 700 : 400 }}>
@@ -832,7 +843,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
                             <div style={{ color: C.grayLight, fontSize: 8 }}>{p.requestedToEmail}</div>
                           </td>
                           <td style={{ ...TD, textAlign: 'center' }}><Badge status={p.status} /></td>
-                          <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: p.dueDate && new Date(p.dueDate) < new Date() && p.status === 'PENDING' ? '#dc2626' : C.grayMid }}>
+                          <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: p.dueDate && new Date(p.dueDate) < new Date() && p.status === 'PENDING' ? SEMAFORO.rojo : C.grayMid }}>
                             {fmtShort(p.dueDate)}
                           </td>
                           <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: C.grayMid }}>{fmtShort(p.submittedAt)}</td>
@@ -886,7 +897,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
                             <td style={{ ...TD, textAlign: 'right', fontFamily: 'monospace', fontSize: 9 }}>
                               {c.responseAmount != null ? `$${Number(c.responseAmount).toLocaleString()}` : '—'}
                             </td>
-                            <td style={{ ...TD, textAlign: 'right', fontFamily: 'monospace', fontSize: 9, fontWeight: diff != null && diff !== 0 ? 700 : 400, color: diff != null && diff !== 0 ? '#dc2626' : C.grayMid }}>
+                            <td style={{ ...TD, textAlign: 'right', fontFamily: 'monospace', fontSize: 9, fontWeight: diff != null && diff !== 0 ? 700 : 400, color: diff != null && diff !== 0 ? SEMAFORO.rojo : C.grayMid }}>
                               {diff != null ? `$${Math.abs(diff).toLocaleString()}` : '—'}
                             </td>
                             <td style={{ ...TD, textAlign: 'center', fontSize: 9, color: C.grayMid }}>{fmtShort(c.sentAt)}</td>
@@ -946,7 +957,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
                                 <td style={TD}><SignCell name={row.signedOffBy?.name} date={row.signedOffAt} /></td>
                                 <td style={{ ...TD, textAlign: 'center' }}>
                                   {row.qualityScore != null
-                                    ? <span style={{ fontSize: 9, fontWeight: 700, color: row.qualityScore >= 80 ? C.green : row.qualityScore >= 60 ? '#d97706' : '#dc2626' }}>{row.qualityScore}</span>
+                                    ? <span style={scoreChip(row.qualityScore)}>{row.qualityScore}</span>
                                     : <span style={{ color: '#d1d5db' }}>—</span>}
                                 </td>
                               </tr>

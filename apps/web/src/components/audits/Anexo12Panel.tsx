@@ -3,20 +3,10 @@
 import { Download, FileSpreadsheet, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { useAnexo12, type Anexo12Row } from '@/hooks/useAnexo12';
 import { apiClient } from '@/lib/api-client';
+import { RiskTag } from '@/components/brand/NcTags';
 
 function SeverityBadge({ severity }: { severity: string }) {
-  const colors: Record<string, string> = {
-    CRITICAL: 'bg-red-100 text-red-700 border-red-200',
-    HIGH:     'bg-orange-100 text-orange-700 border-orange-200',
-    MEDIUM:   'bg-amber-100 text-amber-700 border-amber-200',
-    LOW:      'bg-blue-100 text-blue-700 border-blue-200',
-    INFORMATIONAL: 'bg-gray-100 text-gray-700 border-gray-200',
-  };
-  return (
-    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${colors[severity] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>
-      {severity}
-    </span>
-  );
+  return <RiskTag level={severity} className="font-bold">{severity}</RiskTag>;
 }
 
 function RowsTable({ rows, title, color }: { rows: Anexo12Row[]; title: string; color: string }) {
@@ -159,8 +149,8 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
         </div>
       )}
 
-      <RowsTable rows={data.formales}    title="Sección A — Incumplimientos Formales"     color="border-blue-200 text-blue-700" />
-      <RowsTable rows={data.sustantivos} title="Sección B — Incumplimientos Sustantivos"  color="border-amber-200 text-amber-700" />
+      <RowsTable rows={data.formales}    title="Sección A — Incumplimientos Formales"     color="border-nc-line text-nc-text" />
+      <RowsTable rows={data.sustantivos} title="Sección B — Incumplimientos Sustantivos"  color="border-nc-line text-nc-text" />
 
       <p className="text-[10px] text-gray-400 text-center">
         Generado {new Date(data.generatedAt).toLocaleString('es-CL')} · El archivo CSV es compatible con el formato del Sistema del Dictamen Fiscal (SDF) DGII.

@@ -41,11 +41,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const RISK_STYLES: Record<string, string> = {
-  CRITICAL: 'bg-red-100 text-red-700',
-  HIGH:     'bg-orange-100 text-orange-700',
-  MEDIUM:   'bg-yellow-100 text-yellow-800',
-  LOW:      'bg-blue-100 text-blue-700',
-  MINIMAL:  'bg-green-100 text-green-700',
+  CRITICAL: 'bg-sem-rojo text-sem-ink',
+  HIGH:     'bg-sem-naranja text-sem-ink',
+  MEDIUM:   'bg-sem-amarillo text-sem-ink',
+  LOW:      'bg-sem-verde text-sem-ink',
+  MINIMAL:  'bg-sem-verde text-sem-ink',
 };
 
 // ─── Suggestion prompts ───────────────────────────────────────────────────────
@@ -205,8 +205,8 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
               </span>
               {audit.riskLevel && (
                 <span className={cn(
-                  'text-[10px] px-1.5 py-0.5 rounded-full font-medium',
-                  RISK_STYLES[audit.riskLevel] ?? 'bg-gray-100 text-gray-600',
+                  'text-[10px] px-1.5 py-0.5 rounded-[3px] font-medium',
+                  RISK_STYLES[audit.riskLevel] ?? 'bg-sem-gris text-sem-ink',
                 )}>
                   Riesgo {audit.riskLevel}
                 </span>

@@ -7,14 +7,16 @@ import {
   TrendingDown, ShieldAlert,
 } from 'lucide-react';
 import { useBenfordResult, useRunBenford, type BenfordResultData, type BenfordConformity } from '@/hooks/useBenford';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
 
 const CONFORMITY_STYLE: Record<BenfordConformity, { bg: string; text: string; border: string; icon: typeof CheckCircle2; label: string }> = {
-  CLOSE:          { bg: 'bg-emerald-50',  text: 'text-emerald-700', border: 'border-emerald-200', icon: CheckCircle2, label: 'Conformidad alta' },
-  ACCEPTABLE:     { bg: 'bg-blue-50',     text: 'text-blue-700',    border: 'border-blue-200',    icon: CheckCircle2, label: 'Conformidad aceptable' },
-  SUSPECT:        { bg: 'bg-amber-50',    text: 'text-amber-700',   border: 'border-amber-200',   icon: AlertTriangle, label: 'Sospecha — revisar' },
-  NON_CONFORMING: { bg: 'bg-red-50',      text: 'text-red-700',     border: 'border-red-200',     icon: ShieldAlert, label: 'NO conforme — alto riesgo' },
+  // Semáforo del manual de marca, en orden de gravedad: alta = verde, aceptable = amarillo, sospecha = naranja, no conforme = rojo.
+  CLOSE:          { bg: 'bg-sem-verde',    text: 'text-sem-ink', border: 'border-transparent', icon: CheckCircle2, label: 'Conformidad alta' },
+  ACCEPTABLE:     { bg: 'bg-sem-amarillo', text: 'text-sem-ink', border: 'border-transparent', icon: CheckCircle2, label: 'Conformidad aceptable' },
+  SUSPECT:        { bg: 'bg-sem-naranja',  text: 'text-sem-ink', border: 'border-transparent', icon: AlertTriangle, label: 'Sospecha — revisar' },
+  NON_CONFORMING: { bg: 'bg-sem-rojo',     text: 'text-sem-ink', border: 'border-transparent', icon: ShieldAlert, label: 'NO conforme — alto riesgo' },
 };
 
 // ─── Distribution chart (SVG bar chart) ──────────────────────────────────────
@@ -93,7 +95,7 @@ function RiskRing({ score }: { score: number }) {
   const r = 30;
   const C = 2 * Math.PI * r;
   const offset = C - (score / 100) * C;
-  const color = score >= 70 ? '#ef4444' : score >= 40 ? '#f59e0b' : '#10b981';
+  const color = score >= 70 ? SEMAFORO.rojo : score >= 40 ? SEMAFORO.amarillo : SEMAFORO.verde;
 
   return (
     <svg viewBox="0 0 80 80" className="w-20 h-20">

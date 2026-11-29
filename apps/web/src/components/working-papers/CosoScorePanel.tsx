@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import { ShieldCheck, ChevronDown, ChevronRight, HelpCircle } from 'lucide-react';
 import type { PaperSection } from '@/hooks/useWorkingPaperGraph';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -50,20 +51,21 @@ const COMPONENTS: { sectionKey: string; label: string; short: string; weight: nu
 ];
 
 const BANDS = [
-  { min: 100, max: 175, confMin: 75, confMax: 100, label: 'Efectivo',      cls: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200', dot: 'bg-emerald-500' },
-  { min: 176, max: 250, confMin: 50, confMax: 74,  label: 'Confiable',        cls: 'bg-amber-400',   text: 'text-amber-700',   bg: 'bg-amber-50',   border: 'border-amber-200',   dot: 'bg-amber-400' },
-  { min: 251, max: 325, confMin: 25, confMax: 49,  label: 'Poco Confiable',   cls: 'bg-orange-500',  text: 'text-orange-700',  bg: 'bg-orange-50',  border: 'border-orange-200',  dot: 'bg-orange-500' },
-  { min: 326, max: 400, confMin: 0,  confMax: 24,  label: 'No Confiable',     cls: 'bg-red-500',     text: 'text-red-700',     bg: 'bg-red-50',     border: 'border-red-200',     dot: 'bg-red-500' },
+  // Semáforo del manual de marca: relleno + tinta oscura (el amarillo nunca es texto); las cifras sueltas van en texto normal.
+  { min: 100, max: 175, confMin: 75, confMax: 100, label: 'Efectivo',      cls: 'bg-sem-verde',    text: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent', dot: 'bg-sem-verde' },
+  { min: 176, max: 250, confMin: 50, confMax: 74,  label: 'Confiable',        cls: 'bg-sem-amarillo', text: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-transparent', dot: 'bg-sem-amarillo' },
+  { min: 251, max: 325, confMin: 25, confMax: 49,  label: 'Poco Confiable',   cls: 'bg-sem-naranja',  text: 'text-sem-ink', bg: 'bg-sem-naranja',  border: 'border-transparent', dot: 'bg-sem-naranja' },
+  { min: 326, max: 400, confMin: 0,  confMax: 24,  label: 'No Confiable',     cls: 'bg-sem-rojo',     text: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-transparent', dot: 'bg-sem-rojo' },
 ];
 
 function bandFor(score: number) {
   return BANDS.find(b => score >= b.min && score <= b.max) ?? BANDS[BANDS.length - 1];
 }
 function riskColor(confidencePct: number): string {
-  if (confidencePct >= 75) return '#10b981';
-  if (confidencePct >= 50) return '#f59e0b';
-  if (confidencePct >= 25) return '#f97316';
-  return '#ef4444';
+  if (confidencePct >= 75) return SEMAFORO.verde;
+  if (confidencePct >= 50) return SEMAFORO.amarillo;
+  if (confidencePct >= 25) return SEMAFORO.naranja;
+  return SEMAFORO.rojo;
 }
 
 interface PrincipleResult {
@@ -144,7 +146,7 @@ function BandMatrix() {
               <td className="py-1.5 pr-2"><span className={`inline-block w-2.5 h-2.5 rounded-full ${b.dot}`} /></td>
               <td className="py-1.5 pr-2 tabular-nums text-gray-600">{b.min}–{b.max}</td>
               <td className="py-1.5 pr-2 tabular-nums text-gray-600">{b.confMin}%–{b.confMax}%</td>
-              <td className={`py-1.5 pr-2 font-semibold ${b.text}`}>{b.label}</td>
+              <td className="py-1.5 pr-2 font-semibold text-nc-text">{b.label}</td>
               <td className="py-1.5 text-gray-500">
                 {b.label === 'Efectivo' && 'Enfoque de controles — pruebas sustantivas reducidas'}
                 {b.label === 'Confiable' && 'Enfoque mixto — validar las áreas débiles'}
@@ -260,14 +262,14 @@ export function CosoScorePanel({ sections }: Props) {
 
         <div className="flex items-end gap-4 mb-4">
           <div>
-            <p className={`text-3xl font-bold tabular-nums ${band.text}`}>{totalScore.toFixed(0)}</p>
+            <p className="text-3xl font-bold tabular-nums text-nc-text">{totalScore.toFixed(0)}</p>
             <p className="text-[10px] text-gray-400">de 100 a 400</p>
           </div>
           <div>
-            <p className={`text-3xl font-bold tabular-nums ${band.text}`}>{totalConfidencePct.toFixed(0)}%</p>
+            <p className="text-3xl font-bold tabular-nums text-nc-text">{totalConfidencePct.toFixed(0)}%</p>
             <p className="text-[10px] text-gray-400">confianza global</p>
           </div>
-          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${band.bg} ${band.text} border ${band.border} mb-1`}>
+          <span className={`inline-flex items-center px-3 py-1 rounded-[3px] text-xs font-semibold ${band.bg} ${band.text} border ${band.border} mb-1`}>
             {band.label}
           </span>
         </div>
@@ -320,7 +322,7 @@ export function CosoScorePanel({ sections }: Props) {
                 ))}
                 <tr className="font-bold">
                   <td className="py-1.5 text-gray-700" colSpan={3}>Total</td>
-                  <td className={`py-1.5 text-right tabular-nums ${band.text}`}>{totalScore.toFixed(1)}</td>
+                  <td className="py-1.5 text-right tabular-nums text-nc-text">{totalScore.toFixed(1)}</td>
                 </tr>
               </tbody>
             </table>

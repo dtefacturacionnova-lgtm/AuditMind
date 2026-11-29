@@ -16,9 +16,10 @@ import {
 // ─── Priority config ──────────────────────────────────────────────────────────
 
 const PRIORITY_CONFIG: Record<SuggestionPriority, { label: string; color: string; bg: string; border: string }> = {
-  HIGH:   { label: 'Alta',  color: 'text-red-700',   bg: 'bg-red-50',   border: 'border-red-200' },
-  MEDIUM: { label: 'Media', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' },
-  LOW:    { label: 'Baja',  color: 'text-gray-600',  bg: 'bg-gray-50',  border: 'border-gray-200' },
+  // La prioridad de la sugerencia no es riesgo ni estado: etiqueta neutra (los colores del semáforo son solo para riesgo y estado).
+  HIGH:   { label: 'Alta',  color: 'text-nc-text', bg: 'bg-nc-panel', border: 'border-nc-line' },
+  MEDIUM: { label: 'Media', color: 'text-nc-text', bg: 'bg-nc-panel', border: 'border-nc-line' },
+  LOW:    { label: 'Baja',  color: 'text-nc-text', bg: 'bg-nc-panel', border: 'border-nc-line' },
 };
 
 // ─── Suggestion card ──────────────────────────────────────────────────────────

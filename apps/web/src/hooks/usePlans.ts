@@ -364,21 +364,23 @@ export function useProjectFindings(projectId: string) {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 export const PLAN_STATUS_CONFIG: Record<PlanStatus, { label: string; color: string; bg: string; dot: string }> = {
-  DRAFT:    { label: 'Borrador',  color: 'text-gray-600',    bg: 'bg-gray-100',    dot: 'bg-gray-400' },
-  APPROVED: { label: 'Aprobado', color: 'text-blue-700',    bg: 'bg-blue-100',    dot: 'bg-blue-500' },
-  ACTIVE:   { label: 'Activo',   color: 'text-emerald-700', bg: 'bg-emerald-100', dot: 'bg-emerald-500' },
-  CLOSED:   { label: 'Cerrado',  color: 'text-gray-500',    bg: 'bg-gray-100',    dot: 'bg-gray-400' },
+  // Semáforo del manual de marca: activo = verde, cerrado = gris; borrador y aprobado, neutros.
+  DRAFT:    { label: 'Borrador',  color: 'text-nc-text', bg: 'border border-nc-line bg-nc-panel', dot: 'bg-sem-gris' },
+  APPROVED: { label: 'Aprobado', color: 'text-nc-text', bg: 'border border-nc-line bg-nc-panel', dot: 'bg-nc-muted' },
+  ACTIVE:   { label: 'Activo',   color: 'text-sem-ink', bg: 'bg-sem-verde', dot: 'bg-sem-ink' },
+  CLOSED:   { label: 'Cerrado',  color: 'text-sem-ink', bg: 'bg-sem-gris',  dot: 'bg-sem-ink' },
 };
 
 export const PRIORITY_CONFIG: Record<number, { label: string; color: string; bg: string }> = {
-  1: { label: 'Alta',  color: 'text-red-700',    bg: 'bg-red-50' },
-  2: { label: 'Media', color: 'text-amber-700',  bg: 'bg-amber-50' },
-  3: { label: 'Baja',  color: 'text-gray-600',   bg: 'bg-gray-100' },
+  // La prioridad no es riesgo ni estado: etiqueta neutra (los colores del semáforo son solo para riesgo y estado).
+  1: { label: 'Alta',  color: 'text-nc-text', bg: 'border border-nc-line bg-nc-panel' },
+  2: { label: 'Media', color: 'text-nc-text', bg: 'border border-nc-line bg-nc-panel' },
+  3: { label: 'Baja',  color: 'text-nc-text', bg: 'border border-nc-line bg-nc-panel' },
 };
 
 export const RISK_LEVEL_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  CRITICO: { label: 'Crítico', color: 'text-red-700',    bg: 'bg-red-50' },
-  ALTO:    { label: 'Alto',    color: 'text-orange-700', bg: 'bg-orange-50' },
-  MEDIO:   { label: 'Medio',  color: 'text-amber-700',  bg: 'bg-amber-50' },
-  BAJO:    { label: 'Bajo',   color: 'text-green-700',  bg: 'bg-green-50' },
+  CRITICO: { label: 'Crítico', color: 'text-sem-ink', bg: 'bg-sem-rojo' },
+  ALTO:    { label: 'Alto',    color: 'text-sem-ink', bg: 'bg-sem-naranja' },
+  MEDIO:   { label: 'Medio',  color: 'text-sem-ink', bg: 'bg-sem-amarillo' },
+  BAJO:    { label: 'Bajo',   color: 'text-sem-ink', bg: 'bg-sem-verde' },
 };

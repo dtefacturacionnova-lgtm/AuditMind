@@ -455,17 +455,18 @@ export function useQaipPerformance(year: number) {
 }
 
 export const QAIP_FINDING_STATUS_CONFIG: Record<QaipFindingStatus, { label: string; color: string; bg: string }> = {
-  OPEN:       { label: 'Abierto',    color: 'text-red-700',     bg: 'bg-red-100' },
-  REMEDIATED: { label: 'Remediado',  color: 'text-amber-700',   bg: 'bg-amber-100' },
-  CLOSED:     { label: 'Cerrado',    color: 'text-emerald-700', bg: 'bg-emerald-100' },
+  // Semáforo del manual de marca: abierto = rojo, remediado (subsanado) = verde, cerrado = gris.
+  OPEN:       { label: 'Abierto',    color: 'text-sem-ink', bg: 'bg-sem-rojo' },
+  REMEDIATED: { label: 'Remediado',  color: 'text-sem-ink', bg: 'bg-sem-verde' },
+  CLOSED:     { label: 'Cerrado',    color: 'text-sem-ink', bg: 'bg-sem-gris' },
 };
 
 export const QAIP_SEVERITY_CONFIG: Record<FindingSeverity, { label: string; color: string; bg: string }> = {
-  CRITICAL:      { label: 'Crítico',    color: 'text-red-700',    bg: 'bg-red-100' },
-  HIGH:          { label: 'Alto',       color: 'text-orange-700', bg: 'bg-orange-100' },
-  MEDIUM:        { label: 'Medio',      color: 'text-amber-700',  bg: 'bg-amber-100' },
-  LOW:           { label: 'Bajo',       color: 'text-blue-700',   bg: 'bg-blue-100' },
-  INFORMATIONAL: { label: 'Informativo', color: 'text-gray-600',  bg: 'bg-gray-100' },
+  CRITICAL:      { label: 'Crítico',    color: 'text-sem-ink', bg: 'bg-sem-rojo' },
+  HIGH:          { label: 'Alto',       color: 'text-sem-ink', bg: 'bg-sem-naranja' },
+  MEDIUM:        { label: 'Medio',      color: 'text-sem-ink', bg: 'bg-sem-amarillo' },
+  LOW:           { label: 'Bajo',       color: 'text-sem-ink', bg: 'bg-sem-verde' },
+  INFORMATIONAL: { label: 'Informativo', color: 'text-sem-ink', bg: 'bg-sem-verde' },
 };
 
 export const QAIP_ROOT_CAUSE_LABEL: Record<QaipRootCauseCategory, string> = {
@@ -620,10 +621,10 @@ export const CPE_CATEGORY_LABEL: Record<string, string> = {
 
 // ─── Config visual ──────────────────────────────────────────────────────────────
 export const QAIP_RATING_CONFIG: Record<AcceptanceRating, { label: string; color: string; bg: string; border: string }> = {
-  PENDING: { label: 'Pendiente', color: 'text-gray-500',    bg: 'bg-gray-100',    border: 'border-gray-200' },
-  GREEN:   { label: 'Verde',     color: 'text-emerald-700', bg: 'bg-emerald-100', border: 'border-emerald-300' },
-  YELLOW:  { label: 'Amarillo',  color: 'text-amber-700',   bg: 'bg-amber-100',   border: 'border-amber-300' },
-  RED:     { label: 'Rojo',      color: 'text-red-700',     bg: 'bg-red-100',     border: 'border-red-300' },
+  PENDING: { label: 'Pendiente', color: 'text-nc-text', bg: 'bg-nc-panel',     border: 'border-nc-line' },
+  GREEN:   { label: 'Verde',     color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-sem-verde' },
+  YELLOW:  { label: 'Amarillo',  color: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-sem-amarillo' },
+  RED:     { label: 'Rojo',      color: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-sem-rojo' },
 };
 
 export const QAIP_TRACK_LABEL: Record<QaipTrack, { label: string; sub: string }> = {

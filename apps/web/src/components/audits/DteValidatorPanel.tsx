@@ -9,20 +9,22 @@ import {
   useValidateDte, type DteRecord, type DteValidationResult,
   type DteConformity, type DteSeverity,
 } from '@/hooks/useDteValidator';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
 
 const CONFORMITY_STYLE: Record<DteConformity, { bg: string; border: string; text: string; label: string; Icon: typeof CheckCircle2 }> = {
-  CLEAN:           { bg: 'bg-emerald-50',  border: 'border-emerald-200', text: 'text-emerald-700',   label: 'Sin anomalías', Icon: CheckCircle2 },
-  MINOR_ISSUES:    { bg: 'bg-blue-50',     border: 'border-blue-200',    text: 'text-blue-700',      label: 'Anomalías menores', Icon: CheckCircle2 },
-  SUSPECT:         { bg: 'bg-amber-50',    border: 'border-amber-200',   text: 'text-amber-700',     label: 'Sospechosa — revisar', Icon: AlertTriangle },
-  NON_CONFORMING:  { bg: 'bg-red-50',      border: 'border-red-200',     text: 'text-red-700',       label: 'NO conforme — riesgo alto', Icon: ShieldAlert },
+  // Semáforo del manual de marca, en orden de gravedad: sin anomalías = verde, menores = amarillo, sospechosa = naranja, no conforme = rojo.
+  CLEAN:           { bg: 'bg-sem-verde',    border: 'border-transparent', text: 'text-sem-ink', label: 'Sin anomalías', Icon: CheckCircle2 },
+  MINOR_ISSUES:    { bg: 'bg-sem-amarillo', border: 'border-transparent', text: 'text-sem-ink', label: 'Anomalías menores', Icon: CheckCircle2 },
+  SUSPECT:         { bg: 'bg-sem-naranja',  border: 'border-transparent', text: 'text-sem-ink', label: 'Sospechosa — revisar', Icon: AlertTriangle },
+  NON_CONFORMING:  { bg: 'bg-sem-rojo',     border: 'border-transparent', text: 'text-sem-ink', label: 'NO conforme — riesgo alto', Icon: ShieldAlert },
 };
 
 const SEVERITY_STYLE: Record<DteSeverity, { color: string; bg: string }> = {
-  LOW:    { color: 'text-gray-600',   bg: 'bg-gray-100 border-gray-200' },
-  MEDIUM: { color: 'text-amber-700',  bg: 'bg-amber-50 border-amber-200' },
-  HIGH:   { color: 'text-red-700',    bg: 'bg-red-50 border-red-200' },
+  LOW:    { color: 'text-nc-text', bg: 'bg-nc-panel border-sem-verde' },
+  MEDIUM: { color: 'text-nc-text', bg: 'bg-nc-panel border-sem-amarillo' },
+  HIGH:   { color: 'text-nc-text', bg: 'bg-nc-panel border-sem-naranja' },
 };
 
 // ─── CSV parser ──────────────────────────────────────────────────────────────
@@ -78,7 +80,7 @@ function RiskRing({ score }: { score: number }) {
   const r = 30;
   const C = 2 * Math.PI * r;
   const offset = C - (score / 100) * C;
-  const color = score >= 65 ? '#ef4444' : score >= 35 ? '#f59e0b' : score >= 15 ? '#3b82f6' : '#10b981';
+  const color = score >= 65 ? SEMAFORO.rojo : score >= 35 ? SEMAFORO.naranja : score >= 15 ? SEMAFORO.amarillo : SEMAFORO.verde;
   return (
     <svg viewBox="0 0 80 80" className="w-20 h-20">
       <circle cx="40" cy="40" r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />

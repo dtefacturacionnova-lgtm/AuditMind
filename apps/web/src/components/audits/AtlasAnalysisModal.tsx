@@ -18,14 +18,14 @@ import {
 // ─── Severity color helpers ───────────────────────────────────────────────────
 
 const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: 'text-red-700 bg-red-100 border-red-200',
-  HIGH:     'text-orange-700 bg-orange-100 border-orange-200',
-  MEDIUM:   'text-yellow-700 bg-yellow-100 border-yellow-200',
-  LOW:      'text-blue-700 bg-blue-100 border-blue-200',
-  critical: 'text-red-700 bg-red-100 border-red-200',
-  high:     'text-orange-700 bg-orange-100 border-orange-200',
-  medium:   'text-yellow-700 bg-yellow-100 border-yellow-200',
-  low:      'text-blue-700 bg-blue-100 border-blue-200',
+  CRITICAL: 'bg-sem-rojo text-sem-ink border-transparent',
+  HIGH:     'bg-sem-naranja text-sem-ink border-transparent',
+  MEDIUM:   'bg-sem-amarillo text-sem-ink border-transparent',
+  LOW:      'bg-sem-verde text-sem-ink border-transparent',
+  critical: 'bg-sem-rojo text-sem-ink border-transparent',
+  high:     'bg-sem-naranja text-sem-ink border-transparent',
+  medium:   'bg-sem-amarillo text-sem-ink border-transparent',
+  low:      'bg-sem-verde text-sem-ink border-transparent',
 };
 
 const TREND_CONFIG = {
@@ -35,9 +35,9 @@ const TREND_CONFIG = {
 };
 
 const URGENCY_COLOR: Record<string, string> = {
-  critical: 'border-l-red-500',
-  high:     'border-l-orange-400',
-  medium:   'border-l-yellow-400',
+  critical: 'border-l-sem-rojo',
+  high:     'border-l-sem-naranja',
+  medium:   'border-l-sem-amarillo',
 };
 
 // ─── Collapsible section ──────────────────────────────────────────────────────
@@ -173,11 +173,11 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <p className="text-sm font-semibold text-red-800">{a.finding}</p>
                   <div className="flex items-center gap-1.5 shrink-0 text-xs">
-                    <span className={`px-1.5 py-0.5 rounded border font-medium ${SEVERITY_COLORS[a.initialSeverity] ?? 'bg-slate-100'}`}>
+                    <span className={`px-1.5 py-0.5 rounded-[3px] border font-medium ${SEVERITY_COLORS[a.initialSeverity] ?? 'bg-slate-100'}`}>
                       {a.initialSeverity}
                     </span>
                     <ArrowRight className="h-3 w-3 text-red-400" />
-                    <span className={`px-1.5 py-0.5 rounded border font-medium ${SEVERITY_COLORS[a.currentSeverity] ?? 'bg-slate-100'}`}>
+                    <span className={`px-1.5 py-0.5 rounded-[3px] border font-medium ${SEVERITY_COLORS[a.currentSeverity] ?? 'bg-slate-100'}`}>
                       {a.currentSeverity}
                     </span>
                   </div>
@@ -276,7 +276,7 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
                     <tr key={i} className="hover:bg-slate-50">
                       <td className="py-2 px-3 font-semibold text-slate-700">{y.year}</td>
                       <td className="py-2 px-3">
-                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-medium ${SEVERITY_COLORS[y.riskLevel] ?? 'bg-slate-100 text-slate-600'}`}>
+                        <span className={`px-2 py-0.5 rounded-[3px] border text-[10px] font-medium ${SEVERITY_COLORS[y.riskLevel] ?? 'bg-slate-100 text-slate-600'}`}>
                           {y.riskLevel}
                         </span>
                       </td>
@@ -333,7 +333,7 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
           <div className="flex items-center gap-4">
             <div className="flex-1 bg-slate-100 rounded-full h-3 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${implRate >= 70 ? 'bg-emerald-500' : implRate >= 40 ? 'bg-amber-400' : 'bg-red-400'}`}
+                className={`h-full rounded-full transition-all ${implRate >= 70 ? 'bg-sem-verde' : implRate >= 40 ? 'bg-sem-amarillo' : 'bg-sem-rojo'}`}
                 style={{ width: `${Math.min(100, Math.max(0, implRate))}%` }}
               />
             </div>
@@ -577,7 +577,7 @@ export function AtlasAnalysisModal({
                               {a.status === 'CLOSED' ? 'Cerrada' : a.status === 'IN_PROGRESS' ? 'En progreso' : a.status}
                             </span>
                             {a.riskLevel && (
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium border ${SEVERITY_COLORS[a.riskLevel] ?? 'bg-slate-100'}`}>
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded-[3px] font-medium border ${SEVERITY_COLORS[a.riskLevel] ?? 'bg-slate-100'}`}>
                                 {a.riskLevel}
                               </span>
                             )}

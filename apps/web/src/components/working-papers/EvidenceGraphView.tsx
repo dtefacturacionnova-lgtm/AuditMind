@@ -32,23 +32,25 @@ import { layoutNodes } from '@/lib/graph-dagre-layout';
 import { formatDate } from '@/lib/utils';
 
 import '@xyflow/react/dist/style.css';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Helpers — visual mapping ────────────────────────────────────────────────
 
 const ENTITY_STYLE: Record<GraphEntityType, { bg: string; border: string; icon: typeof User; label: string; dot: string }> = {
-  PERSONA:      { bg: 'bg-blue-50',    border: 'border-blue-400',    icon: User,           label: 'Persona',       dot: '#60a5fa' },
-  CUENTA:       { bg: 'bg-emerald-50', border: 'border-emerald-500', icon: Landmark,       label: 'Cuenta',        dot: '#10b981' },
-  TRANSACCION:  { bg: 'bg-amber-50',   border: 'border-amber-400',   icon: ArrowLeftRight, label: 'Transacción',   dot: '#f59e0b' },
-  DOCUMENTO:    { bg: 'bg-gray-50',    border: 'border-gray-300',    icon: FileText,       label: 'Documento',     dot: '#9ca3af' },
-  AFIRMACION:   { bg: 'bg-violet-50',  border: 'border-violet-500',  icon: Quote,          label: 'Afirmación',    dot: '#a78bfa' },
-  FECHA_EVENTO: { bg: 'bg-rose-50',    border: 'border-rose-400',    icon: Calendar,       label: 'Fecha/Evento',  dot: '#fb7185' },
+  // Los tipos de nodo son una categoría (se distinguen por ícono y nombre): neutros, sin colores del semáforo.
+  PERSONA:      { bg: 'bg-nc-panel', border: 'border-nc-line-strong', icon: User,           label: 'Persona',       dot: 'var(--nc-accent)' },
+  CUENTA:       { bg: 'bg-nc-panel', border: 'border-nc-line-strong', icon: Landmark,       label: 'Cuenta',        dot: 'var(--nc-accent-hover)' },
+  TRANSACCION:  { bg: 'bg-nc-panel', border: 'border-nc-line-strong', icon: ArrowLeftRight, label: 'Transacción',   dot: 'var(--nc-muted)' },
+  DOCUMENTO:    { bg: 'bg-nc-panel', border: 'border-nc-line-strong', icon: FileText,       label: 'Documento',     dot: 'var(--nc-line-strong)' },
+  AFIRMACION:   { bg: 'bg-nc-panel', border: 'border-nc-line-strong', icon: Quote,          label: 'Afirmación',    dot: 'var(--nc-text)' },
+  FECHA_EVENTO: { bg: 'bg-nc-panel', border: 'border-nc-line-strong', icon: Calendar,       label: 'Fecha/Evento',  dot: 'var(--nc-muted)' },
 };
 
 const RELATION_STYLE: Record<GraphRelationType, { color: string; label: string }> = {
-  AUTORIZO:   { color: '#10b981', label: 'Autorizó' },
-  CONTRADICE: { color: '#ef4444', label: 'Contradice' },
-  MENCIONA:   { color: '#9ca3af', label: 'Menciona' },
-  INVOLUCRA:  { color: '#60a5fa', label: 'Involucra' },
+  AUTORIZO:   { color: SEMAFORO.verde, label: 'Autorizó' },
+  CONTRADICE: { color: SEMAFORO.rojo, label: 'Contradice' },
+  MENCIONA:   { color: SEMAFORO.gris, label: 'Menciona' },
+  INVOLUCRA:  { color: 'var(--nc-accent)', label: 'Involucra' },
 };
 
 const EVIDENCE_KIND_LABEL: Record<string, string> = {

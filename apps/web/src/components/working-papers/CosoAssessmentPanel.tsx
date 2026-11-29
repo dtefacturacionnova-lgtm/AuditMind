@@ -6,6 +6,7 @@ import {
   ChevronDown, ChevronRight, FileDigit, Copy,
 } from 'lucide-react';
 import { useRunCosoAssess, type CosoMaturity, type CosoAssessment, type CosoComponent } from '@/hooks/useCosoAssessment';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
 
@@ -24,7 +25,7 @@ function ScoreRing({ score, size = 76 }: { score: number; size?: number }) {
   const r = size * 0.38;
   const C = 2 * Math.PI * r;
   const offset = C - (score / 100) * C;
-  const color = score >= 70 ? '#10b981' : score >= 40 ? '#f59e0b' : '#ef4444';
+  const color = score >= 70 ? SEMAFORO.verde : score >= 40 ? SEMAFORO.amarillo : SEMAFORO.rojo;
   const cx = size / 2;
 
   return (

@@ -135,6 +135,10 @@ export function darkOverrides(prefix: string, indent = ''): string {
     const sel = TEXT_SHADES.map((sh) => `.text-${pal}-${sh}`).join(', ');
     textColor.push(`${S} :is(${sel}) { color: rgb(var(${ncRgbVarName(`${tok}Text` as NcAnyKey)})); }`);
   }
+  // El color de la marca usado directamente como texto (text-nc-accent…) también pasa a su tinta de texto: el ocre del oscuro da 4.4:1 sobre el panel.
+  for (const tok of ['accent', 'success', 'warning', 'danger'] as const) {
+    textColor.push(`${S} :is(.text-nc-${tok}) { color: rgb(var(${ncRgbVarName(`${tok}Text` as NcAnyKey)})); }`);
+  }
   const fills = [
     '.bg-nc-accent', '.bg-nc-accent-hover', '.bg-nc-success', '.bg-nc-warning', '.bg-nc-danger',
     ...Object.keys(TINTED_TEXT).flatMap((pal) => FILL_SHADES.map((sh) => `.bg-${pal}-${sh}`)),

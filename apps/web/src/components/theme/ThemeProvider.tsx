@@ -48,6 +48,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (enabled && ready) applyTheme(choice, systemDark);
   }, [enabled, ready, choice, systemDark]);
 
+  // Al imprimir, el papel va siempre en claro (el informe y los PDF se definen con fondo blanco): se pasa a claro justo antes de imprimir y se
+  // restaura al terminar. `beforeprint`/`afterprint` también se disparan con Ctrl+P y con la vista previa de impresión.
+  useEffect(() => {
+    if (!enabled || !ready) return;
+    const before = () => applyTheme('light', false);
+    const after = () => applyTheme(choice, systemDark);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, [enabled, ready, choice, systemDark]);
+
   const setChoice = useCallback((next: ThemeChoice) => {
     storeTheme(next);
     setChoiceState(next);

@@ -134,6 +134,14 @@ describe('cableado', () => {
     expect(sel).toContain('aria-checked={on}');
   });
 
+  it('al imprimir el papel va en claro: beforeprint pasa a claro y afterprint restaura la elección', () => {
+    const prov = src('components', 'theme', 'ThemeProvider.tsx');
+    expect(prov).toContain("window.addEventListener('beforeprint', before)");
+    expect(prov).toContain("const before = () => applyTheme('light', false);");
+    expect(prov).toContain("const after = () => applyTheme(choice, systemDark);");
+    expect(prov).toContain("window.addEventListener('afterprint', after)");
+  });
+
   it('el proveedor no toca el documento hasta leer lo guardado (evita pisar lo que fijó el script de <head>)', () => {
     const prov = src('components', 'theme', 'ThemeProvider.tsx');
     expect(prov).toMatch(/if \(enabled && ready\) applyTheme\(choice, systemDark\);/);

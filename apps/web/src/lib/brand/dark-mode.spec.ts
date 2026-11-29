@@ -85,6 +85,7 @@ describe('reglas generadas del modo oscuro', () => {
     expect(dark).toContain('.placeholder\\:text-gray-400');
     expect(dark).toMatch(/\.text-red-600[^{]*\{ color: rgb\(var\(--nc-danger-text-rgb\)\); \}/);
     expect(dark).toMatch(/\.text-blue-600[^{]*\{ color: rgb\(var\(--nc-accent-text-rgb\)\); \}/);
+    expect(dark).toContain(':is(.text-nc-accent) { color: rgb(var(--nc-accent-text-rgb)); }'); // el ocre como texto directo (4.4:1 sobre el panel sin esta regla)
     expect(dark).toContain(`{ color: ${DARK_INK_ON_FILL}; }`);
     expect(dark).toMatch(/:is\([^)]*\.bg-nc-accent[^)]*\):is\([^)]*\.text-white/);
   });

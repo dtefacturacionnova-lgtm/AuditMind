@@ -1,6 +1,6 @@
 # Plan del modo oscuro de Nova Criterio
 
-**Estado:** aprobado (2026-11-29). Fases 0 a 4 HECHAS (secciones 4 bis, 4 ter y 4 quater); el interruptor `NEXT_PUBLIC_DARK_MODE` está apagado, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
+**Estado:** aprobado (2026-11-29). Fases 0 a 5 HECHAS (secciones 4 bis a 4 quinquies); el interruptor `NEXT_PUBLIC_DARK_MODE` está apagado, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
 **Regla de siempre:** solo presentación. No se cambian opciones, textos ni lógica. Cada fase termina con `tsc`, lint, jest y `next build` en verde, y con capturas.
 
 ## 1. Dónde estamos
@@ -101,6 +101,16 @@ Causas de raíz encontradas (casi todos los fallos venían de seis):
 - Quien nunca eligió ve el claro; «Según el sistema» = sin atributo (mandan las reglas `prefers-color-scheme`); `theme-color` sigue al tema; el cambio no recarga y se sincroniza entre pestañas y con el sistema operativo.
 - Verificado en el navegador con el interruptor encendido: cambio claro→oscuro sin recarga, la elección sobrevive a navegar/recargar, el script va antes del `<body>` y no hay atributo del servidor, «sistema» sigue al emulador de `prefers-color-scheme` (fondo, logo oscuro y `theme-color`) y no hubo errores de hidratación. 14 pruebas nuevas en `theme.spec.ts`.
 - **Antes de encender en producción (fase 6):** revisión visual de la fase 5 y la impresión forzada en claro.
+
+## 4 quinquies. Resultado de la fase 5 (2026-11-29, Sonnet)
+
+**Pruebas nuevas** (`tema-contraste.spec.ts`, 14): todas las parejas de tokens que las pantallas combinan, en claro y en oscuro: texto sobre fondo/panel/hover/pressed y los fondos suaves de los cuatro colores, `mutedText`, textos de estado, tintas fuertes, on-accent, íconos de estado a 3:1 y tinta del semáforo sobre cada color (también el gris). Hallazgo de la prueba: en claro, el texto de estado sobre el fondo suave 2 (p. ej. `text-red-600` sobre `bg-red-100`) queda entre 4.2 y 4.4:1; las pantallas usan ahí la tinta fuerte (700/800), que sí pasa, y así lo documenta la prueba. Más pruebas del selector en `theme.spec.ts` (ahora 15).
+
+**Impresión forzada en claro:** `beforeprint` pasa el documento a claro y `afterprint` restaura la elección (`ThemeProvider`). Verificado en el navegador disparando los dos eventos.
+
+**Revisión visual (modo oscuro, medida con la herramienta de la fase 0 y vista en captura):** lista de auditorías (1280 y 1024 px), pestaña Expediente (incluido el estado vacío «0 resultados»), papel de trabajo PT-B2 (cabecera, estados, secciones), hallazgos, informe de auditoría (1024 px, sin desplazamiento horizontal), pantalla de error 404 y página pública de firma con enlace inválido: 0 fallos de contraste en todas. Un fallo real encontrado y corregido: `text-nc-accent` directo (ocre sobre el panel oscuro, 4.4:1) → ahora usa la tinta de texto del ocre en oscuro (regla nueva en `darkOverrides`). En claro se revisó el dashboard (la banda de tinta corregida en la fase 2).
+- Las páginas públicas (firma, verificación, portal, acceso, precios) ya usan solo tokens `nc-*` o van dentro del puente: no necesitaron cambios.
+- **No verificado:** la pantalla de acceso (`/login`) en oscuro (la sesión de pruebas estaba abierta y redirige al dashboard; no cerré tu sesión), el anotador de fotos con una foto real y las páginas de firma con un enlace real (el token de prueba da 404).
 
 ## 5. Riesgos
 

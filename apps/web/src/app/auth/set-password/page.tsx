@@ -89,7 +89,7 @@ export default function SetPasswordPage() {
 
   return (
     <LedgerPage>
-      <div className="mb-10"><NovaCriterioLogo variant="lockup" size={56} /></div>
+      <div className="mb-10"><NovaCriterioLogo shape="lockup" width={320} /></div>
 
       <div className="border border-nc-line bg-nc-bg p-6">
         <h1 className="mb-1 font-nc-display text-2xl font-semibold leading-tight text-nc-text">Crea tu contraseña</h1>

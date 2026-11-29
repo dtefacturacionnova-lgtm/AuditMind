@@ -125,3 +125,12 @@
     background-color: rgb(71 85 105);
   }
 }
+
+/* Logo oficial: el componente dibuja las versiones «claro» y «oscuro»; el tema de la página muestra una (components/brand/NovaCriterioLogo). */
+.nc-logo-dark { display: none !important; }
+:root[data-theme='dark'] .nc-logo-light { display: none !important; }
+:root[data-theme='dark'] .nc-logo-dark { display: block !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .nc-logo-light { display: none !important; }
+  :root:not([data-theme='light']) .nc-logo-dark { display: block !important; }
+}

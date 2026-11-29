@@ -8,7 +8,7 @@ import { useOrganization } from '@/contexts/OrganizationContext';
 import { useBilling } from '@/contexts/BillingContext';
 import { lockedHref } from '@/lib/billing/menu';
 import { cn } from '@/lib/utils';
-import { NovaCriterioSymbol } from '@/components/brand/NovaCriterioLogo';
+import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
 import { NAV_ITEMS, getVisibleNavItems, type NavItem } from './nav-config';
 import { TopNavEntry, buildTopNav, isActiveEntry, isActiveHref, navState, tabLinkState } from './top-nav-model';
 
@@ -200,8 +200,7 @@ export function TopNav() {
       </button>
 
       <Link href="/dashboard" aria-label="Nova Criterio, ir al inicio" className={cn('flex items-center gap-2.5 text-nc-text', FOCUS)}>
-        <NovaCriterioSymbol size={26} decorative />
-        <span className="font-nc-display text-base font-semibold tracking-tight">Nova Criterio</span>
+        <NovaCriterioLogo shape="horizontal" height={22} />
       </Link>
 
       {/* Pestañas (desde 1280 px) */}

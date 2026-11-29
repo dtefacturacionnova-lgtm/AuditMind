@@ -5,6 +5,8 @@
  * MATRIX rows since Puppeteer never runs the React/recharts code.
  */
 
+import { SEMAFORO, semChipHtml } from '../common/brand/brand';
+
 function esc(s: unknown): string {
   if (s === null || s === undefined) return '';
   return String(s)
@@ -47,20 +49,22 @@ const COMPONENTS: { sectionKey: string; label: string; short: string; weight: nu
   { sectionKey: 'S5', label: 'Actividades de Monitoreo',   short: 'Monitoreo', weight: 15 },
 ];
 
+// Semáforo del manual de marca: verde efectivo, amarillo confiable, naranja poco confiable, rojo no confiable. El color va como relleno con texto en tinta
+// oscura (el amarillo nunca es texto); la etiqueta con el nombre del resultado siempre acompaña al color.
 const BANDS = [
-  { min: 100, max: 175, confMin: 75, confMax: 100, label: 'Efectivo',      color: '#10b981', bg: '#ecfdf5', border: '#a7f3d0' },
-  { min: 176, max: 250, confMin: 50, confMax: 74,  label: 'Confiable',       color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
-  { min: 251, max: 325, confMin: 25, confMax: 49,  label: 'Poco Confiable',  color: '#ea580c', bg: '#fff7ed', border: '#fed7aa' },
-  { min: 326, max: 400, confMin: 0,  confMax: 24,  label: 'No Confiable',    color: '#dc2626', bg: '#fef2f2', border: '#fecaca' },
+  { min: 100, max: 175, confMin: 75, confMax: 100, label: 'Efectivo',      sem: 'verde' as const,     color: SEMAFORO.verde },
+  { min: 176, max: 250, confMin: 50, confMax: 74,  label: 'Confiable',       sem: 'amarillo' as const,  color: SEMAFORO.amarillo },
+  { min: 251, max: 325, confMin: 25, confMax: 49,  label: 'Poco Confiable',  sem: 'naranja' as const,   color: SEMAFORO.naranja },
+  { min: 326, max: 400, confMin: 0,  confMax: 24,  label: 'No Confiable',    sem: 'rojo' as const,      color: SEMAFORO.rojo },
 ];
 function bandFor(score: number) {
   return BANDS.find(b => score >= b.min && score <= b.max) ?? BANDS[BANDS.length - 1];
 }
 function riskColor(confidencePct: number): string {
-  if (confidencePct >= 75) return '#10b981';
-  if (confidencePct >= 50) return '#d97706';
-  if (confidencePct >= 25) return '#ea580c';
-  return '#dc2626';
+  if (confidencePct >= 75) return SEMAFORO.verde;
+  if (confidencePct >= 50) return SEMAFORO.amarillo;
+  if (confidencePct >= 25) return SEMAFORO.naranja;
+  return SEMAFORO.rojo;
 }
 
 interface PrincipleResult { principio: string; short: string; confidencePct: number | null; risk: number | null; answered: number; total: number }
@@ -135,7 +139,7 @@ function renderBandMatrix(): string {
             <td><span style="display:inline-block;width:3mm;height:3mm;border-radius:50%;background:${b.color};"></span></td>
             <td>${b.min}–${b.max}</td>
             <td>${b.confMin}%–${b.confMax}%</td>
-            <td style="font-weight:600;color:${b.color};">${b.label}</td>
+            <td>${semChipHtml(b.sem, b.label, 8)}</td>
             <td class="text-muted">${esc(implication[b.label])}</td>
           </tr>`).join('')}
       </tbody>
@@ -153,7 +157,7 @@ function renderGuide(): string {
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:3mm 0;">
       ${steps.map(([t, d]) => `
         <div style="background:#F6F3EC;border-radius:2mm;padding:3mm;">
-          <p style="font-size:8pt;font-weight:700;color:#7c3aed;margin:0 0 1mm 0;">${esc(t)}</p>
+          <p style="font-size:8pt;font-weight:700;color:#0B0E14;margin:0 0 1mm 0;">${esc(t)}</p>
           <p style="font-size:8pt;color:#5A5F66;margin:0;line-height:1.4;">${esc(d)}</p>
         </div>`).join('')}
     </div>`;
@@ -165,10 +169,10 @@ function renderScoreSummary(score: ReturnType<typeof computeCosoScore>): string 
   return `
     <div class="no-break" style="border:1px solid #D8D2C2;border-radius:3mm;padding:5mm;margin:3mm 0;">
       <div style="display:flex;align-items:baseline;gap:8mm;margin-bottom:3mm;">
-        <div><span style="font-size:20pt;font-weight:700;color:${band.color};">${totalScore.toFixed(0)}</span><span style="font-size:8pt;color:#5A5F66;"> / 400</span></div>
-        <div><span style="font-size:20pt;font-weight:700;color:${band.color};">${totalConfidencePct.toFixed(0)}%</span><span style="font-size:8pt;color:#5A5F66;"> confianza global</span></div>
-        <span style="display:inline-block;padding:1.5mm 4mm;border-radius:5mm;font-size:9pt;font-weight:700;color:${band.color};background:${band.bg};border:1px solid ${band.border};">${esc(band.label)}</span>
-        ${!allComplete ? `<span style="font-size:7.5pt;color:#B45309;">${totalAnswered}/${totalPrinciples} principios calificados — puntaje parcial</span>` : ''}
+        <div><span style="font-size:20pt;font-weight:700;color:#0B0E14;">${totalScore.toFixed(0)}</span><span style="font-size:8pt;color:#5A5F66;"> / 400</span></div>
+        <div><span style="font-size:20pt;font-weight:700;color:#0B0E14;">${totalConfidencePct.toFixed(0)}%</span><span style="font-size:8pt;color:#5A5F66;"> confianza global</span></div>
+        ${semChipHtml(band.sem, band.label, 9)}
+        ${!allComplete ? `<span style="font-size:7.5pt;color:#0B0E14;">${totalAnswered}/${totalPrinciples} principios calificados — puntaje parcial</span>` : ''}
       </div>
       <div style="position:relative;height:3mm;border-radius:1.5mm;overflow:hidden;display:flex;">
         ${BANDS.map(b => `<div style="flex:${b.max - b.min + (b.min === 100 ? 1 : 0)};background:${b.color};opacity:0.25;"></div>`).join('')}
@@ -192,7 +196,7 @@ function renderContributionTable(componentData: ComponentResult[], totalScore: n
             <td class="text-muted">${c.weight}%</td>
             <td style="font-weight:600;">${c.puntaje !== null ? c.puntaje.toFixed(1) : '—'}</td>
           </tr>`).join('')}
-        <tr style="font-weight:700;"><td colspan="3">Total</td><td style="color:${band.color};">${totalScore.toFixed(1)}</td></tr>
+        <tr style="font-weight:700;"><td colspan="3">Total</td><td style="font-weight:700;">${totalScore.toFixed(1)}</td></tr>
       </tbody>
     </table>`;
 }
@@ -214,7 +218,7 @@ function renderRadarSvg(componentData: ComponentResult[]): string {
   }).join('');
 
   const dataPts = componentData.map((c, i) => polar(angleAt(i), ((c.avg ?? 0) / 4) * maxR));
-  const dataPolygon = `<polygon points="${dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="#7c3aed" fill-opacity="0.22" stroke="#7c3aed" stroke-width="1.5" />`;
+  const dataPolygon = `<polygon points="${dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="#8A6A1F" fill-opacity="0.22" stroke="#8A6A1F" stroke-width="1.5" />`;
 
   const labels = componentData.map((c, i) => {
     const p = polar(angleAt(i), maxR + 14);
@@ -304,8 +308,7 @@ export function renderCosoQuestionTable(rows: unknown[]): string {
   const respuestaKey  = findKey(objRows[0], ['respuesta']);
   const evidenciaKey  = findKey(objRows[0], ['evidencia']);
 
-  const ANSWER_COLOR: Record<string, string> = { si: '#059669', no: '#DC2626', na: '#5A5F66' };
-  const ANSWER_BG: Record<string, string>    = { si: '#ECFDF5', no: '#FEF2F2', na: '#F6F3EC' };
+  const ANSWER_SEM: Record<string, 'verde' | 'rojo' | 'gris'> = { si: 'verde', no: 'rojo', na: 'gris' };
 
   let html = `<table class="text-small" style="width:100%;">
     <thead><tr><th>Pregunta</th><th style="width:22mm;">Respuesta</th><th style="width:40mm;">Evidencia y Observaciones</th></tr></thead>
@@ -321,7 +324,7 @@ export function renderCosoQuestionTable(rows: unknown[]): string {
       const total = answered.filter(a => a === 'si' || a === 'no').length;
       html += `<tr style="background:#F6F3EC;"><td colspan="3" style="font-weight:700;color:#5A5F66;">
         ${esc(principio)}
-        ${total > 0 ? `<span style="margin-left:2mm;font-size:7pt;font-weight:600;padding:0.5mm 2mm;border-radius:3mm;background:${si === total ? '#ECFDF5' : si === 0 ? '#FEF2F2' : '#FFFBEB'};color:${si === total ? '#059669' : si === 0 ? '#DC2626' : '#B45309'};">${si}/${total} Sí</span>` : ''}
+        ${total > 0 ? `<span style="margin-left:2mm;">${semChipHtml(si === total ? 'verde' : si === 0 ? 'rojo' : 'amarillo', `${si}/${total} Sí`, 7)}</span>` : ''}
       </td></tr>`;
       lastPrincipio = principio;
     }
@@ -329,7 +332,7 @@ export function renderCosoQuestionTable(rows: unknown[]): string {
     const ansLabel = respuestaKey ? String(r[respuestaKey] ?? '').trim() : '';
     html += `<tr>
       <td>${esc(r[preguntaKey] ?? '—')}</td>
-      <td>${ansLabel ? `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7.5pt;font-weight:600;color:${ANSWER_COLOR[ans ?? ''] ?? '#5A5F66'};background:${ANSWER_BG[ans ?? ''] ?? '#F6F3EC'};">${esc(ansLabel)}</span>` : '<span class="text-muted">—</span>'}</td>
+      <td>${ansLabel ? semChipHtml(ANSWER_SEM[ans ?? ''] ?? 'gris', ansLabel) : '<span class="text-muted">—</span>'}</td>
       <td class="text-small">${evidenciaKey && r[evidenciaKey] ? esc(r[evidenciaKey]) : '<span class="text-muted">—</span>'}</td>
     </tr>`;
   }

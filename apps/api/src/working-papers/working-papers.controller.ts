@@ -216,7 +216,7 @@ export class WorkingPapersController {
       title:    'Reporte Integrado de Control Interno',
       subtitle: data.entityName,
       body,
-      options:  { printPageNumbers: true, format: 'A4', footerNote: `Control Interno — ${data.auditTitle}` },
+      options:  { printPageNumbers: true, format: 'A4', cover: true, footerNote: `Control Interno — ${data.auditTitle}` },
     });
 
     const filename = `novacriterio_control_interno_${auditId.slice(0, 8)}.pdf`;

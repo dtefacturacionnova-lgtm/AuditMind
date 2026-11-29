@@ -9,7 +9,10 @@
  */
 import { Injectable, Logger, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { isPublicHost } from '../common/utils/ssrf.util';
-import { BRAND, BRAND_FONT, BRAND_RADIUS_PX, brandTag, type BrandTone } from '../common/brand/brand';
+import {
+  BRAND, BRAND_FONT, BRAND_RADIUS_PX, RISK_LEVELS, RISK_BAR_PATHS, SEMAFORO, SEMAFORO_INK, SEM_ORDER, copyrightText,
+} from '../common/brand/brand';
+import { LOCKUP_CLARO_SVG, NT_ISOTYPE_CLARO_SVG } from '../common/brand/brand-assets';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Browser = any;
@@ -38,6 +41,25 @@ export interface PdfOptions {
    * ver LEGAL_NOTICE). Solo para casos donde no aplica (ej. plantillas vacías
    * para que el usuario las llene, sin contenido real todavía). */
   hideLegalNotice?: boolean;
+  /** Portada con el logo oficial (lockup), título, subtítulo, fecha y el aviso de derechos completo. Para informes; no para hojas selladas ni plantillas. */
+  cover?: boolean;
+}
+
+const MESES_CORTOS = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.'];
+
+/** Fecha como la pide el manual de marca: «31 de dic. de 2025». */
+export function formatDocDate(d: Date): string {
+  return `${d.getDate()} de ${MESES_CORTOS[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+/** Imagen en línea (data URI) de un SVG: el pie de página de Puppeteer es HTML aparte y no ve los archivos de la página. */
+const svgDataUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg, 'utf-8').toString('base64')}`;
+
+/** Fondo de CSS con las cuatro barras del riesgo (1 a 4 encendidas) para el ícono de cada etiqueta, sin tocar el HTML de cada informe. */
+function barsBackground(bars: number): string {
+  const paths = RISK_BAR_PATHS.map((d, i) => `<path d='${d}' stroke-opacity='${i < bars ? 1 : 0.25}'/>`).join('');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='${SEMAFORO_INK}' stroke-width='2.5'>${paths}</svg>`;
+  return `url("data:image/svg+xml;base64,${Buffer.from(svg, 'utf-8').toString('base64')}")`;
 }
 
 // ─── Leyenda legal de confidencialidad (2026-08-24) ──────────────────────────
@@ -174,6 +196,10 @@ export class PdfService implements OnModuleDestroy {
                <span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
              </div>
              ${opts.hideLegalNotice ? '' : `<div style="padding-top: 1mm; font-size: 6.5px; color: ${BRAND.muted}; line-height: 1.3;">${escFooter(LEGAL_NOTICE)}</div>`}
+             <div style="padding-top: 1mm; display: flex; align-items: center; gap: 4px; font-size: 10px; color: ${BRAND.muted}; line-height: 1.2;">
+               <img src="${svgDataUri(NT_ISOTYPE_CLARO_SVG)}" width="10" height="10" style="display: block;" />
+               <span>${escFooter(copyrightText('short'))}</span>
+             </div>
            </div>`
         : '<div></div>';
 
@@ -207,7 +233,7 @@ export class PdfService implements OnModuleDestroy {
     body:     string;
     options?: PdfOptions;
   }): Promise<Buffer> {
-    const html = this.renderBrandedLayout(opts);
+    const html = this.renderBrandedLayout({ ...opts, cover: opts.options?.cover });
     return this.generateFromHtml(html, opts.options);
   }
 
@@ -217,8 +243,14 @@ export class PdfService implements OnModuleDestroy {
     title:    string;
     subtitle?: string;
     body:     string;
+    cover?:   boolean;
   }): string {
-    const tag = (tone: BrandTone) => { const c = brandTag(tone); return `background: ${c.bg}; color: ${c.fg}; border: 0.25mm solid ${c.border};`; };
+    const now = new Date();
+    // Etiquetas del semáforo (manual p. 11): relleno del color + texto en tinta oscura + ícono de barras; 3 px, sin píldora. El amarillo nunca es texto.
+    const fill = (c: keyof typeof SEMAFORO) => `background: ${SEMAFORO[c]}; color: ${SEMAFORO_INK}; border: 0;`;
+    const levelCss = (cls: string, level: keyof typeof RISK_LEVELS) =>
+      `.${cls} { ${fill(RISK_LEVELS[level].color)} } .${cls}::before { content: ''; display: inline-block; width: 3.2mm; height: 3.2mm; margin-right: 1.2mm; vertical-align: -0.6mm; background: ${barsBackground(RISK_LEVELS[level].bars)} center / contain no-repeat; }`;
+    const semCss = SEM_ORDER.map((c) => `.sem-${c} { ${fill(c)} }`).join(' ');
     return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -234,6 +266,18 @@ export class PdfService implements OnModuleDestroy {
       color: ${BRAND.text}; font-size: 11pt; line-height: 1.5;
       background: ${BRAND.panel};
     }
+    .pdf-cover {
+      height: 245mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
+      background: ${BRAND.bg}; padding: 18mm 15mm 10mm 15mm; border-bottom: 3px double ${BRAND.text};
+    }
+    .pdf-cover .logo { width: 120mm; }
+    .pdf-cover .logo svg { display: block; width: 100%; height: auto; }
+    .pdf-cover .cover-title { font-family: ${BRAND_FONT.display}; font-size: 26pt; font-weight: 600; line-height: 1.15; letter-spacing: -0.5px; margin: 0; }
+    .pdf-cover .cover-subtitle { font-size: 14pt; color: ${BRAND.muted}; margin: 4mm 0 0 0; }
+    .pdf-cover .cover-date { font-size: 10.5pt; color: ${BRAND.muted}; margin: 8mm 0 0 0; }
+    .copyright { display: flex; align-items: center; gap: 2mm; font-size: 10px; color: ${BRAND.muted}; line-height: 1.3; }
+    .copyright img { width: 3.2mm; height: 3.2mm; flex: none; }
+    .pdf-end { margin-top: 10mm; padding-top: 3mm; border-top: 1px solid ${BRAND.line}; page-break-inside: avoid; }
     .pdf-header {
       background: ${BRAND.bg};
       color: ${BRAND.text};
@@ -268,14 +312,17 @@ export class PdfService implements OnModuleDestroy {
     th { background-color: transparent; color: ${BRAND.muted}; font-weight: 600; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid ${BRAND.text}; }
     tfoot td { border-top: 1px solid ${BRAND.text}; border-bottom: 3px double ${BRAND.text}; font-weight: 600; }
     .badge {
-      display: inline-block; padding: 1mm 2.5mm; border-radius: ${BRAND_RADIUS_PX}px;
+      display: inline-block; padding: 1mm 2.5mm; border-radius: 3px;
       font-size: 8.5pt; font-weight: 600; line-height: 1;
     }
-    .badge-critical { ${tag('danger')} }
-    .badge-high     { ${tag('warning')} }
-    .badge-medium   { ${tag('accent')} }
-    .badge-low      { ${tag('success')} }
-    .badge-info     { ${tag('neutral')} }
+    /* Riesgo en cuatro niveles: Crítico 4 barras rojo, Alto 3 naranja, Medio 2 amarillo, Bajo 1 verde; sin nivel, gris. */
+    ${levelCss('badge-critical', 'critico')}
+    ${levelCss('badge-high', 'alto')}
+    ${levelCss('badge-medium', 'medio')}
+    ${levelCss('badge-low', 'bajo')}
+    .badge-info { ${fill('gris')} }
+    /* Estados (no son nivel de riesgo, sin barras): rojo incumplimiento, naranja alerta, amarillo en revisión, verde conforme, gris cerrado. */
+    ${semCss}
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
     .kv { font-size: 9.5pt; }
     .kv-label { font-weight: 600; color: ${BRAND.muted}; }
@@ -307,6 +354,15 @@ export class PdfService implements OnModuleDestroy {
   </style>
 </head>
 <body>
+  ${opts.cover ? `<section class="pdf-cover">
+    <div class="logo">${LOCKUP_CLARO_SVG}</div>
+    <div>
+      <h1 class="cover-title" style="margin:0;border:0;padding:0">${escFooter(opts.title)}</h1>
+      ${opts.subtitle ? `<p class="cover-subtitle">${escFooter(opts.subtitle)}</p>` : ''}
+      <p class="cover-date">${formatDocDate(now)}</p>
+    </div>
+    <p class="copyright"><img src="${svgDataUri(NT_ISOTYPE_CLARO_SVG)}" alt="" /><span>${escFooter(copyrightText('full', now.getFullYear()))}</span></p>
+  </section>` : ''}
   <header class="pdf-header">
     <div class="brand">Nova Criterio · Plataforma de Auditoría Inteligente</div>
     <div class="title">${escFooter(opts.title)}</div>
@@ -314,6 +370,7 @@ export class PdfService implements OnModuleDestroy {
   </header>
   <main class="pdf-body">
     ${opts.body}
+    <p class="copyright pdf-end"><img src="${svgDataUri(NT_ISOTYPE_CLARO_SVG)}" alt="" /><span>${escFooter(copyrightText('full', now.getFullYear()))}</span></p>
   </main>
 </body>
 </html>`;

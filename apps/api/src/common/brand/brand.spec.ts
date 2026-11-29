@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
-import { BRAND, BRAND_FONT, BRAND_RADIUS_PX, SEVERITY_TONE, blend, brandTag, contrastRatio, type BrandTone } from './brand';
+import { BRAND, BRAND_FONT, BRAND_RADIUS_PX, SEMAFORO, SEMAFORO_INK, SEVERITY_TONE, blend, brandTag, contrastRatio, type BrandTone } from './brand';
 import { EmailService } from '../../email/email.service';
 import { PdfService } from '../../pdf/pdf.service';
 
@@ -84,9 +84,9 @@ describe('PDF con la identidad nueva', () => {
     expect(html).toMatch(/tfoot td \{[^}]*border-bottom: 3px double/);
   });
 
-  it('las etiquetas de gravedad salen de la paleta de marca', () => {
-    const crit = brandTag('danger');
-    expect(html).toMatch(new RegExp(`\\.badge-critical \\{ background: ${crit.bg}; color: ${crit.fg}; border: 0\\.25mm solid ${crit.border};`));
+  it('las etiquetas de gravedad son del semáforo: relleno del color, texto en tinta oscura y 3 px (barras en brand-semaforo.spec.ts)', () => {
+    expect(html).toMatch(new RegExp(`\\.badge-critical \\{ background: ${SEMAFORO.rojo}; color: ${SEMAFORO_INK}; border: 0;`));
+    expect(html).toMatch(/\.badge \{[^}]*border-radius: 3px/);
   });
 
   it('conserva el contenido y el tamaño de página (A4: lo fijan las firmas selladas y los llamados)', () => {

@@ -8,6 +8,8 @@
  * completa de cada hallazgo, que es lo que sostiene la evidencia.
  */
 
+import { SEMAFORO, SEMAFORO_INK } from '../common/brand/brand';
+
 function esc(s: unknown): string {
   if (s === null || s === undefined) return '';
   return String(s)
@@ -33,29 +35,29 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
-  UPLOADED:     { label: 'Subida — sin procesar',       color: '#5A5F66', bg: '#F6F3EC' },
-  TRANSCRIBING: { label: 'Transcribiendo',                color: '#B45309', bg: '#FFFBEB' },
-  EXTRACTING:   { label: 'Extrayendo hallazgos',          color: '#B45309', bg: '#FFFBEB' },
-  READY:        { label: 'Lista — hallazgos disponibles', color: '#047857', bg: '#ECFDF5' },
-  FAILED:       { label: 'Falló el procesamiento',        color: '#B91C1C', bg: '#FEF2F2' },
+  UPLOADED:     { label: 'Subida — sin procesar',       color: SEMAFORO_INK, bg: SEMAFORO.gris },
+  TRANSCRIBING: { label: 'Transcribiendo',                color: SEMAFORO_INK, bg: SEMAFORO.amarillo },
+  EXTRACTING:   { label: 'Extrayendo hallazgos',          color: SEMAFORO_INK, bg: SEMAFORO.amarillo },
+  READY:        { label: 'Lista — hallazgos disponibles', color: SEMAFORO_INK, bg: SEMAFORO.verde },
+  FAILED:       { label: 'Falló el procesamiento',        color: SEMAFORO_INK, bg: SEMAFORO.rojo },
 };
 
 const DISPOSITION_LABEL: Record<string, { label: string; color: string; bg: string }> = {
-  PENDING:   { label: 'Sin revisar',            color: '#B45309', bg: '#FFFBEB' },
-  ACCEPTED:  { label: 'Aceptado',               color: '#047857', bg: '#ECFDF5' },
-  DISCARDED: { label: 'Descartado',             color: '#5A5F66', bg: '#F6F3EC' },
-  PROMOTED:  { label: 'Promovido a hallazgo',   color: '#6B21A8', bg: '#F5F3FF' },
+  PENDING:   { label: 'Sin revisar',            color: SEMAFORO_INK, bg: SEMAFORO.amarillo },
+  ACCEPTED:  { label: 'Aceptado',               color: SEMAFORO_INK, bg: SEMAFORO.verde },
+  DISCARDED: { label: 'Descartado',             color: SEMAFORO_INK, bg: SEMAFORO.gris },
+  PROMOTED:  { label: 'Promovido a hallazgo',   color: SEMAFORO_INK, bg: '#F6F3EC' },
 };
 
 const RISK_LABEL: Record<string, { label: string; color: string; bg: string }> = {
-  bajo:  { label: 'Riesgo bajo',  color: '#047857', bg: '#ECFDF5' },
-  medio: { label: 'Riesgo medio', color: '#B45309', bg: '#FFFBEB' },
-  alto:  { label: 'Riesgo alto',  color: '#B91C1C', bg: '#FEF2F2' },
+  bajo:  { label: 'Riesgo bajo',  color: SEMAFORO_INK, bg: SEMAFORO.verde },
+  medio: { label: 'Riesgo medio', color: SEMAFORO_INK, bg: SEMAFORO.amarillo },
+  alto:  { label: 'Riesgo alto',  color: SEMAFORO_INK, bg: SEMAFORO.naranja },
 };
 
 function badge(cfg: { label: string; color: string; bg: string } | undefined, fallback: string): string {
   if (!cfg) return `<span style="color:#5A5F66;">${esc(fallback)}</span>`;
-  return `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7pt;font-weight:700;color:${cfg.color};background:${cfg.bg};">${esc(cfg.label)}</span>`;
+  return `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3px;font-size:7pt;font-weight:700;color:${cfg.color};background:${cfg.bg};">${esc(cfg.label)}</span>`;
 }
 
 export interface FieldEvidenceFindingPdf {
@@ -138,7 +140,7 @@ function evidenceCardHtml(e: FieldEvidencePdf, i: number): string {
         </div>
         <div style="display:flex;gap:1.5mm;flex-wrap:wrap;justify-content:flex-end;">
           ${e.kind === 'INTERVIEW_AUDIO' ? badge(
-            e.consentimiento ? { label: 'Con consentimiento', color: '#047857', bg: '#ECFDF5' } : { label: 'Sin consentimiento', color: '#B91C1C', bg: '#FEF2F2' },
+            e.consentimiento ? { label: 'Con consentimiento', color: SEMAFORO_INK, bg: SEMAFORO.verde } : { label: 'Sin consentimiento', color: SEMAFORO_INK, bg: SEMAFORO.rojo },
             '—',
           ) : ''}
           ${badge(e.status ? STATUS_LABEL[e.status] : undefined, e.status ?? '—')}

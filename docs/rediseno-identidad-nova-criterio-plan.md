@@ -125,7 +125,7 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - Iconos de aplicación y de la página (PWA/favicon) en todos los tamaños.
 
 ### Fase 4 — Cierre · Haiku (la limpieza de la paleta antigua: Sonnet)
-**Estado (2026-11-29): CONSTRUIDA, SIN COMMIT.** Fases 0–3 DESPLEGADAS el 2026-11-29 (ver abajo).
+**Estado (2026-11-29): HECHA y DESPLEGADA (`a2ea549`).** Las fases 0–4 y el renombre están en producción desde el 2026-11-29 (el primer intento de build falló en `next/font` y dejó la web en 500 unos minutos; se relanzó: ver lección #50). Falta la revisión visual con sesión real.
 - **`primary` retirado:** la página de precios (`/precios`, apagada) pasó a los tokens `nc-*` y al puente (`nc-bridge`); se eliminó la paleta `primary` de `tailwind.config.ts` y del puente (`PRIMARY_MAP`, `bridgeColors()`/`bridgeCss()` sin argumentos); el CSS generado perdió 12 líneas. Una prueba (`shell.spec.ts`) impide volver a usar clases `*-primary` y otra comprueba que la paleta no existe.
 - **Guía de marca:** `docs/guia-de-marca-nova-criterio.md` (colores, tipos, cómo construir una pantalla, logo, correos/PDF, qué vigilan las pruebas). Los criterios de uso de una tinta vs color están marcados «por confirmar contra el canvas».
 - **NO retirado (a propósito):** `Sidebar.tsx` (barra lateral anterior, sin usar; conserva su azul marino `#0F2D4A` y es el plan de vuelta atrás; `shell.spec.ts` lo protege), los hex en línea de gráficos/estilos (~127) y los nombres de color de Tailwind del código de las pantallas: siguen funcionando por el puente, que es la forma definitiva de migrarlos sin tocar cada pantalla. Retirarlos uno por uno cambia cientos de archivos sin cambio visible.

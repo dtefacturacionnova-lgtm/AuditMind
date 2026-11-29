@@ -104,12 +104,12 @@ function newNode(kind: FlowNodeKind, index: number): FlowchartNodeValue {
 // Paleta estable por nombre de carril — mismo hash en el editor y en el PDF
 // (Fase 7) para que el color de un carril no cambie entre ambos.
 const LANE_PALETTE = [
-  { bg: 'bg-sky-100 text-sky-700 border-sky-300' },
-  { bg: 'bg-violet-100 text-violet-700 border-violet-300' },
+  { bg: 'bg-gray-100 text-gray-700 border-gray-300' },
+  { bg: 'bg-gray-100 text-gray-700 border-gray-300' },
   { bg: 'bg-rose-100 text-rose-700 border-rose-300' },
-  { bg: 'bg-teal-100 text-teal-700 border-teal-300' },
+  { bg: 'bg-gray-100 text-gray-700 border-gray-300' },
   { bg: 'bg-orange-100 text-orange-700 border-orange-300' },
-  { bg: 'bg-lime-100 text-lime-700 border-lime-300' },
+  { bg: 'bg-gray-100 text-gray-700 border-gray-300' },
 ];
 function laneStyle(lane: string): string {
   let hash = 0;
@@ -142,8 +142,8 @@ const KIND_SHAPE_CLASS: Record<FlowNodeKind, string> = {
   inicio_fin: 'rounded-full bg-emerald-50 border-emerald-400',
   proceso:    'rounded-lg bg-blue-50 border-blue-400',
   decision:   'rounded-lg bg-amber-50 border-amber-400',
-  documento:  'rounded-lg border-dashed bg-violet-50 border-violet-400',
-  control:    'rounded-full bg-cyan-50 border-cyan-400',
+  documento:  'rounded-lg border-dashed bg-gray-50 border-gray-400',
+  control:    'rounded-full bg-gray-50 border-gray-400',
 };
 
 /** Tag de carril — compacto, clic para asignar/renombrar (datalist con los
@@ -168,7 +168,7 @@ function LaneTag({ nodeId, lane, readOnly, onLaneChange }: {
         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(lane ?? ''); setEditing(false); } }}
         onMouseDown={e => e.stopPropagation()}
         placeholder="Carril…"
-        className="text-[10px] border border-gray-200 rounded px-1 py-0.5 outline-none focus:border-indigo-400 w-full nodrag mt-1"
+        className="text-[10px] border border-gray-200 rounded px-1 py-0.5 outline-none focus:border-gray-400 w-full nodrag mt-1"
       />
     );
   }
@@ -178,7 +178,7 @@ function LaneTag({ nodeId, lane, readOnly, onLaneChange }: {
       onClick={() => !readOnly && setEditing(true)}
       onMouseDown={e => e.stopPropagation()}
       disabled={readOnly}
-      className={`mt-1 inline-flex items-center gap-1 text-[10px] font-medium rounded-full px-1.5 py-0.5 border max-w-full truncate ${
+      className={`mt-1 inline-flex items-center gap-1 text-[10px] font-medium rounded-[3px] px-1.5 py-0.5 border max-w-full truncate ${
         lane ? laneStyle(lane) : 'text-gray-300 border-gray-200 border-dashed'
       }`}
       title={readOnly ? lane : 'Asignar carril/área'}
@@ -254,7 +254,7 @@ function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
         )}
 
         <div className={`relative border-2 shadow-sm ${KIND_SHAPE_CLASS.control} w-11 h-11 flex items-center justify-center`}>
-          <Icon className="w-4 h-4 text-cyan-700" />
+          <Icon className="w-4 h-4 text-gray-700" />
           {residualDot && <span className="absolute -bottom-0.5 -right-0.5">{residualDot}</span>}
         </div>
 
@@ -277,17 +277,17 @@ function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
           <button
             onClick={() => data.onNavigate(data.linkedPaper!.paperId)}
             onMouseDown={e => e.stopPropagation()}
-            className="mt-1 flex items-center gap-0.5 text-[9px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-1 py-0.5 max-w-full truncate"
+            className="mt-1 flex items-center gap-0.5 text-[9px] font-mono text-gray-700 bg-gray-50 border border-gray-200 rounded px-1 py-0.5 max-w-full truncate"
             title={`Ir a ${data.linkedPaper.title}${data.linkedPaper.rowLabel ? ' — ' + data.linkedPaper.rowLabel : ''}`}
           >
             <Link2 className="w-2 h-2 shrink-0" />
             <span className="truncate">{data.linkedPaper.code}</span>
             {!data.readOnly && (
-              <Unlink className="w-2 h-2 shrink-0 ml-0.5 text-indigo-400 hover:text-red-600" onClick={e => { e.stopPropagation(); data.onUnlink(data.id); }} />
+              <Unlink className="w-2 h-2 shrink-0 ml-0.5 text-gray-400 hover:text-red-600" onClick={e => { e.stopPropagation(); data.onUnlink(data.id); }} />
             )}
           </button>
         ) : !data.readOnly ? (
-          <button onClick={() => data.onLink(data.id)} onMouseDown={e => e.stopPropagation()} className="mt-1 text-gray-300 hover:text-indigo-600">
+          <button onClick={() => data.onLink(data.id)} onMouseDown={e => e.stopPropagation()} className="mt-1 text-gray-300 hover:text-gray-600">
             <Link2 className="w-2.5 h-2.5" />
           </button>
         ) : null}
@@ -332,7 +332,7 @@ function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
         <button
           onClick={() => data.onNavigate(data.linkedPaper!.paperId)}
           onMouseDown={e => e.stopPropagation()}
-          className="mt-1 flex items-center gap-1 text-[10px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-1.5 py-0.5 max-w-full truncate"
+          className="mt-1 flex items-center gap-1 text-[10px] font-mono text-gray-700 bg-gray-50 border border-gray-200 rounded px-1.5 py-0.5 max-w-full truncate"
           title={`Ir a ${data.linkedPaper.title}${data.linkedPaper.rowLabel ? ' — ' + data.linkedPaper.rowLabel : ''}`}
         >
           {residualDot}
@@ -342,7 +342,7 @@ function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
           </span>
           {!data.readOnly && (
             <Unlink
-              className="w-2.5 h-2.5 shrink-0 ml-0.5 text-indigo-400 hover:text-red-600"
+              className="w-2.5 h-2.5 shrink-0 ml-0.5 text-gray-400 hover:text-red-600"
               onClick={e => { e.stopPropagation(); data.onUnlink(data.id); }}
             />
           )}
@@ -351,7 +351,7 @@ function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
         <button
           onClick={() => data.onLink(data.id)}
           onMouseDown={e => e.stopPropagation()}
-          className="mt-1 flex items-center gap-1 text-[10px] text-gray-400 hover:text-indigo-600"
+          className="mt-1 flex items-center gap-1 text-[10px] text-gray-400 hover:text-gray-600"
         >
           <Link2 className="w-2.5 h-2.5" /> Vincular a papel
         </button>
@@ -411,7 +411,7 @@ function RowPicker({ paperId, sectionKey, onPick, onClose }: {
               >
                 <span className="text-xs text-gray-700 truncate flex-1">{label}</span>
                 {residual && (
-                  <span className={`shrink-0 inline-flex items-center gap-1 text-[10px] font-medium rounded-full px-1.5 py-0.5 ${residualDotClass(residual)} bg-opacity-15 text-gray-700`}>
+                  <span className={`shrink-0 inline-flex items-center gap-1 text-[10px] font-medium rounded-[3px] px-1.5 py-0.5 ${residualDotClass(residual)} bg-opacity-15 text-gray-700`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${residualDotClass(residual)}`} />
                     {residual}
                   </span>
@@ -443,7 +443,7 @@ function LinkPicker({
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Buscar papel por código o título…"
-            className="w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-400"
+            className="w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 outline-none focus:border-gray-400"
           />
         </div>
         <div className="overflow-y-auto flex-1 p-2 space-y-1">
@@ -462,7 +462,7 @@ function LinkPicker({
                     <button
                       key={s.sectionKey}
                       onClick={() => onPick(item, s.sectionKey)}
-                      className="text-[10px] text-gray-500 bg-gray-100 hover:bg-indigo-100 hover:text-indigo-700 rounded px-1.5 py-0.5"
+                      className="text-[10px] text-gray-500 bg-gray-100 hover:bg-gray-100 hover:text-gray-700 rounded px-1.5 py-0.5"
                     >
                       {s.sectionKey} · {s.label}
                     </button>
@@ -651,7 +651,7 @@ function FlowchartPanelInner({ paperId, auditId, sectionKey, value, onChange, re
               <button
                 key={kind}
                 onClick={() => handleAddNode(kind)}
-                className="flex items-center gap-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 hover:border-indigo-300 hover:text-indigo-700"
+                className="flex items-center gap-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 hover:border-gray-300 hover:text-gray-700"
               >
                 <Icon className="w-3.5 h-3.5" /> {KIND_META[kind].addLabel}
               </button>

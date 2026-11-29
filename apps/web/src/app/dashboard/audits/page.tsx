@@ -28,7 +28,7 @@ const STATUS_CONFIG: Record<string, {
   bar: string; icon: React.ElementType;
 }> = {
   PLANNING:    { label: 'Planificación', bg: 'bg-blue-50',    text: 'text-blue-700',   border: 'border-blue-200',   bar: 'bg-blue-400',    icon: Clock },
-  IN_PROGRESS: { label: 'En Progreso',  bg: 'bg-indigo-50',  text: 'text-indigo-700', border: 'border-indigo-200', bar: 'bg-indigo-500',  icon: TrendingUp },
+  IN_PROGRESS: { label: 'En Progreso',  bg: 'bg-gray-50',  text: 'text-gray-700', border: 'border-gray-200', bar: 'bg-nc-accent',  icon: TrendingUp },
   REVIEW:      { label: 'En Revisión',  bg: 'bg-amber-50',   text: 'text-amber-700',  border: 'border-amber-200',  bar: 'bg-amber-400',   icon: Clock },
   CLOSED:      { label: 'Cerrada',      bg: 'bg-emerald-50', text: 'text-emerald-700',border: 'border-emerald-200',bar: 'bg-emerald-500', icon: CheckCircle2 },
   CANCELLED:   { label: 'Cancelada',    bg: 'bg-red-50',     text: 'text-red-600',    border: 'border-red-200',    bar: 'bg-red-400',     icon: XCircle },
@@ -48,7 +48,7 @@ const RISK_CONFIG: Record<string, { label: string; bg: string; text: string; dot
 
 const STATUS_ACCENT: Record<string, string> = {
   PLANNING:    'bg-blue-400',
-  IN_PROGRESS: 'bg-indigo-500',
+  IN_PROGRESS: 'bg-nc-accent',
   REVIEW:      'bg-amber-400',
   CLOSED:      'bg-emerald-500',
   CANCELLED:   'bg-red-400',
@@ -126,7 +126,7 @@ export default function AuditsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowAtlas(true)}
-              className="flex items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-4 py-2 text-sm font-medium text-violet-700 hover:bg-violet-50 shadow-sm transition-colors"
+              className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors"
             >
               <Sparkles className="h-4 w-4" />
               Análisis Multi-Año
@@ -171,13 +171,13 @@ export default function AuditsPage() {
               { key: 'CLOSED',      count: kpiCounts.closed,   label: 'Cerradas',     color: 'emerald' },
             ].map(kpi => {
               const colorMap: Record<string, string> = {
-                indigo:  'bg-indigo-50 text-indigo-700 border-indigo-200',
+                indigo:  'bg-gray-50 text-gray-700 border-gray-200',
                 blue:    'bg-blue-50 text-blue-700 border-blue-200',
                 amber:   'bg-amber-50 text-amber-700 border-amber-200',
                 emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
               };
               const activeMap: Record<string, string> = {
-                indigo:  'bg-indigo-600 text-white border-indigo-600',
+                indigo:  'bg-nc-accent text-white border-gray-600',
                 blue:    'bg-blue-600 text-white border-blue-600',
                 amber:   'bg-amber-500 text-white border-amber-500',
                 emerald: 'bg-emerald-600 text-white border-emerald-600',
@@ -292,7 +292,7 @@ export default function AuditsPage() {
                               {audit.code}
                             </span>
                             {audit.isInvestigationMode && (
-                              <span className="flex items-center gap-1 text-[10px] font-semibold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                              <span className="flex items-center gap-1 text-[10px] font-semibold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-[3px]">
                                 <Lock className="h-2.5 w-2.5" /> Investigación
                               </span>
                             )}
@@ -319,13 +319,13 @@ export default function AuditsPage() {
                         </StatusTag>
 
                         {/* Type */}
-                        <span className={`inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-full ${TYPE_BADGE[audit.type] ?? 'bg-gray-100 text-gray-600'}`}>
+                        <span className={`inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-[3px] ${TYPE_BADGE[audit.type] ?? 'bg-gray-100 text-gray-600'}`}>
                           {getTypeLabel(audit.type)}
                         </span>
 
                         {/* Subtype */}
                         {audit.subtype && (
-                          <span className="text-[11px] text-gray-400 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-full">
+                          <span className="text-[11px] text-gray-400 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px]">
                             {getSubtypeLabel(audit.type, audit.subtype)}
                           </span>
                         )}

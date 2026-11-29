@@ -89,7 +89,7 @@ export default function NotificationsPage() {
                   </div>
                   <p className="text-xs text-gray-500 mt-1 leading-relaxed">{n.body}</p>
                   {n.entityType && (
-                    <span className="mt-1.5 inline-block text-[10px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                    <span className="mt-1.5 inline-block text-[10px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-[3px]">
                       {n.entityType}
                     </span>
                   )}

@@ -168,7 +168,7 @@ function ControlInternoGlobalBanner({ cig }: { cig: ControlInternoGlobal }) {
       </div>
       <div className="flex flex-wrap gap-1.5">
         {Object.entries(cig.distribution).map(([key, count]) => (
-          <span key={key} className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-white/70 text-gray-700">
+          <span key={key} className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-[3px] bg-white/70 text-gray-700">
             <span className={`w-2 h-2 rounded-full ${COSO_CONCLUSION_COLOR[key] ?? 'bg-gray-400'}`} />
             {count} {COSO_CONCLUSION_LABEL[key] ?? key}
           </span>
@@ -334,13 +334,13 @@ export default function CommitteePage() {
           )}
 
           {data.meta.frozen ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-600">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-[3px] bg-gray-100 text-gray-600">
               <Lock className="w-3 h-3" />
               Corte cerrado{data.meta.preparedByName ? ` por ${data.meta.preparedByName}` : ''}
               {data.meta.publishedAt ? ` · ${formatDate(data.meta.publishedAt)}` : ''}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-red-50 text-red-600">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-[3px] bg-red-50 text-red-600">
               <Radio className="w-3 h-3 animate-pulse" />
               En vivo — aún no presentado
             </span>
@@ -556,7 +556,7 @@ export default function CommitteePage() {
                 <Clock className="w-4 h-4 text-amber-500" />
                 Acciones de Mejora Vencidas
               </h3>
-              <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-[3px]">
                 {data.overdueActions.length} acción{data.overdueActions.length > 1 ? 'es' : ''}
               </span>
             </div>
@@ -616,7 +616,7 @@ export default function CommitteePage() {
                 <Users2 className="w-4 h-4 text-red-500" />
                 Hallazgos Escalados
               </h3>
-              <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-[3px]">
                 {data.escalatedFindings.length} escalado{data.escalatedFindings.length > 1 ? 's' : ''}
               </span>
             </div>
@@ -642,7 +642,7 @@ export default function CommitteePage() {
                         {SEVERITY_LABEL[f.severity] ?? f.severity}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-semibold bg-red-50 text-red-700">
                           {f.escalationLevel?.replace(/_/g, ' ')}
                         </span>
                       </td>
@@ -965,7 +965,7 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-violet-500" />
+            <ShieldCheck className="w-4 h-4 text-gray-500" />
             Control Interno Global — Componentes y Sub-componentes
           </h3>
           <p className="text-[11px] text-gray-400 mt-0.5">
@@ -1117,7 +1117,7 @@ function LegacyDetalles() {
 
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
           <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-            <PieChart className="w-4 h-4 text-indigo-500" />
+            <PieChart className="w-4 h-4 text-gray-500" />
             Hallazgos por Estado (ciclo completo)
           </h3>
           <p className="text-[11px] text-gray-400 -mt-2.5 mb-4">Todos los hallazgos, no solo los abiertos por severidad</p>
@@ -1126,7 +1126,7 @@ function LegacyDetalles() {
           ) : (
             <div className="space-y-3">
               {Object.entries(data.allByStatus).map(([status, count]) => (
-                <HorizBar key={status} label={FINDING_STATUS_LABEL[status] ?? status} value={count} max={maxFindingStatus} color="bg-indigo-500" />
+                <HorizBar key={status} label={FINDING_STATUS_LABEL[status] ?? status} value={count} max={maxFindingStatus} color="bg-nc-accent" />
               ))}
             </div>
           )}

@@ -14,14 +14,14 @@ import { cn } from '@/lib/utils';
 
 /** Color de cada tipo de archivo en la barra apilada (la leyenda de abajo repite nombre, tamaño y % para no depender del color). */
 const TYPE_COLOR: Record<FileTypeKey, string> = {
-  VIDEO: 'bg-blue-700', AUDIO: 'bg-teal-600', PDF: 'bg-indigo-500', FOTO: 'bg-amber-500', PPT: 'bg-rose-500', XLS: 'bg-green-600', OTROS: 'bg-gray-500',
+  VIDEO: 'bg-blue-700', AUDIO: 'bg-nc-accent', PDF: 'bg-nc-accent', FOTO: 'bg-amber-500', PPT: 'bg-rose-500', XLS: 'bg-green-600', OTROS: 'bg-gray-500',
 };
 
 export const BUY_AI_HREF = '/dashboard/billing/comprar?tipo=IA';
 export const BUY_STORAGE_HREF = '/dashboard/billing/comprar?tipo=ESPACIO';
 
 const BUY_LINK =
-  'inline-flex self-start items-center rounded-full border border-blue-300 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900 transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text';
+  'inline-flex self-start items-center rounded-[3px] border border-blue-300 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900 transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text';
 
 type UsageQuery = Pick<UseQueryResult<ClientUsage>, 'data' | 'isLoading' | 'isError' | 'refetch'>;
 type PackLimits = Pick<BillingLimits, 'packsAi' | 'packsStorage'> | null | undefined;

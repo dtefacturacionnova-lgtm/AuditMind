@@ -40,10 +40,10 @@ interface Props {
 const TICK_MARKS: { value: string; label: string; color: string }[] = [
   { value: '✓',  label: 'Verificado',          color: 'text-emerald-700 bg-emerald-50 border-emerald-300' },
   { value: 'Σ',  label: 'Sumatoria verificada', color: 'text-blue-700   bg-blue-50   border-blue-300'    },
-  { value: 'C',  label: 'Confirmado (circ.)',   color: 'text-indigo-700  bg-indigo-50  border-indigo-300'  },
+  { value: 'C',  label: 'Confirmado (circ.)',   color: 'text-gray-700  bg-gray-50  border-gray-300'  },
   { value: 'A',  label: 'Con ajuste',           color: 'text-amber-700  bg-amber-50  border-amber-300'   },
   { value: 'E',  label: 'Estimación',           color: 'text-orange-700 bg-orange-50 border-orange-300'  },
-  { value: 'R',  label: 'Recalculado',          color: 'text-purple-700 bg-purple-50 border-purple-300'  },
+  { value: 'R',  label: 'Recalculado',          color: 'text-gray-700 bg-gray-50 border-gray-300'  },
   { value: '✕',  label: 'Excepción',            color: 'text-red-700    bg-red-50    border-red-300'     },
   { value: '—',  label: 'No aplica',            color: 'text-gray-500   bg-gray-50   border-gray-300'    },
 ];

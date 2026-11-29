@@ -237,7 +237,7 @@ function GroupCard({
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-gray-800">{item.itemLabel}</p>
                 {item.itemSubtitle && (
-                  <span className="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200">
+                  <span className="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-[3px] bg-blue-50 text-blue-600 border border-blue-200">
                     {item.itemSubtitle}
                   </span>
                 )}

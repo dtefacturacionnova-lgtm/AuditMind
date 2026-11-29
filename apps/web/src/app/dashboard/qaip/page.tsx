@@ -710,7 +710,7 @@ function PerformancePanel() {
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Personal por debajo del mínimo de horas CPE</p>
           <div className="flex flex-wrap gap-2">
             {perf.cpeCompliance.belowMinimum.map(u => (
-              <span key={u.id} className="text-xs font-medium bg-red-50 text-red-700 px-3 py-1.5 rounded-full">
+              <span key={u.id} className="text-xs font-medium bg-red-50 text-red-700 px-3 py-1.5 rounded-[3px]">
                 {u.name}: {u.hours}h (faltan {u.missingHours}h)
               </span>
             ))}
@@ -723,7 +723,7 @@ function PerformancePanel() {
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Causas raíz por categoría</p>
           <div className="flex flex-wrap gap-2">
             {Object.entries(perf.qualityFindings.byRootCauseCategory).map(([cat, count]) => (
-              <span key={cat} className="text-xs font-medium bg-amber-50 text-amber-800 px-3 py-1.5 rounded-full">
+              <span key={cat} className="text-xs font-medium bg-amber-50 text-amber-800 px-3 py-1.5 rounded-[3px]">
                 {QAIP_ROOT_CAUSE_LABEL[cat as QaipRootCauseCategory] ?? cat}: {count}
               </span>
             ))}
@@ -1116,7 +1116,7 @@ function CompetenciesPanel() {
                     <td className="px-4 py-2 text-gray-500">{r.role}</td>
                     <td className="px-4 py-2 text-gray-500">{r.certifications.length > 0 ? r.certifications.map(c => c.type).join(', ') : '—'}</td>
                     <td className="px-4 py-2">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${r.cpe.compliant ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-[3px] ${r.cpe.compliant ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                         {r.cpe.hours}h / {r.cpe.minRequired}h
                       </span>
                     </td>

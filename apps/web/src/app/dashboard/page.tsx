@@ -399,7 +399,7 @@ export default function DashboardPage() {
         {/* Sección universal: timeline + deadlines + findings */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* AI Stats */}
-          <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-nc-accent to-nc-accent-hover p-5 text-white shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-gray-50 from-nc-accent p-5 text-white shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Bot className="h-5 w-5 text-blue-300" />
               <span className="text-sm font-medium text-blue-100">Motor IA — Este mes</span>
@@ -407,9 +407,9 @@ export default function DashboardPage() {
             <p className="text-4xl font-bold">{kpis?.aiInteractionsThisMonth ?? 0}</p>
             <p className="text-sm text-blue-200 mt-1">interacciones con agentes</p>
             <div className="mt-4 flex gap-2 text-xs text-blue-300">
-              <span className="rounded-full bg-blue-800/50 px-2 py-0.5">Minerva</span>
-              <span className="rounded-full bg-blue-800/50 px-2 py-0.5">Scriptorium</span>
-              <span className="rounded-full bg-blue-800/50 px-2 py-0.5">+12 agentes</span>
+              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">Minerva</span>
+              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">Scriptorium</span>
+              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">+12 agentes</span>
             </div>
           </div>
 
@@ -511,7 +511,7 @@ export default function DashboardPage() {
                       <p className="text-[10px] text-gray-400">{finding.audit?.title}</p>
                     </div>
                     {finding.isMaterial && (
-                      <span className="shrink-0 text-[9px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">
+                      <span className="shrink-0 text-[9px] font-bold text-gray-600 bg-gray-50 px-1.5 py-0.5 rounded">
                         MATERIAL
                       </span>
                     )}

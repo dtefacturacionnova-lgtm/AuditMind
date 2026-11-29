@@ -74,10 +74,10 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_COLORS: Record<string, string> = {
   SUPER_ADMIN:    'bg-gray-900 text-white',
   ADMIN:          'bg-red-100 text-red-700',
-  CAE:            'bg-purple-100 text-purple-700',
-  AUDIT_MANAGER:  'bg-indigo-100 text-indigo-700',
+  CAE:            'bg-gray-100 text-gray-700',
+  AUDIT_MANAGER:  'bg-gray-100 text-gray-700',
   SENIOR_AUDITOR: 'bg-blue-100 text-blue-700',
-  AUDITOR:        'bg-sky-100 text-sky-700',
+  AUDITOR:        'bg-gray-100 text-gray-700',
   AUDITEE:        'bg-gray-100 text-gray-600',
   READ_ONLY:      'bg-gray-100 text-gray-600',
 };
@@ -471,7 +471,7 @@ export default function SettingsPage() {
                 </label>
                 <div>
                   <span
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${roleBadgeColor}`}
+                    className={`inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-medium ${roleBadgeColor}`}
                   >
                     {roleLabel}
                   </span>

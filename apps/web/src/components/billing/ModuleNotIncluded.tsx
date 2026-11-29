@@ -79,8 +79,8 @@ export function ModuleNotIncluded({ moduleKey }: { moduleKey: EntitlementKey | n
                       <span
                         title={ASSISTANT_INFO[a]}
                         className={ok
-                          ? 'inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900'
-                          : 'inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700'}
+                          ? 'inline-flex items-center gap-1 rounded-[3px] border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900'
+                          : 'inline-flex items-center gap-1 rounded-[3px] border border-dashed border-gray-400 bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700'}
                       >
                         {!ok && <Lock className="h-3 w-3" aria-hidden="true" />}
                         {a}

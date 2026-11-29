@@ -164,7 +164,7 @@ function HolidaysTab({ year }: { year: number }) {
               </span>
               <span className="text-sm text-gray-800 flex-1">{h.label}</span>
               {h.recurring && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 shrink-0">
+                <span className="px-2 py-0.5 rounded-[3px] text-[11px] font-medium bg-blue-50 text-blue-700 shrink-0">
                   Se repite cada año
                 </span>
               )}

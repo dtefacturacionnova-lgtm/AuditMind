@@ -135,7 +135,7 @@ export function LivePaperDashboard({ paperId }: LivePaperDashboardProps) {
         <KpiCard
           icon={Users} label="Equipo"
           value={team.total} sub="miembros asignados"
-          color="text-violet-700" bg="bg-violet-50"
+          color="text-gray-700" bg="bg-gray-50"
         />
       </div>
 
@@ -237,7 +237,7 @@ export function LivePaperDashboard({ paperId }: LivePaperDashboardProps) {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs text-center">
             {[
               { label: 'SMART',        value: intelligentPapers.smart,      color: 'text-blue-600' },
-              { label: 'MASTER',       value: intelligentPapers.master,     color: 'text-purple-600' },
+              { label: 'MASTER',       value: intelligentPapers.master,     color: 'text-gray-600' },
               { label: 'Al día',       value: intelligentPapers.synced,     color: 'text-emerald-600' },
               { label: 'Desact.',      value: intelligentPapers.stale,      color: 'text-amber-600' },
               { label: 'Calidad avg',  value: `${intelligentPapers.avgQuality}%`, color: intelligentPapers.avgQuality >= 75 ? 'text-emerald-600' : 'text-amber-600' },

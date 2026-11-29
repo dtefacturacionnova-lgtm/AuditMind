@@ -58,12 +58,12 @@ function NavGroup({ item, depth = 0, pathname }: { item: NavItem; depth?: number
         <item.icon className={cn('shrink-0', depth === 0 ? 'h-4 w-4' : 'h-3.5 w-3.5')} />
         <span className="flex-1 truncate">{item.label}</span>
         {item.phase && (
-          <span className="rounded-full bg-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400">
+          <span className="rounded-[3px] bg-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400">
             {item.phase}
           </span>
         )}
         {item.badge && (
-          <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] text-white font-bold">
+          <span className="rounded-[3px] bg-red-500 px-1.5 py-0.5 text-[10px] text-white font-bold">
             {item.badge}
           </span>
         )}

@@ -86,7 +86,7 @@ const CMP_LABEL: Record<CompareStatus, string> = {
   NUEVA: 'Nuevas', DESAPARECIDA: 'Desaparecidas', EN_CERO: 'Pasaron a cero', CAMBIO: 'Con cambio', SIN_CAMBIO: 'Sin cambio',
 };
 const CMP_PILL: Record<CompareStatus, string> = {
-  NUEVA: 'bg-sky-100 text-sky-700',
+  NUEVA: 'bg-gray-100 text-gray-700',
   DESAPARECIDA: 'bg-red-100 text-red-700',
   EN_CERO: 'bg-orange-100 text-orange-700',
   CAMBIO: 'bg-amber-100 text-amber-700',
@@ -333,12 +333,12 @@ export function VisitsPanel({ auditId, s1Section, s2Section, readonly, onSaveSec
                     <p className="text-sm font-semibold text-gray-800">{VISIT_KIND_LABEL[v.kind]}</p>
                     <div className="flex items-center gap-1.5">
                       {v.isAnalysisBase && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white flex items-center gap-1">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-[3px] bg-blue-600 text-white flex items-center gap-1">
                           <Target className="w-3 h-3" /> Base de análisis
                         </span>
                       )}
-                      {suggested && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Sugerida</span>}
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${STATUS_PILL[v.status]}`}>
+                      {suggested && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[3px] bg-blue-50 text-blue-700 border border-blue-200">Sugerida</span>}
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-[3px] ${STATUS_PILL[v.status]}`}>
                         {v.status === 'CLOSED' && <Lock className="w-3 h-3 inline mr-0.5 -mt-0.5" />}
                         {VISIT_STATUS_LABEL[v.status]}
                       </span>
@@ -528,12 +528,12 @@ export function VisitsPanel({ auditId, s1Section, s2Section, readonly, onSaveSec
                     {compare.data.warnings.map((w) => <Banner key={w} tone="warn"><p>{w}</p></Banner>)}
                     <div className="flex flex-wrap gap-1.5">
                       <button type="button" onClick={() => setCmpFilter('DIF')}
-                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${cmpFilter === 'DIF' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-[3px] border ${cmpFilter === 'DIF' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
                         Con diferencias
                       </button>
                       {CMP_ORDER.map((s) => (
                         <button key={s} type="button" onClick={() => setCmpFilter(s)}
-                          className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${cmpFilter === s ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
+                          className={`text-[11px] font-semibold px-2.5 py-1 rounded-[3px] border ${cmpFilter === s ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
                           {CMP_LABEL[s]} · {compare.data.summary[s]}
                         </button>
                       ))}
@@ -560,7 +560,7 @@ export function VisitsPanel({ auditId, s1Section, s2Section, readonly, onSaveSec
                               <tr key={r.code} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                                 <td className="px-3 py-1.5 font-mono text-gray-700">{r.code}</td>
                                 <td className="px-3 py-1.5 text-gray-700">{r.name}</td>
-                                <td className="px-3 py-1.5"><span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${CMP_PILL[r.status]}`}>{CMP_LABEL[r.status]}</span></td>
+                                <td className="px-3 py-1.5"><span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] whitespace-nowrap ${CMP_PILL[r.status]}`}>{CMP_LABEL[r.status]}</span></td>
                                 <td className="px-3 py-1.5 text-right font-mono text-gray-600">{r.fromBalance === null ? '—' : money(r.fromBalance)}</td>
                                 <td className="px-3 py-1.5 text-right font-mono text-gray-600">{r.toBalance === null ? '—' : money(r.toBalance)}</td>
                                 <td className={`px-3 py-1.5 text-right font-mono ${r.delta < 0 ? 'text-red-600' : 'text-gray-700'}`}>{money(r.delta)}</td>

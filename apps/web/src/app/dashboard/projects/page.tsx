@@ -296,7 +296,7 @@ function ProjectHistoryPanel({ projectId, project }: { projectId: string; projec
           ))}
         </div>
         {project.coverageGapDays != null && (
-          <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-700">
+          <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
             Último historial de cobertura: {project.lastAuditAgeDynamic ?? '—'} · {project.coverageGapDays} días desde última auditoría
           </div>
         )}
@@ -608,7 +608,7 @@ function ProjectsPageContent() {
       {pageTab === 'projects' && <>
 
       {/* ── Banner ── */}
-      <div className="bg-gradient-to-r from-nc-accent to-nc-accent-hover px-6 py-5">
+      <div className="bg-gray-50 from-nc-accent px-6 py-5">
         <div className="flex flex-wrap gap-3">
           <StatCard label="Total Proyectos"      value={stats?.total ?? 0}       icon={ClipboardList}  color="bg-blue-500"   />
           <StatCard label="En Plan Anual"        value={stats?.inPlan ?? 0}      icon={CheckCircle2}   color="bg-sem-verde"/>
@@ -625,12 +625,12 @@ function ProjectsPageContent() {
           <div className="flex items-center gap-1">
             <button
               onClick={() => setYearFilter(undefined)}
-              className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors',
+              className={cn('rounded-[3px] px-3 py-1 text-xs font-medium transition-colors',
                 !yearFilter ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}
             >Todos</button>
             {years.map(y => (
               <button key={y} onClick={() => setYearFilter(y)}
-                className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                className={cn('rounded-[3px] px-3 py-1 text-xs font-medium transition-colors',
                   yearFilter === y ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}
               >{y}</button>
             ))}
@@ -822,14 +822,14 @@ function ProjectsPageContent() {
 
                   {/* Load from Universe */}
                   {!editing && (candidatesResult?.candidates.length ?? 0) > 0 && (
-                    <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
-                      <label className="mb-1.5 block text-xs font-semibold text-indigo-700">
+                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">
                         Cargar desde Universo de Auditoría
                       </label>
                       <select
                         defaultValue=""
                         onChange={e => { if (e.target.value) handleLoadFromCandidate(e.target.value); }}
-                        className="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
                       >
                         <option value="" disabled>— Selecciona una candidata para auto-llenar todos los campos —</option>
                         <optgroup label="⚖️ Obligatorias (Mandato Legal)">
@@ -857,7 +857,7 @@ function ProjectsPageContent() {
                           ))}
                         </optgroup>
                       </select>
-                      <p className="mt-1 text-[11px] text-indigo-500">
+                      <p className="mt-1 text-[11px] text-gray-500">
                         Al seleccionar se copian todos los campos de riesgo evaluados en el Universo.
                       </p>
                     </div>
@@ -1032,10 +1032,10 @@ function ProjectsPageContent() {
                         />
                         {/* Coverage hint from real audit history */}
                         {editing?.lastAuditAgeDynamic != null && (
-                          <div className="mt-2 flex items-center justify-between rounded-lg bg-teal-50 border border-teal-200 px-3 py-2">
+                          <div className="mt-2 flex items-center justify-between rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">
                             <div className="flex items-center gap-2">
-                              <Zap className="h-3.5 w-3.5 text-teal-600" />
-                              <span className="text-xs text-teal-700 font-medium">
+                              <Zap className="h-3.5 w-3.5 text-gray-600" />
+                              <span className="text-xs text-gray-700 font-medium">
                                 Historial real: banda {editing.lastAuditAgeDynamic}
                               </span>
                               {editing.coverageGapDays != null && (
@@ -1229,7 +1229,7 @@ function ProjectsPageContent() {
                     <p className="mt-2 text-xs text-slate-400">Presupuesto = Cantidad × Costo/hora × Horas asignadas por rol</p>
                   </div>
 
-                  <div className="rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white">
+                  <div className="rounded-xl bg-nc-accent p-4 text-white">
                     <p className="text-xs font-medium opacity-80">Presupuesto Total del Proyecto</p>
                     <p className="text-3xl font-bold mt-1">
                       ${totalBudget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

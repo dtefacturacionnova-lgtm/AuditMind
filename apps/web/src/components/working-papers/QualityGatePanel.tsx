@@ -107,10 +107,10 @@ export function QualityGatePanel({ paperId, existingScore, existingReport }: Qua
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-100">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-violet-600" />
+          <ShieldCheck className="w-4 h-4 text-gray-600" />
           <p className="text-sm font-semibold text-gray-800">Gate de Calidad Semántica</p>
           {result?.aiGenerated && (
-            <span className="text-[10px] text-violet-600 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="text-[10px] text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px] flex items-center gap-1">
               <Sparkles className="w-2.5 h-2.5" /> IA
             </span>
           )}
@@ -118,7 +118,7 @@ export function QualityGatePanel({ paperId, existingScore, existingReport }: Qua
         <button
           onClick={handleCheck}
           disabled={check.isPending}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-violet-600 rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
         >
           {check.isPending ? (
             <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Analizando…</>
@@ -199,10 +199,10 @@ export function QualityGatePanel({ paperId, existingScore, existingReport }: Qua
         <div className="p-6 flex flex-col items-center gap-3">
           <div className="flex gap-1.5">
             {[0,1,2].map(i => (
-              <div key={i} className="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: `${i*100}ms` }} />
+              <div key={i} className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: `${i*100}ms` }} />
             ))}
           </div>
-          <p className="text-xs text-violet-600">La IA está evaluando la coherencia y profundidad del papel…</p>
+          <p className="text-xs text-gray-600">La IA está evaluando la coherencia y profundidad del papel…</p>
         </div>
       )}
     </div>

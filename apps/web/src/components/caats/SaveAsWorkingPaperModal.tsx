@@ -56,7 +56,7 @@ export function SaveAsWorkingPaperModal({
         className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-gradient-to-r from-nc-accent to-nc-accent-hover px-6 py-5 flex items-start justify-between gap-4 shrink-0">
+        <div className="bg-gray-50 from-nc-accent px-6 py-5 flex items-start justify-between gap-4 shrink-0">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">Guardar como papel de trabajo</p>
             <h3 className="text-lg font-bold text-white mt-0.5">{label}</h3>

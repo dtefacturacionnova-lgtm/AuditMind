@@ -133,7 +133,7 @@ export default function WatchlistsPage() {
                       )}
                     </div>
                     {style && (
-                      <span className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border ${style.color}`}>
+                      <span className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-[3px] border ${style.color}`}>
                         <Icon className={`h-3.5 w-3.5 ${sync?.status === 'RUNNING' ? 'animate-spin' : ''}`} />
                         {style.label}
                       </span>

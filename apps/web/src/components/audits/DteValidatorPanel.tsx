@@ -102,7 +102,7 @@ function AnomalyCard({ anomaly }: { anomaly: DteValidationResult['anomalies'][nu
   return (
     <div className={`border rounded-2xl overflow-hidden ${sevStyle.bg}`}>
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${sevStyle.color} bg-white border border-current/20`}>
+        <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-[3px] ${sevStyle.color} bg-white border border-current/20`}>
           {anomaly.severity}
         </span>
         <div className="flex-1 min-w-0">
@@ -193,8 +193,8 @@ export function DteValidatorPanel() {
     <div className="space-y-4">
       {/* Upload zone */}
       {records.length === 0 && (
-        <div className="bg-white rounded-2xl border-2 border-dashed border-violet-300 p-10 text-center">
-          <FileSpreadsheet className="w-12 h-12 text-violet-300 mx-auto mb-3" />
+        <div className="bg-white rounded-2xl border-2 border-dashed border-gray-300 p-10 text-center">
+          <FileSpreadsheet className="w-12 h-12 text-gray-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-gray-900 mb-1">Validador de DTEs (CT SV)</h3>
           <p className="text-sm text-gray-600 max-w-md mx-auto mb-4">
             Carga un CSV con los DTEs del período. Detectaré saltos en correlativo, emisiones en feriados,
@@ -209,7 +209,7 @@ export function DteValidatorPanel() {
           />
           <button
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover"
           >
             <Upload className="w-4 h-4" />
             Subir CSV
@@ -223,9 +223,9 @@ export function DteValidatorPanel() {
 
       {/* Records loaded — run button */}
       {records.length > 0 && !result && (
-        <div className="bg-violet-50 border border-violet-200 rounded-2xl p-5 flex items-center justify-between gap-3">
+        <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <FileSpreadsheet className="w-6 h-6 text-violet-600" />
+            <FileSpreadsheet className="w-6 h-6 text-gray-600" />
             <div>
               <p className="text-sm font-bold text-gray-900">{filename}</p>
               <p className="text-xs text-gray-600">{records.length} DTEs detectados · listos para análisis</p>
@@ -236,7 +236,7 @@ export function DteValidatorPanel() {
             <button
               onClick={handleRun}
               disabled={validate.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white font-semibold text-sm rounded-xl hover:bg-violet-700 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white font-semibold text-sm rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
             >
               {validate.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <HelpCircle className="w-4 h-4" />}
               Analizar DTEs
@@ -274,7 +274,7 @@ export function DteValidatorPanel() {
                 </button>
                 <button
                   onClick={handleRun}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-violet-200 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Re-analizar

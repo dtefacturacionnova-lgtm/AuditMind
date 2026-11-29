@@ -188,20 +188,20 @@ const TIPO_LABEL: Record<string, string> = {
 function EstadoBadge({ status }: { status: FieldEvidenceStatus }) {
   if (status === 'READY') {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-[3px] px-2 py-0.5">
         <CheckCircle2 className="w-3 h-3" /> Listo
       </span>
     );
   }
   if (status === 'FAILED') {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 bg-red-50 border border-red-200 rounded-[3px] px-2 py-0.5">
         <XCircle className="w-3 h-3" /> Falló
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5">
+    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-[3px] px-2 py-0.5">
       <Loader2 className="w-3 h-3 animate-spin" /> {ESTADO_LABEL[status]}
     </span>
   );
@@ -238,10 +238,10 @@ function HallazgoCard({
     <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-full px-2 py-0.5">
+          <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-[3px] px-2 py-0.5">
             {TIPO_LABEL[finding.tipo] ?? finding.tipo}
           </span>
-          <span className={`text-[11px] font-medium rounded-full px-2 py-0.5 border ${riesgoClass}`}>
+          <span className={`text-[11px] font-medium rounded-[3px] px-2 py-0.5 border ${riesgoClass}`}>
             Riesgo {finding.nivelRiesgo}
           </span>
         </div>
@@ -252,7 +252,7 @@ function HallazgoCard({
           <span className="text-[11px] font-medium text-gray-400 flex items-center gap-1"><XCircle className="w-3 h-3" /> Descartado</span>
         )}
         {finding.disposition === 'PROMOTED' && (
-          <span className="text-[11px] font-medium text-indigo-700 flex items-center gap-1"><ArrowUpCircle className="w-3 h-3" /> Promovido a hallazgo</span>
+          <span className="text-[11px] font-medium text-gray-700 flex items-center gap-1"><ArrowUpCircle className="w-3 h-3" /> Promovido a hallazgo</span>
         )}
       </div>
 
@@ -308,7 +308,7 @@ function HallazgoCard({
           <button
             disabled={busy}
             onClick={() => handle(() => promover.mutateAsync(finding.id))}
-            className="flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:text-indigo-900 disabled:opacity-50 rounded-lg px-3 py-1.5 border border-indigo-200 bg-indigo-50"
+            className="flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-gray-900 disabled:opacity-50 rounded-lg px-3 py-1.5 border border-gray-200 bg-gray-50"
           >
             <ArrowUpCircle className="w-3.5 h-3.5" /> Promover a Hallazgo formal (PT-HALL)
           </button>
@@ -355,17 +355,17 @@ function EvidenciaCard({
               <span className="text-xs text-gray-400">· {evidencia.capturedByName}</span>
               <EstadoBadge status={evidencia.status} />
               {evidencia.kind === 'INTERVIEW_AUDIO' && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-full px-2 py-0.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-[3px] px-2 py-0.5">
                   <Users className="w-3 h-3" /> Entrevista formal{hayHablantes ? ' · hablantes separados' : ''}
                 </span>
               )}
               {evidencia.kind === 'ANNOTATED_PHOTO' && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-[3px] px-2 py-0.5">
                   <Camera className="w-3 h-3" /> Foto anotada
                 </span>
               )}
               {evidencia.kind === 'SHORT_VIDEO' && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200 rounded-full px-2 py-0.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-[3px] px-2 py-0.5">
                   <Video className="w-3 h-3" /> Video corto
                 </span>
               )}
@@ -425,13 +425,13 @@ function EvidenciaCard({
       {evidencia.status === 'READY' && evidencia.extraccionRaw && (
         <div className="space-y-2.5">
           <div className="flex items-start gap-1.5 text-xs text-gray-600 bg-white border border-gray-200 rounded-lg px-2.5 py-2">
-            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-indigo-400" />
+            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-gray-400" />
             <div>
               <p>{evidencia.extraccionRaw.resumen_ejecutivo}</p>
               {evidencia.extraccionRaw.temas.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {evidencia.extraccionRaw.temas.map(t => (
-                    <span key={t} className="text-[10px] text-gray-500 bg-gray-100 rounded-full px-1.5 py-0.5">{t}</span>
+                    <span key={t} className="text-[10px] text-gray-500 bg-gray-100 rounded-[3px] px-1.5 py-0.5">{t}</span>
                   ))}
                 </div>
               )}
@@ -820,7 +820,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
         </div>
       ) : modo === 'video' ? (
         <div className="space-y-2">
-          <div className="flex items-start gap-2 text-xs text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-gray-900 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
             <Video className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <p>
               Grabación corta en video (máximo 3 minutos, 100MB). Si el video no
@@ -890,7 +890,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
       ) : (
         <div className="space-y-3">
           {modo === 'entrevista' && (
-            <div className="flex items-start gap-2 text-xs text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">
+            <div className="flex items-start gap-2 text-xs text-gray-900 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
               <Users className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <p>
                 Separa automáticamente a los hablantes (diarización) y exige confirmar el
@@ -995,7 +995,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
         <button
           onClick={handleSubmit}
           disabled={crear.isPending}
-          className="flex items-center gap-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg px-4 py-2"
+          className="flex items-center gap-2 text-xs font-medium text-white bg-nc-accent hover:bg-nc-accent-hover disabled:opacity-50 rounded-lg px-4 py-2"
         >
           {crear.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
           Guardar y analizar con IA
@@ -1026,7 +1026,7 @@ export function FieldEvidencePanel({ paperId, sectionKey, sections, readOnly }: 
           <Mic className="w-4 h-4 text-gray-500" />
           <span className="text-sm font-semibold text-gray-800">Evidencia de Campo</span>
           {pendientes > 0 && (
-            <span className="text-[11px] font-semibold text-white bg-indigo-600 rounded-full px-2 py-0.5">
+            <span className="text-[11px] font-semibold text-white bg-nc-accent rounded-[3px] px-2 py-0.5">
               {pendientes} por revisar
             </span>
           )}

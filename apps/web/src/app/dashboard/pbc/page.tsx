@@ -352,7 +352,7 @@ export default function PbcPage() {
 
                       {/* Status */}
                       <div className="col-span-2">
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold border ${st.bg} ${st.color}`}>
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-semibold border ${st.bg} ${st.color}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                           {st.label}
                         </span>

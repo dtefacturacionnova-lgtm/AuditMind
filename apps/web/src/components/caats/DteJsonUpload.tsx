@@ -131,7 +131,7 @@ export function DteJsonUpload({ onChange }: Props) {
 
           <div className="flex flex-wrap gap-1.5">
             {summary.files.slice(0, MAX_CHIPS).map((f, i) => (
-              <span key={i} className={cn('text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600')} title={`${f.name} — V2.0: ${f.v2}, V1: ${f.v1}`}>
+              <span key={i} className={cn('text-[10px] px-2 py-0.5 rounded-[3px] bg-gray-100 text-gray-600')} title={`${f.name} — V2.0: ${f.v2}, V1: ${f.v1}`}>
                 {f.name} ({f.records.length}){f.v1 > 0 && f.v2 === 0 ? ' · V1' : f.v1 > 0 ? ' · V1+V2.0' : ''}
               </span>
             ))}
@@ -187,7 +187,7 @@ export function DteJsonUpload({ onChange }: Props) {
 function VersionPill({ label, count, tone }: { label: string; count: number; tone: 'blue' | 'slate' }) {
   return (
     <span className={cn(
-      'text-[10px] font-medium px-2 py-0.5 rounded-full',
+      'text-[10px] font-medium px-2 py-0.5 rounded-[3px]',
       count === 0 ? 'bg-gray-100 text-gray-400' : tone === 'blue' ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700',
     )}>
       {label}: {count}

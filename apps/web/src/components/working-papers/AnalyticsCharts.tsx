@@ -218,7 +218,7 @@ export function AjeImpactChart({ rows }: Props) {
         </BarChart>
       </ResponsiveContainer>
       <div className="flex items-center gap-3 mt-2">
-        <span className="flex items-center gap-1 text-[10px] text-gray-500"><span className="w-2 h-2 rounded-full bg-indigo-600 inline-block" /> Neto Débito</span>
+        <span className="flex items-center gap-1 text-[10px] text-gray-500"><span className="w-2 h-2 rounded-full bg-nc-accent inline-block" /> Neto Débito</span>
         <span className="flex items-center gap-1 text-[10px] text-gray-500"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Neto Crédito</span>
       </div>
     </div>

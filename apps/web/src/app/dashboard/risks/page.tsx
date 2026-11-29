@@ -509,7 +509,7 @@ export default function RisksPage() {
                     {/* Category */}
                     <div className="col-span-2">
                       <span className={cn(
-                        'text-[11px] font-medium px-2 py-0.5 rounded-full',
+                        'text-[11px] font-medium px-2 py-0.5 rounded-[3px]',
                         CATEGORY_COLORS[risk.category],
                       )}>
                         {risk.category.charAt(0).toUpperCase() + risk.category.slice(1)}

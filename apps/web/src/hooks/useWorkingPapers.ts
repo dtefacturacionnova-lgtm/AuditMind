@@ -317,12 +317,12 @@ export function useResolveWpComment(paperId: string) {
 
 // ─── Config helpers ───────────────────────────────────────────────────────────
 export const WP_TYPE_CONFIG: Record<WpType, { label: string; section: string; color: string }> = {
-  PLANNING_UNDERSTANDING: { label: 'Planificación',         section: 'A',  color: 'text-purple-700' },
+  PLANNING_UNDERSTANDING: { label: 'Planificación',         section: 'A',  color: 'text-gray-700' },
   CONTROL_EVALUATION:     { label: 'Evaluación de Control', section: 'B',  color: 'text-blue-700' },
-  SUBSTANTIVE_TEST:       { label: 'Prueba Sustantiva',     section: 'C',  color: 'text-indigo-700' },
-  DATA_ANALYSIS:          { label: 'Análisis de Datos',     section: 'AD', color: 'text-cyan-700' },
+  SUBSTANTIVE_TEST:       { label: 'Prueba Sustantiva',     section: 'C',  color: 'text-gray-700' },
+  DATA_ANALYSIS:          { label: 'Análisis de Datos',     section: 'AD', color: 'text-gray-700' },
   FINDING:                { label: 'Hallazgo',              section: 'D',  color: 'text-orange-700' },
-  CLOSURE_CONCLUSION:     { label: 'Cierre y Conclusión',   section: 'E',  color: 'text-teal-700' },
+  CLOSURE_CONCLUSION:     { label: 'Cierre y Conclusión',   section: 'E',  color: 'text-gray-700' },
   INTERVIEW:              { label: 'Entrevista',            section: 'I',  color: 'text-amber-700' },
   CONFIRMATION:           { label: 'Confirmación',          section: 'CF', color: 'text-green-700' },
   NORMATIVE_ANALYSIS:     { label: 'Análisis Normativo',    section: 'N',  color: 'text-rose-700' },
@@ -334,7 +334,7 @@ export const WP_STATUS_CONFIG: Record<WpStatus, { label: string; color: string; 
   IN_PROGRESS:    { label: 'En Proceso',    color: 'text-blue-700',    bg: 'bg-blue-50',     border: 'border-blue-200' },
   PENDING_REVIEW: { label: 'En Revisión',   color: 'text-amber-700',   bg: 'bg-amber-100',   border: 'border-amber-200' },
   RETURNED:       { label: 'Observado',     color: 'text-red-700',     bg: 'bg-red-50',      border: 'border-red-200' },
-  REVIEWED:       { label: 'Revisado',      color: 'text-indigo-700',  bg: 'bg-indigo-50',   border: 'border-indigo-200' },
+  REVIEWED:       { label: 'Revisado',      color: 'text-gray-700',  bg: 'bg-gray-50',   border: 'border-gray-200' },
   SIGNED_OFF:     { label: 'Aprobado',      color: 'text-emerald-700', bg: 'bg-emerald-50',  border: 'border-emerald-200' },
   CLOSED:         { label: 'Cerrado',       color: 'text-gray-500',    bg: 'bg-gray-100',    border: 'border-gray-200' },
   // ─── Legacy (compatibilidad hacia atrás) ─────────────────────────────────
@@ -355,9 +355,9 @@ export const TICK_MARK_CONFIG: Record<TickMarkKey, { symbol: string; label: stri
   EXCEPTION:       { symbol: 'X',  label: 'Excepción',                color: 'text-red-600' },
   ESTIMATED:       { symbol: '*',  label: 'Estimado',                 color: 'text-amber-600' },
   CONFIRMED_THIRD: { symbol: '©',  label: 'Confirmado c/ tercero',    color: 'text-blue-600' },
-  RECALCULATED:    { symbol: 'R',  label: 'Recalculado',              color: 'text-indigo-600' },
-  FOOTED:          { symbol: 'F',  label: 'Sumatoria verificada',     color: 'text-teal-600' },
-  CROSS_FOOTED:    { symbol: 'CF', label: 'Totales cruzados',         color: 'text-cyan-600' },
+  RECALCULATED:    { symbol: 'R',  label: 'Recalculado',              color: 'text-gray-600' },
+  FOOTED:          { symbol: 'F',  label: 'Sumatoria verificada',     color: 'text-gray-600' },
+  CROSS_FOOTED:    { symbol: 'CF', label: 'Totales cruzados',         color: 'text-gray-600' },
   NOT_APPLICABLE:  { symbol: 'NA', label: 'No aplica',                color: 'text-gray-500' },
   PENDING:         { symbol: '⏱', label: 'Pendiente',                 color: 'text-orange-600' },
   ATTENTION:       { symbol: '⚑',  label: 'Requiere atención',        color: 'text-red-500' },
@@ -366,7 +366,7 @@ export const TICK_MARK_CONFIG: Record<TickMarkKey, { symbol: string; label: stri
 export const WP_KIND_CONFIG: Record<WpKind, { label: string; color: string; bg: string; border: string }> = {
   STANDARD:  { label: 'Estándar',       color: 'text-gray-600',   bg: 'bg-gray-100',    border: 'border-gray-200' },
   SMART:     { label: 'Inteligente',    color: 'text-blue-700',   bg: 'bg-blue-50',     border: 'border-blue-200' },
-  MASTER:    { label: 'Maestro',        color: 'text-purple-700', bg: 'bg-purple-50',   border: 'border-purple-200' },
+  MASTER:    { label: 'Maestro',        color: 'text-gray-700', bg: 'bg-gray-50',   border: 'border-gray-200' },
   LIVE:      { label: 'Vivo',           color: 'text-emerald-700',bg: 'bg-emerald-50',  border: 'border-emerald-200' },
   FILE:      { label: 'Archivo',        color: 'text-slate-600',  bg: 'bg-slate-100',   border: 'border-slate-200' },
 };

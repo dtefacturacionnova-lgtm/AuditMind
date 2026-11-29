@@ -131,7 +131,7 @@ function PaperRefPicker({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border border-dashed border-gray-300 text-gray-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors"
+        className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors"
       >
         <Link2 className="w-3.5 h-3.5" />
         {selected ? `${selected.code} — ${selected.title}`.slice(0, 40) : value || 'Referenciar papel'}
@@ -156,9 +156,9 @@ function PaperRefPicker({
               key={p.id}
               type="button"
               onClick={() => { onChange(p.code); setOpen(false); }}
-              className="w-full text-left px-2 py-1.5 rounded-md hover:bg-indigo-50 transition-colors"
+              className="w-full text-left px-2 py-1.5 rounded-md hover:bg-gray-50 transition-colors"
             >
-              <span className="text-xs font-mono font-semibold text-indigo-700">{p.code}</span>
+              <span className="text-xs font-mono font-semibold text-gray-700">{p.code}</span>
               <span className="text-xs text-gray-600 ml-1.5">{p.title}</span>
             </button>
           ))}
@@ -228,7 +228,7 @@ function RiskRefPicker({
             </label>
           ))}
           <div className="border-t border-gray-100 mt-1 pt-1 px-2 pb-1">
-            <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-indigo-600 hover:underline">
+            <button type="button" onClick={() => setOpen(false)} className="text-[11px] text-gray-600 hover:underline">
               Cerrar
             </button>
           </div>
@@ -262,7 +262,7 @@ function AssignMeButton({ onAssign, label }: { onAssign: (name: string, id: stri
     <button
       type="button"
       onClick={() => onAssign(user.name, user.id, new Date().toISOString().slice(0, 10), profile?.initials)}
-      className="flex items-center gap-1 text-[10px] text-indigo-600 hover:text-indigo-800 px-1.5 py-0.5 rounded hover:bg-indigo-50 transition-colors"
+      className="flex items-center gap-1 text-[10px] text-gray-600 hover:text-gray-800 px-1.5 py-0.5 rounded hover:bg-gray-50 transition-colors"
       title={`Asignarme como ${label.toLowerCase()} con la fecha de hoy`}
     >
       <UserCheck className="w-3 h-3" /> Asignarme
@@ -355,12 +355,12 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
     }));
 
   return (
-    <div className="bg-white border border-indigo-200 rounded-xl p-4 space-y-3 shadow-sm">
+    <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3 shadow-sm">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Referencia *</label>
           <input
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.refNumber ?? ''}
             onChange={e => set('refNumber', e.target.value)}
             placeholder="B-AR-01-A"
@@ -369,7 +369,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</label>
           <select
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.status}
             onChange={e => set('status', e.target.value)}
           >
@@ -384,7 +384,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Descripción de la actividad *</label>
         <textarea
           rows={2}
-          className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+          className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400 resize-none"
           value={form.description ?? ''}
           onChange={e => set('description', e.target.value)}
           placeholder="Descripción detallada del paso de auditoría..."
@@ -402,8 +402,8 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
               onClick={() => toggleAssertion(a)}
               className={`px-2 py-0.5 rounded text-xs font-medium border transition-colors ${
                 (form.assertions ?? []).includes(a)
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-white text-gray-600 border-gray-300 hover:border-indigo-400'
+                  ? 'bg-nc-accent text-white border-gray-600'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
               }`}
             >
               {a}
@@ -417,7 +417,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tipo prueba</label>
           <select
-            className="mt-1 w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.testType}
             onChange={e => set('testType', e.target.value)}
           >
@@ -429,7 +429,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Naturaleza</label>
           <select
-            className="mt-1 w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.nature}
             onChange={e => set('nature', e.target.value)}
           >
@@ -441,7 +441,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Timing</label>
           <select
-            className="mt-1 w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.timing}
             onChange={e => set('timing', e.target.value)}
           >
@@ -457,7 +457,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Extensión / Muestra</label>
           <input
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.extent ?? ''}
             onChange={e => set('extent', e.target.value)}
             placeholder="45 ítems MUS, 100% saldo"
@@ -466,7 +466,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Población / Fuente</label>
           <input
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.population ?? ''}
             onChange={e => set('population', e.target.value)}
             placeholder="Mayor de CxC al 31/12/2025"
@@ -545,7 +545,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Conclusión (ISA 330 §28d)</label>
           <select
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.conclusion}
             onChange={e => set('conclusion', e.target.value)}
           >
@@ -561,7 +561,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
         <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Descripción del resultado</label>
         <textarea
           rows={2}
-          className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+          className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400 resize-none"
           value={form.resultDescription ?? ''}
           onChange={e => set('resultDescription', e.target.value)}
           placeholder="Resultado de la prueba, observaciones relevantes..."
@@ -604,7 +604,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
             type="number"
             min={0}
             step={0.5}
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.hoursPlanned ?? ''}
             onChange={e => set('hoursPlanned', e.target.value ? Number(e.target.value) : undefined)}
           />
@@ -615,7 +615,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
             type="number"
             min={0}
             step={0.5}
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.hoursActual ?? ''}
             onChange={e => set('hoursActual', e.target.value ? Number(e.target.value) : undefined)}
           />
@@ -635,7 +635,7 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
           type="button"
           onClick={() => onSave(form)}
           disabled={saving || !form.refNumber || !form.description}
-          className="flex items-center gap-1 px-4 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1 px-4 py-1.5 text-sm bg-nc-accent text-white rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Guardar
@@ -680,12 +680,12 @@ function ProcForm({ initial, papers, risks, onSave, onCancel, saving }: ProcForm
     }));
 
   return (
-    <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-3">
+    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Referencia *</label>
           <input
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.refNumber ?? ''}
             onChange={e => set('refNumber', e.target.value)}
             placeholder="B-AR-01"
@@ -694,7 +694,7 @@ function ProcForm({ initial, papers, risks, onSave, onCancel, saving }: ProcForm
         <div>
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Nivel RMM</label>
           <select
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-gray-400"
             value={form.rmmLevel ?? ''}
             onChange={e => set('rmmLevel', e.target.value)}
           >
@@ -710,7 +710,7 @@ function ProcForm({ initial, papers, risks, onSave, onCancel, saving }: ProcForm
         <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Descripción del procedimiento *</label>
         <textarea
           rows={2}
-          className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+          className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-gray-400 resize-none"
           value={form.description ?? ''}
           onChange={e => set('description', e.target.value)}
           placeholder="Descripción del área/ciclo y objetivo del procedimiento..."
@@ -727,8 +727,8 @@ function ProcForm({ initial, papers, risks, onSave, onCancel, saving }: ProcForm
               onClick={() => toggleAssertion(a)}
               className={`px-2 py-0.5 rounded text-xs font-medium border transition-colors ${
                 (form.assertions ?? []).includes(a)
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-white text-gray-600 border-gray-300 hover:border-indigo-400'
+                  ? 'bg-nc-accent text-white border-gray-600'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
               }`}
             >
               {a}
@@ -780,7 +780,7 @@ function ProcForm({ initial, papers, risks, onSave, onCancel, saving }: ProcForm
           type="button"
           onClick={() => onSave(form)}
           disabled={saving || !form.refNumber || !form.description}
-          className="flex items-center gap-1 px-4 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1 px-4 py-1.5 text-sm bg-nc-accent text-white rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Guardar
@@ -860,7 +860,7 @@ function StepRow({ step, papers, onUpdate, onDelete, onAddEvidence, onDeleteEvid
       <div className="flex items-start gap-3">
         {/* Left: ref */}
         <div className="flex-shrink-0 min-w-[80px]">
-          <span className="text-xs font-mono font-semibold text-indigo-600">{step.refNumber}</span>
+          <span className="text-xs font-mono font-semibold text-gray-600">{step.refNumber}</span>
         </div>
 
         {/* Center: description + metadata */}
@@ -928,7 +928,7 @@ function StepRow({ step, papers, onUpdate, onDelete, onAddEvidence, onDeleteEvid
             <>
               <button
                 onClick={() => setEditing(true)}
-                className="p-1 rounded hover:bg-indigo-100 text-indigo-600 transition-colors"
+                className="p-1 rounded hover:bg-gray-100 text-gray-600 transition-colors"
                 title="Editar actividad"
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -966,7 +966,7 @@ function StepRow({ step, papers, onUpdate, onDelete, onAddEvidence, onDeleteEvid
             </div>
           ))}
           {!readOnly && (
-            <label className="flex items-center gap-1.5 cursor-pointer text-xs text-indigo-600 hover:text-indigo-800">
+            <label className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-600 hover:text-gray-800">
               {uploading
                 ? <Loader2 className="w-3 h-3 animate-spin" />
                 : <Upload className="w-3 h-3" />}
@@ -1039,7 +1039,7 @@ function ProcCard({
 
   if (editingProc) {
     return (
-      <div className="border border-indigo-300 rounded-xl overflow-hidden">
+      <div className="border border-gray-300 rounded-xl overflow-hidden">
         <ProcForm
           initial={proc}
           papers={papers}
@@ -1053,7 +1053,7 @@ function ProcCard({
   }
 
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden hover:border-indigo-200 transition-colors">
+    <div className="border border-gray-200 rounded-xl overflow-hidden hover:border-gray-200 transition-colors">
       {/* Procedure header */}
       <div
         className="flex items-start gap-3 p-3 cursor-pointer select-none bg-white hover:bg-gray-50 transition-colors"
@@ -1065,7 +1065,7 @@ function ProcCard({
 
         {/* Ref + sig risk */}
         <div className="flex-shrink-0 min-w-[80px]">
-          <span className="text-sm font-mono font-bold text-indigo-700">{proc.refNumber}</span>
+          <span className="text-sm font-mono font-bold text-gray-700">{proc.refNumber}</span>
           {proc.significantRisk && (
             <span className="ml-1.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700">
               <ShieldAlert className="w-2.5 h-2.5" /> SIG
@@ -1099,7 +1099,7 @@ function ProcCard({
           <div className="flex-shrink-0 flex items-center gap-1" onClick={e => e.stopPropagation()}>
             <button
               onClick={() => setEditProc(true)}
-              className="p-1.5 rounded-lg hover:bg-indigo-100 text-indigo-600 transition-colors"
+              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
               title="Editar procedimiento"
             >
               <FileText className="w-3.5 h-3.5" />
@@ -1120,7 +1120,7 @@ function ProcCard({
           visualmente como hijo de éste (una actividad siempre cuelga de un
           procedimiento, nunca existe por sí sola). */}
       {open && (
-        <div className="border-t border-gray-100 bg-gray-50 px-3 py-3 pl-8 border-l-2 border-l-indigo-100 ml-3">
+        <div className="border-t border-gray-100 bg-gray-50 px-3 py-3 pl-8 border-l-2 border-l-gray-100 ml-3">
           {proc.steps.length === 0 && !addingStep ? (
             <p className="text-xs text-gray-400 italic py-2 text-center">
               Sin actividades. Haz clic en "+ Actividad" para agregar.
@@ -1155,7 +1155,7 @@ function ProcCard({
           ) : !readOnly ? (
             <button
               onClick={() => setAddStep(true)}
-              className="mt-2 w-full flex items-center justify-center gap-1 py-1.5 text-xs text-indigo-600 border border-dashed border-indigo-300 rounded-lg hover:bg-indigo-50 transition-colors"
+              className="mt-2 w-full flex items-center justify-center gap-1 py-1.5 text-xs text-gray-600 border border-dashed border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> Actividad
             </button>
@@ -1333,13 +1333,13 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
       {procedures.length > 0 && (
         <div className="flex items-center gap-4 px-1 py-1.5 bg-gray-50 rounded-xl text-xs text-gray-600">
           <span>
-            <strong className="text-indigo-700">{procedures.length}</strong> procedimientos
+            <strong className="text-gray-700">{procedures.length}</strong> procedimientos
           </span>
           <span>
-            <strong className="text-indigo-700">{totalSteps}</strong> actividades
+            <strong className="text-gray-700">{totalSteps}</strong> actividades
           </span>
           <span>
-            <strong className={completedPct === 100 ? 'text-emerald-600' : 'text-indigo-700'}>
+            <strong className={completedPct === 100 ? 'text-emerald-600' : 'text-gray-700'}>
               {completedPct}%
             </strong> completado
           </span>
@@ -1385,7 +1385,7 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
         <div className="flex gap-2">
           <button
             onClick={() => setAddProc(true)}
-            className="flex-1 flex items-center justify-center gap-2 py-3 text-sm text-indigo-600 border-2 border-dashed border-indigo-200 rounded-xl hover:bg-indigo-50 hover:border-indigo-400 transition-colors"
+            className="flex-1 flex items-center justify-center gap-2 py-3 text-sm text-gray-600 border-2 border-dashed border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-400 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Agregar procedimiento
@@ -1393,7 +1393,7 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
           <button
             onClick={handleAiSuggest}
             disabled={aiLoading}
-            className="flex items-center justify-center gap-2 px-4 py-3 text-sm text-violet-700 bg-violet-50 border-2 border-dashed border-violet-300 rounded-xl hover:bg-violet-100 hover:border-violet-500 disabled:opacity-60 transition-colors"
+            className="flex items-center justify-center gap-2 px-4 py-3 text-sm text-gray-700 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl hover:bg-gray-100 hover:border-gray-500 disabled:opacity-60 transition-colors"
             title="Generar procedimientos automáticamente con IA basados en el contexto de riesgo del encargo"
           >
             {aiLoading

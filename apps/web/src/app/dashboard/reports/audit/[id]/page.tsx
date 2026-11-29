@@ -103,7 +103,7 @@ function FindingBlock({ finding, index, isPreliminary }: {
           {finding.isMaterial && (
             <span className="text-[10px] font-bold text-gray-700 border border-gray-300 px-1.5 py-0.5 rounded-[3px]">MATERIAL</span>
           )}
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{finding.status}</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-[3px] bg-gray-100 text-gray-600">{finding.status}</span>
           {collapsed ? <ChevronRight className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
         </div>
       </button>
@@ -302,7 +302,7 @@ function ReportContent({ id }: { id: string }) {
               <p className="text-sm text-gray-500 mt-1">{audit.auditEntity.name} — {audit.auditEntity.category}</p>
             </div>
             <div className="text-right shrink-0 ml-8">
-              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-nc-accent text-white uppercase">
+              <span className="inline-block px-3 py-1 rounded-[3px] text-xs font-bold bg-nc-accent text-white uppercase">
                 {audit.type}
               </span>
               {audit.methodology && (

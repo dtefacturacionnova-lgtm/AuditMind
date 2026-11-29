@@ -258,7 +258,7 @@ export default function FindingsPage() {
                       <div className="col-span-2">
                         <FindingStatusTag status={finding.status} label={st.label} />
                         {finding.isRecurring && (
-                          <span className="ml-1 text-xs text-purple-600 font-medium">↩ Recurrente</span>
+                          <span className="ml-1 text-xs text-gray-600 font-medium">↩ Recurrente</span>
                         )}
                       </div>
 

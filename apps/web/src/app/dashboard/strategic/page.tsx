@@ -18,10 +18,10 @@ const COLOR_THEMES: Record<string, {
   green:  { header: 'bg-emerald-700', headerText: 'text-white', badge: 'bg-emerald-900/50 text-emerald-100', dot: 'bg-emerald-400', lineBorder: 'border-l-emerald-400', lineHover: 'hover:bg-emerald-50', ring: 'ring-emerald-500', light: 'bg-emerald-50' },
   amber:  { header: 'bg-amber-600',   headerText: 'text-white', badge: 'bg-amber-900/50 text-amber-100',    dot: 'bg-amber-400',   lineBorder: 'border-l-amber-400',   lineHover: 'hover:bg-amber-50',   ring: 'ring-amber-500',   light: 'bg-amber-50'   },
   rose:   { header: 'bg-rose-700',    headerText: 'text-white', badge: 'bg-rose-900/50 text-rose-100',      dot: 'bg-rose-400',    lineBorder: 'border-l-rose-400',    lineHover: 'hover:bg-rose-50',    ring: 'ring-rose-500',    light: 'bg-rose-50'    },
-  purple: { header: 'bg-purple-700',  headerText: 'text-white', badge: 'bg-purple-900/50 text-purple-100',  dot: 'bg-purple-400',  lineBorder: 'border-l-purple-400',  lineHover: 'hover:bg-purple-50',  ring: 'ring-purple-500',  light: 'bg-purple-50'  },
-  teal:   { header: 'bg-teal-700',    headerText: 'text-white', badge: 'bg-teal-900/50 text-teal-100',      dot: 'bg-teal-400',    lineBorder: 'border-l-teal-400',    lineHover: 'hover:bg-teal-50',    ring: 'ring-teal-500',    light: 'bg-teal-50'    },
+  purple: { header: 'bg-nc-accent-hover',  headerText: 'text-white', badge: 'bg-nc-accent-hover/50 text-gray-100',  dot: 'bg-gray-400',  lineBorder: 'border-l-gray-400',  lineHover: 'hover:bg-gray-50',  ring: 'ring-gray-500',  light: 'bg-gray-50'  },
+  teal:   { header: 'bg-nc-accent-hover',    headerText: 'text-white', badge: 'bg-nc-accent-hover/50 text-gray-100',      dot: 'bg-gray-400',    lineBorder: 'border-l-gray-400',    lineHover: 'hover:bg-gray-50',    ring: 'ring-gray-500',    light: 'bg-gray-50'    },
   orange: { header: 'bg-orange-600',  headerText: 'text-white', badge: 'bg-orange-900/50 text-orange-100',  dot: 'bg-orange-400',  lineBorder: 'border-l-orange-400',  lineHover: 'hover:bg-orange-50',  ring: 'ring-orange-500',  light: 'bg-orange-50'  },
-  indigo: { header: 'bg-indigo-700',  headerText: 'text-white', badge: 'bg-indigo-900/50 text-indigo-100',  dot: 'bg-indigo-400',  lineBorder: 'border-l-indigo-400',  lineHover: 'hover:bg-indigo-50',  ring: 'ring-indigo-500',  light: 'bg-indigo-50'  },
+  indigo: { header: 'bg-nc-accent-hover',  headerText: 'text-white', badge: 'bg-nc-accent-hover/50 text-gray-100',  dot: 'bg-gray-400',  lineBorder: 'border-l-gray-400',  lineHover: 'hover:bg-gray-50',  ring: 'ring-gray-500',  light: 'bg-gray-50'  },
 };
 
 const COLOR_OPTIONS = [
@@ -29,10 +29,10 @@ const COLOR_OPTIONS = [
   { value: 'green',  label: 'Verde',   swatch: 'bg-emerald-600' },
   { value: 'amber',  label: 'Ámbar',   swatch: 'bg-amber-500'  },
   { value: 'rose',   label: 'Rosa',    swatch: 'bg-rose-600'   },
-  { value: 'purple', label: 'Morado',  swatch: 'bg-purple-600' },
-  { value: 'teal',   label: 'Teal',    swatch: 'bg-teal-600'   },
+  { value: 'purple', label: 'Morado',  swatch: 'bg-nc-accent' },
+  { value: 'teal',   label: 'Teal',    swatch: 'bg-nc-accent'   },
   { value: 'orange', label: 'Naranja', swatch: 'bg-orange-500' },
-  { value: 'indigo', label: 'Índigo',  swatch: 'bg-indigo-600' },
+  { value: 'indigo', label: 'Índigo',  swatch: 'bg-nc-accent' },
 ];
 
 const ICON_OPTIONS = ['🎯','📈','⚙️','🔐','💡','🌱','🤝','📊','🏆','🔬','🌐','💎'];
@@ -352,7 +352,7 @@ function ObjectivePillar({ obj }: { obj: StrategicObjective }) {
         <div className={cn('relative px-4 pt-5 pb-4', t.header)}>
           <div className="flex flex-col items-center text-center gap-1">
             <span className="text-3xl mb-1">{obj.icon}</span>
-            <span className={cn('text-xs font-mono font-bold px-2 py-0.5 rounded-full', t.badge)}>
+            <span className={cn('text-xs font-mono font-bold px-2 py-0.5 rounded-[3px]', t.badge)}>
               {obj.code}
             </span>
             <p className={cn('text-sm font-bold leading-snug mt-1', t.headerText)}>
@@ -479,7 +479,7 @@ export default function StrategicPage() {
 
       <div className="flex-1 overflow-auto">
         {/* ── Hero banner ── */}
-        <div className="bg-gradient-to-br from-nc-accent via-nc-accent-hover to-nc-accent px-6 pt-6 pb-8">
+        <div className="bg-gray-50 from-nc-accent px-6 pt-6 pb-8">
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -513,7 +513,7 @@ export default function StrategicPage() {
         </div>
 
         {/* ── Pillars area ── */}
-        <div className="bg-gradient-to-b from-slate-100 to-slate-50 min-h-[calc(100vh-280px)] p-6">
+        <div className="bg-gray-50 min-h-[calc(100vh-280px)] p-6">
           {isLoading ? (
             <div className="flex items-center justify-center py-24">
               <Loader2 className="h-8 w-8 animate-spin text-slate-400" />

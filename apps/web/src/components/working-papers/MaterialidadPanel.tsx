@@ -86,11 +86,11 @@ export function MaterialidadPanel({ sections, readonly, onSave }: MaterialidadPa
   const savedUAE = s5?.value != null ? Number(s5.value) : null;
 
   return (
-    <div className="border border-violet-200 bg-violet-50/40 rounded-2xl p-5 space-y-5">
+    <div className="border border-gray-200 bg-gray-50/40 rounded-2xl p-5 space-y-5">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <Calculator className="w-5 h-5 text-violet-600" />
-        <span className="font-semibold text-violet-900 text-sm">
+        <Calculator className="w-5 h-5 text-gray-600" />
+        <span className="font-semibold text-gray-900 text-sm">
           Cálculo Automático de Materialidad — NIA 320
         </span>
       </div>
@@ -105,7 +105,7 @@ export function MaterialidadPanel({ sections, readonly, onSave }: MaterialidadPa
             value={baseType}
             onChange={e => setBaseType(e.target.value)}
             disabled={readonly}
-            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white disabled:bg-gray-50"
+            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gray-500 bg-white disabled:bg-gray-50"
           >
             <option value="">— Seleccionar —</option>
             {Object.entries(BASE_LABELS).map(([k, v]) => (
@@ -113,7 +113,7 @@ export function MaterialidadPanel({ sections, readonly, onSave }: MaterialidadPa
             ))}
           </select>
           {baseType && (
-            <p className="text-xs text-violet-600 flex items-center gap-1">
+            <p className="text-xs text-gray-600 flex items-center gap-1">
               <Info className="w-3 h-3 shrink-0" />
               {BASE_HINTS[baseType]}
             </p>
@@ -132,7 +132,7 @@ export function MaterialidadPanel({ sections, readonly, onSave }: MaterialidadPa
             onChange={e => setBaseAmount(e.target.value)}
             disabled={readonly}
             placeholder="Ej: 1000000"
-            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white disabled:bg-gray-50 font-mono"
+            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gray-500 bg-white disabled:bg-gray-50 font-mono"
           />
           <p className="text-xs text-gray-400">Tomar de B-00 S4 o de los EEFF del cliente</p>
         </div>
@@ -153,7 +153,7 @@ export function MaterialidadPanel({ sections, readonly, onSave }: MaterialidadPa
             onChange={e => setPercentage(e.target.value)}
             disabled={readonly}
             placeholder="5.0"
-            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white disabled:bg-gray-50 font-mono"
+            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gray-500 bg-white disabled:bg-gray-50 font-mono"
           />
         </div>
       </div>
@@ -185,7 +185,7 @@ export function MaterialidadPanel({ sections, readonly, onSave }: MaterialidadPa
         <button
           onClick={handleSave}
           disabled={!canSave || saving}
-          className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-40 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-40 transition-colors"
         >
           {saving
             ? <Loader2 className="w-4 h-4 animate-spin" />

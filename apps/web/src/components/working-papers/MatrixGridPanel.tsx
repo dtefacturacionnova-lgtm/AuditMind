@@ -601,7 +601,7 @@ function PbcRowPicker({ paperId, sectionKey, rowId, readOnly }: {
             <span
               key={l.id}
               title={l.pbc.description || l.pbc.title}
-              className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${style.cls}`}
+              className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border ${style.cls}`}
             >
               {l.pbc.title.slice(0, 24)}{l.pbc.title.length > 24 ? '…' : ''} · {style.label}
               {!readOnly && (
@@ -616,7 +616,7 @@ function PbcRowPicker({ paperId, sectionKey, rowId, readOnly }: {
           <button
             type="button"
             onClick={() => setOpen(o => !o)}
-            className="inline-flex items-center gap-1 text-[10px] text-gray-400 hover:text-blue-600 border border-dashed border-gray-300 hover:border-blue-300 rounded-full px-1.5 py-0.5"
+            className="inline-flex items-center gap-1 text-[10px] text-gray-400 hover:text-blue-600 border border-dashed border-gray-300 hover:border-blue-300 rounded-[3px] px-1.5 py-0.5"
           >
             <Link2 className="w-2.5 h-2.5" /> {linked.length === 0 ? 'Vincular PBC' : '+'}
           </button>
@@ -640,7 +640,7 @@ function PbcRowPicker({ paperId, sectionKey, rowId, readOnly }: {
                   className="w-full flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-gray-50 text-left"
                 >
                   <span className="text-[11px] text-gray-700 truncate">{p.title}</span>
-                  <span className={`text-[9px] font-medium px-1.5 py-0.5 rounded-full border shrink-0 ${style.cls}`}>{style.label}</span>
+                  <span className={`text-[9px] font-medium px-1.5 py-0.5 rounded-[3px] border shrink-0 ${style.cls}`}>{style.label}</span>
                 </button>
               );
             })}
@@ -887,7 +887,7 @@ export function MatrixGridPanel({
               onClick={generateWithAI}
               disabled={loadingAI}
               className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg
-                bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100
+                bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100
                 transition-colors disabled:opacity-50"
             >
               {loadingAI ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -905,7 +905,7 @@ export function MatrixGridPanel({
           </button>
           {usingSuggested && columns.length > 0 && (
             <span
-              className="text-[10px] text-blue-600 bg-blue-50 border border-blue-200 px-2 py-1 rounded-full"
+              className="text-[10px] text-blue-600 bg-blue-50 border border-blue-200 px-2 py-1 rounded-[3px]"
               title="Columnas propuestas según la especificación del papel — puede renombrarlas, quitarlas o agregar más"
             >
               Columnas sugeridas — editables
@@ -913,7 +913,7 @@ export function MatrixGridPanel({
           )}
           {linkedFrom && (
             <span
-              className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-full"
+              className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-[3px]"
               title={`Se agrega automáticamente una fila por cada registro de ${linkedFrom.sectionKey} — puede editarlas, eliminarlas o agregar filas extra`}
             >
               Filas vinculadas a {linkedFrom.sectionKey}
@@ -929,26 +929,26 @@ export function MatrixGridPanel({
       )}
 
       {aiPreview && (
-        <div className="mb-3 border border-violet-200 bg-violet-50/60 rounded-xl p-2.5">
+        <div className="mb-3 border border-gray-200 bg-gray-50/60 rounded-xl p-2.5">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-semibold text-violet-700 flex items-center gap-1">
+            <span className="text-[11px] font-semibold text-gray-700 flex items-center gap-1">
               <Sparkles className="w-3 h-3" /> Propuesta IA — {aiPreview.length} fila{aiPreview.length === 1 ? '' : 's'}
               {!aiUsedReal && (
-                <span className="text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-full ml-1">
+                <span className="text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-[3px] ml-1">
                   Fallback
                 </span>
               )}
             </span>
-            <button onClick={() => setAiPreview(null)} className="p-0.5 rounded hover:bg-violet-100 text-violet-400">
+            <button onClick={() => setAiPreview(null)} className="p-0.5 rounded hover:bg-gray-100 text-gray-400">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="overflow-x-auto bg-white rounded-lg border border-violet-100 mb-2">
+          <div className="overflow-x-auto bg-white rounded-lg border border-gray-100 mb-2">
             <table className="w-full text-[11px]">
               <thead>
-                <tr className="bg-violet-50/50">
+                <tr className="bg-gray-50/50">
                   {deriveColumns(aiPreview).map(c => (
-                    <th key={c} className="px-2 py-1.5 text-left font-semibold text-violet-700 border-b border-violet-100">
+                    <th key={c} className="px-2 py-1.5 text-left font-semibold text-gray-700 border-b border-gray-100">
                       {c}
                     </th>
                   ))}
@@ -968,7 +968,7 @@ export function MatrixGridPanel({
           <div className="flex items-center gap-2">
             <button
               onClick={() => applyAiPreview(rows.length > 0 ? 'append' : 'replace')}
-              className="flex items-center gap-1 px-3 py-1.5 bg-violet-600 text-white text-[11px] font-semibold rounded-lg hover:bg-violet-700 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 bg-nc-accent text-white text-[11px] font-semibold rounded-lg hover:bg-nc-accent-hover transition-colors"
             >
               <Check className="w-3 h-3" /> {rows.length > 0 ? 'Agregar a la tabla' : 'Aplicar'}
             </button>
@@ -1135,7 +1135,7 @@ export function MatrixGridPanel({
                       <td colSpan={totalColsForSpan} className="px-3 py-1.5 text-[11px] font-semibold text-gray-500 border-b border-gray-100">
                         <span className="mr-2">{row[groupCol] || '—'}</span>
                         {stat && stat.total > 0 && (
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${tallyBadgeClasses((stat.positive / stat.total) * 100)}`}>
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border ${tallyBadgeClasses((stat.positive / stat.total) * 100)}`}>
                             {stat.positive}/{stat.total} {positiveOption}
                           </span>
                         )}
@@ -1166,7 +1166,7 @@ export function MatrixGridPanel({
                         {cellOptions ? (
                           readOnly ? (
                             row[col] ? (
-                              <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${optionPillClasses(row[col])}`}>
+                              <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border ${optionPillClasses(row[col])}`}>
                                 {row[col]}
                               </span>
                             ) : <span className="text-gray-300 text-xs">—</span>

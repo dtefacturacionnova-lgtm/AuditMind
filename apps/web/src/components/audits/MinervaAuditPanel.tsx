@@ -180,19 +180,19 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
   }
 
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-gradient-to-b from-indigo-50/60 to-white overflow-hidden shadow-sm">
+    <div className="rounded-2xl border border-gray-200 bg-gray-50 overflow-hidden shadow-sm">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-indigo-100 bg-white/80">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-white/80">
         <div className="flex items-center gap-3">
           {/* MINERVA avatar */}
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-nc-accent flex items-center justify-center text-white font-bold text-sm shadow-sm">
             M
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-gray-900">MINERVA</span>
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border bg-sky-100 text-sky-700 border-sky-200">
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border bg-gray-100 text-gray-700 border-gray-200">
                 Flash
               </span>
               <span className="text-[10px] text-gray-400">·</span>
@@ -200,7 +200,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
             </div>
             {/* Context chips */}
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">
+              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-[3px]">
                 {STATUS_LABELS[audit.status] ?? audit.status}
               </span>
               {audit.riskLevel && (
@@ -211,15 +211,15 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
                   Riesgo {audit.riskLevel}
                 </span>
               )}
-              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-[3px] flex items-center gap-1">
                 <FileText className="w-2.5 h-2.5" />
                 {audit.workingPapers} PT
               </span>
-              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-[3px] flex items-center gap-1">
                 <AlertTriangle className="w-2.5 h-2.5" />
                 {audit.findings} hallazgos
               </span>
-              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">
+              <span className="text-[10px] bg-white border border-gray-200 text-gray-600 px-1.5 py-0.5 rounded-[3px]">
                 {progressPct}% horas
               </span>
             </div>
@@ -227,7 +227,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
         </div>
         <Link
           href={`/dashboard/ai?agent=MINERVA`}
-          className="flex items-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+          className="flex items-center gap-1 text-[11px] text-gray-600 hover:text-gray-800 font-medium transition-colors"
         >
           Motor IA
           <ExternalLink className="w-3 h-3" />
@@ -248,11 +248,11 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
               <button
                 key={s.label}
                 onClick={() => sendMessage(s.prompt)}
-                className="w-full flex items-start gap-2.5 text-left bg-white border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 rounded-xl px-4 py-3 transition-colors group"
+                className="w-full flex items-start gap-2.5 text-left bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50/40 rounded-xl px-4 py-3 transition-colors group"
               >
-                <s.icon className="w-4 h-4 text-indigo-400 flex-shrink-0 mt-0.5 group-hover:text-indigo-600" />
+                <s.icon className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5 group-hover:text-gray-600" />
                 <span className="text-sm text-gray-700 group-hover:text-gray-900">{s.label}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-gray-300 ml-auto flex-shrink-0 mt-0.5 group-hover:text-indigo-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-gray-300 ml-auto flex-shrink-0 mt-0.5 group-hover:text-gray-400" />
               </button>
             ))}
           </div>
@@ -261,18 +261,18 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
         {/* Loading */}
         {loading && messages.length > 0 && messages[messages.length - 1].role === 'user' && (
           <div className="flex justify-start gap-2">
-            <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 mt-0.5">
+            <div className="w-6 h-6 rounded-full bg-nc-accent flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 mt-0.5">
               M
             </div>
             <div className="bg-white border border-gray-200 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
               <div className="flex gap-1.5 items-center">
                 <div className="flex gap-1">
                   {[0,1,2].map(i => (
-                    <div key={i} className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce"
+                    <div key={i} className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"
                       style={{ animationDelay: `${i * 120}ms` }} />
                   ))}
                 </div>
-                <span className="text-xs text-indigo-500 ml-1">MINERVA está analizando…</span>
+                <span className="text-xs text-gray-500 ml-1">MINERVA está analizando…</span>
               </div>
             </div>
           </div>
@@ -287,7 +287,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
                 className={cn('flex', msg.role === 'user' ? 'justify-end' : 'justify-start gap-2')}
               >
                 {msg.role === 'assistant' && (
-                  <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 mt-0.5">
+                  <div className="w-6 h-6 rounded-full bg-nc-accent flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 mt-0.5">
                     M
                   </div>
                 )}
@@ -307,10 +307,10 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
 
         {/* New question button after response */}
         {messages.length > 0 && !loading && (
-          <div className="flex items-center gap-2 pt-1 border-t border-indigo-100">
+          <div className="flex items-center gap-2 pt-1 border-t border-gray-100">
             <button
               onClick={() => setMessages([])}
-              className="flex items-center gap-1 text-xs text-gray-400 hover:text-indigo-600 transition-colors"
+              className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors"
             >
               <RefreshCw className="w-3 h-3" /> Nueva pregunta
             </button>
@@ -320,10 +320,10 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
         {/* Input */}
         <div className={cn(
           'flex items-end gap-2 bg-white rounded-xl border px-3 py-2 transition-all',
-          'focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-400/20',
+          'focus-within:border-gray-400 focus-within:ring-2 focus-within:ring-gray-400/20',
           'border-gray-200',
         )}>
-          <Bot className="w-4 h-4 text-indigo-400 flex-shrink-0 mb-0.5" />
+          <Bot className="w-4 h-4 text-gray-400 flex-shrink-0 mb-0.5" />
           <textarea
             ref={inputRef}
             value={input}
@@ -347,7 +347,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
           <button
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || loading}
-            className="p-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+            className="p-1.5 rounded-lg bg-nc-accent text-white hover:bg-nc-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
           >
             {loading
               ? <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -35,21 +35,21 @@ function MappingBadge({ type }: { type?: string }) {
   switch (type) {
     case 'DIRECT':
       return (
-        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 shrink-0" title="Enlace directo — los datos fluyen sin transformación">
+        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-[3px] bg-gray-100 text-gray-600 border border-gray-200 shrink-0" title="Enlace directo — los datos fluyen sin transformación">
           <ArrowRight className="w-2.5 h-2.5" />
           DIRECTO
         </span>
       );
     case 'AGGREGATED':
       return (
-        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0" title="Enlace agregado — los datos se consolidan antes de fluir">
+        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-[3px] bg-blue-50 text-blue-700 border border-blue-200 shrink-0" title="Enlace agregado — los datos se consolidan antes de fluir">
           <Layers className="w-2.5 h-2.5" />
           AGREGADO
         </span>
       );
     case 'AI_GENERATED':
       return (
-        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 shrink-0" title="Enlace IA — los datos son interpretados y redactados por el agente IA">
+        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-[3px] bg-gray-50 text-gray-700 border border-gray-200 shrink-0" title="Enlace IA — los datos son interpretados y redactados por el agente IA">
           <BrainCircuit className="w-2.5 h-2.5" />
           IA
         </span>
@@ -64,7 +64,7 @@ function MappingBadge({ type }: { type?: string }) {
 function kindBadgeClass(wpKind: string): string {
   switch (wpKind) {
     case 'SMART':  return 'bg-blue-50 text-blue-700 border-blue-200';
-    case 'MASTER': return 'bg-purple-50 text-purple-700 border-purple-200';
+    case 'MASTER': return 'bg-gray-50 text-gray-700 border-gray-200';
     case 'LIVE':   return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     default:       return 'bg-gray-50 text-gray-600 border-gray-200';
   }
@@ -187,7 +187,7 @@ export function PaperGraphPanel({ paperId }: PaperGraphPanelProps) {
       {/* Sources — papers this one receives from */}
       {sources.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-white">
+          <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50">
             <ArrowDownCircle className="w-4 h-4 text-blue-500" />
             <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
               Recibe datos de ({sources.length})
@@ -210,8 +210,8 @@ export function PaperGraphPanel({ paperId }: PaperGraphPanelProps) {
       {/* Targets — papers that feed off this one */}
       {targets.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-white">
-            <ArrowUpCircle className="w-4 h-4 text-purple-500" />
+          <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50">
+            <ArrowUpCircle className="w-4 h-4 text-gray-500" />
             <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
               Alimenta datos a ({targets.length})
             </p>

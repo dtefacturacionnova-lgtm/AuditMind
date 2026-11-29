@@ -84,7 +84,7 @@ function AiTextarea({
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           disabled={disabled}
-          className="w-full text-sm font-semibold border border-gray-200 rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-violet-400"
+          className="w-full text-sm font-semibold border border-gray-200 rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-gray-400"
         />
       ) : (
         <textarea
@@ -93,7 +93,7 @@ function AiTextarea({
           placeholder={placeholder}
           rows={rows}
           disabled={disabled}
-          className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-y"
+          className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-gray-400 resize-y"
         />
       )}
       <button
@@ -101,7 +101,7 @@ function AiTextarea({
         onClick={handleImprove}
         disabled={disabled || improve.isPending || !value.trim()}
         title="Mejorar redacción con IA"
-        className="absolute top-2 right-2 p-1 rounded-md text-violet-400 hover:text-violet-600 hover:bg-violet-50 disabled:opacity-40 transition-colors"
+        className="absolute top-2 right-2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors"
       >
         {improve.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
       </button>
@@ -159,7 +159,7 @@ function AttachmentsAndRefs({
               <button
                 onClick={() => fileInput.current?.click()}
                 disabled={attach.isPending}
-                className="text-[10px] text-violet-600 hover:text-violet-700 disabled:opacity-50 flex items-center gap-0.5"
+                className="text-[10px] text-gray-600 hover:text-gray-700 disabled:opacity-50 flex items-center gap-0.5"
               >
                 {attach.isPending ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Plus className="w-2.5 h-2.5" />}
                 Adjuntar
@@ -172,7 +172,7 @@ function AttachmentsAndRefs({
             <div key={a.id} className="flex items-center gap-2 text-xs bg-gray-50 rounded-lg px-2 py-1">
               <FileText className="w-3 h-3 text-gray-400 shrink-0" />
               <a href={a.url} target="_blank" rel="noopener noreferrer"
-                className="text-gray-700 hover:text-violet-600 truncate flex-1">{a.filename}</a>
+                className="text-gray-700 hover:text-gray-600 truncate flex-1">{a.filename}</a>
               <span className="text-[10px] text-gray-400">{(a.size / 1024).toFixed(0)} KB</span>
               {!readonly && (
                 <button onClick={() => rmAttach.mutate({ paperId, procedureId: proc.id, attachmentId: a.id })}
@@ -192,7 +192,7 @@ function AttachmentsAndRefs({
         </div>
         <div className="flex flex-wrap gap-1.5 items-center">
           {crossRefs.map(r => (
-            <span key={r.paperId} className="inline-flex items-center gap-1 text-[10px] bg-blue-50 border border-blue-200 text-blue-700 px-2 py-0.5 rounded-full">
+            <span key={r.paperId} className="inline-flex items-center gap-1 text-[10px] bg-blue-50 border border-blue-200 text-blue-700 px-2 py-0.5 rounded-[3px]">
               <Link href={`/dashboard/working-papers/${r.paperId}`} className="hover:underline flex items-center gap-0.5">
                 {r.code} <ExternalLink className="w-2.5 h-2.5" />
               </Link>
@@ -299,7 +299,7 @@ function ProcedureCard({
                   type="button"
                   onClick={handleDraftDevelopment}
                   disabled={draft.isPending || (!title && !statement)}
-                  className="flex items-center gap-1 text-[10px] font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40"
+                  className="flex items-center gap-1 text-[10px] font-medium text-gray-600 hover:text-gray-700 disabled:opacity-40"
                 >
                   {draft.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
                   Borrador IA
@@ -360,7 +360,7 @@ function ProcedureCard({
               </button>
             )}
             <button onClick={() => setEditing(true)}
-              className="p-1.5 rounded-lg text-gray-300 hover:text-violet-600 hover:bg-violet-50 transition-colors" title="Editar">
+              className="p-1.5 rounded-lg text-gray-300 hover:text-gray-600 hover:bg-gray-50 transition-colors" title="Editar">
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button onClick={() => remove.mutate({ paperId, procedureId: proc.id })} disabled={remove.isPending}
@@ -436,7 +436,7 @@ function AddProcedureForm({
   }
 
   return (
-    <div className="border-2 border-dashed border-violet-200 rounded-xl p-3 space-y-2 bg-violet-50/30">
+    <div className="border-2 border-dashed border-gray-200 rounded-xl p-3 space-y-2 bg-gray-50/30">
       <div>
         <label className="text-[10px] font-semibold text-gray-500 uppercase">Título</label>
         <AiTextarea value={title} onChange={setTitle} fieldType="title"
@@ -451,7 +451,7 @@ function AddProcedureForm({
         <div className="flex items-center justify-between">
           <label className="text-[10px] font-semibold text-gray-500 uppercase">Desarrollo (opcional)</label>
           <button type="button" onClick={handleDraft} disabled={draft.isPending || (!title && !statement)}
-            className="flex items-center gap-1 text-[10px] font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40">
+            className="flex items-center gap-1 text-[10px] font-medium text-gray-600 hover:text-gray-700 disabled:opacity-40">
             {draft.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
             Borrador IA
           </button>
@@ -462,7 +462,7 @@ function AddProcedureForm({
       </div>
       <div className="flex items-center gap-2">
         <button onClick={handleAdd} disabled={append.isPending || (!statement.trim() && !title.trim())}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 text-white text-xs font-semibold rounded-lg hover:bg-violet-700 disabled:opacity-50">
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50">
           {append.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
           Agregar procedimiento
         </button>
@@ -491,7 +491,7 @@ export function PaperProceduresPanel({
         </div>
         {!readonly && !adding && (
           <button onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
             <Plus className="w-3.5 h-3.5" /> Agregar procedimiento
           </button>
         )}

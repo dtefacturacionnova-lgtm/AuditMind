@@ -73,8 +73,8 @@ const TIPO_CONFIG: Record<Exclude<NormativaTipo, ''>, { label: string; icon: Rea
   EXTERNA: {
     label:  'Externa',
     icon:   <Globe className="w-3 h-3" />,
-    active: 'bg-violet-600 text-white border-violet-600',
-    hover:  'hover:border-violet-300 hover:text-violet-700',
+    active: 'bg-nc-accent text-white border-gray-600',
+    hover:  'hover:border-gray-300 hover:text-gray-700',
   },
   GOBIERNO: {
     label:  'Gobierno',
@@ -196,9 +196,9 @@ function NormativaRowItem({ row, index, paperId, readOnly, onUpdate, onDelete }:
       <td className={`${tdBase} w-28`}>
         {readOnly ? (
           row.tipo ? (
-            <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+            <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border ${
               row.tipo === 'INTERNA'  ? 'bg-blue-50 text-blue-700 border-blue-200' :
-              row.tipo === 'EXTERNA'  ? 'bg-violet-50 text-violet-700 border-violet-200' :
+              row.tipo === 'EXTERNA'  ? 'bg-gray-50 text-gray-700 border-gray-200' :
               'bg-amber-50 text-amber-700 border-amber-200'
             }`}>
               {TIPO_CONFIG[row.tipo].icon}
@@ -350,7 +350,7 @@ export function MarcoLegalNormativaPanel({ paperId, rows, onChange, readOnly = f
               </span>
             )}
             {byTipo.EXTERNA > 0 && (
-              <span className="flex items-center gap-1 text-[11px] text-violet-700">
+              <span className="flex items-center gap-1 text-[11px] text-gray-700">
                 <Globe className="w-3 h-3" /> {byTipo.EXTERNA} Externa{byTipo.EXTERNA > 1 ? 's' : ''}
               </span>
             )}

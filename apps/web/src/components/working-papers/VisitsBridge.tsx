@@ -81,19 +81,19 @@ export function VisitsBridge({ auditId, ready, canCreate }: { auditId: string; r
           </p>
 
           <div className="flex flex-wrap gap-2 text-[11px]">
-            <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-700">
+            <span className="px-2 py-1 rounded-[3px] bg-gray-100 text-gray-700">
               Interina al {fmtDay(bridge.data.interim.cutoffDate)} → Final al {fmtDay(bridge.data.final.cutoffDate)}
             </span>
-            <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-700">
+            <span className="px-2 py-1 rounded-[3px] bg-gray-100 text-gray-700">
               Materialidad de ejecución: {bridge.data.materiality.execution === null ? 'sin definir' : `${money(bridge.data.materiality.execution)} (${bridge.data.materiality.source === 'PT-A4' ? 'papel A-06 PT-A4' : 'dato del encargo'})`}
             </span>
-            <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-700">
+            <span className="px-2 py-1 rounded-[3px] bg-gray-100 text-gray-700">
               Ejercicio: {bridge.data.period.source === 'ENCARGO' ? `${fmtDay(bridge.data.period.start)} a ${fmtDay(bridge.data.period.end)}` : 'año calendario (el encargo no lo define)'}
             </span>
-            <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-700">
+            <span className="px-2 py-1 rounded-[3px] bg-gray-100 text-gray-700">
               Proyección de resultados: {bridge.data.annualizationFactor === null ? 'no disponible' : `× ${bridge.data.annualizationFactor.toFixed(4)}`}
             </span>
-            <span className={`px-2 py-1 rounded-full font-semibold ${bridge.data.alerts > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}`}>
+            <span className={`px-2 py-1 rounded-[3px] font-semibold ${bridge.data.alerts > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}`}>
               {bridge.data.alerts} alerta{bridge.data.alerts === 1 ? '' : 's'}
             </span>
           </div>
@@ -115,7 +115,7 @@ export function VisitsBridge({ auditId, ready, canCreate }: { auditId: string; r
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => (
               <button key={f} type="button" onClick={() => setFilter(f)}
-                className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${filter === f ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
+                className={`text-[11px] font-semibold px-2.5 py-1 rounded-[3px] border ${filter === f ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
                 {BRIDGE_FILTER_LABEL[f]} · {filterBridgeRows(rows, f).length}
               </button>
             ))}

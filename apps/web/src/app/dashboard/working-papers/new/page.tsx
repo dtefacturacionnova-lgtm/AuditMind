@@ -29,7 +29,7 @@ const WORKING_PAPER_TYPES = [
 const WP_KINDS = [
   { value: 'STANDARD', label: 'Estándar', icon: FileText,  description: 'Documento tradicional con adjuntos y narrativa libre',          color: 'bg-gray-50 border-gray-300 text-gray-700' },
   { value: 'SMART',    label: 'Inteligente', icon: Database, description: 'Secciones tipadas, asistencia IA por sección, propagación al grafo', color: 'bg-blue-50 border-blue-400 text-blue-700' },
-  { value: 'MASTER',   label: 'Maestro',   icon: Sparkles, description: 'Consolida múltiples papeles SMART vía IA',                       color: 'bg-violet-50 border-violet-500 text-violet-700' },
+  { value: 'MASTER',   label: 'Maestro',   icon: Sparkles, description: 'Consolida múltiples papeles SMART vía IA',                       color: 'bg-gray-50 border-gray-500 text-gray-700' },
   { value: 'LIVE',     label: 'Vivo',      icon: Activity, description: 'Dashboard en tiempo real (no editable manualmente)',             color: 'bg-emerald-50 border-emerald-500 text-emerald-700' },
   { value: 'FILE',     label: 'Archivo',   icon: Paperclip, description: 'Solo archivo adjunto sin contenido propio',                     color: 'bg-amber-50 border-amber-400 text-amber-700' },
 ] as const;
@@ -113,7 +113,7 @@ function NewWorkingPaperInner() {
       <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
+          <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
           <p className="text-xs text-gray-500">Cargando auditoría…</p>
         </div>
       </div>
@@ -182,8 +182,8 @@ function NewWorkingPaperInner() {
               {folderRef && (
                 <>
                   <span>·</span>
-                  <Folder className="w-3.5 h-3.5 text-violet-500" />
-                  <span>Carpeta: <strong className="text-violet-700">{folderRef}</strong></span>
+                  <Folder className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Carpeta: <strong className="text-gray-700">{folderRef}</strong></span>
                 </>
               )}
             </div>
@@ -200,7 +200,7 @@ function NewWorkingPaperInner() {
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 placeholder="Ej. Evaluación de Controles de Caja"
-                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400"
                 autoFocus
               />
             </div>
@@ -215,7 +215,7 @@ function NewWorkingPaperInner() {
                   value={code}
                   onChange={e => setCode(e.target.value)}
                   placeholder={folderRef ? `Ej. ${folderRef}-01` : 'Ej. B-01'}
-                  className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400 font-mono"
+                  className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 font-mono"
                 />
                 <p className="text-[10px] text-gray-400 mt-1">Si no se da, se genera automáticamente</p>
               </div>
@@ -226,7 +226,7 @@ function NewWorkingPaperInner() {
                 <select
                   value={type}
                   onChange={e => setType(e.target.value as never)}
-                  className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                  className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 bg-white"
                 >
                   {WORKING_PAPER_TYPES.map(t => (
                     <option key={t.value} value={t.value}>{t.label}</option>
@@ -272,7 +272,7 @@ function NewWorkingPaperInner() {
                     Plantilla canónica de secciones
                   </label>
                   {audit?.template?.name && (
-                    <span className="text-[10px] text-violet-600 font-medium bg-violet-50 px-2 py-0.5 rounded-full border border-violet-200">
+                    <span className="text-[10px] text-gray-600 font-medium bg-gray-50 px-2 py-0.5 rounded-[3px] border border-gray-200">
                       {audit.template.name}
                     </span>
                   )}
@@ -281,7 +281,7 @@ function NewWorkingPaperInner() {
                   <select
                     value={paperCode}
                     onChange={e => handleSelectPaperCode(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                    className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 bg-white"
                   >
                     <option value="">— Sin plantilla (papel en blanco) —</option>
                     {filteredGroups.map(g => (
@@ -310,7 +310,7 @@ function NewWorkingPaperInner() {
                       value={paperCode}
                       onChange={e => setPaperCode(e.target.value)}
                       placeholder="PT-A1, PT-COSO, PT-MEMO…"
-                      className="flex-1 px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400 font-mono"
+                      className="flex-1 px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 font-mono"
                       autoFocus
                     />
                     <button
@@ -374,7 +374,7 @@ export default function NewWorkingPaperPage() {
         <div className="flex flex-col h-screen bg-nc-bg">
           <Header />
           <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
+            <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
           </div>
         </div>
       }

@@ -102,8 +102,8 @@ function ComponentCard({ comp }: { comp: CosoComponent }) {
 
           {comp.recommendations.length > 0 && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-violet-600 mb-1">Recomendaciones</p>
-              <ul className="text-xs text-violet-700 space-y-1 pl-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">Recomendaciones</p>
+              <ul className="text-xs text-gray-700 space-y-1 pl-3">
                 {comp.recommendations.map((r, i) => <li key={i} className="leading-relaxed">• {r}</li>)}
               </ul>
             </div>
@@ -193,8 +193,8 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between z-10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-violet-600" />
+            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-gray-600" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">Evaluación COSO 2013</h2>
@@ -223,7 +223,7 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
               </p>
               <button
                 onClick={handleRun}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover transition-colors"
               >
                 <Sparkles className="w-4 h-4" />
                 Generar evaluación COSO con IA
@@ -235,9 +235,9 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
           {/* ── Loading ── */}
           {runAssess.isPending && (
             <div className="flex flex-col items-center py-14 gap-4">
-              <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
+              <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
               <div className="text-center">
-                <p className="text-sm text-violet-700 font-semibold">Minerva está evaluando los 5 componentes…</p>
+                <p className="text-sm text-gray-700 font-semibold">Minerva está evaluando los 5 componentes…</p>
                 <p className="text-xs text-gray-400 mt-1">Analizando expediente · esto puede tomar 30-60 segundos</p>
               </div>
             </div>
@@ -297,7 +297,7 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
                               <td className="px-3 py-2 text-gray-700 leading-relaxed">{p.justification}</td>
                               <td className="px-3 py-2 text-gray-500 font-mono text-[10px]">{p.evidenceRef}</td>
                               <td className="px-3 py-2 text-center">
-                                <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full ${ps.bg} ${ps.text} border ${ps.border}`}>
+                                <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-[3px] ${ps.bg} ${ps.text} border ${ps.border}`}>
                                   <span className={`w-1.5 h-1.5 rounded-full ${ps.dot}`} />
                                   {ps.label}
                                 </span>
@@ -313,12 +313,12 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
 
               {/* Next steps */}
               {assessment.nextSteps.length > 0 && (
-                <div className="bg-violet-50 border border-violet-200 rounded-2xl p-4">
-                  <h4 className="text-xs font-bold text-violet-700 uppercase tracking-wide mb-2">Próximos pasos recomendados</h4>
+                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
+                  <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">Próximos pasos recomendados</h4>
                   <ul className="space-y-1.5">
                     {assessment.nextSteps.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-violet-900">
-                        <span className="font-bold text-violet-600 mt-0.5">{i + 1}.</span>
+                      <li key={i} className="flex items-start gap-2 text-sm text-gray-900">
+                        <span className="font-bold text-gray-600 mt-0.5">{i + 1}.</span>
                         <span>{s}</span>
                       </li>
                     ))}
@@ -337,14 +337,14 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
                 {onInsert && (
                   <button
                     onClick={handleInsert}
-                    className="flex items-center gap-1.5 px-4 py-1.5 bg-violet-600 text-white text-xs font-semibold rounded-lg hover:bg-violet-700"
+                    className="flex items-center gap-1.5 px-4 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover"
                   >
                     <FileDigit className="w-3 h-3" /> Insertar en el papel
                   </button>
                 )}
                 <button
                   onClick={handleRun}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-violet-200 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50"
                 >
                   <Sparkles className="w-3 h-3" /> Re-evaluar
                 </button>

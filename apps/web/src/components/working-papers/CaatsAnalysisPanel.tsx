@@ -44,19 +44,19 @@ interface Props {
 
 const ENGINES: { id: AnalysisId; label: string; icon: typeof Database; color: string }[] = [
   { id: 'gl',      label: 'Libro Mayor',        icon: Database,        color: 'bg-blue-500' },
-  { id: 'ap',      label: 'Cuentas por Pagar',  icon: FileSpreadsheet, color: 'bg-indigo-500' },
+  { id: 'ap',      label: 'Cuentas por Pagar',  icon: FileSpreadsheet, color: 'bg-nc-accent' },
   { id: 'payroll', label: 'Nómina',             icon: TrendingUp,      color: 'bg-green-500' },
-  { id: 'benford', label: 'Ley de Benford',     icon: BarChart3,       color: 'bg-purple-500' },
+  { id: 'benford', label: 'Ley de Benford',     icon: BarChart3,       color: 'bg-nc-accent' },
   { id: 'anomaly', label: 'Anomalías (ML)',     icon: Cpu,             color: 'bg-red-500' },
   { id: 'sod',     label: 'Segregación de Funciones', icon: ShieldAlert, color: 'bg-amber-500' },
-  { id: 'vendor_master', label: 'Maestro de Proveedores', icon: Building2, color: 'bg-teal-500' },
+  { id: 'vendor_master', label: 'Maestro de Proveedores', icon: Building2, color: 'bg-nc-accent' },
   { id: 'related_parties', label: 'Partes Relacionadas', icon: Users, color: 'bg-rose-500' },
-  { id: 'expenses', label: 'Gastos de Representación', icon: Receipt, color: 'bg-cyan-500' },
-  { id: 'revenue_cutoff', label: 'Corte de Ingresos', icon: CalendarClock, color: 'bg-lime-500' },
+  { id: 'expenses', label: 'Gastos de Representación', icon: Receipt, color: 'bg-nc-accent' },
+  { id: 'revenue_cutoff', label: 'Corte de Ingresos', icon: CalendarClock, color: 'bg-nc-accent' },
   { id: 'bid_rigging', label: 'Licitación Colusoria', icon: Gavel, color: 'bg-orange-500' },
-  { id: 'ar_aging', label: 'Antigüedad de CxC', icon: Clock, color: 'bg-sky-500' },
-  { id: 'fixed_assets', label: 'Activo Fijo', icon: Package, color: 'bg-fuchsia-500' },
-  { id: 'structuring', label: 'Pitufeo / Smurfing', icon: Layers, color: 'bg-violet-500' },
+  { id: 'ar_aging', label: 'Antigüedad de CxC', icon: Clock, color: 'bg-nc-accent' },
+  { id: 'fixed_assets', label: 'Activo Fijo', icon: Package, color: 'bg-nc-accent' },
+  { id: 'structuring', label: 'Pitufeo / Smurfing', icon: Layers, color: 'bg-nc-accent' },
   { id: 'missing_trader', label: 'Missing Trader', icon: Ghost, color: 'bg-slate-500' },
   { id: 'tax_haven', label: 'Jurisdicciones de Baja Tributación', icon: Globe, color: 'bg-emerald-500' },
   { id: 'dte_validation', label: 'Validación DTE', icon: FileCheck2, color: 'bg-blue-700' },
@@ -430,7 +430,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
                           type="button"
                           onClick={() => setAnomalyColumns(prev => active ? prev.filter(x => x !== c) : [...prev, c])}
                           className={cn(
-                            'px-2.5 py-1 rounded-full text-xs font-medium border transition-colors',
+                            'px-2.5 py-1 rounded-[3px] text-xs font-medium border transition-colors',
                             active ? 'bg-nc-accent text-white border-nc-text' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
                           )}
                         >

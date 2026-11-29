@@ -275,7 +275,7 @@ export function DocumentEvidencePanel({ paperId, rows, onChange, readOnly = fals
             Documentos y Evidencias Recibidos
           </span>
           {rows.length > 0 && (
-            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-full tabular-nums">
+            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-[3px] tabular-nums">
               {rows.length}
             </span>
           )}

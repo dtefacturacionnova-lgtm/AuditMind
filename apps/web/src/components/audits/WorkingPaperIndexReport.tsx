@@ -511,7 +511,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
             <div id="wp-report-content">
 
               {/* ── PORTADA ───────────────────────────────────────────── */}
-              <div style={{ background: 'linear-gradient(135deg,#0f2d4a 0%,#1e4a7a 60%,#1d4ed8 100%)', color: '#fff', padding: '40px 48px 32px' }}>
+              <div style={{ background: '#0B0E14', color: '#fff', padding: '40px 48px 32px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ width: 36, height: 36, borderRadius: 8, background: 'rgba(255,255,255,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -533,7 +533,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
                     Expediente y Papeles
                   </h1>
                   <h2 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 400, color: '#bfdbfe' }}>de Trabajo</h2>
-                  <div style={{ height: 2, background: 'linear-gradient(90deg,#60a5fa,transparent)', borderRadius: 2, width: 180, marginBottom: 20 }} />
+                  <div style={{ height: 2, background: '#C9C3B2', borderRadius: 2, width: 180, marginBottom: 20 }} />
                   <h3 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700 }}>{audit!.title}</h3>
                   <p style={{ margin: 0, fontSize: 12, color: '#bfdbfe' }}>
                     {audit!.auditEntity?.name ?? audit!.auditableUnit?.name ?? '—'}

@@ -428,7 +428,7 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
             {u.auditEntity?.name}
             {u.auditProcess && <> <span className="text-slate-300">›</span> {u.auditProcess.name}</>}
             {strategicLine && (
-              <> · <span className="text-indigo-500 font-medium">{strategicLine.code} — {strategicLine.name}</span></>
+              <> · <span className="text-gray-500 font-medium">{strategicLine.code} — {strategicLine.name}</span></>
             )}
           </p>
 
@@ -486,9 +486,9 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
             <div className="flex items-center gap-1">
               <span className="text-[9px] text-slate-400 w-9 text-right shrink-0">B 70%</span>
               <div className="flex-1 h-1 rounded-full bg-slate-100">
-                <div className="h-1 rounded-full bg-indigo-400" style={{ width: `${Math.min(groupB, 100)}%` }} />
+                <div className="h-1 rounded-full bg-gray-400" style={{ width: `${Math.min(groupB, 100)}%` }} />
               </div>
-              <span className="text-[9px] text-indigo-500 w-5 text-right">{groupB.toFixed(0)}</span>
+              <span className="text-[9px] text-gray-500 w-5 text-right">{groupB.toFixed(0)}</span>
             </div>
           </div>
         </div>
@@ -515,7 +515,7 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
         <div className="mt-3 ml-9 rounded-lg border border-slate-100 bg-slate-50 p-3 grid grid-cols-3 gap-x-4 gap-y-0.5 text-xs">
           <div className="col-span-3 mb-1.5 flex gap-4">
             <span className="font-semibold text-blue-700 text-[11px] uppercase tracking-wide">Grupo A — Riesgo Residual (30%)</span>
-            <span className="font-semibold text-indigo-700 text-[11px] uppercase tracking-wide ml-auto">Grupo B — Factores Contextuales (70%)</span>
+            <span className="font-semibold text-gray-700 text-[11px] uppercase tracking-wide ml-auto">Grupo B — Factores Contextuales (70%)</span>
           </div>
           {/* Col 1: Group A */}
           <div className="space-y-1">
@@ -535,8 +535,8 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
               <div key={l} className="flex justify-between items-center">
                 <span className="text-slate-500 truncate">{l}</span>
                 <div className="flex items-center gap-1 shrink-0">
-                  <div className="w-12 h-1 rounded-full bg-slate-200"><div className="h-1 rounded-full bg-indigo-400" style={{ width: `${v/5*100}%` }} /></div>
-                  <span className="font-semibold text-indigo-700 w-4 text-right">{v}</span>
+                  <div className="w-12 h-1 rounded-full bg-slate-200"><div className="h-1 rounded-full bg-gray-400" style={{ width: `${v/5*100}%` }} /></div>
+                  <span className="font-semibold text-gray-700 w-4 text-right">{v}</span>
                 </div>
               </div>
             ))}
@@ -547,8 +547,8 @@ function CandidateCard({ rank, unit: u, expanded, onToggle, currentYear, isSelec
               <div key={l} className="flex justify-between items-center">
                 <span className="text-slate-500 truncate">{l}</span>
                 <div className="flex items-center gap-1 shrink-0">
-                  <div className="w-12 h-1 rounded-full bg-slate-200"><div className="h-1 rounded-full bg-indigo-400" style={{ width: `${v/5*100}%` }} /></div>
-                  <span className="font-semibold text-indigo-700 w-4 text-right">{v}</span>
+                  <div className="w-12 h-1 rounded-full bg-slate-200"><div className="h-1 rounded-full bg-gray-400" style={{ width: `${v/5*100}%` }} /></div>
+                  <span className="font-semibold text-gray-700 w-4 text-right">{v}</span>
                 </div>
               </div>
             ))}
@@ -585,9 +585,9 @@ function TierSection({ icon, title, count, headerCls, candidates, expandedId, on
       <div className={cn('flex items-center gap-2 px-4 py-2.5 text-sm font-semibold', headerCls)}>
         {icon}
         <span>{title}</span>
-        <span className="ml-auto bg-white/25 px-2 py-0.5 rounded-full text-xs font-bold">{count}</span>
+        <span className="ml-auto bg-white/25 px-2 py-0.5 rounded-[3px] text-xs font-bold">{count}</span>
         {tierSelected > 0 && (
-          <span className="bg-white/30 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-white/30 text-white text-xs font-bold px-2 py-0.5 rounded-[3px]">
             ✓ {tierSelected} sel.
           </span>
         )}
@@ -1384,7 +1384,7 @@ function EntityDetailModal({
             <div className="min-w-0">
               <h2 className="font-bold text-base text-slate-900 leading-tight">{node.name}</h2>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <span className={cn('text-[11px] px-2 py-0.5 rounded-full font-medium', etConfig.color)}>
+                <span className={cn('text-[11px] px-2 py-0.5 rounded-[3px] font-medium', etConfig.color)}>
                   {etConfig.label}
                 </span>
                 <span className="flex items-center gap-1 text-[11px] text-slate-500">
@@ -1508,7 +1508,7 @@ function EntityDetailModal({
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Regulaciones aplicables</p>
               <div className="flex flex-wrap gap-1.5">
                 {node.applicableRegulations!.map((r, i) => (
-                  <span key={i} className="px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                  <span key={i} className="px-2.5 py-1 rounded-[3px] text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
                     {r}
                   </span>
                 ))}
@@ -1529,7 +1529,7 @@ function EntityDetailModal({
                     <div key={child.id} className="flex items-center gap-2.5 px-4 py-2">
                       <span className="text-sm">{childCfg.icon}</span>
                       <span className="flex-1 text-sm text-slate-700 truncate">{child.name}</span>
-                      <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-medium', childCfg.color)}>
+                      <span className={cn('text-[10px] px-1.5 py-0.5 rounded-[3px] font-medium', childCfg.color)}>
                         {childCfg.label}
                       </span>
                     </div>
@@ -1776,14 +1776,14 @@ function ProcessCategoryCard({
     empty: 'border-blue-500/30 text-blue-400/60',
     count: 'text-blue-400/60',
   } : {
-    card:  'border-purple-200 bg-white',
-    code:  'bg-purple-100 text-purple-700 border-purple-200',
+    card:  'border-gray-200 bg-white',
+    code:  'bg-gray-100 text-gray-700 border-gray-200',
     title: 'text-slate-800',
-    add:   'text-purple-500 hover:bg-purple-50',
-    proc:  'bg-purple-50 border-purple-200 text-slate-700',
-    pcode: 'text-purple-500',
+    add:   'text-gray-500 hover:bg-gray-50',
+    proc:  'bg-gray-50 border-gray-200 text-slate-700',
+    pcode: 'text-gray-500',
     del:   'text-slate-300 hover:text-red-500 hover:bg-red-50',
-    empty: 'border-purple-200 text-purple-400',
+    empty: 'border-gray-200 text-gray-400',
     count: 'text-slate-400',
   };
 
@@ -1965,7 +1965,7 @@ function ProcessesTab() {
                 <p className="text-blue-300/80 text-[10px]">Gobierno corporativo · Dirección · Planeación</p>
               </div>
             </div>
-            <span className="text-[10px] text-blue-300 bg-nc-accent-hover px-2.5 py-1 rounded-full border border-blue-700/40">
+            <span className="text-[10px] text-blue-300 bg-nc-accent-hover px-2.5 py-1 rounded-[3px] border border-blue-700/40">
               {stratCount} proceso{stratCount !== 1 ? 's' : ''}
             </span>
           </div>
@@ -1996,7 +1996,7 @@ function ProcessesTab() {
         <BandConnector label="Dirección estratégica hacia procesos misionales" />
 
         {/* ══════════ OPERATING BAND ══════════ */}
-        <div style={{ background: 'linear-gradient(180deg, rgba(255,237,213,0.35) 0%, rgba(255,251,235,0.45) 100%)' }}>
+        <div style={{ background: 'rgb(var(--nc-bg-rgb))' }}>
           <div className="px-5 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(249,115,22,0.12)' }}>
             <div className="flex items-center gap-3">
               <div className="w-1 h-7 rounded-full bg-orange-400" />
@@ -2005,7 +2005,7 @@ function ProcessesTab() {
                 <p className="text-orange-500/80 text-[10px]">Cadena de valor principal · flujo de izquierda a derecha →</p>
               </div>
             </div>
-            <span className="text-[10px] text-orange-700 bg-orange-100 px-2.5 py-1 rounded-full border border-orange-200">
+            <span className="text-[10px] text-orange-700 bg-orange-100 px-2.5 py-1 rounded-[3px] border border-orange-200">
               {operCount} proceso{operCount !== 1 ? 's' : ''}
             </span>
           </div>
@@ -2035,19 +2035,19 @@ function ProcessesTab() {
         <div style={{ background: 'rgba(245,243,255,0.5)' }}>
           <div className="px-5 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(147,51,234,0.08)' }}>
             <div className="flex items-center gap-3">
-              <div className="w-1 h-7 rounded-full bg-purple-400" />
+              <div className="w-1 h-7 rounded-full bg-gray-400" />
               <div>
-                <p className="text-purple-800 text-xs font-bold uppercase tracking-widest">Procesos de Soporte / Gestión</p>
-                <p className="text-purple-400/80 text-[10px]">Habilitan, dan soporte y gestionan los recursos de la organización</p>
+                <p className="text-gray-800 text-xs font-bold uppercase tracking-widest">Procesos de Soporte / Gestión</p>
+                <p className="text-gray-400/80 text-[10px]">Habilitan, dan soporte y gestionan los recursos de la organización</p>
               </div>
             </div>
-            <span className="text-[10px] text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full border border-purple-200">
+            <span className="text-[10px] text-gray-700 bg-gray-100 px-2.5 py-1 rounded-[3px] border border-gray-200">
               {suppCount} proceso{suppCount !== 1 ? 's' : ''}
             </span>
           </div>
           <div className="px-5 py-4">
             {supportCats.length === 0 ? (
-              <div className="py-3 text-purple-400/60 text-xs text-center">Sin categorías de soporte configuradas</div>
+              <div className="py-3 text-gray-400/60 text-xs text-center">Sin categorías de soporte configuradas</div>
             ) : (
               <div className="flex flex-wrap gap-3">
                 {supportCats.map(cat => (

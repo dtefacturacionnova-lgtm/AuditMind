@@ -12,15 +12,15 @@ const ICON_OPTIONS = ['🏛️','🏢','🗂️','📁','👥','🔹','📍','�
 const COLOR_OPTIONS = [
   { label: 'Slate',   value: 'bg-slate-200 text-slate-800' },
   { label: 'Blue',    value: 'bg-blue-100 text-blue-800' },
-  { label: 'Indigo',  value: 'bg-indigo-100 text-indigo-700' },
-  { label: 'Sky',     value: 'bg-sky-100 text-sky-700' },
-  { label: 'Teal',    value: 'bg-teal-100 text-teal-700' },
+  { label: 'Indigo',  value: 'bg-gray-100 text-gray-700' },
+  { label: 'Sky',     value: 'bg-gray-100 text-gray-700' },
+  { label: 'Teal',    value: 'bg-gray-100 text-gray-700' },
   { label: 'Green',   value: 'bg-green-100 text-green-700' },
   { label: 'Amber',   value: 'bg-amber-100 text-amber-700' },
-  { label: 'Purple',  value: 'bg-purple-100 text-purple-700' },
+  { label: 'Purple',  value: 'bg-gray-100 text-gray-700' },
   { label: 'Rose',    value: 'bg-rose-100 text-rose-700' },
   { label: 'Orange',  value: 'bg-orange-100 text-orange-700' },
-  { label: 'Cyan',    value: 'bg-cyan-100 text-cyan-700' },
+  { label: 'Cyan',    value: 'bg-gray-100 text-gray-700' },
   { label: 'Emerald', value: 'bg-emerald-100 text-emerald-700' },
 ];
 
@@ -107,7 +107,7 @@ function EntityTypeModal({
                   type="button"
                   onClick={() => setForm(f => ({ ...f, color: opt.value }))}
                   className={cn(
-                    'px-3 py-1 rounded-full text-xs font-medium border-2 transition-all',
+                    'px-3 py-1 rounded-[3px] text-xs font-medium border-2 transition-all',
                     opt.value,
                     form.color === opt.value ? 'border-blue-500 ring-2 ring-blue-200' : 'border-transparent hover:border-gray-300',
                   )}
@@ -117,7 +117,7 @@ function EntityTypeModal({
             {/* Preview */}
             <div className="mt-2 flex items-center gap-2">
               <span className="text-xs text-gray-400">Vista previa:</span>
-              <span className={cn('px-2.5 py-0.5 rounded-full text-xs font-medium', form.color)}>
+              <span className={cn('px-2.5 py-0.5 rounded-[3px] text-xs font-medium', form.color)}>
                 {form.label || 'Etiqueta'}
               </span>
               <span className="text-lg">{form.icon}</span>
@@ -333,7 +333,7 @@ export default function CatalogsPage() {
                 <div key={et.id} className="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 transition-colors">
                   <GripVertical className="w-4 h-4 text-gray-300 flex-shrink-0" />
                   <span className="text-xl w-8 text-center">{et.icon}</span>
-                  <span className={cn('px-2.5 py-0.5 rounded-full text-xs font-medium', et.color)}>
+                  <span className={cn('px-2.5 py-0.5 rounded-[3px] text-xs font-medium', et.color)}>
                     {et.label}
                   </span>
                   <span className="font-mono text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded">{et.value}</span>
@@ -417,7 +417,7 @@ export default function CatalogsPage() {
               <ProcessSection
                 title="Procesos de Soporte / Gestión"
                 subtitle="Habilitan y dan soporte a los procesos operativos"
-                badgeClass="bg-purple-100 text-purple-800"
+                badgeClass="bg-gray-100 text-gray-800"
                 categories={supportCats}
                 onEdit={(cat) => setPcModal({ mode: 'edit', item: cat })}
                 onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutate(cat.id); }}
@@ -484,7 +484,7 @@ function ProcessSection({
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <span className={cn('text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full', badgeClass)}>
+        <span className={cn('text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-[3px]', badgeClass)}>
           {title}
         </span>
         <span className="text-xs text-gray-400">{subtitle}</span>
@@ -521,14 +521,14 @@ function CategoryRow({
   const typeBadge =
     cat.type === 'STRATEGIC' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
     cat.type === 'OPERATING' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-    'bg-purple-50 text-purple-700 border-purple-200';
+    'bg-gray-50 text-gray-700 border-gray-200';
 
   return (
     <div className="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 transition-colors">
       <GripVertical className="w-4 h-4 text-gray-300 flex-shrink-0" />
       <span className="font-mono text-sm font-bold text-gray-500 w-12 shrink-0">{cat.code}</span>
       <span className="text-sm text-gray-800 flex-1">{cat.name}</span>
-      <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium border shrink-0', typeBadge)}>
+      <span className={cn('px-2 py-0.5 rounded-[3px] text-xs font-medium border shrink-0', typeBadge)}>
         {typeLabel}
       </span>
       <div className="flex items-center gap-1 shrink-0">

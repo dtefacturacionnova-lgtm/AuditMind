@@ -348,8 +348,8 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="space-y-3 text-[12px] text-gray-600 leading-relaxed">
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-3">
-            <p className="font-semibold text-violet-700 mb-1">En palabras simples</p>
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
+            <p className="font-semibold text-gray-700 mb-1">En palabras simples</p>
             <p>
               Por cada ítem que examina, usted compara lo que dicen los libros contables ("valor en libros")
               contra lo que realmente encontró al revisar el soporte ("valor auditado"). Si son iguales, ese
@@ -492,7 +492,7 @@ function SampleItemRowItem({ row, index, paperId, readOnly, onUpdate, onDelete }
       {/* Tainting % — calculado, solo lectura, con color */}
       <td className={`${tdBase} w-20 text-center`}>
         {taintingPct !== null && tCol ? (
-          <span className={`inline-block text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-full border ${tCol.text} ${tCol.bg} ${tCol.border}`}>
+          <span className={`inline-block text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-[3px] border ${tCol.text} ${tCol.bg} ${tCol.border}`}>
             {taintingPct.toFixed(1)}%
           </span>
         ) : <span className="text-[10px] text-gray-300">—</span>}
@@ -657,7 +657,7 @@ export function SampleItemRegisterPanel({ paperId, auditId, areaOptions = [], ro
             )}
             <button
               onClick={() => setShowHelp(true)}
-              className="ml-auto flex items-center gap-1 text-[10px] text-gray-400 hover:text-violet-600 transition-colors"
+              className="ml-auto flex items-center gap-1 text-[10px] text-gray-400 hover:text-gray-600 transition-colors"
             >
               <HelpCircle className="w-3 h-3" /> ¿Cómo se calcula la diferencia?
             </button>

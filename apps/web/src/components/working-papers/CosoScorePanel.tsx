@@ -172,7 +172,7 @@ function CosoGuidePanel() {
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center gap-2 px-4 py-3 text-left"
       >
-        <HelpCircle className="w-4 h-4 text-violet-500 shrink-0" />
+        <HelpCircle className="w-4 h-4 text-gray-500 shrink-0" />
         <span className="text-xs font-bold text-gray-600 flex-1">¿Cómo se evalúa este Sistema de Control Interno?</span>
         {open ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
       </button>
@@ -186,7 +186,7 @@ function CosoGuidePanel() {
               { n: '4', t: 'Juicio del auditor', d: 'El campo "Evaluación" de cada componente (EFECTIVO/DEBILIDAD…) sigue siendo su conclusión final — el sistema solo aporta el insumo objetivo.' },
             ].map(s => (
               <div key={s.n} className="bg-gray-50 rounded-xl p-2.5">
-                <p className="text-[10px] font-bold text-violet-600 mb-0.5">{s.n}. {s.t}</p>
+                <p className="text-[10px] font-bold text-gray-600 mb-0.5">{s.n}. {s.t}</p>
                 <p className="text-gray-500 leading-snug">{s.d}</p>
               </div>
             ))}
@@ -251,10 +251,10 @@ export function CosoScorePanel({ sections }: Props) {
 
       <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
         <div className="flex items-center gap-2 mb-3">
-          <ShieldCheck className="w-4 h-4 text-violet-500" />
+          <ShieldCheck className="w-4 h-4 text-gray-500" />
           <p className="text-xs font-bold text-gray-600 uppercase tracking-wide">Puntaje Ponderado del SCI</p>
           {!allComplete && (
-            <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-[3px]">
               {totalAnswered}/{totalPrinciples} principios calificados — puntaje parcial
             </span>
           )}
@@ -390,7 +390,7 @@ export function CosoPrincipleMiniChart({ section, componentMeta }: {
       <div className="flex items-center justify-between mb-1.5">
         <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Confianza por principio en este componente</p>
         {result.confidencePct !== null && (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ color: riskColor(result.confidencePct), backgroundColor: `${riskColor(result.confidencePct)}1a` }}>
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[3px]" style={{ color: riskColor(result.confidencePct), backgroundColor: `${riskColor(result.confidencePct)}1a` }}>
             {result.confidencePct.toFixed(0)}% confianza del componente
           </span>
         )}

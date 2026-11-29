@@ -65,7 +65,7 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
   }
 
   if (isLoading) {
-    return <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 text-violet-500 animate-spin" /></div>;
+    return <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 text-gray-500 animate-spin" /></div>;
   }
 
   if (error) {
@@ -84,11 +84,11 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="bg-gradient-to-r from-violet-50 to-blue-50 border border-violet-200 rounded-2xl p-5">
+      <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <FileSpreadsheet className="w-5 h-5 text-violet-600 shrink-0" />
+              <FileSpreadsheet className="w-5 h-5 text-gray-600 shrink-0" />
               <h3 className="text-base font-bold text-gray-900">Anexo 12 SDF — Detalle de Incumplimientos</h3>
             </div>
             <p className="text-xs text-gray-600 mt-1">
@@ -102,7 +102,7 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
             <button
               onClick={downloadCsv}
               disabled={noFindings}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               CSV para SDF

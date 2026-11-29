@@ -68,7 +68,7 @@ function BalancePropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Traer saldos clasificados desde B-00 y calcular variaciones"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -77,7 +77,7 @@ function BalancePropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -117,7 +117,7 @@ function DiferenciasPropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Consolidar diferencias desde los papeles de ejecución"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -126,7 +126,7 @@ function DiferenciasPropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -166,7 +166,7 @@ function SeedProceduresBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={seed.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 text-white text-xs font-semibold rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Cargar procedimientos sugeridos de la biblioteca sustantiva"
         >
           <Sparkles className={`w-3.5 h-3.5 ${seed.isPending ? 'animate-pulse' : ''}`} />
@@ -175,7 +175,7 @@ function SeedProceduresBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-violet-50 border border-violet-200 text-violet-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -215,7 +215,7 @@ function SeedCosoQuestionsBar({ paperId, sectionKey }: { paperId: string; sectio
           type="button"
           onClick={handleClick}
           disabled={seed.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 text-white text-xs font-semibold rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Cargar preguntas sugeridas de la biblioteca de evaluación COSO"
         >
           <Sparkles className={`w-3.5 h-3.5 ${seed.isPending ? 'animate-pulse' : ''}`} />
@@ -224,7 +224,7 @@ function SeedCosoQuestionsBar({ paperId, sectionKey }: { paperId: string; sectio
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-violet-50 border border-violet-200 text-violet-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -264,7 +264,7 @@ function DeficienciasCIPropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Consolidar deficiencias desde PT-A3 y PT-ITGC"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -273,7 +273,7 @@ function DeficienciasCIPropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -313,7 +313,7 @@ function ConfirmacionesPropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Consolidar Confirmaciones Externas (NIA 505)"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -322,7 +322,7 @@ function ConfirmacionesPropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -362,7 +362,7 @@ function Nia530PropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Propagar CONTROL_NO_EFECTIVO desde PT-NIA530"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -371,7 +371,7 @@ function Nia530PropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -411,7 +411,7 @@ function SegregacionPropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Propagar Segregación de Funciones desde PT-A3 S10"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -420,7 +420,7 @@ function SegregacionPropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -460,7 +460,7 @@ function RiesgosPropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Propagar riesgos desde PT-A2/PT-A5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -469,7 +469,7 @@ function RiesgosPropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -509,7 +509,7 @@ function EquipoPropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Propagar equipo asignado al encargo"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -518,7 +518,7 @@ function EquipoPropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -558,7 +558,7 @@ function CosoComponentAnalysisBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={recalculate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Recalcular conteos por componente COSO desde S1"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${recalculate.isPending ? 'animate-spin' : ''}`} />
@@ -567,7 +567,7 @@ function CosoComponentAnalysisBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -607,7 +607,7 @@ function HallazgosSyncBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Sincronizar con el contador de Hallazgos del dashboard"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -616,7 +616,7 @@ function HallazgosSyncBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -656,7 +656,7 @@ function AjePropagateBar({ paperId }: { paperId: string }) {
           type="button"
           onClick={handleClick}
           disabled={propagate.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
           title="Traer AJEs aceptados desde B-08 y PT-ADJ-RECLASIF"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${propagate.isPending ? 'animate-spin' : ''}`} />
@@ -665,7 +665,7 @@ function AjePropagateBar({ paperId }: { paperId: string }) {
       </div>
       {msg && (
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mt-2 text-xs ${
-          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+          isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           {isError ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
           {msg}
@@ -1087,7 +1087,7 @@ export function SmartPaperSections({
               >
                 {t}
                 {total > 0 && (
-                  <span className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded-full ${
+                  <span className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded-[3px] ${
                     active ? 'bg-white/20' : done === total ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
                   }`}>
                     {done}/{total}

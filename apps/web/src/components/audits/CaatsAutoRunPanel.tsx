@@ -141,7 +141,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
     <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
       <div>
         <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-violet-500" /> Análisis CAATs desde una hoja de cálculo
+          <Sparkles className="w-4 h-4 text-gray-500" /> Análisis CAATs desde una hoja de cálculo
         </h3>
         <p className="text-xs text-gray-500 mt-0.5">
           Suba un Excel/CSV y describa de qué se trata — SHERLOCK detecta qué motor CAATs aplica, usted lo confirma
@@ -181,7 +181,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
           <button
             onClick={handleClasificar}
             disabled={classify.isPending}
-            className="flex items-center gap-1.5 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-40 rounded-lg px-3 py-1.5"
+            className="flex items-center gap-1.5 text-xs font-semibold text-white bg-nc-accent hover:bg-nc-accent-hover disabled:opacity-40 rounded-lg px-3 py-1.5"
           >
             {classify.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
             Detectar tipo de análisis
@@ -194,14 +194,14 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
       )}
 
       {classification && (
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 space-y-2">
+        <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-2">
           {classification.engine !== 'ninguno' ? (
-            <p className="text-xs text-violet-800">
+            <p className="text-xs text-gray-800">
               <span className="font-semibold">Detectado: {AUTO_RUN_ENGINE_LABELS[classification.engine] ?? classification.engine}</span>
               {' '}(confianza {Math.round(classification.confianza * 100)}%) — {classification.justificacion}
             </p>
           ) : (
-            <p className="text-xs text-violet-800">
+            <p className="text-xs text-gray-800">
               <span className="font-semibold">Ningún motor auto-ejecutable aplica.</span> {classification.justificacion}
               {' '}Puede usar el panel CAATs manual de un papel de trabajo para este caso.
             </p>
@@ -241,7 +241,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
                   <button
                     key={c}
                     onClick={() => setAnomalyColumns(active ? anomalyColumns.filter(x => x !== c) : [...anomalyColumns, c])}
-                    className={`text-[11px] px-2 py-1 rounded-lg border ${active ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-gray-600 border-gray-200'}`}
+                    className={`text-[11px] px-2 py-1 rounded-lg border ${active ? 'bg-nc-accent text-white border-gray-600' : 'bg-white text-gray-600 border-gray-200'}`}
                   >
                     {c}
                   </button>

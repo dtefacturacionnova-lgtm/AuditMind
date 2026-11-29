@@ -246,7 +246,7 @@ export function AnalysisResultView({ result }: { result: Record<string, unknown>
                 {Array.isArray(a.flags) && a.flags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {(a.flags as string[]).map((flag, j) => (
-                      <span key={j} className="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded-full font-medium">{flag}</span>
+                      <span key={j} className="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded-[3px] font-medium">{flag}</span>
                     ))}
                   </div>
                 )}

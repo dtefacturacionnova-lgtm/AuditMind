@@ -159,7 +159,7 @@ function PlanEditor({ plan, settings, settingsFailed, subscribers }: {
           <h1 className="truncate text-xl font-bold text-gray-900">{form.name.trim() || 'Plan sin nombre'}</h1>
         </div>
         <div className="flex items-center gap-3">
-          {dirty && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Cambios sin guardar</span>}
+          {dirty && <span className="rounded-[3px] bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Cambios sin guardar</span>}
           <button type="button" onClick={() => void save()} disabled={saving || (!isNew && !dirty)} className={BTN_PRIMARY}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
             {saving ? 'Guardando…' : isNew ? 'Crear plan' : 'Guardar plan'}
@@ -350,7 +350,7 @@ function PlanEditor({ plan, settings, settingsFailed, subscribers }: {
                   { n: w.heavy, what: 'Analizar audio o video (por cada 10 minutos) o una investigación forense con varias fuentes.' },
                 ].map((r) => (
                   <li key={r.what} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2 text-sm">
-                    <span className="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-bold tabular-nums text-blue-900">{r.n} {r.n === 1 ? 'petición' : 'peticiones'}</span>
+                    <span className="rounded-[3px] bg-blue-100 px-3 py-0.5 text-xs font-bold tabular-nums text-blue-900">{r.n} {r.n === 1 ? 'petición' : 'peticiones'}</span>
                     <span className="min-w-[14rem] flex-1 text-gray-800">{r.what}</span>
                     <span className="tabular-nums text-gray-600">≈ {usd(r.n * settings.costPerRequestUsd, 4)}</span>
                   </li>

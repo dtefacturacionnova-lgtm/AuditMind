@@ -25,7 +25,7 @@ function formatDate(d?: string | null) {
 function StatusBadge({ status }: { status: ConfirmationStatus }) {
   const cfg = CONFIRMATION_STATUS_CONFIG[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${cfg.bg} ${cfg.color}`}>
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold ${cfg.bg} ${cfg.color}`}>
       <span className={`w-2 h-2 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
@@ -57,7 +57,7 @@ function WorkflowBar({ status }: { status: ConfirmationStatus }) {
         const active   = i === currentIdx;
         return (
           <React.Fragment key={step}>
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold transition-all ${
               active ? `${cfg.bg} ${cfg.color} ring-1 ring-current` :
               done   ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-400'
             }`}>
@@ -253,7 +253,7 @@ export default function ConfirmationDetailPage() {
                   )}
                   {conf.alternativeProcedure && (
                     <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
-                      <p className="text-xs font-medium text-purple-700 mb-1">Procedimiento alternativo aplicado:</p>
+                      <p className="text-xs font-medium text-gray-700 mb-1">Procedimiento alternativo aplicado:</p>
                       <p className="text-xs text-gray-600">{conf.alternativeProcedure}</p>
                     </div>
                   )}
@@ -363,7 +363,7 @@ export default function ConfirmationDetailPage() {
                       </button>
                       <button type="button"
                         onClick={() => {/* open alt procedure section */}}
-                        className="px-4 py-2 border border-purple-200 text-purple-600 text-xs font-semibold rounded-lg hover:bg-purple-50">
+                        className="px-4 py-2 border border-gray-200 text-gray-600 text-xs font-semibold rounded-lg hover:bg-gray-50">
                         Aplicar proc. alternativo
                       </button>
                     </div>
@@ -373,12 +373,12 @@ export default function ConfirmationDetailPage() {
 
               {/* ── Action: Alt procedure (from NO_RESPONSE or RECEIVED) ── */}
               {(conf.status === 'NO_RESPONSE' || conf.status === 'RECEIVED') && (
-                <div className="bg-purple-50 rounded-2xl border border-purple-200 p-4">
-                  <p className="text-sm font-semibold text-purple-800 mb-2 flex items-center gap-2">
+                <div className="bg-gray-50 rounded-2xl border border-gray-200 p-4">
+                  <p className="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
                     Procedimiento alternativo (NIA 505.12)
                   </p>
-                  <p className="text-xs text-purple-600 mb-3">
+                  <p className="text-xs text-gray-600 mb-3">
                     Cuando no se recibe respuesta, el auditor debe diseñar procedimientos alternativos para
                     obtener evidencia de auditoría relevante.
                   </p>
@@ -390,7 +390,7 @@ export default function ConfirmationDetailPage() {
                       className={textareaCls}
                     />
                     <button type="submit" disabled={altProcedure.isPending}
-                      className="px-4 py-2 bg-purple-600 text-white text-xs font-semibold rounded-lg hover:bg-purple-700 disabled:opacity-60">
+                      className="px-4 py-2 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-60">
                       {altProcedure.isPending ? 'Guardando...' : 'Registrar procedimiento alternativo'}
                     </button>
                   </form>
@@ -402,19 +402,19 @@ export default function ConfirmationDetailPage() {
                 <div className={`rounded-2xl border p-4 flex items-start gap-3 ${
                   conf.status === 'RECONCILED'
                     ? 'bg-emerald-50 border-emerald-200'
-                    : 'bg-purple-50 border-purple-200'
+                    : 'bg-gray-50 border-gray-200'
                 }`}>
                   <Lock className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
-                    conf.status === 'RECONCILED' ? 'text-emerald-600' : 'text-purple-600'
+                    conf.status === 'RECONCILED' ? 'text-emerald-600' : 'text-gray-600'
                   }`} />
                   <div>
                     <p className={`text-sm font-semibold ${
-                      conf.status === 'RECONCILED' ? 'text-emerald-800' : 'text-purple-800'
+                      conf.status === 'RECONCILED' ? 'text-emerald-800' : 'text-gray-800'
                     }`}>
                       {conf.status === 'RECONCILED' ? 'Confirmación conciliada' : 'Procedimiento alternativo completado'}
                     </p>
                     <p className={`text-xs mt-0.5 ${
-                      conf.status === 'RECONCILED' ? 'text-emerald-600' : 'text-purple-600'
+                      conf.status === 'RECONCILED' ? 'text-emerald-600' : 'text-gray-600'
                     }`}>
                       Este proceso de confirmación externa ha sido completado.
                     </p>

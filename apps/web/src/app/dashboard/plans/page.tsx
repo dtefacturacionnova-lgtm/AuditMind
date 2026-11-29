@@ -243,7 +243,7 @@ export default function PlansPage() {
             { label: 'Total planes',       value: plans.length, icon: CalendarDays, color: 'text-blue-600',   bg: 'bg-blue-50' },
             { label: 'Activos',            value: active,       icon: Zap,          color: 'text-emerald-600',bg: 'bg-emerald-50' },
             { label: 'Aprobados',          value: approved,     icon: CheckCircle2, color: 'text-amber-600',  bg: 'bg-amber-50' },
-            { label: 'Entidades planificadas', value: totalItems, icon: BarChart3,  color: 'text-purple-600', bg: 'bg-purple-50' },
+            { label: 'Entidades planificadas', value: totalItems, icon: BarChart3,  color: 'text-gray-600', bg: 'bg-gray-50' },
           ].map(({ label, value, icon: Icon, color, bg }) => (
             <div key={label} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col gap-2">
               <div className={`w-8 h-8 rounded-xl ${bg} flex items-center justify-center`}>

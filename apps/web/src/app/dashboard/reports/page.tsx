@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/utils';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   PLANNING:    { label: 'Planificación', color: 'text-blue-700',    bg: 'bg-blue-50' },
-  IN_PROGRESS: { label: 'En Progreso',  color: 'text-indigo-700',  bg: 'bg-indigo-50' },
+  IN_PROGRESS: { label: 'En Progreso',  color: 'text-gray-700',  bg: 'bg-gray-50' },
   REVIEW:      { label: 'En Revisión',  color: 'text-amber-700',   bg: 'bg-amber-50' },
   CLOSED:      { label: 'Cerrada',      color: 'text-emerald-700', bg: 'bg-emerald-50' },
 };
@@ -57,7 +57,7 @@ export default function ReportsPage() {
                       <p className="text-sm font-semibold text-gray-800 truncate">{audit.title}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{audit.auditEntity.name}</p>
                     </div>
-                    <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${st.bg} ${st.color}`}>
+                    <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-semibold ${st.bg} ${st.color}`}>
                       {st.label}
                     </span>
                   </div>

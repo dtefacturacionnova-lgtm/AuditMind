@@ -152,8 +152,8 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="space-y-4 text-[12px] text-gray-600 leading-relaxed">
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-3">
-            <p className="font-semibold text-violet-700 mb-1">En palabras simples</p>
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
+            <p className="font-semibold text-gray-700 mb-1">En palabras simples</p>
             <p>
               Examinar una muestra en vez de toda la población siempre deja una pregunta abierta: ¿qué tan
               probable es que el resto de la población (lo que NO se examinó) tenga errores parecidos a los
@@ -242,8 +242,8 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
             la suma de las diferencias encontradas, porque no hay población sin examinar que proyectar.
           </div>
 
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-3">
-            <p className="font-semibold text-violet-700 mb-1">Áreas de Atributos (pruebas de control)</p>
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
+            <p className="font-semibold text-gray-700 mb-1">Áreas de Atributos (pruebas de control)</p>
             <p>
               Aquí no hay montos: cada ítem se marca Cumple/No cumple (S5). La tasa de desviación de la
               muestra se proyecta al mismo estilo que MUS — con el mismo método Poisson, pero aplicado a una
@@ -339,7 +339,7 @@ function AlcanceBadge({ f }: { f: SamplingEvalAreaResult }) {
       : `% del valor ($) del universo estimado (N = ${fmtUSD(f.universoN)}) que cubrió la muestra examinada`;
   return (
     <span
-      className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5"
+      className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-[3px] px-2 py-0.5"
       title={title}
     >
       Alcance {f.nivelAlcancePct.toFixed(1)}%
@@ -360,7 +360,7 @@ function AreaCard({ f }: { f: SamplingEvalAreaResult }) {
         </div>
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
           <AlcanceBadge f={f} />
-          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${sem.text} ${sem.bg} ${sem.border}`}>
+          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-[3px] border ${sem.text} ${sem.bg} ${sem.border}`}>
             {sem.icon} {ACCION_LABEL[f.accion]}
           </span>
         </div>
@@ -429,7 +429,7 @@ export function SamplingEvaluationPanel({ paperId, value, readOnly = false }: Pr
           <button
             onClick={() => recalc.mutate(paperId)}
             disabled={recalc.isPending}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-medium rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent hover:bg-nc-accent-hover disabled:opacity-50 text-white text-xs font-medium rounded-lg transition-colors"
           >
             {recalc.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
             {recalc.isPending ? 'Calculando…' : 'Recalcular Evaluación'}
@@ -437,7 +437,7 @@ export function SamplingEvaluationPanel({ paperId, value, readOnly = false }: Pr
         )}
         <button
           onClick={() => setShowHelp(true)}
-          className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-violet-600 transition-colors"
+          className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-gray-600 transition-colors"
         >
           <HelpCircle className="w-3.5 h-3.5" /> ¿Cómo se calcula esto?
         </button>

@@ -213,7 +213,7 @@ export default function AuditDetailPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-2xl font-bold text-gray-900 truncate">{audit.title}</h1>
                     {audit.isInvestigationMode && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-medium border border-red-200">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-red-100 text-red-700 text-xs font-medium border border-red-200">
                         <Lock className="h-3 w-3" />
                         Modo Investigación
                       </span>
@@ -249,7 +249,7 @@ export default function AuditDetailPage() {
                 {/* F6.1 Roll-forward */}
                 <button
                   onClick={() => setShowRollForward(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-sm font-medium hover:bg-indigo-100 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 text-sm font-medium hover:bg-gray-100 transition-colors"
                   title="Crear nueva auditoría copiando la estructura de esta"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -268,7 +268,7 @@ export default function AuditDetailPage() {
                 {/* PI.7d — Orquestador de pruebas IA */}
                 <button
                   onClick={() => setShowAiTests(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 bg-violet-50 text-violet-700 text-sm font-medium hover:bg-violet-100 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 text-sm font-medium hover:bg-gray-100 transition-colors"
                   title="Ejecutar todas las pruebas IA disponibles (Benford + COSO)"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -318,7 +318,7 @@ export default function AuditDetailPage() {
                 >
                   {tab.label}
                   {tab.count !== undefined && (
-                    <span className={`px-1.5 py-0.5 rounded-full text-xs ${
+                    <span className={`px-1.5 py-0.5 rounded-[3px] text-xs ${
                       activeTab === tab.key ? 'bg-nc-accent text-white' : 'bg-gray-200 text-gray-600'
                     }`}>
                       {tab.count}
@@ -633,7 +633,7 @@ function AuditProgramModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-violet-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-nc-accent flex items-center justify-center">
               <ListChecks className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -650,8 +650,8 @@ function AuditProgramModal({
         <div className="flex-1 overflow-auto px-6 py-5">
           {!program && !isGenerating && (
             <div className="flex flex-col items-center justify-center py-12 gap-4 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-violet-50 border border-violet-200 flex items-center justify-center">
-                <Wand2 className="w-8 h-8 text-violet-500" />
+              <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center">
+                <Wand2 className="w-8 h-8 text-gray-500" />
               </div>
               <div>
                 <h3 className="font-semibold text-gray-800 mb-1">Generar programa de auditoría</h3>
@@ -668,7 +668,7 @@ function AuditProgramModal({
               )}
               <button
                 onClick={generate}
-                className="flex items-center gap-2 px-6 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 transition-all shadow-sm"
+                className="flex items-center gap-2 px-6 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover transition-all shadow-sm"
               >
                 <Sparkles className="w-4 h-4" />
                 ✨ Generar con Scriptorium
@@ -680,11 +680,11 @@ function AuditProgramModal({
             <div className="flex flex-col items-center justify-center py-16 gap-4">
               <div className="flex gap-1.5">
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className="w-2.5 h-2.5 rounded-full bg-violet-400 animate-bounce"
+                  <div key={i} className="w-2.5 h-2.5 rounded-full bg-gray-400 animate-bounce"
                     style={{ animationDelay: `${i * 100}ms` }} />
                 ))}
               </div>
-              <p className="text-sm text-violet-600 font-medium">Generando programa de auditoría…</p>
+              <p className="text-sm text-gray-600 font-medium">Generando programa de auditoría…</p>
               <p className="text-xs text-gray-400">Scriptorium está analizando el contexto y redactando procedimientos NIA</p>
             </div>
           )}
@@ -693,10 +693,10 @@ function AuditProgramModal({
             <div className="space-y-5">
               {/* Program header */}
               {program.title && (
-                <div className="bg-violet-50 border border-violet-200 rounded-xl p-4">
-                  <h3 className="font-semibold text-violet-900 text-base">{program.title}</h3>
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
+                  <h3 className="font-semibold text-gray-900 text-base">{program.title}</h3>
                   {aiModel && (
-                    <p className="text-xs text-violet-500 mt-1">Generado con {aiModel}</p>
+                    <p className="text-xs text-gray-500 mt-1">Generado con {aiModel}</p>
                   )}
                 </div>
               )}
@@ -713,9 +713,9 @@ function AuditProgramModal({
               {(totalCount > 0 || program.estimatedHours) && (
                 <div className="flex gap-3 flex-wrap">
                   {totalCount > 0 && (
-                    <div className="bg-violet-50 border border-violet-200 rounded-lg px-3 py-2 text-center">
-                      <p className="text-lg font-bold text-violet-700">{totalCount}</p>
-                      <p className="text-xs text-violet-500">Procedimientos</p>
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-center">
+                      <p className="text-lg font-bold text-gray-700">{totalCount}</p>
+                      <p className="text-xs text-gray-500">Procedimientos</p>
                     </div>
                   )}
                   {program.estimatedHours && (
@@ -733,7 +733,7 @@ function AuditProgramModal({
                   <h4 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2">Focos de Riesgo</h4>
                   <div className="flex flex-wrap gap-2">
                     {riskItems.map((area, i) => (
-                      <span key={i} className="px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs text-orange-700 font-medium">
+                      <span key={i} className="px-2.5 py-1 rounded-[3px] bg-orange-50 border border-orange-200 text-xs text-orange-700 font-medium">
                         {area}
                       </span>
                     ))}
@@ -751,7 +751,7 @@ function AuditProgramModal({
                     {steps.map((step, si) => (
                       <div key={si}>
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="w-2 h-2 rounded-full bg-violet-500 flex-shrink-0" />
+                          <span className="w-2 h-2 rounded-full bg-nc-accent flex-shrink-0" />
                           <h5 className="text-sm font-semibold text-gray-800">{step.section}</h5>
                           <span className="text-xs text-gray-400">({step.procedures.length})</span>
                         </div>
@@ -771,7 +771,7 @@ function AuditProgramModal({
                                   </span>
                                 )}
                                 {proc.technique && (
-                                  <span className="text-[11px] text-violet-600 bg-violet-50 border border-violet-100 px-2 py-0.5 rounded">
+                                  <span className="text-[11px] text-gray-600 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded">
                                     {proc.technique}
                                   </span>
                                 )}
@@ -898,19 +898,19 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
       />
 
       {/* AI Audit Program Banner */}
-      <div className="flex items-center justify-between bg-gradient-to-r from-violet-50 to-purple-50 border border-violet-200 rounded-xl px-5 py-4">
+      <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-violet-600 flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-nc-accent flex items-center justify-center flex-shrink-0">
             <ListChecks className="w-5 h-5 text-white" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-violet-900">Programa de Auditoría con IA</p>
-            <p className="text-xs text-violet-500">Genera procedimientos NIA organizados por fases en segundos</p>
+            <p className="text-sm font-semibold text-gray-900">Programa de Auditoría con IA</p>
+            <p className="text-xs text-gray-500">Genera procedimientos NIA organizados por fases en segundos</p>
           </div>
         </div>
         <button
           onClick={() => setShowProgramModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 transition-all shadow-sm flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover transition-all shadow-sm flex-shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           ✨ Generar Programa
@@ -980,7 +980,7 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
         {audit.materiality && (
           <div>
             <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-1.5">
-              <Target className="h-4 w-4 text-indigo-600" />
+              <Target className="h-4 w-4 text-gray-600" />
               Materialidad (NIA 320)
             </h3>
             <div className="space-y-2">
@@ -1372,7 +1372,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                   )}
                 </div>
                 {member.role === 'LEAD' && (
-                  <span className="px-2 py-0.5 rounded-full bg-nc-accent text-white text-xs flex-shrink-0">
+                  <span className="px-2 py-0.5 rounded-[3px] bg-nc-accent text-white text-xs flex-shrink-0">
                     Líder
                   </span>
                 )}

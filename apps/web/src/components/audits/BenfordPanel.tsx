@@ -138,7 +138,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-6 h-6 text-violet-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-gray-500 animate-spin" />
       </div>
     );
   }
@@ -147,8 +147,8 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
   if (!result) {
     return (
       <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-violet-100 mb-4">
-          <TrendingDown className="w-7 h-7 text-violet-600" />
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gray-100 mb-4">
+          <TrendingDown className="w-7 h-7 text-gray-600" />
         </div>
         <h3 className="text-lg font-bold text-gray-900 mb-1">Análisis de Ley de Benford</h3>
         <p className="text-sm text-gray-500 max-w-md mx-auto mb-5">
@@ -158,7 +158,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
         <button
           onClick={handleRun}
           disabled={runBenford.isPending}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
         >
           {runBenford.isPending ? (
             <><Loader2 className="w-4 h-4 animate-spin" /> Analizando…</>
@@ -265,11 +265,11 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
                 </td>
                 <td className="px-5 py-2 text-center">
                   {d.is_anomalous ? (
-                    <span className="inline-flex items-center gap-1 text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full text-[10px] font-medium">
+                    <span className="inline-flex items-center gap-1 text-orange-700 bg-orange-100 px-2 py-0.5 rounded-[3px] text-[10px] font-medium">
                       <AlertTriangle className="w-2.5 h-2.5" /> Anómalo
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-medium">
+                    <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[3px] text-[10px] font-medium">
                       <CheckCircle2 className="w-2.5 h-2.5" /> OK
                     </span>
                   )}
@@ -314,7 +314,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
 
       {/* Audit context link */}
       <p className="text-[10px] text-gray-400 text-center">
-        Análisis sobre auditoría <Link href={`/dashboard/audits/${auditId}`} className="text-violet-600 hover:underline">{auditId.slice(0, 8)}…</Link> · NIA 240 — Metodología Nigrini
+        Análisis sobre auditoría <Link href={`/dashboard/audits/${auditId}`} className="text-gray-600 hover:underline">{auditId.slice(0, 8)}…</Link> · NIA 240 — Metodología Nigrini
       </p>
     </div>
   );

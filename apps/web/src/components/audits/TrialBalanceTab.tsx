@@ -22,11 +22,11 @@ function fmt(n: string | number) {
 
 function BalanceBadge({ isBalanced }: { isBalanced: boolean }) {
   return isBalanced ? (
-    <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
+    <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-[3px]">
       <CheckCircle2 className="h-3 w-3" /> Cuadrado
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+    <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-red-100 text-red-700 px-2 py-0.5 rounded-[3px]">
       <AlertCircle className="h-3 w-3" /> Descuadrado
     </span>
   );
@@ -113,13 +113,13 @@ function LinkToPaperModal({
               {filtered.map(acc => (
                 <label
                   key={acc.code}
-                  className={`flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-violet-50/30 ${selected.has(acc.code) ? 'bg-violet-50' : ''}`}
+                  className={`flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-50/30 ${selected.has(acc.code) ? 'bg-gray-50' : ''}`}
                 >
                   <input
                     type="checkbox"
                     checked={selected.has(acc.code)}
                     onChange={() => toggle(acc.code)}
-                    className="rounded border-slate-300 text-violet-600"
+                    className="rounded border-slate-300 text-gray-600"
                   />
                   <span className="font-mono text-[11px] text-slate-500 w-20 flex-shrink-0">{acc.code}</span>
                   <span className="text-xs text-slate-700 flex-1 truncate">{acc.name}</span>
@@ -194,7 +194,7 @@ function TrialBalanceDetail({ tbId, auditId, onBack }: { tbId: string; auditId: 
         </div>
         <button
           onClick={() => setShowLink(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 bg-violet-50 text-violet-700 text-xs font-medium hover:bg-violet-100"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 text-xs font-medium hover:bg-gray-100"
         >
           <Link2 className="h-3.5 w-3.5" /> Vincular a papel
         </button>
@@ -213,7 +213,7 @@ function TrialBalanceDetail({ tbId, auditId, onBack }: { tbId: string; auditId: 
         <button
           onClick={() => setInnerTab('benford')}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            innerTab === 'benford' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+            innerTab === 'benford' ? 'bg-white text-gray-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'
           }`}
         >
           📈 Análisis Benford
@@ -230,8 +230,8 @@ function TrialBalanceDetail({ tbId, auditId, onBack }: { tbId: string; auditId: 
         {[
           { label: 'Cuentas',    value: (tb.accounts as TbAccount[]).length, color: 'bg-slate-50 text-slate-700 border-slate-200' },
           { label: 'Total Debe', value: fmt(tb.totalDebit),  color: 'bg-blue-50 text-blue-700 border-blue-200' },
-          { label: 'Total Haber',value: fmt(tb.totalCredit), color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-          { label: 'Vinculados', value: tb.paperLinks.length, color: 'bg-violet-50 text-violet-700 border-violet-200' },
+          { label: 'Total Haber',value: fmt(tb.totalCredit), color: 'bg-gray-50 text-gray-700 border-gray-200' },
+          { label: 'Vinculados', value: tb.paperLinks.length, color: 'bg-gray-50 text-gray-700 border-gray-200' },
         ].map(k => (
           <div key={k.label} className={`rounded-xl border p-3 ${k.color}`}>
             <p className="text-[10px] opacity-70">{k.label}</p>
@@ -242,8 +242,8 @@ function TrialBalanceDetail({ tbId, auditId, onBack }: { tbId: string; auditId: 
 
       {/* Paper links summary */}
       {tb.paperLinks.length > 0 && (
-        <div className="rounded-xl border border-violet-100 bg-violet-50/30 p-3 space-y-1.5">
-          <p className="text-[10px] font-semibold text-violet-600 uppercase tracking-wider mb-2">Papeles vinculados</p>
+        <div className="rounded-xl border border-gray-100 bg-gray-50/30 p-3 space-y-1.5">
+          <p className="text-[10px] font-semibold text-gray-600 uppercase tracking-wider mb-2">Papeles vinculados</p>
           {tb.paperLinks.map(link => (
             <div key={link.id} className="flex items-center gap-2 text-xs">
               <span className="font-mono text-slate-500">[{link.paper.code}]</span>
@@ -282,7 +282,7 @@ function TrialBalanceDetail({ tbId, auditId, onBack }: { tbId: string; auditId: 
             </thead>
             <tbody className="divide-y divide-slate-50">
               {filtered.map(acc => (
-                <tr key={acc.code} className={`hover:bg-slate-50 ${linkedCodes.has(acc.code) ? 'bg-violet-50/40' : ''}`}>
+                <tr key={acc.code} className={`hover:bg-slate-50 ${linkedCodes.has(acc.code) ? 'bg-gray-50/40' : ''}`}>
                   <td className="px-3 py-2 font-mono text-slate-500">{acc.code}</td>
                   <td className="px-3 py-2 text-slate-700 truncate max-w-[200px]">{acc.name}</td>
                   <td className="px-3 py-2 text-right text-slate-600">{acc.debit ? fmt(acc.debit) : '—'}</td>
@@ -293,7 +293,7 @@ function TrialBalanceDetail({ tbId, auditId, onBack }: { tbId: string; auditId: 
                   <td className="px-3 py-2 text-center">
                     {linkedCodes.has(acc.code) && (
                       <span title="Vinculada a papel">
-                        <Link2 className="h-3 w-3 text-violet-400" />
+                        <Link2 className="h-3 w-3 text-gray-400" />
                       </span>
                     )}
                   </td>

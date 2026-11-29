@@ -58,7 +58,7 @@ function Section({
     red:    'text-red-600 bg-red-50 border-red-100',
     orange: 'text-orange-600 bg-orange-50 border-orange-100',
     green:  'text-emerald-600 bg-emerald-50 border-emerald-100',
-    violet: 'text-violet-600 bg-violet-50 border-violet-100',
+    violet: 'text-gray-600 bg-gray-50 border-gray-100',
     amber:  'text-amber-600 bg-amber-50 border-amber-100',
   };
 
@@ -74,7 +74,7 @@ function Section({
           </div>
           <span className="text-sm font-semibold text-slate-800">{title}</span>
           {count !== undefined && (
-            <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-[3px]">
               {count}
             </span>
           )}
@@ -203,11 +203,11 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
               <div className="flex items-start justify-between gap-2 mb-1.5">
                 <p className="text-sm font-semibold text-slate-800">{t.theme}</p>
                 <div className="flex items-center gap-2 shrink-0 text-[10px]">
-                  <span className="bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full font-medium">
+                  <span className="bg-slate-200 text-slate-700 px-2 py-0.5 rounded-[3px] font-medium">
                     {t.appearances}× ({t.years.join(', ')})
                   </span>
                   {t.wasResolvedAndReturned && (
-                    <span className="bg-amber-100 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full font-medium">
+                    <span className="bg-amber-100 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-[3px] font-medium">
                       Resuelto y reapareció
                     </span>
                   )}
@@ -301,23 +301,23 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
         <Section title="Patrones Sistémicos Identificados" icon={Shield} count={r.systemicPatterns.length} accent="violet">
           <div className="mt-2 space-y-3">
             {r.systemicPatterns.map((p, i) => (
-              <div key={i} className="rounded-xl bg-violet-50 border border-violet-200 p-4">
-                <p className="text-sm font-semibold text-violet-800 mb-1">{p.pattern}</p>
-                <p className="text-xs text-violet-700 mb-2">{p.evidence}</p>
+              <div key={i} className="rounded-xl bg-gray-50 border border-gray-200 p-4">
+                <p className="text-sm font-semibold text-gray-800 mb-1">{p.pattern}</p>
+                <p className="text-xs text-gray-700 mb-2">{p.evidence}</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="bg-white/60 rounded-lg p-2">
-                    <span className="font-medium text-violet-600">Causa raíz: </span>
-                    <span className="text-violet-700">{p.rootCause}</span>
+                    <span className="font-medium text-gray-600">Causa raíz: </span>
+                    <span className="text-gray-700">{p.rootCause}</span>
                   </div>
                   <div className="bg-white/60 rounded-lg p-2">
-                    <span className="font-medium text-violet-600">Impacto: </span>
-                    <span className="text-violet-700">{p.impact}</span>
+                    <span className="font-medium text-gray-600">Impacto: </span>
+                    <span className="text-gray-700">{p.impact}</span>
                   </div>
                 </div>
                 {p.affectedAreas?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {p.affectedAreas.map(a => (
-                      <span key={a} className="text-[10px] bg-violet-100 text-violet-700 border border-violet-200 px-2 py-0.5 rounded-full">{a}</span>
+                      <span key={a} className="text-[10px] bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded-[3px]">{a}</span>
                     ))}
                   </div>
                 )}
@@ -410,7 +410,7 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
             }`}>
               <div className="flex items-start justify-between gap-2 mb-1.5">
                 <p className="text-sm font-semibold text-slate-800">{rec.area}</p>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                <span className={`text-[10px] px-2 py-0.5 rounded-[3px] font-semibold shrink-0 ${
                   rec.priority === 'high'   ? 'bg-red-100 text-red-700 border border-red-200' :
                   rec.priority === 'medium' ? 'bg-amber-100 text-amber-700 border border-amber-200' :
                                               'bg-blue-100 text-blue-700 border border-blue-200'
@@ -438,7 +438,7 @@ function AtlasReport({ result }: { result: AtlasAnalysisResult }) {
             {r.managementLetterPoints.map((p, i) => (
               <div key={i} className="border border-slate-200 rounded-xl p-4">
                 <p className="text-sm font-semibold text-slate-800 mb-2">{p.title}</p>
-                <p className="text-sm text-slate-700 leading-relaxed italic border-l-2 border-violet-300 pl-3">{p.narrative}</p>
+                <p className="text-sm text-slate-700 leading-relaxed italic border-l-2 border-gray-300 pl-3">{p.narrative}</p>
               </div>
             ))}
           </div>
@@ -507,7 +507,7 @@ export function AtlasAnalysisModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0 bg-nc-accent">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-violet-600/80 flex items-center justify-center text-white font-bold text-sm">
+            <div className="h-9 w-9 rounded-xl bg-nc-accent/80 flex items-center justify-center text-white font-bold text-sm">
               A
             </div>
             <div>
@@ -530,8 +530,8 @@ export function AtlasAnalysisModal({
                   <p className="text-sm font-semibold text-slate-800">Selecciona las auditorías a comparar</p>
                   <p className="text-xs text-slate-500 mt-0.5">Elige 2–6 ciclos del mismo tipo/entidad en diferentes años</p>
                 </div>
-                <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${
-                  selected.size >= 2 ? 'bg-violet-100 text-violet-700 border-violet-200' : 'bg-slate-100 text-slate-500 border-slate-200'
+                <span className={`text-xs px-2.5 py-1 rounded-[3px] font-semibold border ${
+                  selected.size >= 2 ? 'bg-gray-100 text-gray-700 border-gray-200' : 'bg-slate-100 text-slate-500 border-slate-200'
                 }`}>
                   {selected.size} / 6
                 </span>
@@ -548,7 +548,7 @@ export function AtlasAnalysisModal({
                       disabled={isDisabled}
                       className={`w-full text-left rounded-xl border px-4 py-3 transition-all ${
                         isSelected
-                          ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300'
+                          ? 'border-gray-400 bg-gray-50 ring-1 ring-gray-300'
                           : isDisabled
                           ? 'border-slate-100 bg-slate-50 opacity-40 cursor-not-allowed'
                           : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
@@ -556,7 +556,7 @@ export function AtlasAnalysisModal({
                     >
                       <div className="flex items-start gap-3">
                         <div className={`mt-0.5 h-4 w-4 rounded border flex items-center justify-center flex-shrink-0 ${
-                          isSelected ? 'bg-violet-600 border-violet-600' : 'border-slate-300'
+                          isSelected ? 'bg-nc-accent border-gray-600' : 'border-slate-300'
                         }`}>
                           {isSelected && <CheckCircle2 className="h-3 w-3 text-white" />}
                         </div>
@@ -569,7 +569,7 @@ export function AtlasAnalysisModal({
                                 {a.endDate && ` – ${new Date(a.endDate).getFullYear()}`}
                               </span>
                             )}
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-[3px] font-medium ${
                               a.status === 'CLOSED' ? 'bg-emerald-100 text-emerald-700' :
                               a.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-700' :
                               'bg-slate-100 text-slate-600'
@@ -597,7 +597,7 @@ export function AtlasAnalysisModal({
                   <button
                     onClick={handleRun}
                     disabled={!canRun || analysis.isPending}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 disabled:opacity-50 transition-colors"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
                   >
                     {analysis.isPending ? (
                       <><Loader2 className="h-4 w-4 animate-spin" /> Analizando {selected.size} ciclos…</>
@@ -615,12 +615,12 @@ export function AtlasAnalysisModal({
             <div className="flex flex-col items-center py-16 gap-4">
               <div className="flex gap-1.5">
                 {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className="w-2.5 h-2.5 rounded-full bg-violet-400 animate-bounce"
+                  <div key={i} className="w-2.5 h-2.5 rounded-full bg-gray-400 animate-bounce"
                     style={{ animationDelay: `${i * 100}ms` }} />
                 ))}
               </div>
               <div className="text-center">
-                <p className="text-sm font-semibold text-violet-700">ATLAS está analizando {selected.size} ciclos de auditoría</p>
+                <p className="text-sm font-semibold text-gray-700">ATLAS está analizando {selected.size} ciclos de auditoría</p>
                 <p className="text-xs text-slate-400 mt-1">Detectando recurrencias, patrones sistémicos y tendencias…</p>
               </div>
             </div>
@@ -644,7 +644,7 @@ export function AtlasAnalysisModal({
                 <p className="text-xs text-slate-500">Análisis completado</p>
                 <button
                   onClick={() => { setResult(null); analysis.reset(); }}
-                  className="text-xs text-slate-500 hover:text-violet-600 flex items-center gap-1"
+                  className="text-xs text-slate-500 hover:text-gray-600 flex items-center gap-1"
                 >
                   <RotateCcw className="h-3 w-3" /> Nuevo análisis
                 </button>

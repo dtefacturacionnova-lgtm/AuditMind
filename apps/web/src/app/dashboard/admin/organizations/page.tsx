@@ -405,7 +405,7 @@ Todos sus usuarios dejarán de poder usar Nova Criterio hasta que la reactives. 
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                            <span className="inline-flex rounded-[3px] bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-700">
                               {MODALITY_LABELS[org.auditModality]}
                             </span>
                             {(() => {
@@ -439,7 +439,7 @@ Todos sus usuarios dejarán de poder usar Nova Criterio hasta que la reactives. 
                           </td>
                           <td className="px-4 py-3">
                             <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                              className={`inline-flex rounded-[3px] px-2 py-0.5 text-[11px] font-medium ${
                                 org.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-200 text-gray-600'
                               }`}
                             >

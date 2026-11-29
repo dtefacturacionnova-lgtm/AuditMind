@@ -222,16 +222,16 @@ function NewFindingForm() {
             </div>
 
             {/* ── Paso 2: IA Generate ────────────────────────────────────── */}
-            <div className="bg-gradient-to-br from-violet-50 to-purple-50 rounded-xl border border-violet-200 p-6 space-y-4">
+            <div className="bg-gray-50 rounded-xl border border-gray-200 p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-lg bg-nc-accent flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Wand2 className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-violet-900">
+                  <h2 className="text-base font-semibold text-gray-900">
                     Generar con IA — Scriptorium
                   </h2>
-                  <p className="text-xs text-violet-600 mt-0.5">
+                  <p className="text-xs text-gray-600 mt-0.5">
                     Describe brevemente el problema detectado. Scriptorium redactará el hallazgo
                     completo en formato C-C-C-E-R-R siguiendo estándares de auditoría.
                   </p>
@@ -243,7 +243,7 @@ function NewFindingForm() {
                 onChange={e => setDescription(e.target.value)}
                 placeholder="Ej: Se encontraron pagos duplicados en el sistema de cuentas por pagar, donde varios proveedores recibieron doble pago por las mismas facturas durante el período de auditoría…"
                 rows={4}
-                className="w-full px-4 py-3 text-sm border border-violet-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white/80 resize-none placeholder-gray-400"
+                className="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-400 bg-white/80 resize-none placeholder-gray-400"
               />
 
               <div className="flex items-center gap-3">
@@ -251,7 +251,7 @@ function NewFindingForm() {
                   type="button"
                   onClick={handleGenerateWithAI}
                   disabled={isGenerating || !canGenerate}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
                 >
                   {isGenerating ? (
                     <>
@@ -267,7 +267,7 @@ function NewFindingForm() {
                 </button>
 
                 {hasGeneratedContent && !isGenerating && (
-                  <span className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+                  <span className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-[3px]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Generado con {aiModel || 'IA'}
                   </span>
@@ -287,12 +287,12 @@ function NewFindingForm() {
                     {[0, 1, 2, 3, 4].map(i => (
                       <div
                         key={i}
-                        className="w-2 h-2 rounded-full bg-violet-400 animate-bounce"
+                        className="w-2 h-2 rounded-full bg-gray-400 animate-bounce"
                         style={{ animationDelay: `${i * 100}ms` }}
                       />
                     ))}
                   </div>
-                  <p className="text-xs text-violet-500">Scriptorium está redactando el hallazgo…</p>
+                  <p className="text-xs text-gray-500">Scriptorium está redactando el hallazgo…</p>
                 </div>
               )}
             </div>
@@ -303,7 +303,7 @@ function NewFindingForm() {
                 <span className="w-6 h-6 rounded-full bg-nc-accent text-white text-xs flex items-center justify-center font-bold">3</span>
                 Redacción del hallazgo
                 {hasGeneratedContent && (
-                  <span className="ml-2 flex items-center gap-1 text-xs text-violet-600 font-normal bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full">
+                  <span className="ml-2 flex items-center gap-1 text-xs text-gray-600 font-normal bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px]">
                     <Sparkles className="w-3 h-3" />
                     Campos con IA aplicada
                   </span>
@@ -429,7 +429,7 @@ function NewFindingForm() {
 function fieldClass(isAI: boolean) {
   return `w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
     isAI
-      ? 'border-violet-300 bg-violet-50/40 focus:ring-violet-400/40 focus:border-violet-400'
+      ? 'border-gray-300 bg-gray-50/40 focus:ring-gray-400/40 focus:border-gray-400'
       : 'border-gray-200 bg-white focus:ring-nc-text/20 focus:border-nc-text/40'
   }`;
 }
@@ -450,7 +450,7 @@ function FieldRow({
           {label}{required && <span className="text-red-500 ml-0.5">*</span>}
         </label>
         {isAI && (
-          <span className="flex items-center gap-1 text-[10px] font-medium text-violet-600 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded-full">
+          <span className="flex items-center gap-1 text-[10px] font-medium text-gray-600 bg-gray-50 border border-gray-200 px-1.5 py-0.5 rounded-[3px]">
             <Sparkles className="w-2.5 h-2.5" />
             IA
           </span>

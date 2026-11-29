@@ -23,7 +23,7 @@ const STATUS_COLORS: Record<string, string> = {
   IN_PROGRESS:    'bg-blue-100 text-blue-700',
   PENDING_REVIEW: 'bg-amber-100 text-amber-700',
   RETURNED:       'bg-red-100 text-red-700',
-  REVIEWED:       'bg-indigo-100 text-indigo-700',
+  REVIEWED:       'bg-gray-100 text-gray-700',
   SIGNED_OFF:     'bg-emerald-100 text-emerald-700',
   CLOSED:         'bg-slate-100 text-slate-600',
   DRAFT:          'bg-gray-100 text-gray-600',
@@ -113,7 +113,7 @@ export function SignOffMatrix({ auditId }: { auditId: string }) {
         {[
           { label: 'Total papeles', value: data.length,    color: 'bg-slate-50 text-slate-700 border-slate-200' },
           { label: 'Preparados',   value: preparedCount,  color: 'bg-blue-50 text-blue-700 border-blue-200' },
-          { label: 'Revisados',    value: reviewedCount,  color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+          { label: 'Revisados',    value: reviewedCount,  color: 'bg-gray-50 text-gray-700 border-gray-200' },
           { label: 'Firmados',     value: signedCount,    color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
         ].map(k => (
           <div key={k.label} className={`rounded-xl border p-3 ${k.color}`}>
@@ -166,7 +166,7 @@ export function SignOffMatrix({ auditId }: { auditId: string }) {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[wp.status] ?? 'bg-gray-100 text-gray-600'}`}>
+                      <span className={`inline-block rounded-[3px] px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[wp.status] ?? 'bg-gray-100 text-gray-600'}`}>
                         {STATUS_LABELS[wp.status] ?? wp.status}
                       </span>
                     </td>

@@ -54,7 +54,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Cuentas por Pagar (AP)',
     description: 'Identifica pagos duplicados, proveedores fantasma y transacciones inusuales.',
     icon:        FileSpreadsheet,
-    color:       'bg-indigo-500',
+    color:       'bg-nc-accent',
     sampleKey:   'ap',
   },
   {
@@ -70,7 +70,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       "Ley de Benford",
     description: 'Prueba distribución de primeros dígitos para detectar manipulación de montos.',
     icon:        BarChart3,
-    color:       'bg-purple-500',
+    color:       'bg-nc-accent',
     sampleKey:   'benford',
   },
   {
@@ -94,7 +94,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Maestro de Proveedores',
     description: 'Detecta proveedores duplicados (mismo NIT o cuenta bancaria), reactivaciones no autorizadas e identidad débil.',
     icon:        Building2,
-    color:       'bg-teal-500',
+    color:       'bg-nc-accent',
     sampleKey:   'vendor_master',
   },
   {
@@ -110,7 +110,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Gastos de Representación',
     description: 'Detecta fraccionamiento, gastos en fin de semana, duplicados y concentración en gastos de viáticos/representación.',
     icon:        Receipt,
-    color:       'bg-cyan-500',
+    color:       'bg-nc-accent',
     sampleKey:   'expenses',
   },
   {
@@ -118,7 +118,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Corte de Ingresos',
     description: 'Cruza facturas cerca del cierre de período contra la fecha de entrega para detectar reconocimiento anticipado de ingresos.',
     icon:        CalendarClock,
-    color:       'bg-lime-500',
+    color:       'bg-nc-accent',
     sampleKey:   'revenue_cutoff',
   },
   {
@@ -134,7 +134,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Antigüedad de CxC',
     description: 'Calcula antigüedad de saldos por cliente y detecta notas de crédito de monto alto emitidas cerca del cierre.',
     icon:        Clock,
-    color:       'bg-sky-500',
+    color:       'bg-nc-accent',
     sampleKey:   'ar_aging',
   },
   {
@@ -142,7 +142,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Activo Fijo',
     description: 'Recalcula depreciación esperada vs. registrada, activos totalmente depreciados aún en uso, y sin verificación física reciente.',
     icon:        Package,
-    color:       'bg-fuchsia-500',
+    color:       'bg-nc-accent',
     sampleKey:   'fixed_assets',
   },
   {
@@ -150,7 +150,7 @@ const ANALYSIS_TYPES: AnalysisType[] = [
     label:       'Pitufeo / Smurfing',
     description: 'Detecta transacciones cerca del umbral de reporte y patrones de fraccionamiento del mismo titular en ventanas cortas.',
     icon:        Layers,
-    color:       'bg-violet-500',
+    color:       'bg-nc-accent',
     sampleKey:   'structuring',
   },
   {
@@ -984,7 +984,7 @@ export default function AnalyticsPage() {
             <button
               onClick={() => setAreaFilter('all')}
               className={cn(
-                'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors',
+                'px-2.5 py-1 rounded-[3px] text-[11px] font-semibold border transition-colors',
                 areaFilter === 'all' ? 'bg-nc-accent text-white border-nc-text' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
               )}
             >
@@ -998,7 +998,7 @@ export default function AnalyticsPage() {
                   key={area}
                   onClick={() => setAreaFilter(area)}
                   className={cn(
-                    'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors',
+                    'flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-[11px] font-semibold border transition-colors',
                     active ? cn(AREA_COLORS[area]?.bg, AREA_COLORS[area]?.text, 'border-transparent') : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
                   )}
                 >
@@ -1058,7 +1058,7 @@ export default function AnalyticsPage() {
                     <h2 className="text-base font-bold text-gray-900">{selected.label}</h2>
                     <button
                       onClick={() => setShowMethodology(true)}
-                      className="flex items-center gap-1 text-[11px] font-semibold text-nc-text bg-nc-accent/5 hover:bg-nc-accent/10 px-2 py-1 rounded-full transition-colors"
+                      className="flex items-center gap-1 text-[11px] font-semibold text-nc-text bg-nc-accent/5 hover:bg-nc-accent/10 px-2 py-1 rounded-[3px] transition-colors"
                     >
                       <HelpCircle className="w-3 h-3" /> Metodología
                     </button>
@@ -1257,7 +1257,7 @@ export default function AnalyticsPage() {
                                     active ? prev.filter(x => x !== c) : [...prev, c],
                                   )}
                                   className={cn(
-                                    'px-2.5 py-1 rounded-full text-xs font-medium border transition-colors',
+                                    'px-2.5 py-1 rounded-[3px] text-xs font-medium border transition-colors',
                                     active
                                       ? 'bg-nc-accent text-white border-nc-text'
                                       : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',

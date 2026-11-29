@@ -225,11 +225,11 @@ export default function DataSourcesPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-1">
                         <h3 className="font-semibold text-gray-900">{ds.name}</h3>
-                        <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${status.color}`}>
+                        <span className={`flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-medium border ${status.color}`}>
                           <StatusIcon className="h-3 w-3" />
                           {status.label}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                        <span className="px-2 py-0.5 rounded-[3px] text-xs font-medium bg-slate-100 text-slate-600">
                           {TYPE_LABELS[ds.type]}
                         </span>
                       </div>

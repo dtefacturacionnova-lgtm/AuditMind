@@ -165,8 +165,8 @@ export default function MyPlanPage() {
                       return (
                         <li key={k} title={FILE_TYPE_INFO[k].note}>
                           <span className={ok
-                            ? 'inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900'
-                            : 'inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700'}>
+                            ? 'inline-flex items-center gap-1 rounded-[3px] border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900'
+                            : 'inline-flex items-center gap-1 rounded-[3px] border border-dashed border-gray-400 bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700'}>
                             {ok ? <Check className="h-3 w-3" aria-hidden="true" /> : <Lock className="h-3 w-3" aria-hidden="true" />}
                             {FILE_TYPE_INFO[k].label}
                             <span className="sr-only">{ok ? ' (permitido)' : ' (no permitido)'}</span>
@@ -242,8 +242,8 @@ export default function MyPlanPage() {
                   return (
                     <li key={a} title={ASSISTANT_INFO[a]}>
                       <span className={ok
-                        ? 'inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900'
-                        : 'inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700'}>
+                        ? 'inline-flex items-center gap-1 rounded-[3px] border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900'
+                        : 'inline-flex items-center gap-1 rounded-[3px] border border-dashed border-gray-400 bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700'}>
                         {!ok && <Lock className="h-3 w-3" aria-hidden="true" />}
                         {a}
                         <span className="sr-only">{ok ? ' (incluido)' : ' (no incluido)'}</span>

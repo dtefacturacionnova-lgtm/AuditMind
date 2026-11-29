@@ -29,7 +29,7 @@ import '@xyflow/react/dist/style.css';
 const WP_KIND_STYLE: Record<string, { bg: string; border: string; icon: typeof FileText; label: string }> = {
   STANDARD: { bg: 'bg-gray-50',    border: 'border-gray-300',    icon: FileText, label: 'Estándar' },
   SMART:    { bg: 'bg-blue-50',    border: 'border-blue-400',    icon: Database, label: 'Inteligente' },
-  MASTER:   { bg: 'bg-violet-50',  border: 'border-violet-500',  icon: Sparkles, label: 'Maestro' },
+  MASTER:   { bg: 'bg-gray-50',  border: 'border-gray-500',  icon: Sparkles, label: 'Maestro' },
   LIVE:     { bg: 'bg-emerald-50', border: 'border-emerald-500', icon: Activity, label: 'Vivo' },
   FILE:     { bg: 'bg-amber-50',   border: 'border-amber-400',   icon: Paperclip, label: 'Archivo' },
 };
@@ -89,7 +89,7 @@ function PaperNode({ data }: NodeProps<Node<PaperNodeData>>) {
 
         {data.staleCount > 0 && (
           <span
-            className="text-[9px] font-bold text-orange-700 bg-orange-100 border border-orange-200 px-1.5 py-0.5 rounded-full"
+            className="text-[9px] font-bold text-orange-700 bg-orange-100 border border-orange-200 px-1.5 py-0.5 rounded-[3px]"
             title={`${data.staleCount} sección(es) desactualizada(s)`}
           >
             {data.staleCount} ⚠
@@ -170,7 +170,7 @@ function PapersGraphInner({ auditId }: PapersGraphViewProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
+        <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
         <p className="text-sm text-gray-500">Construyendo el grafo de conocimiento…</p>
       </div>
     );
@@ -206,7 +206,7 @@ function PapersGraphInner({ auditId }: PapersGraphViewProps) {
           <StatChip label="Vínculos" value={data.stats.totalLinks} color="text-gray-700" />
           <span className="w-px h-4 bg-gray-200" />
           <StatChip label="SMART" value={data.stats.smartPapers} color="text-blue-600" />
-          <StatChip label="MASTER" value={data.stats.masterPapers} color="text-violet-600" />
+          <StatChip label="MASTER" value={data.stats.masterPapers} color="text-gray-600" />
           <span className="w-px h-4 bg-gray-200" />
           <StatChip label="Sincronizados" value={data.stats.syncedPapers} color="text-emerald-600" />
           {data.stats.stalePapers > 0 && (

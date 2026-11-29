@@ -335,7 +335,7 @@ function TemplateEditorModal({
                   >
                     {open ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4 text-slate-400" />}
                     <span className={cn('text-sm font-semibold', cfg.color)}>{phase.name}</span>
-                    <span className="ml-auto rounded-full bg-white/70 px-2 py-0.5 text-[11px] text-slate-500">
+                    <span className="ml-auto rounded-[3px] bg-white/70 px-2 py-0.5 text-[11px] text-slate-500">
                       {phase.folders.length} carpetas
                     </span>
                   </button>
@@ -507,12 +507,12 @@ function TemplateCard({
           <div className="flex items-center gap-2">
             <h3 className="truncate text-sm font-semibold text-slate-800">{template.name}</h3>
             {template.isDefault && (
-              <span className="shrink-0 flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+              <span className="shrink-0 flex items-center gap-1 rounded-[3px] bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
                 <Star className="h-2.5 w-2.5" /> Default
               </span>
             )}
             {template.isSystem && (
-              <span className="shrink-0 flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+              <span className="shrink-0 flex items-center gap-1 rounded-[3px] bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
                 <Lock className="h-2.5 w-2.5" /> Sistema
               </span>
             )}

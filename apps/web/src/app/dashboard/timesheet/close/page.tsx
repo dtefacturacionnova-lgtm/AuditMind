@@ -207,12 +207,12 @@ export default function HoursClosePage() {
                       <td className="px-3 py-2.5">
                         {r.status === 'CLOSED' ? (
                           <span className="inline-flex flex-col">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 font-medium w-fit"><LockKeyhole className="w-3 h-3" /> Cerrado</span>
+                            <span className="inline-flex items-center gap-1 rounded-[3px] bg-emerald-100 text-emerald-700 px-2 py-0.5 font-medium w-fit"><LockKeyhole className="w-3 h-3" /> Cerrado</span>
                             <span className="text-[10px] text-gray-400 mt-0.5">{r.closedAt ? fmtDate(r.closedAt) : ''}{r.closedByName ? ` · ${r.closedByName}` : ''}</span>
                           </span>
                         ) : (
                           <span className="inline-flex flex-col">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-600 px-2 py-0.5 font-medium w-fit"><LockOpen className="w-3 h-3" /> Abierto</span>
+                            <span className="inline-flex items-center gap-1 rounded-[3px] bg-gray-100 text-gray-600 px-2 py-0.5 font-medium w-fit"><LockOpen className="w-3 h-3" /> Abierto</span>
                             {r.reopenedAt && <span className="text-[10px] text-gray-400 mt-0.5">Reabierto el {fmtDate(r.reopenedAt)}</span>}
                           </span>
                         )}
@@ -284,7 +284,7 @@ function Warnings({ warnings }: { warnings: PeriodWarning[] }) {
   return (
     <div className="flex flex-wrap gap-1 max-w-[18rem]">
       {warnings.map(w => (
-        <span key={w.code} title={w.detail} className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 text-[10px] font-medium">
+        <span key={w.code} title={w.detail} className="inline-flex items-center gap-1 rounded-[3px] bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 text-[10px] font-medium">
           <AlertTriangle className="w-3 h-3" /> {WARNING_LABELS[w.code]}
         </span>
       ))}
@@ -328,8 +328,8 @@ function PersonDetailModal({ row, year, month, onClose }: { row: PeriodPersonRow
                   <td className="px-3 py-1.5 whitespace-nowrap text-gray-600">{fmtDate(e.workDate)}</td>
                   <td className="px-3 py-1.5 text-gray-700">
                     {e.auditTitle ?? CATEGORY_LABELS[e.category]}
-                    {e.category === 'CLIENT_NON_BILLABLE' && <span className="ml-1.5 rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-medium">No facturable{e.nonBillableReason ? ` · ${NON_BILLABLE_REASON_LABELS[e.nonBillableReason]}` : ''}</span>}
-                    {e.afterClose && <span className="ml-1.5 rounded-full bg-blue-100 text-blue-700 px-2 py-0.5 text-[10px] font-medium">Ajuste posterior</span>}
+                    {e.category === 'CLIENT_NON_BILLABLE' && <span className="ml-1.5 rounded-[3px] bg-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-medium">No facturable{e.nonBillableReason ? ` · ${NON_BILLABLE_REASON_LABELS[e.nonBillableReason]}` : ''}</span>}
+                    {e.afterClose && <span className="ml-1.5 rounded-[3px] bg-blue-100 text-blue-700 px-2 py-0.5 text-[10px] font-medium">Ajuste posterior</span>}
                   </td>
                   <td className="px-3 py-1.5 text-right font-bold text-gray-800">{formatHours(e.hours)}</td>
                   <td className="px-3 py-1.5 text-gray-600">{e.description ?? <span className="text-red-400">sin descripción</span>}</td>

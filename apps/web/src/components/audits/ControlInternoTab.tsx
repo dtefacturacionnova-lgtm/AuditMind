@@ -29,9 +29,9 @@ function StageChip({ stage }: { stage: ControlInternoStage }) {
   return (
     <div className={`flex flex-col items-center gap-1.5 min-w-[104px] px-2 ${!stage.available ? 'opacity-40' : ''}`}>
       <div className={`flex items-center justify-center w-9 h-9 rounded-full border-2 ${
-        hasSignal ? 'border-amber-400 bg-amber-50' : stage.available ? 'border-indigo-300 bg-indigo-50' : 'border-gray-200 bg-gray-50'
+        hasSignal ? 'border-amber-400 bg-amber-50' : stage.available ? 'border-gray-300 bg-gray-50' : 'border-gray-200 bg-gray-50'
       }`}>
-        <Icon className={`w-4 h-4 ${hasSignal ? 'text-amber-600' : stage.available ? 'text-indigo-600' : 'text-gray-300'}`} />
+        <Icon className={`w-4 h-4 ${hasSignal ? 'text-amber-600' : stage.available ? 'text-gray-600' : 'text-gray-300'}`} />
       </div>
       <p className="text-[11px] font-semibold text-gray-700 text-center leading-tight">{stage.label}</p>
       <p className={`text-[10px] text-center leading-tight ${hasSignal ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>
@@ -45,7 +45,7 @@ function RiskRow({ risk, onClick }: { risk: ControlInternoRiskRow; onClick: () =
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-white rounded-xl border border-gray-200 hover:border-indigo-300 hover:shadow-sm transition-all text-left"
+      className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-white rounded-xl border border-gray-200 hover:border-gray-300 hover:shadow-sm transition-all text-left"
     >
       <div className="min-w-0">
         <p className="text-sm font-medium text-gray-800 truncate">{risk.label}</p>
@@ -53,7 +53,7 @@ function RiskRow({ risk, onClick }: { risk: ControlInternoRiskRow; onClick: () =
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {risk.badge && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 border border-indigo-200 text-indigo-700">
+          <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-medium bg-gray-50 border border-gray-200 text-gray-700">
             {risk.badge}
           </span>
         )}
@@ -107,7 +107,7 @@ export function ControlInternoTab({ auditId }: { auditId: string }) {
           <button
             onClick={handleDownloadReport}
             disabled={downloading}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-lg hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-50 transition-colors shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-lg hover:border-gray-300 hover:text-gray-700 disabled:opacity-50 transition-colors shrink-0"
             title="Descargar Reporte Integrado de Control Interno (PDF)"
           >
             {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}

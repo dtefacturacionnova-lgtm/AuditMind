@@ -71,7 +71,7 @@ function renderHeatMap(rows: Record<string, unknown>[]): string {
             ${cols.map(c => {
               const val = String(r[c] ?? '');
               const isConc = c === concentracionCol;
-              const cls = isConc && /alta/i.test(val) ? 'badge-critical' : isConc && /media/i.test(val) ? 'badge-medium' : isConc && /baja/i.test(val) ? 'badge-low' : '';
+              const cls = isConc && /alta/i.test(val) ? 'badge-high' : isConc && /media/i.test(val) ? 'badge-medium' : isConc && /baja/i.test(val) ? 'badge-low' : '';
               return `<td>${cls ? `<span class="badge ${cls}">${esc(val)}</span>` : esc(val)}</td>`;
             }).join('')}
           </tr>`).join('')}

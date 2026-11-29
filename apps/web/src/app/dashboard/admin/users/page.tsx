@@ -55,10 +55,10 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_COLORS: Record<string, string> = {
   SUPER_ADMIN:    'bg-gray-900 text-white',
   ADMIN:          'bg-red-100 text-red-700',
-  CAE:            'bg-purple-100 text-purple-700',
-  AUDIT_MANAGER:  'bg-indigo-100 text-indigo-700',
+  CAE:            'bg-gray-100 text-gray-700',
+  AUDIT_MANAGER:  'bg-gray-100 text-gray-700',
   SENIOR_AUDITOR: 'bg-blue-100 text-blue-700',
-  AUDITOR:        'bg-sky-100 text-sky-700',
+  AUDITOR:        'bg-gray-100 text-gray-700',
   AUDITEE:        'bg-gray-100 text-gray-600',
   READ_ONLY:      'bg-gray-100 text-gray-600',
 };
@@ -147,8 +147,8 @@ function AvatarInitial({ name, avatarUrl }: { name: string; avatarUrl?: string }
   const initial = name?.charAt(0).toUpperCase() ?? '?';
   // Deterministic color from name
   const colors = [
-    'bg-blue-500', 'bg-indigo-500', 'bg-purple-500', 'bg-emerald-500',
-    'bg-teal-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500',
+    'bg-blue-500', 'bg-nc-accent', 'bg-nc-accent', 'bg-emerald-500',
+    'bg-nc-accent', 'bg-amber-500', 'bg-rose-500', 'bg-nc-accent',
   ];
   const idx = name.charCodeAt(0) % colors.length;
   return (
@@ -162,7 +162,7 @@ function RoleBadge({ role }: { role: string }) {
   const color = ROLE_COLORS[role] ?? 'bg-gray-100 text-gray-600';
   const label = ROLE_LABELS[role] ?? role;
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${color}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-medium ${color}`}>
       {label}
     </span>
   );
@@ -170,12 +170,12 @@ function RoleBadge({ role }: { role: string }) {
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return isActive ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-medium bg-emerald-50 text-emerald-700">
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
       Activo
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-medium bg-gray-100 text-gray-500">
       <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
       Inactivo
     </span>
@@ -463,8 +463,8 @@ function UsersPageInner() {
 
           <div className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-sky-50 rounded-lg">
-                <ShieldCheck className="h-4 w-4 text-sky-600" />
+              <div className="p-2 bg-gray-50 rounded-lg">
+                <ShieldCheck className="h-4 w-4 text-gray-600" />
               </div>
               <div>
                 <p className="text-xs text-gray-500">Auditores</p>
@@ -475,8 +475,8 @@ function UsersPageInner() {
 
           <div className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-indigo-50 rounded-lg">
-                <ShieldCheck className="h-4 w-4 text-indigo-600" />
+              <div className="p-2 bg-gray-50 rounded-lg">
+                <ShieldCheck className="h-4 w-4 text-gray-600" />
               </div>
               <div>
                 <p className="text-xs text-gray-500">Gerentes / CAE</p>
@@ -564,7 +564,7 @@ function UsersPageInner() {
                                     {u.email}
                                   </p>
                                   {u.organizationName && (
-                                    <p className="text-[11px] text-indigo-500 truncate leading-tight mt-0.5">{u.organizationName}</p>
+                                    <p className="text-[11px] text-gray-500 truncate leading-tight mt-0.5">{u.organizationName}</p>
                                   )}
                                 </div>
                               </div>
@@ -584,7 +584,7 @@ function UsersPageInner() {
                             <td className="px-4 py-3">
                               <StatusBadge isActive={u.active} />
                               {u.invitePending && u.active && (
-                                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700" title="Todavía no aceptó la invitación ni entró al sistema">
+                                <p className="mt-1 inline-flex items-center gap-1 rounded-[3px] bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700" title="Todavía no aceptó la invitación ni entró al sistema">
                                   <Mail className="h-3 w-3" /> Invitación pendiente
                                 </p>
                               )}

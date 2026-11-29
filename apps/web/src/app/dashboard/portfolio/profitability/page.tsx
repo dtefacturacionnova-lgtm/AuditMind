@@ -46,7 +46,7 @@ function EngagementRow({ item, closeEnabled }: { item: PortfolioProfitabilitySum
           Ejercicio fiscal {item.fiscalYear}
           {provisional && (
             <span
-              className="ml-2 rounded-full bg-blue-50 text-blue-600 px-2 py-0.5 text-[10px] font-medium"
+              className="ml-2 rounded-[3px] bg-blue-50 text-blue-600 px-2 py-0.5 text-[10px] font-medium"
               title={`${(item.totales.horasProvisionales ?? 0).toFixed(1)}h son de meses sin cerrar: el margen puede cambiar.`}
             >
               provisional
@@ -153,7 +153,7 @@ export default function PortfolioProfitabilityPage() {
           <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gray-300" /> No calculable</span>
           {closeEnabled && (
             <span className="flex items-center gap-1.5">
-              <span className="rounded-full bg-blue-50 text-blue-600 px-2 py-0.5 text-[10px] font-medium">provisional</span>
+              <span className="rounded-[3px] bg-blue-50 text-blue-600 px-2 py-0.5 text-[10px] font-medium">provisional</span>
               tiene horas de meses sin cerrar; las de meses cerrados usan el costo y la tarifa congelados al cerrar
             </span>
           )}

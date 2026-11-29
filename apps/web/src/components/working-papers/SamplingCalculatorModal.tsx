@@ -133,8 +133,8 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
-              <Calculator className="w-5 h-5 text-violet-600" />
+            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
+              <Calculator className="w-5 h-5 text-gray-600" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">Calculadora de Muestreo</h2>
@@ -151,7 +151,7 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
           <button
             onClick={() => { setMethod('MUS'); reset(); }}
             className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-              method === 'MUS' ? 'bg-white text-violet-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+              method === 'MUS' ? 'bg-white text-gray-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
             <TrendingUp className="w-4 h-4" />
@@ -160,7 +160,7 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
           <button
             onClick={() => { setMethod('ATTRIBUTE'); reset(); }}
             className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-              method === 'ATTRIBUTE' ? 'bg-white text-violet-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+              method === 'ATTRIBUTE' ? 'bg-white text-gray-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
             <Hash className="w-4 h-4" />
@@ -216,7 +216,7 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
               <button
                 onClick={runMUS}
                 disabled={loading || !bookValue || !tolerableMisstatement}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
                 Calcular tamaño de muestra MUS
@@ -266,7 +266,7 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
               <button
                 onClick={runAttribute}
                 disabled={loading || !tolerableDeviation}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
                 Calcular tamaño de muestra por Atributos
@@ -284,10 +284,10 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
 
           {/* ── MUS Result ── */}
           {musResult && (
-            <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 space-y-3">
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-violet-600" />
-                <h3 className="font-bold text-violet-900">Resultado MUS</h3>
+                <CheckCircle2 className="w-5 h-5 text-gray-600" />
+                <h3 className="font-bold text-gray-900">Resultado MUS</h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Metric label="Tamaño de muestra" value={musResult.sample_size.toLocaleString('es-CL')} highlight />
@@ -295,20 +295,20 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
                 <Metric label="Factor de confianza" value={String(musResult.confidence_factor)} />
                 <Metric label="Factor de expansión" value={String(musResult.expansion_factor)} />
               </div>
-              <p className="text-xs text-violet-800 italic leading-relaxed">{musResult.methodology_note}</p>
+              <p className="text-xs text-gray-800 italic leading-relaxed">{musResult.methodology_note}</p>
               <ActionRow onCopy={handleCopy} onInsert={onInsert ? handleInsert : undefined} />
             </div>
           )}
 
           {/* ── Attribute Result ── */}
           {attrResult && (
-            <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 space-y-3">
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-violet-600" />
-                <h3 className="font-bold text-violet-900">Resultado Atributos</h3>
+                <CheckCircle2 className="w-5 h-5 text-gray-600" />
+                <h3 className="font-bold text-gray-900">Resultado Atributos</h3>
               </div>
               <Metric label="Tamaño de muestra" value={attrResult.sample_size.toLocaleString('es-CL')} highlight />
-              <p className="text-xs text-violet-800 italic leading-relaxed">{attrResult.methodology_note}</p>
+              <p className="text-xs text-gray-800 italic leading-relaxed">{attrResult.methodology_note}</p>
               <ActionRow onCopy={handleCopy} onInsert={onInsert ? handleInsert : undefined} />
             </div>
           )}
@@ -331,7 +331,7 @@ function NumField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
+        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent"
       />
       {hint && <p className="text-[10px] text-gray-400 mt-0.5">{hint}</p>}
     </div>
@@ -347,7 +347,7 @@ function SelectField({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 bg-white"
       >
         {options.map(o => (<option key={o.value} value={o.value}>{o.label}</option>))}
       </select>
@@ -357,9 +357,9 @@ function SelectField({
 
 function Metric({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="bg-white rounded-lg p-2.5 border border-violet-100">
+    <div className="bg-white rounded-lg p-2.5 border border-gray-100">
       <p className="text-[10px] uppercase tracking-wide text-gray-500 font-medium">{label}</p>
-      <p className={`mt-0.5 font-bold ${highlight ? 'text-2xl text-violet-700' : 'text-base text-gray-800'}`}>
+      <p className={`mt-0.5 font-bold ${highlight ? 'text-2xl text-gray-700' : 'text-base text-gray-800'}`}>
         {value}
       </p>
     </div>
@@ -368,10 +368,10 @@ function Metric({ label, value, highlight }: { label: string; value: string; hig
 
 function ActionRow({ onCopy, onInsert }: { onCopy: () => void; onInsert?: () => void }) {
   return (
-    <div className="flex items-center gap-2 pt-2 border-t border-violet-200">
+    <div className="flex items-center gap-2 pt-2 border-t border-gray-200">
       <button
         onClick={onCopy}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-violet-200 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-50 transition-colors"
+        className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50 transition-colors"
       >
         <Copy className="w-3 h-3" />
         Copiar al portapapeles
@@ -379,7 +379,7 @@ function ActionRow({ onCopy, onInsert }: { onCopy: () => void; onInsert?: () => 
       {onInsert && (
         <button
           onClick={onInsert}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 text-white text-xs font-semibold rounded-lg hover:bg-violet-700 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover transition-colors"
         >
           <FileDigit className="w-3 h-3" />
           Insertar en sección

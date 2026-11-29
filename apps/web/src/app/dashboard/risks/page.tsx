@@ -12,16 +12,11 @@ import {
   Minus, AlertTriangle, BarChart3, X, Loader2, CheckCircle2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { RiskHeatmap } from '@/components/brand/RiskHeatmap';
+import { RiskTag } from '@/components/brand/NcTags';
+import { riskLevelFromScore } from '@/lib/brand/semaforo';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function matrixColor(p: number, i: number): string {
-  const score = p * i;
-  if (score >= 20) return 'bg-red-500 text-white';
-  if (score >= 15) return 'bg-orange-400 text-white';
-  if (score >= 8)  return 'bg-amber-300 text-amber-900';
-  return 'bg-green-200 text-green-800';
-}
 
 function TrendIcon({ trend }: { trend: RiskTrend }) {
   if (trend === 'INCREASING')  return <TrendingUp  className="w-3.5 h-3.5 text-red-500" />;
@@ -45,69 +40,7 @@ function RiskMatrix({ risks }: { risks: RiskRegister[] }) {
         <BarChart3 className="w-4 h-4 text-nc-text" />
         Mapa de Riesgos (Inherente)
       </h3>
-      <div className="flex gap-2">
-        {/* Y-axis label */}
-        <div className="flex flex-col justify-around items-center w-5">
-          {[5, 4, 3, 2, 1].map(p => (
-            <span key={p} className="text-[10px] text-gray-400 font-medium">{p}</span>
-          ))}
-        </div>
-
-        {/* Grid */}
-        <div className="flex-1">
-          <div className="grid grid-rows-5 gap-1">
-            {[5, 4, 3, 2, 1].map(prob => (
-              <div key={prob} className="grid grid-cols-5 gap-1">
-                {[1, 2, 3, 4, 5].map(imp => {
-                  const score = prob * imp;
-                  const count = grid[`${prob}-${imp}`] ?? 0;
-                  return (
-                    <div
-                      key={imp}
-                      title={`P=${prob}, I=${imp} → Score=${score}`}
-                      className={cn(
-                        'aspect-square rounded flex items-center justify-center text-xs font-bold transition-all',
-                        matrixColor(prob, imp),
-                        count > 0 ? 'ring-2 ring-offset-1 ring-gray-900/20 scale-105' : 'opacity-60',
-                      )}
-                    >
-                      {count > 0 ? count : ''}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {/* X-axis labels */}
-          <div className="grid grid-cols-5 gap-1 mt-1">
-            {[1, 2, 3, 4, 5].map(i => (
-              <span key={i} className="text-[10px] text-gray-400 text-center">{i}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Axes labels */}
-      <div className="mt-2 flex justify-between text-[10px] text-gray-400">
-        <span className="rotate-0">↑ Probabilidad</span>
-        <span>Impacto →</span>
-      </div>
-
-      {/* Legend */}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {[
-          { label: 'Crítico (≥20)',  cls: 'bg-red-500' },
-          { label: 'Alto (15-19)',    cls: 'bg-orange-400' },
-          { label: 'Medio (8-14)',   cls: 'bg-amber-300' },
-          { label: 'Bajo (<8)',      cls: 'bg-green-200' },
-        ].map(({ label, cls }) => (
-          <div key={label} className="flex items-center gap-1">
-            <div className={cn('w-3 h-3 rounded', cls)} />
-            <span className="text-[10px] text-gray-500">{label}</span>
-          </div>
-        ))}
-      </div>
+      <RiskHeatmap counts={grid} />
     </div>
   );
 }
@@ -300,21 +233,11 @@ function RiskModal({
           <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
             <div className="text-center">
               <p className="text-[10px] text-gray-500 mb-1">Riesgo Inherente</p>
-              <span className={cn(
-                'inline-flex items-center px-3 py-1 rounded-full text-sm font-bold',
-                inherentColor.bg, inherentColor.text,
-              )}>
-                {inherentScore} — {inherentColor.label}
-              </span>
+              <RiskTag level={inherentColor.level}>{inherentScore} — {inherentColor.label}</RiskTag>
             </div>
             <div className="text-center">
               <p className="text-[10px] text-gray-500 mb-1">Riesgo Residual</p>
-              <span className={cn(
-                'inline-flex items-center px-3 py-1 rounded-full text-sm font-bold',
-                residualColor.bg, residualColor.text,
-              )}>
-                {residualScore} — {residualColor.label}
-              </span>
+              <RiskTag level={residualColor.level}>{residualScore} — {residualColor.label}</RiskTag>
             </div>
           </div>
         </form>
@@ -365,10 +288,12 @@ export default function RisksPage() {
     if (filterCat !== 'all' && r.category !== filterCat) return false;
     if (filterLevel !== 'all') {
       const s = r.residualScore;
-      if (filterLevel === 'critical' && s < 20)  return false;
-      if (filterLevel === 'high'     && (s < 15 || s >= 20)) return false;
-      if (filterLevel === 'medium'   && (s < 8  || s >= 15)) return false;
-      if (filterLevel === 'low'      && s >= 8)  return false;
+      // Los cortes son los del semáforo (lib/brand/semaforo.ts): Bajo 1–4, Medio 5–9, Alto 10–19, Crítico 20 o más.
+      const level = riskLevelFromScore(s);
+      if (filterLevel === 'critical' && level !== 'critico') return false;
+      if (filterLevel === 'high'     && level !== 'alto')    return false;
+      if (filterLevel === 'medium'   && level !== 'medio')   return false;
+      if (filterLevel === 'low'      && level !== 'bajo' && level !== 'sin-evaluar') return false;
     }
     return true;
   });
@@ -404,16 +329,16 @@ export default function RisksPage() {
         {/* ── KPI Cards ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: 'Total Riesgos',    value: stats?.total ?? 0,     color: 'bg-nc-accent text-white', icon: ShieldAlert },
-            { label: 'Críticos',         value: stats?.critical ?? 0,  color: 'bg-red-600 text-white',   icon: AlertTriangle },
-            { label: 'Altos',            value: stats?.high ?? 0,      color: 'bg-orange-500 text-white',icon: AlertTriangle },
-            { label: 'Tendencia ↑',      value: stats?.increasing ?? 0,color: 'bg-amber-500 text-white', icon: TrendingUp },
+            { label: 'Total Riesgos',    value: stats?.total ?? 0,     color: 'border border-nc-line bg-nc-panel text-nc-text', icon: ShieldAlert },
+            { label: 'Críticos',         value: stats?.critical ?? 0,  color: 'bg-sem-rojo text-sem-ink', icon: AlertTriangle },
+            { label: 'Altos',            value: stats?.high ?? 0,      color: 'bg-sem-naranja text-sem-ink', icon: AlertTriangle },
+            { label: 'Tendencia ↑',      value: stats?.increasing ?? 0,color: 'border border-nc-line bg-nc-panel text-nc-text', icon: TrendingUp },
           ].map(({ label, value, color, icon: Icon }) => (
             <div key={label} className={cn('rounded-xl p-4 flex items-center gap-3', color)}>
-              <Icon className="w-6 h-6 opacity-80 shrink-0" />
+              <Icon className="w-6 h-6 shrink-0" />
               <div>
                 <p className="text-2xl font-bold leading-tight">{value}</p>
-                <p className="text-xs opacity-80">{label}</p>
+                <p className="text-xs">{label}</p>
               </div>
             </div>
           ))}
@@ -466,7 +391,7 @@ export default function RisksPage() {
                       </span>
                       <div className="flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden">
                         <div
-                          className="bg-nc-accent h-full rounded-full transition-all"
+                          className="bg-nc-text h-full rounded-[2px] transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -502,10 +427,10 @@ export default function RisksPage() {
               className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 text-gray-600 focus:outline-none"
             >
               <option value="all">Todos los niveles</option>
-              <option value="critical">Crítico (≥20)</option>
-              <option value="high">Alto (15-19)</option>
-              <option value="medium">Medio (8-14)</option>
-              <option value="low">Bajo (&lt;8)</option>
+              <option value="critical">Crítico (20–25)</option>
+              <option value="high">Alto (10–19)</option>
+              <option value="medium">Medio (5–9)</option>
+              <option value="low">Bajo (&lt;5)</option>
             </select>
 
             {/* Category filter */}
@@ -584,7 +509,7 @@ export default function RisksPage() {
                     {/* Category */}
                     <div className="col-span-2">
                       <span className={cn(
-                        'text-[11px] font-medium px-2 py-0.5 rounded-full',
+                        'text-[11px] font-medium px-2 py-0.5 rounded-[3px]',
                         CATEGORY_COLORS[risk.category],
                       )}>
                         {risk.category.charAt(0).toUpperCase() + risk.category.slice(1)}
@@ -598,22 +523,12 @@ export default function RisksPage() {
 
                     {/* Inherent score */}
                     <div className="col-span-2 flex justify-center">
-                      <span className={cn(
-                        'px-2.5 py-0.5 rounded-full text-xs font-bold',
-                        inherent.bg, inherent.text,
-                      )}>
-                        {risk.inherentScore} · {inherent.label}
-                      </span>
+                      <RiskTag level={inherent.level}>{risk.inherentScore} · {inherent.label}</RiskTag>
                     </div>
 
                     {/* Residual score */}
                     <div className="col-span-2 flex justify-center">
-                      <span className={cn(
-                        'px-2.5 py-0.5 rounded-full text-xs font-bold',
-                        residual.bg, residual.text,
-                      )}>
-                        {risk.residualScore} · {residual.label}
-                      </span>
+                      <RiskTag level={residual.level}>{risk.residualScore} · {residual.label}</RiskTag>
                     </div>
 
                     {/* Actions */}

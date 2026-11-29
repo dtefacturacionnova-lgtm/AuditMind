@@ -230,7 +230,7 @@ export const CONFIRMATION_STATUS_CONFIG: Record<ConfirmationStatus, {
   RECEIVED:      { label: 'Recibida',             color: 'text-amber-700',  bg: 'bg-amber-100',  dot: 'bg-amber-500' },
   RECONCILED:    { label: 'Conciliada',           color: 'text-emerald-700',bg: 'bg-emerald-100',dot: 'bg-emerald-500' },
   NO_RESPONSE:   { label: 'Sin Respuesta',        color: 'text-red-700',    bg: 'bg-red-100',    dot: 'bg-red-500' },
-  ALT_PROCEDURE: { label: 'Proc. Alternativo',    color: 'text-purple-700', bg: 'bg-purple-100', dot: 'bg-purple-500' },
+  ALT_PROCEDURE: { label: 'Proc. Alternativo',    color: 'text-gray-700', bg: 'bg-gray-100', dot: 'bg-nc-accent' },
 };
 
 export const CONFIRMATION_TYPE_CONFIG: Record<ConfirmationType, { label: string; icon: string }> = {

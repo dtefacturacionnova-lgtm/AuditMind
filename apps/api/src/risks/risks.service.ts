@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { assertInOrg } from '../common/utils/tenant.util';
+import { riskLevelFromScore } from '../common/brand/brand';
 import {
   IsString, IsOptional, IsInt, Min, Max, IsIn, IsArray,
 } from 'class-validator';
@@ -171,10 +172,12 @@ export class RisksService {
       select: { inherentScore: true, residualScore: true, trend: true },
     });
 
-    const critical = risks.filter(r => r.residualScore >= 20).length;
-    const high     = risks.filter(r => r.residualScore >= 15 && r.residualScore < 20).length;
-    const medium   = risks.filter(r => r.residualScore >= 8  && r.residualScore < 15).length;
-    const low      = risks.filter(r => r.residualScore < 8).length;
+    // Cortes del semáforo del manual de marca (common/brand/brand.ts, igual que la web): Bajo 1–4, Medio 5–9, Alto 10–19, Crítico 20 o más.
+    const levelOf = (score: number) => riskLevelFromScore(score);
+    const critical = risks.filter(r => levelOf(r.residualScore) === 'critico').length;
+    const high     = risks.filter(r => levelOf(r.residualScore) === 'alto').length;
+    const medium   = risks.filter(r => levelOf(r.residualScore) === 'medio').length;
+    const low      = risks.filter(r => levelOf(r.residualScore) !== 'critico' && levelOf(r.residualScore) !== 'alto' && levelOf(r.residualScore) !== 'medio').length;
     const increasing = risks.filter(r => r.trend === 'INCREASING').length;
 
     return { total: risks.length, critical, high, medium, low, increasing };

@@ -80,7 +80,7 @@ function MessageBubble({ msg }: {
 // ─── File tag ─────────────────────────────────────────────────────────────────
 function FileTag({ name, onRemove }: { name: string; onRemove: () => void }) {
   return (
-    <div className="flex items-center gap-1.5 bg-nc-hover border border-nc-line-strong text-nc-accent text-xs rounded-full px-2.5 py-1">
+    <div className="flex items-center gap-1.5 bg-nc-hover border border-nc-line-strong text-nc-accent text-xs rounded-[3px] px-2.5 py-1">
       <Paperclip className="w-3 h-3 shrink-0" />
       <span className="max-w-[180px] truncate">{name}</span>
       <button onClick={onRemove} className="hover:text-nc-danger transition-colors">
@@ -379,7 +379,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
               <p className="text-sm text-nc-muted mt-2 leading-relaxed">{request.description}</p>
             )}
           </div>
-          <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap ${st.bg} ${st.color}`}>
+          <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold border whitespace-nowrap ${st.bg} ${st.color}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
             {st.label}
           </span>

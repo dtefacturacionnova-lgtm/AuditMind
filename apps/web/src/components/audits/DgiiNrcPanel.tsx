@@ -108,9 +108,9 @@ export function DgiiNrcPanel() {
     <div className="space-y-5">
 
       {/* ── Stats ── */}
-      <div className="bg-gradient-to-r from-violet-50 to-blue-50 border border-violet-200 rounded-2xl p-4">
+      <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
         <div className="flex items-center gap-3">
-          <Database className="w-8 h-8 text-violet-600 shrink-0" />
+          <Database className="w-8 h-8 text-gray-600 shrink-0" />
           <div className="flex-1 min-w-0">
             <h3 className="text-sm font-bold text-gray-900">Padrón DGII — caché local</h3>
             {stats && stats.total > 0 ? (
@@ -131,7 +131,7 @@ export function DgiiNrcPanel() {
       {/* ── Import block ── */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5">
         <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
-          <Upload className="w-4 h-4 text-violet-600" />
+          <Upload className="w-4 h-4 text-gray-600" />
           Importar / actualizar padrón
         </h3>
 
@@ -146,9 +146,9 @@ export function DgiiNrcPanel() {
             />
             <button
               onClick={() => fileRef.current?.click()}
-              className="w-full border-2 border-dashed border-violet-300 rounded-xl p-6 text-center hover:bg-violet-50/30 transition-colors"
+              className="w-full border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50/30 transition-colors"
             >
-              <Upload className="w-6 h-6 text-violet-400 mx-auto mb-2" />
+              <Upload className="w-6 h-6 text-gray-400 mx-auto mb-2" />
               <p className="text-sm font-semibold text-gray-700">Subir archivo CSV</p>
               <p className="text-xs text-gray-500 mt-1">Columnas: nit, nrc, nombre, estado, giro, categoria, fechaInscripcion, direccion</p>
             </button>
@@ -158,7 +158,7 @@ export function DgiiNrcPanel() {
 
         {parsedRecords.length > 0 && (
           <div className="space-y-3">
-            <div className="bg-violet-50 border border-violet-200 rounded-xl p-3 flex items-center justify-between">
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-gray-800">{filename}</p>
                 <p className="text-xs text-gray-600">{parsedRecords.length.toLocaleString('es-CL')} contribuyentes listos</p>
@@ -174,7 +174,7 @@ export function DgiiNrcPanel() {
               <button
                 onClick={handleImport}
                 disabled={importMut.isPending}
-                className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
               >
                 {importMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
                 Importar {parsedRecords.length.toLocaleString('es-CL')} registros
@@ -202,7 +202,7 @@ export function DgiiNrcPanel() {
       {/* ── Verify block ── */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5">
         <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
-          <Search className="w-4 h-4 text-violet-600" />
+          <Search className="w-4 h-4 text-gray-600" />
           Verificar NITs (anti-facturas de favor)
         </h3>
 
@@ -211,7 +211,7 @@ export function DgiiNrcPanel() {
           onChange={e => setNitsInput(e.target.value)}
           placeholder="Pega aquí los NITs a verificar (uno por línea, separados por coma, espacio o salto de línea).&#10;Ej:&#10;06140811960017&#10;06141911950021&#10;..."
           rows={6}
-          className="w-full text-sm font-mono border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"
+          className="w-full text-sm font-mono border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
         />
         <div className="flex items-center justify-between mt-2">
           <p className="text-[10px] text-gray-500">
@@ -220,7 +220,7 @@ export function DgiiNrcPanel() {
           <button
             onClick={handleVerify}
             disabled={verifyMut.isPending || !nitsInput.trim()}
-            className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
           >
             {verifyMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             Verificar

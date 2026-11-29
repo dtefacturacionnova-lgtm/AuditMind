@@ -12,7 +12,7 @@ const AGENTS = [
     name: 'MINERVA',
     role: 'Coordinadora de Auditoría IA',
     description: 'Planificación, riesgo, materiality, estrategia de auditoría',
-    color: 'bg-indigo-600',
+    color: 'bg-nc-accent',
     badge: 'Flash',
   },
   {
@@ -20,7 +20,7 @@ const AGENTS = [
     name: 'SCRIPTORIUM',
     role: 'Generador de Programas de Trabajo',
     description: 'Crea programas de auditoría personalizados con procedimientos NIA',
-    color: 'bg-violet-600',
+    color: 'bg-nc-accent',
     badge: 'Flash',
   },
   {
@@ -60,7 +60,7 @@ const AGENTS = [
     name: 'CASSANDRA',
     role: 'Analista Predictiva de Riesgos',
     description: 'Modelos predictivos, tendencias de riesgo, alertas tempranas',
-    color: 'bg-purple-600',
+    color: 'bg-nc-accent',
     badge: 'Flash ✦',
   },
   {
@@ -76,7 +76,7 @@ const AGENTS = [
     name: 'SENADO',
     role: 'Especialista en Compliance',
     description: 'Regulaciones, cumplimiento normativo, Ley Karin, SOX, GDPR',
-    color: 'bg-teal-600',
+    color: 'bg-nc-accent',
     badge: 'Flash ✦',
   },
   {
@@ -92,7 +92,7 @@ const AGENTS = [
     name: 'FENIX',
     role: 'Seguimiento de Recomendaciones',
     description: 'Monitoreo de implementación, avance de planes de acción',
-    color: 'bg-cyan-600',
+    color: 'bg-nc-accent',
     badge: 'Flash',
   },
   {
@@ -116,7 +116,7 @@ const AGENTS = [
     name: 'MINERVA QAIP',
     role: 'Calidad e Mejora Continua (QAIP)',
     description: 'Evaluaciones IIA, autoevaluaciones, mejoras al departamento',
-    color: 'bg-pink-600',
+    color: 'bg-nc-accent',
     badge: 'Flash',
   },
 ] as const;
@@ -132,8 +132,8 @@ interface Message {
 
 // Gemini model badge styles
 const BADGE_STYLES: Record<string, string> = {
-  'Flash':   'bg-sky-100 text-sky-700 border border-sky-200',
-  'Flash ✦': 'bg-indigo-100 text-indigo-700 border border-indigo-200',
+  'Flash':   'bg-gray-100 text-gray-700 border border-gray-200',
+  'Flash ✦': 'bg-gray-100 text-gray-700 border border-gray-200',
 };
 
 export default function AIPage() {

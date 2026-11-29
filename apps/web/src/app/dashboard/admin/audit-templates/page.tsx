@@ -75,7 +75,7 @@ const PHASE_TYPE_COLORS: Record<PhaseType, string> = {
   PLANNING:  'bg-blue-50 text-blue-700 border-blue-200',
   FIELDWORK: 'bg-amber-50 text-amber-700 border-amber-200',
   REPORTING: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  FOLLOWUP:  'bg-purple-50 text-purple-700 border-purple-200',
+  FOLLOWUP:  'bg-gray-50 text-gray-700 border-gray-200',
 };
 
 // ─── Empty helpers ────────────────────────────────────────────────────────────
@@ -250,7 +250,7 @@ function SectionsEditor({
               {/* Weight */}
               {readOnly ? (
                 section.weight != null && (
-                  <span className="shrink-0 rounded border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">
+                  <span className="shrink-0 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-medium text-gray-700">
                     {section.weight}%
                   </span>
                 )
@@ -520,20 +520,20 @@ function PapersEditor({
 
 const WP_TYPE_COLORS: Record<WorkingPaperType, string> = {
   PLANNING_UNDERSTANDING: 'bg-blue-100 text-blue-700',
-  CONTROL_EVALUATION:     'bg-purple-100 text-purple-700',
+  CONTROL_EVALUATION:     'bg-gray-100 text-gray-700',
   SUBSTANTIVE_TEST:       'bg-amber-100 text-amber-700',
-  DATA_ANALYSIS:          'bg-cyan-100 text-cyan-700',
+  DATA_ANALYSIS:          'bg-gray-100 text-gray-700',
   FINDING:                'bg-red-100 text-red-700',
   CLOSURE_CONCLUSION:     'bg-green-100 text-green-700',
   INTERVIEW:              'bg-orange-100 text-orange-700',
-  CONFIRMATION:           'bg-teal-100 text-teal-700',
-  NORMATIVE_ANALYSIS:     'bg-indigo-100 text-indigo-700',
+  CONFIRMATION:           'bg-gray-100 text-gray-700',
+  NORMATIVE_ANALYSIS:     'bg-gray-100 text-gray-700',
 };
 
 const WP_KIND_COLORS: Record<WpKind, string> = {
   STANDARD: 'bg-slate-100 text-slate-600',
   SMART:    'bg-emerald-100 text-emerald-700',
-  MASTER:   'bg-violet-100 text-violet-700',
+  MASTER:   'bg-gray-100 text-gray-700',
 };
 
 function TemplateViewModal({
@@ -566,12 +566,12 @@ function TemplateViewModal({
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-semibold text-slate-800 truncate">{template.name}</h2>
               {template.isSystem && (
-                <span className="shrink-0 flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                <span className="shrink-0 flex items-center gap-1 rounded-[3px] bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
                   <Lock className="h-2.5 w-2.5" /> Sistema
                 </span>
               )}
               {template.isDefault && (
-                <span className="shrink-0 flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                <span className="shrink-0 flex items-center gap-1 rounded-[3px] bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
                   <Star className="h-2.5 w-2.5" /> Predeterminada
                 </span>
               )}
@@ -581,7 +581,7 @@ function TemplateViewModal({
             )}
             <div className="mt-2 flex flex-wrap gap-1">
               {template.auditTypes.map((t) => (
-                <span key={t} className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600">
+                <span key={t} className="rounded-[3px] bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600">
                   {typeLabels[t] ?? t}
                 </span>
               ))}
@@ -677,7 +677,7 @@ function TemplateViewModal({
                                   <td className="px-3 py-2 text-slate-700">{paper.title}</td>
                                   <td className="px-3 py-2">
                                     <span className={cn(
-                                      'rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                      'rounded-[3px] px-2 py-0.5 text-[10px] font-medium',
                                       WP_TYPE_COLORS[paper.type],
                                     )}>
                                       {WP_TYPE_LABELS[paper.type]}
@@ -685,7 +685,7 @@ function TemplateViewModal({
                                   </td>
                                   <td className="px-3 py-2">
                                     <span className={cn(
-                                      'rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                      'rounded-[3px] px-2 py-0.5 text-[10px] font-medium',
                                       WP_KIND_COLORS[paper.wpKind],
                                     )}>
                                       {WP_KIND_LABELS[paper.wpKind]}
@@ -743,7 +743,7 @@ function LinksEditor({
   const MAPPING_OPTIONS: { value: PaperLinkDef['mappingType']; label: string; color: string }[] = [
     { value: 'DIRECT',       label: 'Directo (copia)',      color: 'bg-gray-100 text-gray-700 border-gray-300' },
     { value: 'AGGREGATED',   label: 'Agregado (suma/cálculo)', color: 'bg-blue-50 text-blue-700 border-blue-200' },
-    { value: 'AI_GENERATED', label: 'Generado por IA',       color: 'bg-violet-50 text-violet-700 border-violet-200' },
+    { value: 'AI_GENERATED', label: 'Generado por IA',       color: 'bg-gray-50 text-gray-700 border-gray-200' },
   ];
 
   function update(idx: number, field: keyof PaperLinkDef, value: string) {
@@ -772,7 +772,7 @@ function LinksEditor({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg bg-violet-50 border border-violet-200 px-4 py-2.5 text-xs text-violet-800">
+      <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-2.5 text-xs text-gray-800">
         🕸️ Los vínculos forman el <strong>grafo de conocimiento</strong>: cuando una sección fuente cambia,
         la sección destino se marca como desactualizada (PI.2). El mapa visual (PI.4) muestra estos flujos.
       </div>
@@ -828,7 +828,7 @@ function LinksEditor({
             </div>
 
             {/* Arrow */}
-            <div className="col-span-1 flex items-end justify-center pb-1.5 text-violet-500 font-bold">→</div>
+            <div className="col-span-1 flex items-end justify-center pb-1.5 text-gray-500 font-bold">→</div>
 
             {/* Target */}
             <div className="col-span-4">
@@ -868,7 +868,7 @@ function LinksEditor({
         type="button"
         onClick={add}
         disabled={paperOptions.length < 1}
-        className="w-full rounded-xl border-2 border-dashed border-violet-300 px-4 py-3 text-xs font-semibold text-violet-600 hover:bg-violet-50 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-xl border-2 border-dashed border-gray-300 px-4 py-3 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         + Agregar vínculo
       </button>
@@ -1176,12 +1176,12 @@ function TemplateCard({
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="truncate text-sm font-semibold text-slate-800">{template.name}</h3>
             {template.isDefault && (
-              <span className="shrink-0 flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+              <span className="shrink-0 flex items-center gap-1 rounded-[3px] bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
                 <Star className="h-2.5 w-2.5" /> Predeterminada
               </span>
             )}
             {template.isSystem && (
-              <span className="shrink-0 flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+              <span className="shrink-0 flex items-center gap-1 rounded-[3px] bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
                 <Lock className="h-2.5 w-2.5" /> Sistema
               </span>
             )}
@@ -1197,13 +1197,13 @@ function TemplateCard({
         {visibleTypes.map((t) => (
           <span
             key={t}
-            className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600"
+            className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600"
           >
             {typeLabels[t] ?? t}
           </span>
         ))}
         {extraCount > 0 && (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">
+          <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">
             +{extraCount} más
           </span>
         )}

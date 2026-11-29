@@ -86,3 +86,86 @@ export const SEVERITY_TONE: Readonly<Record<string, BrandTone>> = {
   LOW: 'success',
   INFORMATIONAL: 'neutral',
 };
+
+// ─── Semáforo y mapa de calor (manual de marca 1.0, p. 11) ───────────────────────────────────────────────────────────────────────────────────────────
+// Misma escala que la web (`apps/web/src/lib/brand/semaforo.ts`); `brand.spec.ts` comprueba que los valores coinciden. Relleno del color con texto en tinta
+// oscura, ícono de barras (1 a 4) y texto: el color nunca va solo, y el amarillo nunca es texto.
+
+export const SEM_ORDER = ['rojo', 'naranja', 'amarillo', 'verde', 'gris'] as const;
+export type SemColor = (typeof SEM_ORDER)[number];
+
+export const SEMAFORO: Readonly<Record<SemColor, string>> = {
+  rojo: '#E5484D',
+  naranja: '#F0702A',
+  amarillo: '#F2C200',
+  verde: '#3FB68B',
+  gris: '#8A9496',
+};
+
+/** Tinta oscura del texto y del ícono sobre cualquier relleno del semáforo. */
+export const SEMAFORO_INK = '#0B0E14';
+
+export type RiskLevel = 'critico' | 'alto' | 'medio' | 'bajo' | 'sin-evaluar';
+
+export const RISK_LEVELS: Readonly<Record<RiskLevel, { label: string; color: SemColor; bars: 0 | 1 | 2 | 3 | 4 }>> = {
+  critico: { label: 'Crítico', color: 'rojo', bars: 4 },
+  alto: { label: 'Alto', color: 'naranja', bars: 3 },
+  medio: { label: 'Medio', color: 'amarillo', bars: 2 },
+  bajo: { label: 'Bajo', color: 'verde', bars: 1 },
+  'sin-evaluar': { label: 'Sin evaluar', color: 'gris', bars: 0 },
+};
+
+/** Cortes del mapa de calor: Bajo 1–4, Medio 5–9, Alto 10–19 (el manual da 10–16; el residual puede dar 17–19), Crítico 20 o más. */
+export const HEAT_CUTS = { medio: 5, alto: 10, critico: 20 } as const;
+
+export function riskLevelFromScore(score: number | null | undefined): RiskLevel {
+  if (score === null || score === undefined || !Number.isFinite(score) || score <= 0) return 'sin-evaluar';
+  if (score >= HEAT_CUTS.critico) return 'critico';
+  if (score >= HEAT_CUTS.alto) return 'alto';
+  if (score >= HEAT_CUTS.medio) return 'medio';
+  return 'bajo';
+}
+
+/** Nivel a partir de las claves que ya usa el producto (severidad del hallazgo, nivel de riesgo en español o inglés). Lo desconocido es «sin evaluar». */
+export function riskLevelFromKey(key: string | null | undefined): RiskLevel {
+  switch ((key ?? '').toString().trim().toUpperCase().replace(/[\s-]+/g, '_')) {
+    case 'CRITICAL': case 'CRITICO': case 'CRÍTICO': case 'CRITICA': case 'MUY_ALTO': case 'MUY_ALTA': return 'critico';
+    case 'HIGH': case 'ALTO': case 'ALTA': return 'alto';
+    case 'MEDIUM': case 'MEDIO': case 'MEDIA': case 'MODERATE': case 'MODERADO': return 'medio';
+    case 'LOW': case 'BAJO': case 'BAJA': case 'MINIMAL': case 'MINIMO': case 'MÍNIMO': case 'MUY_BAJO': case 'MUY_BAJA': case 'INFORMATIONAL': case 'INFORMATIVO': return 'bajo';
+    default: return 'sin-evaluar';
+  }
+}
+
+/** Trazos de las cuatro barras (lienzo 16 × 16), igual que en la web. */
+export const RISK_BAR_PATHS = ['M2.5 14v-3', 'M6.5 14v-6', 'M10.5 14v-9', 'M14.5 14v-12'] as const;
+
+/** Las cuatro barras como SVG en línea, con `bars` encendidas en la tinta oscura y el resto a un cuarto de opacidad. Para informes y correos. */
+export function riskBarsSvg(bars: number, sizePx = 12): string {
+  const paths = RISK_BAR_PATHS.map((d, i) => `<path d="${d}" stroke-opacity="${i < bars ? 1 : 0.25}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${sizePx}" height="${sizePx}" fill="none" stroke="${SEMAFORO_INK}" stroke-width="2.5" style="vertical-align:-1px">${paths}</svg>`;
+}
+
+/** Etiqueta de riesgo completa para un informe: relleno del color + barras + texto en tinta oscura, esquinas de 3 px, sin píldora. */
+export function riskTagHtml(level: RiskLevel, label?: string): string {
+  const info = RISK_LEVELS[level];
+  const text = (label ?? info.label).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<span style="display:inline-block;padding:0.8mm 2.2mm;border-radius:3px;background:${SEMAFORO[info.color]};color:${SEMAFORO_INK};font-weight:600;font-size:8.5pt;line-height:1.2;white-space:nowrap">${riskBarsSvg(info.bars)} ${text}</span>`;
+}
+
+/** Chip de estado para un informe (sin barras): relleno del semáforo + texto en tinta oscura, esquinas de 3 px. */
+export function semChipHtml(color: SemColor, label: string, fontPt = 7.5): string {
+  const text = label.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<span style="display:inline-block;padding:0.6mm 2.2mm;border-radius:3px;background:${SEMAFORO[color]};color:${SEMAFORO_INK};font-size:${fontPt}pt;font-weight:600;line-height:1.2;white-space:nowrap">${text}</span>`;
+}
+
+// ─── Aviso de derechos (manual de marca 1.0, p. 12) ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const COPYRIGHT_OWNER = 'NovaTech Intelligent Systems, S.A. de C.V.';
+
+/** Idéntico al de la web (`apps/web/src/lib/brand/copyright.ts`): completa en portada y última página, corta en el pie de cada página. Sin ®; el año sale de la fecha. */
+export function copyrightText(variant: 'full' | 'short', year: number = new Date().getFullYear()): string {
+  return variant === 'full'
+    ? `© ${year} ${COPYRIGHT_OWNER} · Nova Criterio es una marca de NovaTech · Todos los derechos reservados`
+    : `© ${year} ${COPYRIGHT_OWNER} · Todos los derechos reservados`;
+}

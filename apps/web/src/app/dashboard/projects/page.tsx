@@ -24,19 +24,23 @@ import {
 import { useStrategicObjectives } from '@/hooks/useStrategic';
 import { useEntityTree, usePlanCandidates, AuditEntityNode, type AuditableUnit } from '@/hooks/useAuditUniverse2';
 import { RiskCatalogView } from '@/components/RiskCatalogView';
+import { RiskTag } from '@/components/brand/NcTags';
+import { SEM_FILL_CLASS } from '@/lib/brand/semaforo';
 import { useProjectFindings } from '@/hooks/usePlans';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
+const CAT_TAG = 'border border-nc-line bg-nc-panel text-nc-text';
 const RISK_CATEGORIES = [
-  { value: 'INTEGRAL_GOBIERNO',   label: '1. Riesgo Integral y Gobierno',          color: 'bg-slate-700'  },
-  { value: 'CREDITO_FIDEICOMISO', label: '2. Riesgo de Crédito/Fideicomiso',       color: 'bg-blue-700'   },
-  { value: 'LIQUIDEZ_MERCADO',    label: '3. Riesgo de Liquidez y Mercado',        color: 'bg-cyan-700'   },
-  { value: 'LAVADO_DINERO',       label: '4. Riesgo de Lavado de Dinero',          color: 'bg-red-700'    },
-  { value: 'OPERACIONAL',         label: '5. Riesgo Operacional (Op/Legal/TI/Fr)', color: 'bg-orange-600' },
-  { value: 'AMBIENTAL_SOCIAL',    label: '6. Riesgo Ambiental y Social',           color: 'bg-green-700'  },
-  { value: 'SEGUIMIENTO',         label: '7. Riesgo de Seguimiento',               color: 'bg-purple-700' },
-  { value: 'OTROS',               label: '8. Otros Riesgos',                       color: 'bg-gray-600'   },
+  // Las categorías se distinguen por su número y su nombre: los colores del semáforo son solo para riesgo y estado (manual de marca, p. 8).
+  { value: 'INTEGRAL_GOBIERNO',   label: '1. Riesgo Integral y Gobierno',          color: CAT_TAG },
+  { value: 'CREDITO_FIDEICOMISO', label: '2. Riesgo de Crédito/Fideicomiso',       color: CAT_TAG },
+  { value: 'LIQUIDEZ_MERCADO',    label: '3. Riesgo de Liquidez y Mercado',        color: CAT_TAG },
+  { value: 'LAVADO_DINERO',       label: '4. Riesgo de Lavado de Dinero',          color: CAT_TAG },
+  { value: 'OPERACIONAL',         label: '5. Riesgo Operacional (Op/Legal/TI/Fr)', color: CAT_TAG },
+  { value: 'AMBIENTAL_SOCIAL',    label: '6. Riesgo Ambiental y Social',           color: CAT_TAG },
+  { value: 'SEGUIMIENTO',         label: '7. Riesgo de Seguimiento',               color: CAT_TAG },
+  { value: 'OTROS',               label: '8. Otros Riesgos',                       color: CAT_TAG },
 ];
 
 const DEFAULT_TEAM: AuditProjectTeamMember[] = [
@@ -48,17 +52,17 @@ const DEFAULT_TEAM: AuditProjectTeamMember[] = [
 ];
 
 const RISK_LEVEL_BADGE: Record<string, string> = {
-  CRITICO: 'bg-red-100 text-red-700 border border-red-300',
-  ALTO:    'bg-orange-100 text-orange-700 border border-orange-300',
-  MEDIO:   'bg-amber-100 text-amber-700 border border-amber-300',
-  BAJO:    'bg-green-100 text-green-700 border border-green-300',
+  CRITICO: SEM_FILL_CLASS.rojo,
+  ALTO:    SEM_FILL_CLASS.naranja,
+  MEDIO:   SEM_FILL_CLASS.amarillo,
+  BAJO:    SEM_FILL_CLASS.verde,
 };
 
 const RISK_LEVEL_BAR: Record<string, string> = {
-  CRITICO: 'bg-red-500',
-  ALTO:    'bg-orange-500',
-  MEDIO:   'bg-amber-400',
-  BAJO:    'bg-green-500',
+  CRITICO: 'bg-sem-rojo',
+  ALTO:    'bg-sem-naranja',
+  MEDIO:   'bg-sem-amarillo',
+  BAJO:    'bg-sem-verde',
 };
 
 const LEGAL_REQUIREMENT_OPTS = [
@@ -115,14 +119,14 @@ function ScoreSlider({ label, hint, value, onChange, labelMap = SCORE_LABELS }: 
   label: string; hint?: string; value?: number;
   onChange: (v: number) => void; labelMap?: Record<number, string>;
 }) {
-  const colors = ['', 'bg-green-400', 'bg-lime-400', 'bg-amber-400', 'bg-orange-400', 'bg-red-500'];
+  const colors = ['', SEM_FILL_CLASS.verde, SEM_FILL_CLASS.verde, SEM_FILL_CLASS.amarillo, SEM_FILL_CLASS.naranja, SEM_FILL_CLASS.rojo];
   const val = value ?? 0;
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-700">{label}</span>
         {val > 0 ? (
-          <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded text-white', colors[val])}>
+          <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-[3px]', colors[val])}>
             {val} — {labelMap[val]}
           </span>
         ) : (
@@ -215,7 +219,7 @@ function StatCard({
   return (
     <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 backdrop-blur-sm">
       <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', color)}>
-        <Icon className="h-5 w-5 text-white" />
+        <Icon className={cn('h-5 w-5', color.startsWith('bg-sem-') ? 'text-sem-ink' : 'text-white')} />
       </div>
       <div>
         <p className="text-[11px] text-blue-200">{label}</p>
@@ -238,7 +242,7 @@ function RiskScoreDisplay({ score, level }: { score?: number; level?: string }) 
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', RISK_LEVEL_BADGE[level] ?? 'bg-gray-100 text-gray-600')}>
+      <span className={cn('rounded-[3px] px-2 py-0.5 text-[11px] font-semibold', RISK_LEVEL_BADGE[level] ?? SEM_FILL_CLASS.gris)}>
         {level}
       </span>
       <span className="text-xs text-slate-500">{score.toFixed(1)}</span>
@@ -292,7 +296,7 @@ function ProjectHistoryPanel({ projectId, project }: { projectId: string; projec
           ))}
         </div>
         {project.coverageGapDays != null && (
-          <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-700">
+          <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
             Último historial de cobertura: {project.lastAuditAgeDynamic ?? '—'} · {project.coverageGapDays} días desde última auditoría
           </div>
         )}
@@ -317,14 +321,7 @@ function ProjectHistoryPanel({ projectId, project }: { projectId: string; projec
               <div key={f.id} className="rounded-lg border border-slate-200 bg-white p-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-medium text-slate-800">{f.title}</p>
-                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                    f.severity === 'CRITICAL' ? 'bg-red-100 text-red-700 border border-red-300'
-                    : f.severity === 'HIGH'   ? 'bg-orange-100 text-orange-700 border border-orange-300'
-                    : f.severity === 'MEDIUM' ? 'bg-amber-100 text-amber-700 border border-amber-300'
-                    : 'bg-green-100 text-green-700 border border-green-300'
-                  )}>
-                    {f.severity}
-                  </span>
+                  <RiskTag level={f.severity} className="shrink-0 font-semibold">{f.severity}</RiskTag>
                 </div>
                 {f.condition && (
                   <p className="mt-1 line-clamp-2 text-xs text-slate-500">{f.condition}</p>
@@ -332,7 +329,7 @@ function ProjectHistoryPanel({ projectId, project }: { projectId: string; projec
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
                   <span>Auditoría: <span className="font-medium text-slate-600">{f.audit.title}</span></span>
                   <span>{new Date(f.createdAt).toLocaleDateString('es')}</span>
-                  <span className={cn('font-medium', f.status === 'CLOSED' ? 'text-emerald-600' : 'text-amber-600')}>
+                  <span className="font-medium text-slate-600">
                     {f.status}
                   </span>
                 </div>
@@ -611,14 +608,14 @@ function ProjectsPageContent() {
       {pageTab === 'projects' && <>
 
       {/* ── Banner ── */}
-      <div className="bg-gradient-to-r from-nc-accent to-nc-accent-hover px-6 py-5">
+      <div className="bg-gray-50 from-nc-accent px-6 py-5">
         <div className="flex flex-wrap gap-3">
           <StatCard label="Total Proyectos"      value={stats?.total ?? 0}       icon={ClipboardList}  color="bg-blue-500"   />
-          <StatCard label="En Plan Anual"        value={stats?.inPlan ?? 0}      icon={CheckCircle2}   color="bg-emerald-500"/>
-          <StatCard label="Riesgo Crítico"       value={stats?.critico ?? 0}     icon={BarChart3}      color="bg-red-500"    />
-          <StatCard label="Riesgo Alto"          value={stats?.alto ?? 0}        icon={BarChart3}      color="bg-orange-500" />
-          <StatCard label="Presupuesto Total"    value={`$${((stats?.totalBudget ?? 0) / 1000).toFixed(1)}K`} icon={DollarSign} color="bg-violet-500"/>
-          <StatCard label="Con Entidad Asignada" value={stats?.withEntity ?? 0}  icon={Zap}            color="bg-teal-500"   />
+          <StatCard label="En Plan Anual"        value={stats?.inPlan ?? 0}      icon={CheckCircle2}   color="bg-sem-verde"/>
+          <StatCard label="Riesgo Crítico"       value={stats?.critico ?? 0}     icon={BarChart3}      color="bg-sem-rojo"    />
+          <StatCard label="Riesgo Alto"          value={stats?.alto ?? 0}        icon={BarChart3}      color="bg-sem-naranja" />
+          <StatCard label="Presupuesto Total"    value={`$${((stats?.totalBudget ?? 0) / 1000).toFixed(1)}K`} icon={DollarSign} color="bg-blue-500"/>
+          <StatCard label="Con Entidad Asignada" value={stats?.withEntity ?? 0}  icon={Zap}            color="bg-blue-500"   />
         </div>
       </div>
 
@@ -628,12 +625,12 @@ function ProjectsPageContent() {
           <div className="flex items-center gap-1">
             <button
               onClick={() => setYearFilter(undefined)}
-              className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors',
+              className={cn('rounded-[3px] px-3 py-1 text-xs font-medium transition-colors',
                 !yearFilter ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}
             >Todos</button>
             {years.map(y => (
               <button key={y} onClick={() => setYearFilter(y)}
-                className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                className={cn('rounded-[3px] px-3 py-1 text-xs font-medium transition-colors',
                   yearFilter === y ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}
               >{y}</button>
             ))}
@@ -732,7 +729,7 @@ function ProjectsPageContent() {
                       </td>
                       <td className="px-4 py-3">
                         {cat ? (
-                          <span className={cn('rounded-full px-2 py-0.5 text-[11px] text-white font-medium', cat.color)}>
+                          <span className={cn('rounded-[3px] px-2 py-0.5 text-[11px] font-medium', cat.color)}>
                             {cat.label.split('.')[0].trim()}
                           </span>
                         ) : <span className="text-slate-300">—</span>}
@@ -825,14 +822,14 @@ function ProjectsPageContent() {
 
                   {/* Load from Universe */}
                   {!editing && (candidatesResult?.candidates.length ?? 0) > 0 && (
-                    <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
-                      <label className="mb-1.5 block text-xs font-semibold text-indigo-700">
+                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">
                         Cargar desde Universo de Auditoría
                       </label>
                       <select
                         defaultValue=""
                         onChange={e => { if (e.target.value) handleLoadFromCandidate(e.target.value); }}
-                        className="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
                       >
                         <option value="" disabled>— Selecciona una candidata para auto-llenar todos los campos —</option>
                         <optgroup label="⚖️ Obligatorias (Mandato Legal)">
@@ -860,7 +857,7 @@ function ProjectsPageContent() {
                           ))}
                         </optgroup>
                       </select>
-                      <p className="mt-1 text-[11px] text-indigo-500">
+                      <p className="mt-1 text-[11px] text-gray-500">
                         Al seleccionar se copian todos los campos de riesgo evaluados en el Universo.
                       </p>
                     </div>
@@ -1035,10 +1032,10 @@ function ProjectsPageContent() {
                         />
                         {/* Coverage hint from real audit history */}
                         {editing?.lastAuditAgeDynamic != null && (
-                          <div className="mt-2 flex items-center justify-between rounded-lg bg-teal-50 border border-teal-200 px-3 py-2">
+                          <div className="mt-2 flex items-center justify-between rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">
                             <div className="flex items-center gap-2">
-                              <Zap className="h-3.5 w-3.5 text-teal-600" />
-                              <span className="text-xs text-teal-700 font-medium">
+                              <Zap className="h-3.5 w-3.5 text-gray-600" />
+                              <span className="text-xs text-gray-700 font-medium">
                                 Historial real: banda {editing.lastAuditAgeDynamic}
                               </span>
                               {editing.coverageGapDays != null && (
@@ -1088,10 +1085,10 @@ function ProjectsPageContent() {
                   <div className={cn(
                     'rounded-xl border-2 p-4 transition-all',
                     liveRisk
-                      ? liveRisk.level === 'CRITICO' ? 'border-red-300 bg-red-50'
-                      : liveRisk.level === 'ALTO'    ? 'border-orange-300 bg-orange-50'
-                      : liveRisk.level === 'MEDIO'   ? 'border-amber-300 bg-amber-50'
-                      : 'border-green-300 bg-green-50'
+                      ? liveRisk.level === 'CRITICO' ? 'border-sem-rojo bg-white'
+                      : liveRisk.level === 'ALTO'    ? 'border-sem-naranja bg-white'
+                      : liveRisk.level === 'MEDIO'   ? 'border-sem-amarillo bg-white'
+                      : 'border-sem-verde bg-white'
                       : 'border-slate-200 bg-slate-50'
                   )}>
                     <div className="flex items-center justify-between">
@@ -1107,7 +1104,7 @@ function ProjectsPageContent() {
                         )}
                       </div>
                       {liveRisk && (
-                        <span className={cn('rounded-xl px-5 py-2 text-xl font-bold', RISK_LEVEL_BADGE[liveRisk.level])}>
+                        <span className={cn('rounded-[3px] px-5 py-2 text-xl font-bold', RISK_LEVEL_BADGE[liveRisk.level])}>
                           {liveRisk.level}
                         </span>
                       )}
@@ -1232,7 +1229,7 @@ function ProjectsPageContent() {
                     <p className="mt-2 text-xs text-slate-400">Presupuesto = Cantidad × Costo/hora × Horas asignadas por rol</p>
                   </div>
 
-                  <div className="rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white">
+                  <div className="rounded-xl bg-nc-accent p-4 text-white">
                     <p className="text-xs font-medium opacity-80">Presupuesto Total del Proyecto</p>
                     <p className="text-3xl font-bold mt-1">
                       ${totalBudget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

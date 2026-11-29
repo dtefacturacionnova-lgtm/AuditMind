@@ -261,7 +261,7 @@ export default function TimesheetPage() {
                       return (
                         <th key={day} className={`px-1 py-2 text-center font-semibold w-[5rem] ${day === todayKey ? 'text-blue-700' : weekend ? 'text-gray-400' : 'text-gray-600'}`}>
                           <div className="text-xs">{DAY_SHORT[d.getDay()]}</div>
-                          <div className={`text-sm ${day === todayKey ? 'inline-block rounded-full bg-blue-600 text-white px-1.5' : ''}`}>{d.getDate()}</div>
+                          <div className={`text-sm ${day === todayKey ? 'inline-block rounded-[3px] bg-blue-600 text-white px-1.5' : ''}`}>{d.getDate()}</div>
                           {isClosedDay(day, closed) && <Lock className="w-3 h-3 mx-auto mt-0.5 text-amber-500" aria-label="Mes cerrado" />}
                         </th>
                       );
@@ -409,10 +409,10 @@ export default function TimesheetPage() {
                         <td className="px-4 py-2 text-gray-600">
                           {CATEGORY_LABELS[e.category]}
                           {e.nonBillableReason && (
-                            <span className="ml-1.5 rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-medium">{NON_BILLABLE_REASON_LABELS[e.nonBillableReason]}</span>
+                            <span className="ml-1.5 rounded-[3px] bg-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-medium">{NON_BILLABLE_REASON_LABELS[e.nonBillableReason]}</span>
                           )}
                           {e.afterClose && (
-                            <span className="ml-1.5 rounded-full bg-blue-100 text-blue-700 px-2 py-0.5 text-[10px] font-medium" title="Entró por un ajuste aprobado después del cierre del mes">Ajuste posterior al cierre</span>
+                            <span className="ml-1.5 rounded-[3px] bg-blue-100 text-blue-700 px-2 py-0.5 text-[10px] font-medium" title="Entró por un ajuste aprobado después del cierre del mes">Ajuste posterior al cierre</span>
                           )}
                         </td>
                         <td className="px-4 py-2 text-right font-bold text-gray-800">{formatHours(e.hours)}</td>

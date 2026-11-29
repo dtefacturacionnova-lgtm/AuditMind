@@ -134,10 +134,10 @@ function MentionDropdown({ items, query, onSelect, onClose }: DropdownProps) {
                 key={s.sectionKey}
                 type="button"
                 onClick={() => onSelect(paper.paperId, paper.code, s.sectionKey, s.label)}
-                className="w-full flex items-center gap-2 pl-8 pr-3 py-1.5 hover:bg-indigo-50 text-left"
+                className="w-full flex items-center gap-2 pl-8 pr-3 py-1.5 hover:bg-gray-50 text-left"
               >
-                <Hash className="w-3 h-3 text-indigo-400 shrink-0" />
-                <span className="text-xs font-mono text-indigo-500 shrink-0">{s.sectionKey}</span>
+                <Hash className="w-3 h-3 text-gray-400 shrink-0" />
+                <span className="text-xs font-mono text-gray-500 shrink-0">{s.sectionKey}</span>
                 <span className="text-xs text-gray-500 truncate">{s.label}</span>
               </button>
             ))}
@@ -274,7 +274,7 @@ export function HighlightedMentions({ text }: { text: string }) {
         part.startsWith('@[') ? (
           <span
             key={i}
-            className="inline-flex items-center px-1.5 py-0 rounded font-mono text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 mx-0.5"
+            className="inline-flex items-center px-1.5 py-0 rounded font-mono text-xs font-semibold bg-gray-50 border border-gray-200 text-gray-700 mx-0.5"
           >
             {part}
           </span>

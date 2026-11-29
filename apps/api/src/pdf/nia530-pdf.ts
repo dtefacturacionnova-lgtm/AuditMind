@@ -6,6 +6,8 @@
  * se renderizan aquí directamente a HTML/CSS, sin librería de gráficos.
  */
 
+import { SEMAFORO, SEMAFORO_INK } from '../common/brand/brand';
+
 function esc(s: unknown): string {
   if (s === null || s === undefined) return '';
   return String(s)
@@ -30,17 +32,17 @@ interface SampleItemRowPdf {
 }
 
 const CUMPLE_BADGE: Record<'SI' | 'NO' | 'NA', { label: string; text: string; bg: string }> = {
-  NO: { label: 'No cumple', text: '#B91C1C', bg: '#FEF2F2' },
-  SI: { label: 'Sí cumple', text: '#047857', bg: '#ECFDF5' },
-  NA: { label: 'N/A', text: '#5A5F66', bg: '#F6F3EC' },
+  NO: { label: 'No cumple', text: SEMAFORO_INK, bg: SEMAFORO.rojo },
+  SI: { label: 'Sí cumple', text: SEMAFORO_INK, bg: SEMAFORO.verde },
+  NA: { label: 'N/A', text: SEMAFORO_INK, bg: SEMAFORO.gris },
 };
 
 function taintingBadgeColor(pct: number): { text: string; bg: string } {
   const abs = Math.abs(pct);
-  if (abs === 0) return { text: '#9CA3AF', bg: '#F6F3EC' };
-  if (abs < 5)   return { text: '#B45309', bg: '#FFFBEB' };
-  if (abs < 25)  return { text: '#C2410C', bg: '#FFF7ED' };
-  return              { text: '#B91C1C', bg: '#FEF2F2' };
+  if (abs === 0) return { text: SEMAFORO_INK, bg: SEMAFORO.gris };
+  if (abs < 5)   return { text: SEMAFORO_INK, bg: SEMAFORO.amarillo };
+  if (abs < 25)  return { text: SEMAFORO_INK, bg: SEMAFORO.naranja };
+  return              { text: SEMAFORO_INK, bg: SEMAFORO.rojo };
 }
 
 export function renderSampleItemRegisterTable(value: unknown): string {
@@ -72,9 +74,9 @@ export function renderSampleItemRegisterTable(value: unknown): string {
             <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;color:#5A5F66;">${esc(r.descripcion)}</td>
             <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;text-align:right;font-family:monospace;color:#0B0E14;">${bv !== null ? esc(fmtUSD(bv)) : '—'}</td>
             <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;text-align:right;font-family:monospace;color:#0B0E14;">${av !== null ? esc(fmtUSD(av)) : '<span style="color:#C9C3B2;">sin examinar</span>'}</td>
-            <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;text-align:right;font-family:monospace;${diff ? 'color:#DC2626;font-weight:700;' : 'color:#C9C3B2;'}">${diff !== null ? esc(fmtUSD(diff)) : '—'}</td>
+            <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;text-align:right;font-family:monospace;${diff ? 'color:#0B0E14;font-weight:700;' : 'color:#C9C3B2;'}">${diff !== null ? esc(fmtUSD(diff)) : '—'}</td>
             <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;text-align:center;">
-              ${tainting !== null && col ? `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-family:monospace;font-weight:700;font-size:7pt;color:${col.text};background:${col.bg};">${tainting.toFixed(1)}%</span>` : '<span style="color:#C9C3B2;">—</span>'}
+              ${tainting !== null && col ? `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3px;font-family:monospace;font-weight:700;font-size:7pt;color:${col.text};background:${col.bg};">${tainting.toFixed(1)}%</span>` : '<span style="color:#C9C3B2;">—</span>'}
             </td>
             <td style="padding:1.5mm 2.5mm;border:1px solid #D8D2C2;text-align:center;">
               ${cumpleBadge ? `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-weight:700;font-size:7pt;color:${cumpleBadge.text};background:${cumpleBadge.bg};">${esc(cumpleBadge.label)}</span>` : '<span style="color:#C9C3B2;">—</span>'}
@@ -108,11 +110,12 @@ interface AreaResultPdf {
   nota?: string | null;
 }
 
+// Semáforo del manual de marca: relleno del color con texto en tinta oscura (el amarillo nunca es texto) y el nombre de la acción siempre al lado.
 const SEMAFORO_COLOR: Record<Semaforo, { text: string; bg: string; border: string; dot: string }> = {
-  VERDE:    { text: '#047857', bg: '#ECFDF5', border: '#A7F3D0', dot: '#10B981' },
-  AMARILLO: { text: '#B45309', bg: '#FFFBEB', border: '#FDE68A', dot: '#F59E0B' },
-  NARANJA:  { text: '#C2410C', bg: '#FFF7ED', border: '#FED7AA', dot: '#F97316' },
-  ROJO:     { text: '#B91C1C', bg: '#FEF2F2', border: '#FECACA', dot: '#EF4444' },
+  VERDE:    { text: SEMAFORO_INK, bg: SEMAFORO.verde,    border: SEMAFORO.verde,    dot: SEMAFORO_INK },
+  AMARILLO: { text: SEMAFORO_INK, bg: SEMAFORO.amarillo, border: SEMAFORO.amarillo, dot: SEMAFORO_INK },
+  NARANJA:  { text: SEMAFORO_INK, bg: SEMAFORO.naranja,  border: SEMAFORO.naranja,  dot: SEMAFORO_INK },
+  ROJO:     { text: SEMAFORO_INK, bg: SEMAFORO.rojo,     border: SEMAFORO.rojo,     dot: SEMAFORO_INK },
 };
 const ACCION_LABEL_PDF: Record<Accion, string> = {
   NINGUNA:             'Ninguna acción adicional',
@@ -126,12 +129,12 @@ const ACCION_LABEL_PDF: Record<Accion, string> = {
 function thresholdBarPdf(value: number, uae: number | null | undefined, me: number | null | undefined, mg: number | null | undefined): string {
   const max = Math.max(value, mg ?? 0, me ?? 0, uae ?? 0, 1) * 1.15;
   const pct = (v: number) => Math.min(100, (v / max) * 100);
-  const barColor = mg != null && value >= mg ? '#EF4444' : me != null && value >= me ? '#F97316' : uae != null && value >= uae ? '#F59E0B' : '#10B981';
+  const barColor = mg != null && value >= mg ? SEMAFORO.rojo : me != null && value >= me ? SEMAFORO.naranja : uae != null && value >= uae ? SEMAFORO.amarillo : SEMAFORO.verde;
   return `
     <div style="position:relative;height:2.5mm;border-radius:2mm;background:#F6F3EC;overflow:hidden;margin-top:1.5mm;">
       <div style="position:absolute;inset:0 auto 0 0;width:${pct(value)}%;background:${barColor};border-radius:2mm;"></div>
-      ${me != null ? `<div style="position:absolute;inset:0 auto 0 ${pct(me)}%;border-left:0.5mm solid #F97316;"></div>` : ''}
-      ${mg != null ? `<div style="position:absolute;inset:0 auto 0 ${pct(mg)}%;border-left:0.5mm solid #EF4444;"></div>` : ''}
+      ${me != null ? `<div style="position:absolute;inset:0 auto 0 ${pct(me)}%;border-left:0.5mm solid ${SEMAFORO.naranja};"></div>` : ''}
+      ${mg != null ? `<div style="position:absolute;inset:0 auto 0 ${pct(mg)}%;border-left:0.5mm solid ${SEMAFORO.rojo};"></div>` : ''}
     </div>
     <div style="display:flex;justify-content:space-between;font-size:6.5pt;color:#5A5F66;margin-top:0.5mm;">
       <span>$0</span>
@@ -142,11 +145,11 @@ function thresholdBarPdf(value: number, uae: number | null | undefined, me: numb
 function deviationBarPdf(value: number, tdt: number | null | undefined): string {
   const max = Math.max(value, tdt ?? 0, 1) * 1.15;
   const pct = (v: number) => Math.min(100, (v / max) * 100);
-  const barColor = tdt != null && value >= tdt ? '#EF4444' : '#10B981';
+  const barColor = tdt != null && value >= tdt ? SEMAFORO.rojo : SEMAFORO.verde;
   return `
     <div style="position:relative;height:2.5mm;border-radius:2mm;background:#F6F3EC;overflow:hidden;margin-top:1.5mm;">
       <div style="position:absolute;inset:0 auto 0 0;width:${pct(value)}%;background:${barColor};border-radius:2mm;"></div>
-      ${tdt != null ? `<div style="position:absolute;inset:0 auto 0 ${pct(tdt)}%;border-left:0.5mm solid #EF4444;"></div>` : ''}
+      ${tdt != null ? `<div style="position:absolute;inset:0 auto 0 ${pct(tdt)}%;border-left:0.5mm solid ${SEMAFORO.rojo};"></div>` : ''}
     </div>
     <div style="display:flex;justify-content:space-between;font-size:6.5pt;color:#5A5F66;margin-top:0.5mm;">
       <span>0%</span>
@@ -200,7 +203,7 @@ function areaCardPdf(f: AreaResultPdf): string {
       ];
 
   const alcance = f.nivelAlcancePct != null
-    ? `<span style="display:inline-flex;align-items:center;font-size:7pt;font-weight:700;padding:1mm 2.5mm;border-radius:5mm;color:#1D4ED8;background:#EFF6FF;border:0.3mm solid #BFDBFE;white-space:nowrap;">Alcance ${f.nivelAlcancePct.toFixed(1)}%</span>`
+    ? `<span style="display:inline-flex;align-items:center;font-size:7pt;font-weight:700;padding:1mm 2.5mm;border-radius:3px;color:#0B0E14;background:#FFFFFF;border:0.3mm solid #D8D2C2;white-space:nowrap;">Alcance ${f.nivelAlcancePct.toFixed(1)}%</span>`
     : '';
 
   return `
@@ -212,14 +215,14 @@ function areaCardPdf(f: AreaResultPdf): string {
         </div>
         <div style="display:flex;align-items:center;gap:1.5mm;flex-wrap:wrap;">
           ${alcance}
-          <span style="display:inline-flex;align-items:center;gap:1mm;font-size:7pt;font-weight:700;padding:1mm 2.5mm;border-radius:5mm;color:${sem.text};background:${sem.bg};border:0.3mm solid ${sem.border};white-space:nowrap;">
+          <span style="display:inline-flex;align-items:center;gap:1mm;font-size:7pt;font-weight:700;padding:1mm 2.5mm;border-radius:3px;color:${sem.text};background:${sem.bg};border:0.3mm solid ${sem.border};white-space:nowrap;">
             <span style="display:inline-block;width:2mm;height:2mm;border-radius:50%;background:${sem.dot};"></span>
             ${esc(ACCION_LABEL_PDF[f.accion ?? 'NINGUNA'])}
           </span>
         </div>
       </div>
 
-      ${f.nota ? `<p style="font-size:7pt;color:#B45309;background:#FFFBEB;border:0.3mm solid #FDE68A;border-radius:2mm;padding:1mm 2mm;margin:2mm 0 0 0;">⚠ ${esc(f.nota)}</p>` : ''}
+      ${f.nota ? `<p style="font-size:7pt;color:#0B0E14;background:#F2C200;border-radius:3px;padding:1mm 2mm;margin:2mm 0 0 0;">Aviso: ${esc(f.nota)}</p>` : ''}
 
       <div style="display:flex;gap:2mm;margin-top:2.5mm;flex-wrap:wrap;">
         ${metrics.map(([label, v]) => `
@@ -234,8 +237,8 @@ function areaCardPdf(f: AreaResultPdf): string {
       <p style="font-size:7.5pt;color:#5A5F66;font-style:italic;margin:2mm 0 0 0;line-height:1.4;">${explainPlainPdf(f)}</p>
 
       ${f.ampliacionSugerida ? `
-        <div style="margin-top:2mm;font-size:7.5pt;color:#B45309;background:#FFFBEB;border:0.3mm solid #FDE68A;border-radius:2mm;padding:1.5mm 2.5mm;">
-          📈 Ampliación sugerida: examinar <strong>${f.ampliacionSugerida.itemsAdicionales}</strong> ítem(s) adicional(es)
+        <div style="margin-top:2mm;font-size:7.5pt;color:#0B0E14;background:#F2C200;border-radius:3px;padding:1.5mm 2.5mm;">
+          Ampliación sugerida: examinar <strong>${f.ampliacionSugerida.itemsAdicionales}</strong> ítem(s) adicional(es)
           (muestra total ≈ ${f.ampliacionSugerida.muestraTotalSugerida}) para reducir el margen de riesgo por debajo de ${f.esAtributos ? 'la tolerancia' : 'la materialidad'}.
         </div>` : ''}
     </div>`;
@@ -257,7 +260,7 @@ export function renderSamplingEvaluationBlock(value: unknown): string {
     <div style="font-size:8pt;">
       <div style="display:flex;gap:4mm;align-items:center;flex-wrap:wrap;background:#F6F3EC;border:1px solid #D8D2C2;border-radius:2mm;padding:2mm 3mm;margin-bottom:3mm;">
         <span style="color:#5A5F66;">${filas.length} área(s) evaluada(s)</span>
-        ${areasEnAccion > 0 ? `<span style="color:#C2410C;font-weight:700;">${areasEnAccion} requiere(n) ajuste o escalamiento</span>` : ''}
+        ${areasEnAccion > 0 ? `<span style="color:#0B0E14;font-weight:700;">${areasEnAccion} requiere(n) ajuste o escalamiento</span>` : ''}
         <span style="margin-left:auto;color:#5A5F66;">Total proyectado: <strong style="color:#0B0E14;">${esc(fmtUSD(v.totalErrorProyectado ?? 0))}</strong></span>
         <span style="color:#5A5F66;font-size:7pt;">Calculado: ${esc(calculadoEn)}</span>
       </div>

@@ -66,9 +66,9 @@ const PROVIDER_LABEL: Record<string, string> = {
   gemini: 'Gemini', voyage: 'Voyage', jina: 'Jina', cohere: 'Cohere',
 };
 const PROVIDER_CLASS: Record<string, string> = {
-  gemini: 'bg-indigo-600 text-white',
-  voyage: 'bg-sky-600 text-white',
-  jina: 'bg-teal-600 text-white',
+  gemini: 'bg-nc-accent text-white',
+  voyage: 'bg-nc-accent text-white',
+  jina: 'bg-nc-accent text-white',
   cohere: 'bg-orange-600 text-white',
 };
 
@@ -79,10 +79,10 @@ const PROVIDER_CLASS: Record<string, string> = {
 const SUBCATEGORY_PALETTE = [
   { bg: 'bg-rose-100', text: 'text-rose-700', ring: 'ring-rose-300' },
   { bg: 'bg-amber-100', text: 'text-amber-700', ring: 'ring-amber-300' },
-  { bg: 'bg-lime-100', text: 'text-lime-700', ring: 'ring-lime-300' },
-  { bg: 'bg-cyan-100', text: 'text-cyan-700', ring: 'ring-cyan-300' },
+  { bg: 'bg-gray-100', text: 'text-gray-700', ring: 'ring-gray-300' },
+  { bg: 'bg-gray-100', text: 'text-gray-700', ring: 'ring-gray-300' },
   { bg: 'bg-blue-100', text: 'text-blue-700', ring: 'ring-blue-300' },
-  { bg: 'bg-fuchsia-100', text: 'text-fuchsia-700', ring: 'ring-fuchsia-300' },
+  { bg: 'bg-gray-100', text: 'text-gray-700', ring: 'ring-gray-300' },
   { bg: 'bg-emerald-100', text: 'text-emerald-700', ring: 'ring-emerald-300' },
   { bg: 'bg-orange-100', text: 'text-orange-700', ring: 'ring-orange-300' },
 ] as const;
@@ -96,7 +96,7 @@ function subcategoryStyle(value: string) {
 function StatusBadge({ status }: { status: RagStatus }) {
   const isBusy = status === 'procesando' || status === 'pendiente';
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full shadow-sm ${ESTADO_CLASS[status]}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-[3px] shadow-sm ${ESTADO_CLASS[status]}`}>
       {isBusy && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
       {ESTADO_LABEL[status]}
     </span>
@@ -258,7 +258,7 @@ function UploadModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-violet-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-nc-accent flex items-center justify-center">
               <Upload className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -321,16 +321,16 @@ function UploadModal({
                     onClick={() => fileRef.current?.click()}
                     className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
                       selectedFile
-                        ? 'border-violet-300 bg-violet-50/40'
-                        : 'border-gray-200 hover:border-violet-300 hover:bg-violet-50/20'
+                        ? 'border-gray-300 bg-gray-50/40'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/20'
                     }`}
                   >
                     {selectedFile ? (
                       <div className="flex items-center justify-center gap-3">
-                        <FileText className="w-8 h-8 text-violet-500" />
+                        <FileText className="w-8 h-8 text-gray-500" />
                         <div className="text-left">
-                          <p className="text-sm font-medium text-violet-800">{selectedFile.name}</p>
-                          <p className="text-xs text-violet-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+                          <p className="text-sm font-medium text-gray-800">{selectedFile.name}</p>
+                          <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
                         </div>
                       </div>
                     ) : (
@@ -359,7 +359,7 @@ function UploadModal({
                     value={sourceUrl}
                     onChange={e => setSourceUrl(e.target.value)}
                     placeholder="https://www.ejemplo.gob.sv/normativa.pdf"
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400/50"
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400/50"
                   />
                   <p className="text-xs text-gray-400 mt-1">Acepta PDF o páginas HTML publicadas — el servidor descarga y extrae el texto.</p>
                 </div>
@@ -375,7 +375,7 @@ function UploadModal({
                   value={docTitle}
                   onChange={e => setDocTitle(e.target.value)}
                   placeholder="Ej: NIA 315 — Identificación y Evaluación de Riesgos"
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400/50"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400/50"
                 />
               </div>
 
@@ -387,7 +387,7 @@ function UploadModal({
                 <select
                   value={ragBase}
                   onChange={e => setRagBase(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400/50 bg-white"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400/50 bg-white"
                 >
                   {bases.map(b => (
                     <option key={b.id} value={b.id}>{b.name}</option>
@@ -406,7 +406,7 @@ function UploadModal({
                   value={subcategory}
                   onChange={e => setSubcategory(e.target.value)}
                   placeholder="Ej: IVA, Renta, Jurisprudencia…"
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400/50"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400/50"
                 />
                 <datalist id="subcategory-suggestions">
                   {existingSubcategories.map(s => <option key={s} value={s} />)}
@@ -427,11 +427,11 @@ function UploadModal({
                 <div className="flex flex-col items-center gap-2 py-4">
                   <div className="flex gap-1.5">
                     {[0, 1, 2].map(i => (
-                      <div key={i} className="w-2 h-2 rounded-full bg-violet-400 animate-bounce"
+                      <div key={i} className="w-2 h-2 rounded-full bg-gray-400 animate-bounce"
                         style={{ animationDelay: `${i * 150}ms` }} />
                     ))}
                   </div>
-                  <p className="text-xs text-violet-500">
+                  <p className="text-xs text-gray-500">
                     {mode === 'url' ? 'Descargando y extrayendo texto…' : 'Registrando documento…'}
                   </p>
                 </div>
@@ -451,7 +451,7 @@ function UploadModal({
             <button
               onClick={handleSubmit}
               disabled={uploading || (mode === 'file' ? !selectedFile : !sourceUrl.trim())}
-              className="flex items-center gap-2 px-5 py-2 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-5 py-2 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {uploading ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Procesando…</>
@@ -531,23 +531,23 @@ export default function KnowledgePage() {
         </nav>
 
         {/* Header card */}
-        <div className="bg-gradient-to-br from-violet-50 to-purple-50 rounded-xl border border-violet-200 p-6 flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center flex-shrink-0">
+        <div className="bg-gray-50 rounded-xl border border-gray-200 p-6 flex items-start gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-nc-accent flex items-center justify-center flex-shrink-0">
             <Database className="w-6 h-6 text-white" />
           </div>
           <div className="flex-1">
-            <h2 className="text-lg font-bold text-violet-900">Base de Conocimiento Normativa</h2>
-            <p className="text-sm text-violet-600 mt-1 max-w-2xl">
+            <h2 className="text-lg font-bold text-gray-900">Base de Conocimiento Normativa</h2>
+            <p className="text-sm text-gray-600 mt-1 max-w-2xl">
               Carga documentos normativos (NIAs, NIIF, IIA, políticas internas) para que los agentes IA
               los consulten automáticamente durante sus respuestas. Los documentos se fragmentan y
               almacenan como vectores en pgvector.
             </p>
             <div className="flex items-center gap-4 mt-3">
-              <div className="flex items-center gap-1.5 text-xs text-violet-600">
+              <div className="flex items-center gap-1.5 text-xs text-gray-600">
                 <Sparkles className="w-3.5 h-3.5" />
                 Agentes con RAG: {agentsData?.general_chat_agents?.join(', ') ?? 'Minerva, Scriptorium, Argus, Cicero, Fiscus y más'}
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-violet-500">
+              <div className="flex items-center gap-1.5 text-xs text-gray-500">
                 <Database className="w-3.5 h-3.5" />
                 {docsData?.total ?? 0} documentos · {documents.reduce((s, d) => s + d.chunk_count, 0)} chunks
               </div>
@@ -555,7 +555,7 @@ export default function KnowledgePage() {
           </div>
           <button
             onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 transition-all shadow-sm flex-shrink-0"
+            className="flex items-center gap-2 px-4 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover transition-all shadow-sm flex-shrink-0"
           >
             <Upload className="w-4 h-4" />
             Cargar documento
@@ -567,7 +567,7 @@ export default function KnowledgePage() {
           <select
             value={ragBaseFilter}
             onChange={e => { setRagBaseFilter(e.target.value); setSubcategoryFilter(''); }}
-            className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400/40 bg-white"
+            className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400/40 bg-white"
           >
             <option value="">Todas las bases</option>
             {bases.map(b => (
@@ -578,7 +578,7 @@ export default function KnowledgePage() {
             <select
               value={subcategoryFilter}
               onChange={e => setSubcategoryFilter(e.target.value)}
-              className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400/40 bg-white"
+              className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400/40 bg-white"
             >
               <option value="">Todas las subcategorías</option>
               {existingSubcategories.map(s => (
@@ -610,7 +610,7 @@ export default function KnowledgePage() {
               </p>
               <button
                 onClick={() => setShowUploadModal(true)}
-                className="mt-4 flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 mx-auto"
+                className="mt-4 flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover mx-auto"
               >
                 <Upload className="w-4 h-4" />
                 Cargar primer documento
@@ -628,7 +628,7 @@ export default function KnowledgePage() {
               </div>
               <div className="divide-y divide-gray-100">
                 {documents.map(doc => (
-                  <div key={doc.id} className={`grid grid-cols-12 gap-4 px-4 py-3.5 items-center hover:bg-violet-50/40 transition-colors group ${!doc.is_active ? 'opacity-50' : ''}`}>
+                  <div key={doc.id} className={`grid grid-cols-12 gap-4 px-4 py-3.5 items-center hover:bg-gray-50/40 transition-colors group ${!doc.is_active ? 'opacity-50' : ''}`}>
                     <div className="col-span-4 flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center flex-shrink-0">
                         <FileText className="w-4 h-4 text-red-500" />
@@ -640,7 +640,7 @@ export default function KnowledgePage() {
                             {doc.organization_id ? 'Organización específica' : 'Base global'}
                           </span>
                           {doc.revision > 1 && (
-                            <span className="text-[10px] font-mono text-indigo-500 bg-indigo-50 border border-indigo-200 px-1.5 rounded">
+                            <span className="text-[10px] font-mono text-gray-500 bg-gray-50 border border-gray-200 px-1.5 rounded">
                               REV {doc.revision}
                             </span>
                           )}
@@ -658,7 +658,7 @@ export default function KnowledgePage() {
                             href={doc.source_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[11px] text-sky-600 hover:underline truncate block mt-0.5"
+                            className="text-[11px] text-gray-600 hover:underline truncate block mt-0.5"
                             title={doc.source_url}
                           >
                             {doc.source_url}
@@ -672,7 +672,7 @@ export default function KnowledgePage() {
                       </div>
                     </div>
                     <div className="col-span-2 flex flex-col gap-1 items-start">
-                      <span className="text-xs font-semibold text-white bg-violet-600 px-2 py-1 rounded-full shadow-sm">
+                      <span className="text-xs font-semibold text-white bg-nc-accent px-2 py-1 rounded-[3px] shadow-sm">
                         {baseLabelMap[doc.rag_base] ?? doc.rag_base}
                       </span>
                       {doc.subcategory && <SubcategoryBadge value={doc.subcategory} />}
@@ -682,7 +682,7 @@ export default function KnowledgePage() {
                       {doc.embedding_providers.map(p => (
                         <span
                           key={p}
-                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${PROVIDER_CLASS[p] ?? 'bg-gray-50 text-gray-500 border-gray-200'}`}
+                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border ${PROVIDER_CLASS[p] ?? 'bg-gray-50 text-gray-500 border-gray-200'}`}
                         >
                           {PROVIDER_LABEL[p] ?? p}
                         </span>
@@ -731,8 +731,8 @@ export default function KnowledgePage() {
 
         {/* Especialistas con RAG */}
         <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center flex-shrink-0">
-            <Bot className="w-4 h-4 text-indigo-500" />
+          <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
+            <Bot className="w-4 h-4 text-gray-500" />
           </div>
           <div>
             <p className="text-sm font-semibold text-gray-800">Especialistas IA con acceso a esta base</p>
@@ -764,7 +764,7 @@ export default function KnowledgePage() {
                       <p className="text-xs text-gray-400 mt-0.5">{base.description}</p>
                     </div>
                     {count > 0 && (
-                      <span className="flex-shrink-0 w-6 h-6 rounded-full bg-violet-600 text-white text-xs flex items-center justify-center font-bold">
+                      <span className="flex-shrink-0 w-6 h-6 rounded-full bg-nc-accent text-white text-xs flex items-center justify-center font-bold">
                         {count}
                       </span>
                     )}

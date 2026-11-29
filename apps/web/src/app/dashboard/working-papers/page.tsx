@@ -149,7 +149,7 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
         </div>
         <div className="flex gap-1.5">
           {papers.some(p => p.status === 'APPROVED') && (
-            <span className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            <span className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[3px]">
               {papers.filter(p => p.status === 'APPROVED').length} aprobados
             </span>
           )}
@@ -184,7 +184,7 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
 
                 {/* AI badge */}
                 {wp.aiAssisted && (
-                  <span className="flex items-center gap-1 text-[10px] text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+                  <span className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px]">
                     <Bot className="w-2.5 h-2.5" /> IA
                   </span>
                 )}
@@ -206,7 +206,7 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
                 )}
 
                 {/* Status */}
-                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${st.bg} ${st.color}`}>
+                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-medium ${st.bg} ${st.color}`}>
                   <StatusIcon className="w-3 h-3" />
                   {st.label}
                 </span>

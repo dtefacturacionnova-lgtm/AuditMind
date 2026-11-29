@@ -49,7 +49,7 @@ export function ErrorLine({ error }: { error: unknown }) {
 }
 
 export function Pill({ label, bg, color }: { label: string; bg: string; color: string }) {
-  return <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${bg} ${color}`}>{label}</span>;
+  return <span className={`inline-block px-2 py-0.5 rounded-[3px] text-[11px] font-semibold ${bg} ${color}`}>{label}</span>;
 }
 
 /** Diálogo de confirmación con motivo obligatorio (anular, revertir, quitar). */

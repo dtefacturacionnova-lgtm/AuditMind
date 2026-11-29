@@ -87,7 +87,7 @@ export function ExcelTemplateBar({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={pendiente}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
             title="Subir la plantilla completada"
           >
             {importar.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}

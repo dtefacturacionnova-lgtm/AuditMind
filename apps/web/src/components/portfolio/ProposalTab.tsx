@@ -158,10 +158,10 @@ function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][numb
         </div>
         <span className="flex items-center gap-2">
           {proposal.stale && (
-            <span className="px-2 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700"
+            <span className="px-2 py-1 rounded-[3px] text-[11px] font-semibold bg-amber-50 text-amber-700"
               title="Se envió hace más de 60 días y el cliente no ha respondido">Sin respuesta +60 días</span>
           )}
-          <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.bg} ${cfg.color}`}>{cfg.label}</span>
+          <span className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold ${cfg.bg} ${cfg.color}`}>{cfg.label}</span>
         </span>
       </div>
 
@@ -195,7 +195,7 @@ function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][numb
           <label className={label}>Texto de la propuesta</label>
           {editable && (
             <button type="button" onClick={handleGenerate} disabled={generateDraft.isPending}
-              className="flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-800 disabled:opacity-50">
+              className="flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-gray-800 disabled:opacity-50">
               <Sparkles className="w-3.5 h-3.5" /> {generateDraft.isPending ? 'Generando…' : 'Generar borrador con IA'}
             </button>
           )}

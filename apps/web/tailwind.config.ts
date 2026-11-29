@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss';
 import { bridgeColors, bridgeMono, bridgeRadius, bridgeShadows } from './src/lib/brand/palette-bridge';
+import { SEMAFORO, SEMAFORO_INK } from './src/lib/brand/semaforo';
 
 const config: Config = {
   content: [
@@ -8,6 +9,7 @@ const config: Config = {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
     // las clases de las etiquetas de estado/riesgo viven en lib/brand/status-visual.ts
     './src/lib/brand/status-visual.ts',
+    './src/lib/brand/semaforo.ts',
   ],
   theme: {
     extend: {
@@ -28,6 +30,8 @@ const config: Config = {
           pressed: 'rgb(var(--nc-pressed-rgb) / <alpha-value>)',
           'on-accent': 'rgb(var(--nc-on-accent-rgb) / <alpha-value>)',
         },
+        // Semáforo de riesgo y estado (manual de marca p. 11): un solo valor en claro y en oscuro. `sem-ink` es la tinta oscura del texto sobre cualquier relleno.
+        sem: { ...SEMAFORO, ink: SEMAFORO_INK },
         // Los colores de Tailwind que usan las pantallas (gray, blue, red… y white) pasan por el puente de paleta de la marca:
         // fuera del marco del dashboard valen lo de siempre; dentro, los de Nova Criterio (src/app/nc-bridge.css, generado).
         ...bridgeColors(),
@@ -41,6 +45,16 @@ const config: Config = {
         'nc-display': ['var(--font-space-grotesk)', "'Space Grotesk'", 'system-ui', 'sans-serif'],
         'nc-mono': ['var(--font-jetbrains-mono)', "'JetBrains Mono'", 'ui-monospace', 'monospace'],
         'nc-tagline': ['var(--font-playfair)', "'Playfair Display'", 'Georgia', 'serif'],
+      },
+      // Escala tipográfica del manual de marca (p. 9): título de pantalla 24/30, bloque 16/22, cuerpo 13.5/20, etiquetas 12, pies 10.5. `text-sm` pasa a ser el
+      // cuerpo de la marca (13.5/20, antes 14/20); `text-xs` ya es 12/16.
+      fontSize: {
+        sm: ['13.5px', '20px'],
+        'nc-title': ['24px', '30px'],
+        'nc-block': ['16px', '22px'],
+        'nc-body': ['13.5px', '20px'],
+        'nc-label': ['12px', '16px'],
+        'nc-foot': ['10.5px', '16px'],
       },
       borderRadius: {
         ...bridgeRadius(),

@@ -108,12 +108,12 @@ export default function ClientDetailPage() {
 
               <span className="flex items-center gap-2 flex-shrink-0">
                 {client.dormant && (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600"
+                  <span className="px-2.5 py-1 rounded-[3px] text-xs font-medium bg-slate-100 text-slate-600"
                     title="Sin carta de compromiso firmada ni encargo vigente en el ejercicio anterior ni en el actual">
                     Sin actividad reciente
                   </span>
                 )}
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${st.bg} ${st.color}`}>
+                <span className={`px-3 py-1 rounded-[3px] text-sm font-medium ${st.bg} ${st.color}`}>
                   {st.label}
                 </span>
               </span>
@@ -139,7 +139,7 @@ export default function ClientDetailPage() {
                     <Icon className="w-3.5 h-3.5" />
                     {tab.label}
                     {tab.count !== undefined && tab.count > 0 && (
-                      <span className={`px-1.5 py-0.5 rounded-full text-xs ${
+                      <span className={`px-1.5 py-0.5 rounded-[3px] text-xs ${
                         activeTab === tab.key ? 'bg-nc-accent text-white' : 'bg-gray-200 text-gray-600'
                       }`}>
                         {tab.count}

@@ -44,7 +44,7 @@ export default function BillingAdminLayout({ children }: { children: React.React
           <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
             <div className="mb-5 flex flex-wrap items-center gap-3">
               <p className="text-sm text-gray-600">Administración › Planes y suscripciones</p>
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-900">Solo SUPER_ADMIN</span>
+              <span className="rounded-[3px] bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-900">Solo SUPER_ADMIN</span>
             </div>
             <nav aria-label="Secciones de planes y suscripciones" className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200">
               {TABS.map((t) => {
@@ -59,7 +59,7 @@ export default function BillingAdminLayout({ children }: { children: React.React
                   >
                     {t.label}
                     {t.href.endsWith('/pagos') && pendingPayments > 0 && (
-                      <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-900">
+                      <span className="ml-1.5 rounded-[3px] bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-900">
                         {pendingPayments}<span className="sr-only"> pendientes de revisar</span>
                       </span>
                     )}

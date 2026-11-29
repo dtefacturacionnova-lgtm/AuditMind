@@ -184,7 +184,7 @@ function VersionItem({
   return (
     <div
       className={`border-2 rounded-2xl p-3 transition-colors ${
-        isSelected ? 'border-violet-400 bg-violet-50/40' : 'border-gray-200 bg-white hover:border-gray-300'
+        isSelected ? 'border-gray-400 bg-gray-50/40' : 'border-gray-200 bg-white hover:border-gray-300'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -205,12 +205,12 @@ function VersionItem({
               {new Date(v.changedAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
             {isLatest && (
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-[3px]">
                 ACTUAL
               </span>
             )}
             {v.isRestore && (
-              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-[3px]">
                 RESTAURADA
               </span>
             )}
@@ -234,7 +234,7 @@ function VersionItem({
         <div className="flex flex-col gap-1 shrink-0">
           <button
             onClick={onCompare}
-            className="text-[10px] text-violet-700 bg-violet-50 border border-violet-200 px-2 py-1 rounded-lg hover:bg-violet-100 flex items-center gap-1"
+            className="text-[10px] text-gray-700 bg-gray-50 border border-gray-200 px-2 py-1 rounded-lg hover:bg-gray-100 flex items-center gap-1"
             title="Comparar con versión actual"
           >
             <GitCompareArrows className="w-3 h-3" />
@@ -265,7 +265,7 @@ function ComparePanel({ paperId, fromVersion, onClose }: { paperId: string; from
   if (isLoading) {
     return (
       <div className="flex justify-center py-10">
-        <Loader2 className="w-6 h-6 text-violet-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-gray-500 animate-spin" />
       </div>
     );
   }
@@ -277,10 +277,10 @@ function ComparePanel({ paperId, fromVersion, onClose }: { paperId: string; from
   return (
     <div className="space-y-3">
       {/* Compare header */}
-      <div className="bg-gradient-to-r from-violet-50 to-blue-50 border border-violet-200 rounded-2xl p-4">
+      <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <GitCompareArrows className="w-5 h-5 text-violet-600 shrink-0" />
+            <GitCompareArrows className="w-5 h-5 text-gray-600 shrink-0" />
             <div>
               <p className="text-sm font-bold text-gray-900">
                 v{data.fromVersion} <ChevronRight className="inline w-3 h-3" /> v{data.toVersion === 0 ? 'actual' : data.toVersion}
@@ -382,7 +382,7 @@ export function VersionHistoryPanel({ paperId }: { paperId: string }) {
   if (isLoading) {
     return (
       <div className="flex justify-center py-10">
-        <Loader2 className="w-6 h-6 text-violet-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-gray-500 animate-spin" />
       </div>
     );
   }
@@ -414,7 +414,7 @@ export function VersionHistoryPanel({ paperId }: { paperId: string }) {
           {compareFrom !== null && (
             <button
               onClick={() => setCompareFrom(null)}
-              className="text-[10px] text-violet-700 hover:underline"
+              className="text-[10px] text-gray-700 hover:underline"
             >
               Cerrar comparación
             </button>

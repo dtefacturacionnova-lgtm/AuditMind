@@ -57,7 +57,7 @@ export interface AuditPhase {
 export const PHASE_CONFIG: Record<PhaseType, { label: string; color: string; bg: string; border: string }> = {
   PLANNING:  { label: 'Planificación',          color: 'text-blue-700',   bg: 'bg-blue-50',   border: 'border-blue-200' },
   FIELDWORK: { label: 'Ejecución',              color: 'text-amber-700',  bg: 'bg-amber-50',  border: 'border-amber-200' },
-  REPORTING: { label: 'Informe',                color: 'text-purple-700', bg: 'bg-purple-50', border: 'border-purple-200' },
+  REPORTING: { label: 'Informe',                color: 'text-gray-700', bg: 'bg-gray-50', border: 'border-gray-200' },
   FOLLOWUP:  { label: 'Eventos Posteriores',    color: 'text-emerald-700',bg: 'bg-emerald-50',border: 'border-emerald-200' },
 };
 

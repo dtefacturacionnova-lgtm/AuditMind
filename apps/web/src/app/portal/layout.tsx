@@ -1,4 +1,5 @@
-import { NovaCriterioSymbol } from '@/components/brand/NovaCriterioLogo';
+import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 
 // Página PÚBLICA para el auditado externo: nunca debe indexarse ni enviar Referer
 // (los encabezados HTTP equivalentes se fijan en next.config.js).
@@ -16,10 +17,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         {/* Branded header */}
         <header className="bg-nc-bg border-b border-nc-line sticky top-0 z-10">
           <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
-            <NovaCriterioSymbol size={26} decorative />
             <div>
-              <p className="font-nc-display text-base font-semibold text-nc-text leading-none tracking-tight">Nova Criterio</p>
-              <p className="mt-1 text-[10px] text-nc-muted">Portal del Auditado</p>
+              <NovaCriterioLogo shape="horizontal" height={20} />
+              <p className="mt-1.5 text-[10px] text-nc-muted">Portal del Auditado</p>
             </div>
             <div className="ml-auto">
               <span className="flex items-center gap-1.5 text-xs text-nc-text bg-nc-panel border border-nc-line px-2.5 py-1 rounded-nc font-medium">
@@ -36,8 +36,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </main>
 
         {/* Footer */}
-        <footer className="text-center py-6 text-xs text-nc-muted">
-          © {new Date().getFullYear()} Nova Criterio — Plataforma de auditoría inteligente
+        <footer className="py-6">
+          <CopyrightNotice />
         </footer>
       </div>
     </>

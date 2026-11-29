@@ -123,14 +123,14 @@ function SyncStatusBadge({ syncStatus }: { syncStatus: WpSyncStatus }) {
   switch (syncStatus) {
     case 'SYNCED':
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
           <CheckCircle2 className="w-3.5 h-3.5" />
           Al día
         </span>
       );
     case 'STALE':
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
           <AlertTriangle className="w-3.5 h-3.5" />
           Desactualizado
         </span>
@@ -144,7 +144,7 @@ function SyncStatusBadge({ syncStatus }: { syncStatus: WpSyncStatus }) {
       );
     default: // DRAFT
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
           <Clock className="w-3.5 h-3.5" />
           Sin consolidar
         </span>
@@ -242,7 +242,7 @@ export function MasterPaperView({
             <button
               onClick={handleConsolidate}
               disabled={consolidate.isPending}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-violet-600 rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
             >
               <Sparkles className="w-4 h-4" />
               {syncStatus === 'SYNCED' ? 'Reconsolidar' : 'Consolidar'}
@@ -342,7 +342,7 @@ export function MasterPaperView({
             <SectionCard
               icon={FileCheck}
               title="IV. Conclusión y Enfoque de Auditoría"
-              color="bg-violet-50 border-violet-100 text-violet-800"
+              color="bg-gray-50 border-gray-100 text-gray-800"
               value={S8.value}
               empty="El auditor debe completar este campo."
             />
@@ -374,8 +374,8 @@ export function MasterPaperView({
       {/* ── Empty DRAFT state ── */}
       {!isRegenerating && (syncStatus === 'DRAFT') && (
         <div className="flex flex-col items-center py-16 gap-4 bg-white rounded-2xl border border-gray-200 shadow-sm text-center">
-          <div className="w-16 h-16 rounded-2xl bg-violet-50 border border-violet-200 flex items-center justify-center">
-            <Sparkles className="w-8 h-8 text-violet-300" />
+          <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center">
+            <Sparkles className="w-8 h-8 text-gray-300" />
           </div>
           <div>
             <p className="text-base font-semibold text-gray-700 mb-1">
@@ -389,7 +389,7 @@ export function MasterPaperView({
           <button
             onClick={handleConsolidate}
             disabled={consolidate.isPending}
-            className="flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-violet-600 rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
           >
             <Sparkles className="w-4 h-4" />
             Consolidar ahora con IA

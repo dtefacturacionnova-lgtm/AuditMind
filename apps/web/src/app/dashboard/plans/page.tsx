@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { useUser } from '@/hooks/useUser';
+import { SEM_FILL_CLASS } from '@/lib/brand/semaforo';
 import {
   usePlans, useCreatePlan,
   PLAN_STATUS_CONFIG, CreatePlanData, AuditPlan,
@@ -131,10 +132,10 @@ function MultiYearMatrix({ plans }: { plans: AuditPlan[] }) {
   if (plans.length < 2 || sortedNames.length === 0) return null;
 
   const CELL_COLORS: Record<string, string> = {
-    CRITICO: 'bg-red-500 text-white',
-    ALTO:    'bg-orange-500 text-white',
-    MEDIO:   'bg-amber-400 text-gray-900',
-    BAJO:    'bg-green-500 text-white',
+    CRITICO: SEM_FILL_CLASS.rojo,
+    ALTO:    SEM_FILL_CLASS.naranja,
+    MEDIO:   SEM_FILL_CLASS.amarillo,
+    BAJO:    SEM_FILL_CLASS.verde,
   };
 
   return (
@@ -147,9 +148,9 @@ function MultiYearMatrix({ plans }: { plans: AuditPlan[] }) {
         </span>
         <div className="ml-auto flex items-center gap-2 text-[10px] text-gray-400">
           {Object.entries(CELL_COLORS).map(([l, cls]) => (
-            <span key={l} className={`px-1.5 py-0.5 rounded font-semibold ${cls}`}>{l}</span>
+            <span key={l} className={`px-1.5 py-0.5 rounded-[3px] font-semibold ${cls}`}>{l}</span>
           ))}
-          <span className="px-1.5 py-0.5 rounded bg-blue-400 text-white font-semibold">SIN NIVEL</span>
+          <span className={`px-1.5 py-0.5 rounded-[3px] font-semibold ${SEM_FILL_CLASS.gris}`}>SIN NIVEL</span>
         </div>
       </div>
       <div className="overflow-auto max-h-96">
@@ -173,7 +174,7 @@ function MultiYearMatrix({ plans }: { plans: AuditPlan[] }) {
                       {cell ? (
                         <span
                           title={`${cell.hours} h`}
-                          className={`inline-flex items-center justify-center w-8 h-6 rounded text-[10px] font-bold ${CELL_COLORS[cell.level ?? ''] ?? 'bg-blue-400 text-white'}`}>
+                          className={`inline-flex items-center justify-center w-8 h-6 rounded-[3px] text-[10px] font-bold ${CELL_COLORS[cell.level ?? ''] ?? SEM_FILL_CLASS.gris}`}>
                           ✓
                         </span>
                       ) : (
@@ -242,7 +243,7 @@ export default function PlansPage() {
             { label: 'Total planes',       value: plans.length, icon: CalendarDays, color: 'text-blue-600',   bg: 'bg-blue-50' },
             { label: 'Activos',            value: active,       icon: Zap,          color: 'text-emerald-600',bg: 'bg-emerald-50' },
             { label: 'Aprobados',          value: approved,     icon: CheckCircle2, color: 'text-amber-600',  bg: 'bg-amber-50' },
-            { label: 'Entidades planificadas', value: totalItems, icon: BarChart3,  color: 'text-purple-600', bg: 'bg-purple-50' },
+            { label: 'Entidades planificadas', value: totalItems, icon: BarChart3,  color: 'text-gray-600', bg: 'bg-gray-50' },
           ].map(({ label, value, icon: Icon, color, bg }) => (
             <div key={label} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col gap-2">
               <div className={`w-8 h-8 rounded-xl ${bg} flex items-center justify-center`}>
@@ -307,7 +308,7 @@ export default function PlansPage() {
                       <p className="text-2xl font-bold text-gray-900">{plan.year}</p>
                       <p className="text-sm text-gray-600 mt-0.5 line-clamp-1">{plan.name}</p>
                     </div>
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${st.bg} ${st.color}`}>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold ${st.bg} ${st.color}`}>
                       <StatusIcon className="w-3 h-3" />
                       {st.label}
                     </span>

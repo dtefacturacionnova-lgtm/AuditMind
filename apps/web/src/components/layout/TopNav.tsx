@@ -8,7 +8,7 @@ import { useOrganization } from '@/contexts/OrganizationContext';
 import { useBilling } from '@/contexts/BillingContext';
 import { lockedHref } from '@/lib/billing/menu';
 import { cn } from '@/lib/utils';
-import { NovaCriterioSymbol } from '@/components/brand/NovaCriterioLogo';
+import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
 import { NAV_ITEMS, getVisibleNavItems, type NavItem } from './nav-config';
 import { TopNavEntry, buildTopNav, isActiveEntry, isActiveHref, navState, tabLinkState } from './top-nav-model';
 
@@ -200,8 +200,7 @@ export function TopNav() {
       </button>
 
       <Link href="/dashboard" aria-label="Nova Criterio, ir al inicio" className={cn('flex items-center gap-2.5 text-nc-text', FOCUS)}>
-        <NovaCriterioSymbol size={26} decorative />
-        <span className="font-nc-display text-base font-semibold tracking-tight">Nova Criterio</span>
+        <NovaCriterioLogo shape="horizontal" height={22} />
       </Link>
 
       {/* Pestañas (desde 1280 px) */}
@@ -229,7 +228,7 @@ export function TopNav() {
         {user && openId === 'user' && (
           <div className="absolute right-0 top-full z-50 max-h-[calc(100vh-56px)] w-[calc(100vw-16px)] max-w-[500px] overflow-y-auto border border-t-0 border-nc-line bg-nc-panel shadow-lg">
             <div className="border-b border-nc-line px-4 py-3">
-              <p className="truncate text-[11px] font-medium text-nc-accent">{user.organizationName ?? 'Mi Organización'}</p>
+              <p className="truncate text-[11px] font-medium text-nc-muted">{user.organizationName ?? 'Mi Organización'}</p>
               <p className="text-[10px] uppercase tracking-wide text-nc-muted">{user.role?.replace(/_/g, ' ')}</p>
               <p className="mt-1.5 truncate text-[13px] font-semibold text-nc-text">{user.name}</p>
               <p className="truncate text-[11px] text-nc-muted">{user.email}</p>

@@ -3,6 +3,7 @@
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList, ReferenceLine,
 } from 'recharts';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 // Column names in these MATRIX sections are auditor-editable (renamed/added via
@@ -95,14 +96,15 @@ export function RatioTrendChart({ rows }: Props) {
 // ─── Concentración de Saldos — Top cuentas por grupo ──────────────────────────
 
 const GROUP_COLORS: Array<[string, string]> = [
-  ['activo corriente', '#3b82f6'],
-  ['activo no corriente', '#0ea5e9'],
-  ['pasivo corriente', '#f59e0b'],
-  ['pasivo no corriente', '#f97316'],
-  ['patrimonio', '#10b981'],
-  ['ingreso', '#8b5cf6'],
-  ['costo', '#ef4444'],
-  ['gasto', '#ef4444'],
+  // Los grupos de cuentas no son riesgo ni estado: tonos de marca y neutros (los colores del semáforo son solo para riesgo y estado).
+  ['activo corriente', 'var(--nc-accent)'],
+  ['activo no corriente', 'var(--nc-accent-hover)'],
+  ['pasivo corriente', 'var(--nc-muted)'],
+  ['pasivo no corriente', 'var(--nc-line-strong)'],
+  ['patrimonio', 'var(--nc-text)'],
+  ['ingreso', 'var(--nc-accent)'],
+  ['costo', 'var(--nc-muted)'],
+  ['gasto', 'var(--nc-muted)'],
 ];
 
 function colorForGroup(g: string): string {
@@ -110,7 +112,7 @@ function colorForGroup(g: string): string {
   for (const [key, color] of GROUP_COLORS) {
     if (norm.includes(key)) return color;
   }
-  return '#64748b';
+  return 'var(--nc-line-strong)';
 }
 
 // ─── Mayores Variaciones — Top N por magnitud (Análisis Horizontal, NIA 520) ──
@@ -122,9 +124,9 @@ function findVarianceKey(row: Record<string, unknown>): string | undefined {
 }
 
 function severityColor(absPct: number): string {
-  if (absPct >= 20) return '#ef4444';
-  if (absPct >= 10) return '#f59e0b';
-  return '#10b981';
+  if (absPct >= 20) return SEMAFORO.rojo;
+  if (absPct >= 10) return SEMAFORO.amarillo;
+  return SEMAFORO.verde;
 }
 
 export function VariationChart({ rows }: Props) {
@@ -210,13 +212,13 @@ export function AjeImpactChart({ rows }: Props) {
           <YAxis type="category" dataKey="name" width={160} tick={{ fontSize: 10 }} />
           <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => fmtLabel(Number(v))} />
           <Bar dataKey="amount" radius={[0, 4, 4, 0]}>
-            {data.map((d, i) => <Cell key={i} fill={d.amount >= 0 ? '#4f46e5' : '#ef4444'} />)}
+            {data.map((d, i) => <Cell key={i} fill={d.amount >= 0 ? 'var(--nc-accent)' : 'var(--nc-muted)'} />)}
             <LabelList dataKey="amount" position="right" formatter={fmtLabel} style={{ fontSize: 9, fontWeight: 600, fill: '#334155' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
       <div className="flex items-center gap-3 mt-2">
-        <span className="flex items-center gap-1 text-[10px] text-gray-500"><span className="w-2 h-2 rounded-full bg-indigo-600 inline-block" /> Neto Débito</span>
+        <span className="flex items-center gap-1 text-[10px] text-gray-500"><span className="w-2 h-2 rounded-full bg-nc-accent inline-block" /> Neto Débito</span>
         <span className="flex items-center gap-1 text-[10px] text-gray-500"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Neto Crédito</span>
       </div>
     </div>
@@ -243,9 +245,9 @@ export function MaterialityBridgeChart({ rows }: Props) {
   const mgVal  = mgKey ? parseNumeric(sample[mgKey]) : NaN;
 
   function colorFor(total: number): string {
-    if (Number.isFinite(mgVal) && total >= mgVal) return '#ef4444';
-    if (Number.isFinite(uaeVal) && total >= uaeVal) return '#f59e0b';
-    return '#10b981';
+    if (Number.isFinite(mgVal) && total >= mgVal) return SEMAFORO.rojo;
+    if (Number.isFinite(uaeVal) && total >= uaeVal) return SEMAFORO.amarillo;
+    return SEMAFORO.verde;
   }
 
   return (
@@ -260,12 +262,12 @@ export function MaterialityBridgeChart({ rows }: Props) {
           <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 10 }} />
           <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => fmtLabel(Number(v))} />
           {Number.isFinite(uaeVal) && (
-            <ReferenceLine x={uaeVal} stroke="#f59e0b" strokeDasharray="4 4"
-              label={{ value: 'UAE', position: 'insideTopLeft', fontSize: 9, fill: '#b45309' }} />
+            <ReferenceLine x={uaeVal} stroke={SEMAFORO.amarillo} strokeDasharray="4 4"
+              label={{ value: 'UAE', position: 'insideTopLeft', fontSize: 9, fill: 'var(--nc-text)' }} />
           )}
           {Number.isFinite(mgVal) && (
-            <ReferenceLine x={mgVal} stroke="#ef4444" strokeDasharray="4 4"
-              label={{ value: 'MG', position: 'insideTopLeft', fontSize: 9, fill: '#b91c1c' }} />
+            <ReferenceLine x={mgVal} stroke={SEMAFORO.rojo} strokeDasharray="4 4"
+              label={{ value: 'MG', position: 'insideTopLeft', fontSize: 9, fill: 'var(--nc-text)' }} />
           )}
           <Bar dataKey="total" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => <Cell key={i} fill={colorFor(d.total)} />)}

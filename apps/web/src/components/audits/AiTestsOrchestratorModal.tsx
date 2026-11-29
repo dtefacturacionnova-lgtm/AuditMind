@@ -11,7 +11,7 @@ import { useRunAiTests, useAiTestsReport, type AiTestResult, type AiTestStatus, 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
 
 const KIND_META: Record<AiTestKind, { label: string; Icon: typeof TrendingDown; color: string }> = {
-  BENFORD: { label: 'Análisis Benford',    Icon: TrendingDown, color: 'text-violet-600' },
+  BENFORD: { label: 'Análisis Benford',    Icon: TrendingDown, color: 'text-gray-600' },
   COSO:    { label: 'Evaluación COSO 2013', Icon: ShieldCheck,  color: 'text-emerald-600' },
 };
 
@@ -47,7 +47,7 @@ function TestRow({ test }: { test: AiTestResult }) {
           {test.findingId && (
             <Link
               href={`/dashboard/findings/${test.findingId}`}
-              className="flex items-center gap-1 text-[10px] font-medium text-red-700 bg-red-100 border border-red-200 px-2 py-0.5 rounded-full hover:bg-red-200"
+              className="flex items-center gap-1 text-[10px] font-medium text-red-700 bg-red-100 border border-red-200 px-2 py-0.5 rounded-[3px] hover:bg-red-200"
             >
               Hallazgo <ExternalLink className="w-2.5 h-2.5" />
             </Link>
@@ -93,8 +93,8 @@ export function AiTestsOrchestratorModal({ auditId, onClose }: AiTestsOrchestrat
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between z-10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-violet-600" />
+            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-gray-600" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">Pruebas IA — Orquestador</h2>
@@ -110,7 +110,7 @@ export function AiTestsOrchestratorModal({ auditId, onClose }: AiTestsOrchestrat
         <div className="px-6 py-5 space-y-4">
 
           {/* Run button + last run info */}
-          <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-violet-50 to-blue-50 border border-violet-200 rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-4 bg-gray-50 border border-gray-200 rounded-2xl p-4">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900">
                 {isRunning ? 'Ejecutando pruebas IA…' : 'Pruebas disponibles'}
@@ -128,7 +128,7 @@ export function AiTestsOrchestratorModal({ auditId, onClose }: AiTestsOrchestrat
             <button
               onClick={handleRun}
               disabled={isRunning}
-              className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors shrink-0"
+              className="flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors shrink-0"
             >
               {isRunning ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Ejecutando…</>

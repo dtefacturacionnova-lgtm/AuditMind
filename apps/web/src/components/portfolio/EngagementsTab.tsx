@@ -345,7 +345,7 @@ export function EngagementsTab({ client }: { client: ClientDetail }) {
                 <div className="p-4 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-semibold text-gray-800">
-                      {consulting && <span className="mr-2 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700">Consultoría</span>}
+                      {consulting && <span className="mr-2 px-2 py-0.5 rounded-[3px] text-[11px] font-semibold bg-gray-50 text-gray-700">Consultoría</span>}
                       {consulting ? (eng.title ?? 'Consultoría') : 'Ejercicio fiscal'} {consulting ? `· ${eng.fiscalYear}` : eng.fiscalYear}
                     </p>
                     <p className="text-xs text-gray-400">
@@ -355,7 +355,7 @@ export function EngagementsTab({ client }: { client: ClientDetail }) {
                     {eng.notes && <p className="text-xs text-gray-400 mt-1">{eng.notes}</p>}
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.bg} ${cfg.color}`}>{cfg.label}</span>
+                    <span className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold ${cfg.bg} ${cfg.color}`}>{cfg.label}</span>
                     {canApprove && eng.status !== 'CANCELLED' && (
                       <>
                         <button onClick={() => setEditing(eng)} aria-label="Editar encargo"
@@ -363,7 +363,7 @@ export function EngagementsTab({ client }: { client: ClientDetail }) {
                           <Pencil className="w-3.5 h-3.5" /> Editar
                         </button>
                         <button onClick={() => setExpandedBilling(isBillingOpen ? null : eng.id)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 border border-violet-200 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-50">
+                          className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50">
                           <Wallet className="w-3.5 h-3.5" /> Cobros
                           {isBillingOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>

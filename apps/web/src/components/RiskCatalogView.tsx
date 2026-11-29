@@ -16,10 +16,10 @@ const RISK_CATEGORIES = [
     label: 'Integral y Gobierno',
     short: 'Gov.',
     desc: 'Riesgos de gobierno corporativo, cumplimiento regulatorio y controles internos.',
-    color: 'from-slate-700 to-slate-800',
-    border: 'border-slate-400',
-    bg: 'bg-slate-50',
-    ring: 'ring-slate-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 1,
   },
   {
@@ -27,10 +27,10 @@ const RISK_CATEGORIES = [
     label: 'Crédito / Fideicomiso',
     short: 'Cred.',
     desc: 'Riesgos asociados a la cartera crediticia, garantías y fideicomisos.',
-    color: 'from-blue-700 to-blue-800',
-    border: 'border-blue-400',
-    bg: 'bg-blue-50',
-    ring: 'ring-blue-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 2,
   },
   {
@@ -38,10 +38,10 @@ const RISK_CATEGORIES = [
     label: 'Liquidez y Mercado',
     short: 'Liq.',
     desc: 'Riesgos de liquidez, tasas de interés, tipo de cambio y exposición de mercado.',
-    color: 'from-cyan-700 to-cyan-800',
-    border: 'border-cyan-400',
-    bg: 'bg-cyan-50',
-    ring: 'ring-cyan-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 3,
   },
   {
@@ -49,10 +49,10 @@ const RISK_CATEGORIES = [
     label: 'Lavado de Dinero',
     short: 'AML',
     desc: 'Prevención de lavado de activos, financiamiento del terrorismo y cumplimiento SIPLAFT.',
-    color: 'from-red-700 to-red-800',
-    border: 'border-red-400',
-    bg: 'bg-red-50',
-    ring: 'ring-red-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 4,
   },
   {
@@ -60,10 +60,10 @@ const RISK_CATEGORIES = [
     label: 'Operacional',
     short: 'Op.',
     desc: 'Riesgos operacionales, TI, fraude, seguridad de la información y procesos.',
-    color: 'from-orange-600 to-orange-700',
-    border: 'border-orange-400',
-    bg: 'bg-orange-50',
-    ring: 'ring-orange-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 5,
   },
   {
@@ -71,10 +71,10 @@ const RISK_CATEGORIES = [
     label: 'Ambiental y Social',
     short: 'ESG',
     desc: 'Riesgos ambientales, sociales y de gobernanza (ESG) y responsabilidad corporativa.',
-    color: 'from-green-700 to-green-800',
-    border: 'border-green-400',
-    bg: 'bg-green-50',
-    ring: 'ring-green-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 6,
   },
   {
@@ -82,10 +82,10 @@ const RISK_CATEGORIES = [
     label: 'Seguimiento',
     short: 'Seg.',
     desc: 'Riesgos de seguimiento de recomendaciones, acciones correctivas pendientes.',
-    color: 'from-purple-700 to-purple-800',
-    border: 'border-purple-400',
-    bg: 'bg-purple-50',
-    ring: 'ring-purple-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 7,
   },
   {
@@ -93,20 +93,20 @@ const RISK_CATEGORIES = [
     label: 'Otros Riesgos',
     short: 'Otros',
     desc: 'Categorías de riesgo emergentes o no clasificadas en los grupos anteriores.',
-    color: 'from-gray-600 to-gray-700',
-    border: 'border-gray-400',
-    bg: 'bg-gray-50',
-    ring: 'ring-gray-300',
+    color: 'bg-nc-accent',
+    border: 'border-nc-line',
+    bg: 'bg-nc-panel',
+    ring: 'ring-nc-line-strong',
     num: 8,
   },
 ];
 
 const RISK_LEVELS = ['CRITICO', 'ALTO', 'MEDIO', 'BAJO'] as const;
 const LEVEL_BADGE: Record<string, { label: string; bg: string; text: string; dot: string }> = {
-  CRITICO: { label: 'Crítico', bg: 'bg-red-100',    text: 'text-red-700',    dot: 'bg-red-500' },
-  ALTO:    { label: 'Alto',    bg: 'bg-orange-100', text: 'text-orange-700', dot: 'bg-orange-500' },
-  MEDIO:   { label: 'Medio',  bg: 'bg-amber-100',  text: 'text-amber-700',  dot: 'bg-amber-500' },
-  BAJO:    { label: 'Bajo',   bg: 'bg-green-100',  text: 'text-green-700',  dot: 'bg-green-500' },
+  CRITICO: { label: 'Crítico', bg: 'bg-sem-rojo',     text: 'text-sem-ink', dot: 'bg-sem-ink' },
+  ALTO:    { label: 'Alto',    bg: 'bg-sem-naranja',  text: 'text-sem-ink', dot: 'bg-sem-ink' },
+  MEDIO:   { label: 'Medio',  bg: 'bg-sem-amarillo', text: 'text-sem-ink', dot: 'bg-sem-ink' },
+  BAJO:    { label: 'Bajo',   bg: 'bg-sem-verde',    text: 'text-sem-ink', dot: 'bg-sem-ink' },
 };
 
 function fmtCurrency(v?: number | null) {
@@ -145,16 +145,16 @@ function CategoryCard({
           ? `border-current ${cat.ring} ring-2 shadow-lg`
           : `${cat.border} hover:shadow-md`
       } ${cat.bg} overflow-hidden`}>
-      {/* header gradient */}
-      <div className={`bg-gradient-to-r ${cat.color} px-4 py-3 flex items-center justify-between`}>
+      {/* encabezado de la categoría: neutro (los colores del semáforo son solo para riesgo y estado) */}
+      <div className="border-b border-nc-line bg-nc-hover px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs font-black text-white">
+          <span className="w-6 h-6 rounded-full bg-nc-line flex items-center justify-center text-xs font-black text-nc-text">
             {cat.num}
           </span>
-          <p className="text-sm font-bold text-white leading-tight">{cat.label}</p>
+          <p className="text-sm font-bold text-nc-text leading-tight">{cat.label}</p>
         </div>
         {topLevel && (
-          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${LEVEL_BADGE[topLevel].bg} ${LEVEL_BADGE[topLevel].text}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-[3px] font-semibold ${LEVEL_BADGE[topLevel].bg} ${LEVEL_BADGE[topLevel].text}`}>
             {LEVEL_BADGE[topLevel].label}
           </span>
         )}
@@ -187,10 +187,10 @@ function CategoryCard({
                   const w = total > 0 ? (levelCounts[l] / total) * 100 : 0;
                   if (w === 0) return null;
                   const colors = {
-                    CRITICO: 'bg-red-500',
-                    ALTO:    'bg-orange-500',
-                    MEDIO:   'bg-amber-400',
-                    BAJO:    'bg-green-500',
+                    CRITICO: 'bg-sem-rojo',
+                    ALTO:    'bg-sem-naranja',
+                    MEDIO:   'bg-sem-amarillo',
+                    BAJO:    'bg-sem-verde',
                   };
                   return (
                     <div
@@ -234,7 +234,7 @@ function ProjectRow({ p }: { p: AuditProject }) {
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         {rl && (
-          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${rl.bg} ${rl.text}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-[3px] font-semibold ${rl.bg} ${rl.text}`}>
             {rl.label}
           </span>
         )}
@@ -299,7 +299,7 @@ export function RiskCatalogView() {
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* ── Hero banner ── */}
-        <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 text-white">
+        <div className="bg-slate-900 rounded-2xl p-6 text-white">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
@@ -315,9 +315,9 @@ export function RiskCatalogView() {
           {/* KPIs */}
           <div className="grid grid-cols-4 gap-4 mt-4">
             {[
-              { label: 'Total proyectos',    value: totalProjects,   icon: BarChart3,      color: 'text-blue-300' },
-              { label: 'En plan anual',       value: totalInPlan,     icon: CheckCircle2,   color: 'text-emerald-300' },
-              { label: 'Crítico / Alto',      value: critAlto,        icon: AlertTriangle,  color: 'text-red-300' },
+              { label: 'Total proyectos',    value: totalProjects,   icon: BarChart3,      color: 'text-slate-300' },
+              { label: 'En plan anual',       value: totalInPlan,     icon: CheckCircle2,   color: 'text-slate-300' },
+              { label: 'Crítico / Alto',      value: critAlto,        icon: AlertTriangle,  color: 'text-slate-300' },
               { label: 'Sin categoría',       value: uncategorized,   icon: Circle,         color: 'text-gray-400' },
             ].map(({ label, value, icon: Icon, color }) => (
               <div key={label} className="bg-white/10 rounded-xl p-3">
@@ -366,7 +366,7 @@ export function RiskCatalogView() {
                         <th className="text-left text-gray-400 font-medium pb-2 pr-3 w-32">Categoría</th>
                         {RISK_LEVELS.map(l => (
                           <th key={l} className="text-center font-medium pb-2 px-2">
-                            <span className={`inline-block px-2 py-0.5 rounded-full ${LEVEL_BADGE[l].bg} ${LEVEL_BADGE[l].text}`}>
+                            <span className={`inline-block px-2 py-0.5 rounded-[3px] ${LEVEL_BADGE[l].bg} ${LEVEL_BADGE[l].text}`}>
                               {LEVEL_BADGE[l].label}
                             </span>
                           </th>
@@ -387,11 +387,11 @@ export function RiskCatalogView() {
                             {levels.map(({ level, count }) => (
                               <td key={level} className="py-1.5 px-2 text-center">
                                 {count > 0 ? (
-                                  <span className={`inline-flex items-center justify-center w-7 h-7 rounded-lg font-bold text-white text-xs ${
-                                    level === 'CRITICO' ? 'bg-red-500' :
-                                    level === 'ALTO'    ? 'bg-orange-500' :
-                                    level === 'MEDIO'   ? 'bg-amber-500' :
-                                    'bg-green-500'
+                                  <span className={`inline-flex items-center justify-center w-7 h-7 rounded-[3px] font-bold text-sem-ink text-xs ${
+                                    level === 'CRITICO' ? 'bg-sem-rojo' :
+                                    level === 'ALTO'    ? 'bg-sem-naranja' :
+                                    level === 'MEDIO'   ? 'bg-sem-amarillo' :
+                                    'bg-sem-verde'
                                   }`} style={{ opacity: Math.max(0.3, count / maxCell) }}>
                                     {count}
                                   </span>
@@ -428,7 +428,7 @@ export function RiskCatalogView() {
                           <span className="text-xs text-gray-500 w-20 flex-shrink-0 truncate">{cat.num}. {cat.short}</span>
                           <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full bg-gradient-to-r ${cat.color}`}
+                              className={`h-full rounded-full ${cat.color}`}
                               style={{ width: `${pct}%` }} />
                           </div>
                           <span className="text-xs text-gray-600 w-20 text-right flex-shrink-0">{fmtCurrency(catBudget)}</span>
@@ -446,7 +446,7 @@ export function RiskCatalogView() {
                 <div className="bg-white rounded-2xl border-2 shadow-sm overflow-hidden sticky top-0"
                   style={{ borderColor: `var(--tw-ring-color)` }}>
                   {/* header */}
-                  <div className={`bg-gradient-to-r ${selectedCat.color} px-5 py-4 text-white`}>
+                  <div className={`${selectedCat.color} px-5 py-4 text-nc-on-accent`}>
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-xs text-white/60 mb-0.5">Categoría {selectedCat.num}</p>
@@ -482,7 +482,7 @@ export function RiskCatalogView() {
                         const cfg = LEVEL_BADGE[l];
                         return (
                           <span key={l}
-                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${cfg.bg} ${cfg.text}`}>
+                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-[3px] ${cfg.bg} ${cfg.text}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
                             {cfg.label}: {count}
                           </span>

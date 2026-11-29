@@ -3,20 +3,10 @@
 import { Download, FileSpreadsheet, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { useAnexo12, type Anexo12Row } from '@/hooks/useAnexo12';
 import { apiClient } from '@/lib/api-client';
+import { RiskTag } from '@/components/brand/NcTags';
 
 function SeverityBadge({ severity }: { severity: string }) {
-  const colors: Record<string, string> = {
-    CRITICAL: 'bg-red-100 text-red-700 border-red-200',
-    HIGH:     'bg-orange-100 text-orange-700 border-orange-200',
-    MEDIUM:   'bg-amber-100 text-amber-700 border-amber-200',
-    LOW:      'bg-blue-100 text-blue-700 border-blue-200',
-    INFORMATIONAL: 'bg-gray-100 text-gray-700 border-gray-200',
-  };
-  return (
-    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${colors[severity] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>
-      {severity}
-    </span>
-  );
+  return <RiskTag level={severity} className="font-bold">{severity}</RiskTag>;
 }
 
 function RowsTable({ rows, title, color }: { rows: Anexo12Row[]; title: string; color: string }) {
@@ -75,7 +65,7 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
   }
 
   if (isLoading) {
-    return <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 text-violet-500 animate-spin" /></div>;
+    return <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 text-gray-500 animate-spin" /></div>;
   }
 
   if (error) {
@@ -94,11 +84,11 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="bg-gradient-to-r from-violet-50 to-blue-50 border border-violet-200 rounded-2xl p-5">
+      <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <FileSpreadsheet className="w-5 h-5 text-violet-600 shrink-0" />
+              <FileSpreadsheet className="w-5 h-5 text-gray-600 shrink-0" />
               <h3 className="text-base font-bold text-gray-900">Anexo 12 SDF — Detalle de Incumplimientos</h3>
             </div>
             <p className="text-xs text-gray-600 mt-1">
@@ -112,7 +102,7 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
             <button
               onClick={downloadCsv}
               disabled={noFindings}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-xl hover:bg-violet-700 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               CSV para SDF
@@ -159,8 +149,8 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
         </div>
       )}
 
-      <RowsTable rows={data.formales}    title="Sección A — Incumplimientos Formales"     color="border-blue-200 text-blue-700" />
-      <RowsTable rows={data.sustantivos} title="Sección B — Incumplimientos Sustantivos"  color="border-amber-200 text-amber-700" />
+      <RowsTable rows={data.formales}    title="Sección A — Incumplimientos Formales"     color="border-nc-line text-nc-text" />
+      <RowsTable rows={data.sustantivos} title="Sección B — Incumplimientos Sustantivos"  color="border-nc-line text-nc-text" />
 
       <p className="text-[10px] text-gray-400 text-center">
         Generado {new Date(data.generatedAt).toLocaleString('es-CL')} · El archivo CSV es compatible con el formato del Sistema del Dictamen Fiscal (SDF) DGII.

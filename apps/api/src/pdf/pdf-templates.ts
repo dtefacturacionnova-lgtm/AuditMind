@@ -5,6 +5,7 @@
 import { renderCosoResultsBlock, renderCosoQuestionTable } from './coso-pdf';
 import { renderSampleItemRegisterTable, renderSamplingEvaluationBlock } from './nia530-pdf';
 import { renderFieldEvidenceBlock, type FieldEvidencePdf } from './field-evidence-pdf';
+import { RiskLevel, SEMAFORO, riskTagHtml } from '../common/brand/brand';
 
 // Utilities ────────────────────────────────────────────────────────────────────
 
@@ -37,7 +38,7 @@ function severityBadge(sev: string): string {
     HIGH:          'badge-high',
     MEDIUM:        'badge-medium',
     LOW:           'badge-low',
-    INFORMATIONAL: 'badge-info',
+    INFORMATIONAL: 'badge-low', // Informativo = Bajo (manual de marca)
   };
   return `<span class="badge ${map[sev] ?? 'badge-info'}">${esc(sev)}</span>`;
 }
@@ -85,7 +86,7 @@ export function renderAuditReportBody(data: AuditReportData): string {
         <span style="font-weight: 700;">${i + 1}.</span>
         <span>${esc(f.title)}</span>
         ${severityBadge(f.severity)}
-        ${f.isMaterial ? '<span class="badge badge-high">MATERIAL</span>' : ''}
+        ${f.isMaterial ? '<span class="badge sem-naranja">MATERIAL</span>' : ''}
       </h3>
       <table>
         <tr><th style="width: 30mm;">Condición</th><td class="pre-wrap">${esc(f.condition)}</td></tr>
@@ -202,7 +203,7 @@ export function renderFindingBody(data: FindingReportData): string {
           <div><span class="kv-label">Código:</span> ${esc(f.audit.code)}</div>
         </div>
         <div class="kv">
-          <div><span class="kv-label">Severidad:</span> ${severityBadge(f.severity)} ${f.isMaterial ? '<span class="badge badge-high">MATERIAL</span>' : ''}</div>
+          <div><span class="kv-label">Severidad:</span> ${severityBadge(f.severity)} ${f.isMaterial ? '<span class="badge sem-naranja">MATERIAL</span>' : ''}</div>
           <div><span class="kv-label">Estado:</span> ${esc(f.status)}</div>
           ${f.effectAmount ? `<div><span class="kv-label">Impacto:</span> USD ${fmtMoney(f.effectAmount)}</div>` : ''}
         </div>
@@ -342,16 +343,17 @@ function computeRowSeverityPdf(row: Record<string, unknown>, cols: string[]): Ma
   return 'low';
 }
 
-const SEVERITY_BADGE_PDF: Record<'high' | 'medium' | 'low', { label: string; color: string; bg: string }> = {
-  high:   { label: 'Alta',  color: '#B91C1C', bg: '#FEE2E2' },
-  medium: { label: 'Media', color: '#B45309', bg: '#FEF3C7' },
-  low:    { label: 'Baja',  color: '#047857', bg: '#D1FAE5' },
+/** Severidad de una diferencia en la matriz: los niveles del semáforo (Alta = Alto naranja, Media = Medio amarillo, Baja = Bajo verde), con barras y texto. */
+const SEVERITY_BADGE_PDF: Record<'high' | 'medium' | 'low', { label: string; level: RiskLevel }> = {
+  high:   { label: 'Alta',  level: 'alto' },
+  medium: { label: 'Media', level: 'medio' },
+  low:    { label: 'Baja',  level: 'bajo' },
 };
 
 function renderSeverityBadgePdf(sev: MatrixSeverity): string {
   if (!sev) return '<span style="color:#5A5F66;">—</span>';
   const s = SEVERITY_BADGE_PDF[sev];
-  return `<span style="display:inline-block;padding:0.5mm 2mm;border-radius:3mm;font-size:7pt;font-weight:600;color:${s.color};background:${s.bg};">${s.label}</span>`;
+  return riskTagHtml(s.level, s.label);
 }
 
 /** MATRIX field values are arrays of row objects — render as a real table, not JSON. */
@@ -544,10 +546,10 @@ function laneColorIndex(lane: string): number {
 }
 
 const RESIDUAL_COLOR: Record<string, string> = {
-  bajo: '#10b981', moderado: '#f59e0b', alto: '#f97316', 'muy alto': '#dc2626',
+  bajo: SEMAFORO.verde, moderado: SEMAFORO.amarillo, alto: SEMAFORO.naranja, 'muy alto': SEMAFORO.rojo,
 };
 function residualColor(level: string): string {
-  return RESIDUAL_COLOR[level.toLowerCase().trim()] ?? '#5A5F66';
+  return RESIDUAL_COLOR[level.toLowerCase().trim()] ?? SEMAFORO.gris;
 }
 
 /**
@@ -643,7 +645,7 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
       const style = FLOW_NODE_STYLE.control;
       const x = Number(n.x) || 0, y = Number(n.y) || 0;
       const cx = x + FLOW_CONTROL_D / 2, cy = y + FLOW_CONTROL_D / 2;
-      const linkLine = linked ? `<div style="color:#2563eb;font-size:6.5px;">${esc(String(linked.code ?? ''))}</div>` : '';
+      const linkLine = linked ? `<div style="color:#5A5F66;font-size:6.5px;">${esc(String(linked.code ?? ''))}</div>` : '';
       return `
         <circle cx="${cx}" cy="${cy}" r="${FLOW_CONTROL_D / 2}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="1.6" />
         <foreignObject x="${x - 20}" y="${y + FLOW_CONTROL_D + 1}" width="${FLOW_CONTROL_D + 40}" height="22">
@@ -660,7 +662,7 @@ export function renderFlowchartDiagramSvg(val: Record<string, unknown>): string 
     const rx = style.pill ? FLOW_NODE_H / 2 : 8;
     const dash = style.dashed ? ' stroke-dasharray="4 3"' : '';
     const linkLine = linked
-      ? `<div style="color:#2563eb;font-size:7.5px;margin-top:2px;">→ ${esc(String(linked.code ?? ''))}${linked.sectionLabel ? ` · ${esc(String(linked.sectionLabel))}` : ''}</div>`
+      ? `<div style="color:#5A5F66;font-size:7.5px;margin-top:2px;">→ ${esc(String(linked.code ?? ''))}${linked.sectionLabel ? ` · ${esc(String(linked.sectionLabel))}` : ''}</div>`
       : '';
     return `
       <rect x="${x}" y="${y}" width="${FLOW_NODE_W}" height="${FLOW_NODE_H}" rx="${rx}" ry="${rx}"
@@ -902,7 +904,7 @@ export function renderWorkingPaperBody(data: WorkingPaperReportData): string {
         <tbody>${comments.map(c => `
           <tr><td class="text-small">${c.createdAt ? fmtDate(c.createdAt) : '—'}</td>
               <td class="pre-wrap">${esc(c.content)}</td>
-              <td class="text-small">${c.resolved ? '<span class="badge badge-low">Resuelto</span>' : '<span class="badge badge-medium">Abierto</span>'}</td></tr>`).join('')}</tbody>
+              <td class="text-small">${c.resolved ? '<span class="badge sem-verde">Resuelto</span>' : '<span class="badge sem-amarillo">Abierto</span>'}</td></tr>`).join('')}</tbody>
       </table>` : ''}
   ` : '';
 

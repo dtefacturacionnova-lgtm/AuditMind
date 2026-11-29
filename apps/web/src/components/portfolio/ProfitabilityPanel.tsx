@@ -202,7 +202,7 @@ export function ProfitabilityPanel({ engagementId }: { engagementId: string }) {
                     </td>
                     <td className="px-3 py-2 text-right">
                       {p.horasSinCostear > 0
-                        ? <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold">{p.horasSinCostear.toFixed(1)}h</span>
+                        ? <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] bg-amber-50 text-amber-700 font-semibold">{p.horasSinCostear.toFixed(1)}h</span>
                         : <span className="text-gray-300">—</span>}
                     </td>
                     <td className="px-3 py-2 text-gray-600">

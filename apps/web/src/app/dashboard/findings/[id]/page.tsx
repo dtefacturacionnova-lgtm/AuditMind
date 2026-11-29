@@ -34,6 +34,8 @@ import {
   type Finding,
 } from '@/hooks/useFindings';
 import { formatDate, cn } from '@/lib/utils';
+import { SEMAFORO } from '@/lib/brand/semaforo';
+import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
 
 // ─── AI Improve Modal ─────────────────────────────────────────────────────────
 
@@ -106,8 +108,8 @@ function ImproveWithAIModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-violet-100 rounded-lg">
-              <Sparkles className="h-4 w-4 text-violet-600" />
+            <div className="p-1.5 bg-gray-100 rounded-lg">
+              <Sparkles className="h-4 w-4 text-gray-600" />
             </div>
             <div>
               <h2 className="text-base font-bold text-gray-900">Mejorar con IA — Scriptorium</h2>
@@ -123,9 +125,9 @@ function ImproveWithAIModal({
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {!result && !improveMutation.isPending && (
             <div className="space-y-4">
-              <div className="p-4 bg-violet-50 rounded-xl border border-violet-100">
-                <p className="text-sm text-violet-800 font-medium mb-1">¿Qué mejora Scriptorium?</p>
-                <ul className="text-sm text-violet-700 space-y-1 list-disc list-inside">
+              <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                <p className="text-sm text-gray-800 font-medium mb-1">¿Qué mejora Scriptorium?</p>
+                <ul className="text-sm text-gray-700 space-y-1 list-disc list-inside">
                   <li>Precisión técnica del lenguaje de auditoría</li>
                   <li>Citas normativas específicas en el Criterio</li>
                   <li>Cuantificación del impacto en el Efecto</li>
@@ -142,8 +144,8 @@ function ImproveWithAIModal({
           {improveMutation.isPending && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <div className="relative">
-                <div className="w-12 h-12 rounded-full border-4 border-violet-100 border-t-violet-600 animate-spin" />
-                <Sparkles className="absolute inset-0 m-auto h-5 w-5 text-violet-600" />
+                <div className="w-12 h-12 rounded-full border-4 border-gray-100 border-t-gray-600 animate-spin" />
+                <Sparkles className="absolute inset-0 m-auto h-5 w-5 text-gray-600" />
               </div>
               <p className="text-sm font-medium text-gray-600">Scriptorium está mejorando el hallazgo…</p>
               <p className="text-xs text-gray-400">Esto toma 10-20 segundos</p>
@@ -182,7 +184,7 @@ function ImproveWithAIModal({
                 const isExpanded = expandedField === key;
 
                 return (
-                  <div key={key} className={`rounded-xl border overflow-hidden ${changed ? 'border-violet-200' : 'border-gray-100'}`}>
+                  <div key={key} className={`rounded-xl border overflow-hidden ${changed ? 'border-gray-200' : 'border-gray-100'}`}>
                     <button
                       onClick={() => setExpandedField(isExpanded ? null : key)}
                       className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 hover:bg-gray-100 transition-colors"
@@ -190,12 +192,12 @@ function ImproveWithAIModal({
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-gray-700">{label}</span>
                         {changed && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-violet-100 text-violet-700">
+                          <span className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-medium bg-gray-100 text-gray-700">
                             Mejorado
                           </span>
                         )}
                         {!changed && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gray-200 text-gray-500">
+                          <span className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-medium bg-gray-200 text-gray-500">
                             Sin cambios
                           </span>
                         )}
@@ -212,8 +214,8 @@ function ImproveWithAIModal({
                           </div>
                         )}
                         <div>
-                          <p className="text-[10px] font-semibold text-violet-600 mb-1 uppercase">Mejorado</p>
-                          <p className="text-xs text-gray-700 leading-relaxed bg-violet-50 p-2 rounded-lg border border-violet-100">{improved}</p>
+                          <p className="text-[10px] font-semibold text-gray-600 mb-1 uppercase">Mejorado</p>
+                          <p className="text-xs text-gray-700 leading-relaxed bg-gray-50 p-2 rounded-lg border border-gray-100">{improved}</p>
                         </div>
                       </div>
                     )}
@@ -238,7 +240,7 @@ function ImproveWithAIModal({
               <button
                 onClick={() => improveMutation.mutate()}
                 disabled={improveMutation.isPending}
-                className="flex items-center gap-2 px-5 py-2 bg-violet-600 text-white rounded-xl text-sm font-medium hover:bg-violet-700 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 px-5 py-2 bg-nc-accent text-white rounded-xl text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
               >
                 {improveMutation.isPending
                   ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -267,7 +269,7 @@ function QualityRing({ score }: { score: number }) {
   const r = 26;
   const circ = 2 * Math.PI * r;
   const fill = (score / 100) * circ;
-  const color = score >= 80 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444';
+  const color = score >= 80 ? SEMAFORO.verde : score >= 60 ? SEMAFORO.amarillo : SEMAFORO.rojo;
   return (
     <div className="relative w-16 h-16">
       <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90">
@@ -598,7 +600,7 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
         <div className="flex-1 min-w-0">
           <p className="text-sm text-gray-800 leading-snug">{action.description}</p>
         </div>
-        <span className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.bg} ${cfg.color}`}>
+        <span className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-semibold ${cfg.bg} ${cfg.color}`}>
           <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
           {cfg.label}
         </span>
@@ -634,8 +636,7 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
         <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${
-              action.progressPct === 100 ? 'bg-emerald-500' :
-              action.progressPct >= 50 ? 'bg-blue-500' : 'bg-amber-400'
+              action.progressPct === 100 ? 'bg-sem-verde' : 'bg-nc-accent'
             }`}
             style={{ width: `${action.progressPct}%` }}
           />
@@ -869,20 +870,15 @@ export default function FindingDetailPage() {
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${sev.bg} ${sev.color}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${sev.dot}`} />
-                        {sev.label}
-                      </span>
-                      <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${st.bg} ${st.color}`}>
-                        {st.label}
-                      </span>
+                      <RiskTag level={finding.severity} className="font-semibold">{sev.label}</RiskTag>
+                      <FindingStatusTag status={finding.status} label={st.label} />
                       {finding.isMaterial && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-medium bg-red-50 text-red-700 border border-red-200">
                           <AlertTriangle className="w-3 h-3" /> Material
                         </span>
                       )}
                       {finding.isRecurring && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-medium border border-nc-line bg-nc-panel text-nc-text">
                           <RefreshCw className="w-3 h-3" /> Recurrente
                         </span>
                       )}
@@ -910,7 +906,7 @@ export default function FindingDetailPage() {
                   {/* AI improve button — always visible, works on any status */}
                   <button
                     onClick={() => setShowImproveModal(true)}
-                    className="ml-auto flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-lg text-xs font-medium bg-violet-600 text-white hover:bg-violet-700 transition-colors"
+                    className="ml-auto flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-lg text-xs font-medium bg-nc-accent text-white hover:bg-nc-accent-hover transition-colors"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Mejorar con IA
@@ -1001,8 +997,8 @@ export default function FindingDetailPage() {
                 <div className="w-full h-2 bg-white/60 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      finding.qualityScore >= 80 ? 'bg-emerald-500' :
-                      finding.qualityScore >= 60 ? 'bg-amber-400' : 'bg-red-400'
+                      finding.qualityScore >= 80 ? 'bg-sem-verde' :
+                      finding.qualityScore >= 60 ? 'bg-sem-amarillo' : 'bg-sem-rojo'
                     }`}
                     style={{ width: `${finding.qualityScore}%` }}
                   />

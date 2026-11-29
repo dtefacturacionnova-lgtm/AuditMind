@@ -118,7 +118,7 @@ function MaterialidadBanner({
       {sem && (
         <>
           <div className="w-px h-4 bg-gray-200" />
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${sem.cls}`}>
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] text-xs font-semibold ${sem.cls}`}>
             {sem.icon} {sem.label}
           </span>
         </>
@@ -425,7 +425,7 @@ interface EditorColorScheme {
 }
 const EDITOR_COLORS: Record<'blue' | 'violet' | 'amber', EditorColorScheme> = {
   blue:   { border: 'border-blue-200',   headerBg: 'bg-blue-50',   headerBorder: 'border-blue-100',   iconColor: 'text-blue-500',   titleColor: 'text-blue-800',   ring: 'focus:ring-blue-200' },
-  violet: { border: 'border-violet-200', headerBg: 'bg-violet-50', headerBorder: 'border-violet-100', iconColor: 'text-violet-500', titleColor: 'text-violet-800', ring: 'focus:ring-violet-200' },
+  violet: { border: 'border-gray-200', headerBg: 'bg-gray-50', headerBorder: 'border-gray-100', iconColor: 'text-gray-500', titleColor: 'text-gray-800', ring: 'focus:ring-gray-200' },
   amber:  { border: 'border-amber-200',  headerBg: 'bg-amber-50',  headerBorder: 'border-amber-100',  iconColor: 'text-amber-500',  titleColor: 'text-amber-800',  ring: 'focus:ring-amber-200' },
 };
 
@@ -517,8 +517,8 @@ function ReconsolidateModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
         <div className="px-6 pt-6 pb-3">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-violet-100">
-            <Sparkles className="h-5 w-5 text-violet-600" />
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
+            <Sparkles className="h-5 w-5 text-gray-600" />
           </div>
           <h3 className="text-sm font-semibold text-gray-800">Reconsolidar con IA</h3>
           <p className="mt-1 text-xs text-gray-500">
@@ -577,12 +577,12 @@ function ReconsolidateModal({
 
 function SyncBadge({ syncStatus }: { syncStatus: WpSyncStatus }) {
   if (syncStatus === 'SYNCED')
-    return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200"><CheckCircle2 className="w-3.5 h-3.5" />Al día</span>;
+    return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200"><CheckCircle2 className="w-3.5 h-3.5" />Al día</span>;
   if (syncStatus === 'STALE')
-    return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200"><AlertTriangle className="w-3.5 h-3.5" />Desactualizado</span>;
+    return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200"><AlertTriangle className="w-3.5 h-3.5" />Desactualizado</span>;
   if (syncStatus === 'REGENERATING')
     return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 border border-blue-200 animate-pulse"><Loader2 className="w-3.5 h-3.5 animate-spin" />Consolidando…</span>;
-  return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200"><Clock className="w-3.5 h-3.5" />Sin consolidar</span>;
+  return <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200"><Clock className="w-3.5 h-3.5" />Sin consolidar</span>;
 }
 
 // ─── Lead Schedule Master View (export) ──────────────────────────────────────
@@ -663,7 +663,7 @@ export function LeadScheduleMasterView({
             <button
               onClick={requestConsolidate}
               disabled={consolidate.isPending}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-violet-600 rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
             >
               <Sparkles className="w-4 h-4" />
               {syncStatus === 'SYNCED' ? 'Reconsolidar' : 'Consolidar con IA'}
@@ -710,8 +710,8 @@ export function LeadScheduleMasterView({
       {/* ── Empty DRAFT state ── */}
       {!isRegenerating && !hasContent && syncStatus === 'DRAFT' && (
         <div className="flex flex-col items-center py-16 gap-4 bg-white rounded-2xl border border-gray-200 shadow-sm text-center">
-          <div className="w-16 h-16 rounded-2xl bg-violet-50 border border-violet-200 flex items-center justify-center">
-            <Sparkles className="w-8 h-8 text-violet-300" />
+          <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center">
+            <Sparkles className="w-8 h-8 text-gray-300" />
           </div>
           <div>
             <p className="text-base font-semibold text-gray-700 mb-1">Cédula sumaria sin consolidar</p>
@@ -726,7 +726,7 @@ export function LeadScheduleMasterView({
           <button
             onClick={() => consolidate.mutateAsync({ paperId, mode: 'merge' })}
             disabled={consolidate.isPending}
-            className="flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-violet-600 rounded-xl hover:bg-violet-700 disabled:opacity-50"
+            className="flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
           >
             <Sparkles className="w-4 h-4" />
             Consolidar ahora con IA

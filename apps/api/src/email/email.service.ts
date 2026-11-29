@@ -163,8 +163,9 @@ export class EmailService {
             <td style="background-color: ${BRAND.panel}; padding: 22px 32px 16px 32px; border-bottom: 3px double ${BRAND.text};">
               <table cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
-                  <td style="color: ${BRAND.text}; font-family: ${BRAND_FONT.display}; font-size: 18px; font-weight: 600; letter-spacing: -0.2px;">
-                    Nova Criterio
+                  <td>
+                    <!-- Logo oficial (versión horizontal para fondo claro). Los correos no admiten SVG: es un PNG derivado del oficial, servido por la web. -->
+                    <img src="${this.appUrl}/brand/email/horizontal-claro-email.png" width="210" height="25" alt="Nova Criterio" style="display: block; border: 0; height: 25px; width: 210px;">
                   </td>
                   <td align="right" style="color: ${BRAND.accent}; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
                     Notificación

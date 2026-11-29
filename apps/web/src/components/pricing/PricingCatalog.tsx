@@ -24,7 +24,7 @@ function Segmented<T extends string | number>({ legend, name, value, options, on
             <input type="radio" name={name} value={String(o.value)} checked={o.value === value} onChange={() => onChange(o.value)} className="peer sr-only" />
             <span className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900 peer-checked:bg-white peer-checked:font-semibold peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-nc-accent">
               {o.label}
-              {o.badge && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">{o.badge}</span>}
+              {o.badge && <span className="rounded-[3px] bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">{o.badge}</span>}
             </span>
           </label>
         ))}
@@ -63,7 +63,7 @@ function PlanCard({ plan, months, contact }: { plan: PublicPlan; months: number 
       className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-card ${plan.featured ? 'border-nc-accent ring-2 ring-nc-accent' : 'border-slate-200'}`}
     >
       {plan.featured && (
-        <span className="absolute -top-3 left-6 rounded-full bg-nc-accent px-3 py-1 text-xs font-semibold text-white">Más elegido</span>
+        <span className="absolute -top-3 left-6 rounded-[3px] bg-nc-accent px-3 py-1 text-xs font-semibold text-white">Más elegido</span>
       )}
       <h3 id={headingId} className="text-lg font-bold text-slate-900">{plan.name}</h3>
       <p className="mt-1 min-h-[2.5rem] text-sm leading-relaxed text-slate-600">{plan.description}</p>
@@ -77,7 +77,7 @@ function PlanCard({ plan, months, contact }: { plan: PublicPlan; months: number 
             </p>
             <p className="mt-1 text-sm text-slate-600">{billingText(view)}</p>
             {view.savings !== null && (
-              <p className="mt-2"><span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">Ahorras {view.savings} %</span></p>
+              <p className="mt-2"><span className="rounded-[3px] bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">Ahorras {view.savings} %</span></p>
             )}
           </>
         ) : (

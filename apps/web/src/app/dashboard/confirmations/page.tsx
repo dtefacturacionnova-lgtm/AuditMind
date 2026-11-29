@@ -125,11 +125,11 @@ export default function ConfirmationsPage() {
 
   const kpis = [
     { label: 'Total',       value: stats?.total       ?? 0, icon: FileCheck,   color: 'text-blue-600',   bg: 'bg-blue-50' },
-    { label: 'Enviadas',    value: stats?.sent         ?? 0, icon: Send,        color: 'text-indigo-600', bg: 'bg-indigo-50' },
+    { label: 'Enviadas',    value: stats?.sent         ?? 0, icon: Send,        color: 'text-gray-600', bg: 'bg-gray-50' },
     { label: 'Recibidas',   value: stats?.received     ?? 0, icon: Mail,        color: 'text-amber-600',  bg: 'bg-amber-50' },
     { label: 'Conciliadas', value: stats?.reconciled   ?? 0, icon: CheckCircle2,color: 'text-emerald-600',bg: 'bg-emerald-50' },
     { label: 'Sin Respuesta',value: stats?.noResponse  ?? 0, icon: AlertCircle, color: 'text-red-600',    bg: 'bg-red-50' },
-    { label: 'Proc. Alt.',  value: stats?.altProcedure ?? 0, icon: TrendingUp,  color: 'text-purple-600', bg: 'bg-purple-50' },
+    { label: 'Proc. Alt.',  value: stats?.altProcedure ?? 0, icon: TrendingUp,  color: 'text-gray-600', bg: 'bg-gray-50' },
   ];
 
   return (
@@ -248,7 +248,7 @@ export default function ConfirmationsPage() {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${st.bg} ${st.color}`}>
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold ${st.bg} ${st.color}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                             {st.label}
                           </span>

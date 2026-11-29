@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
 import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 import { LedgerPage, ncInput, ncLabel, ncPrimary } from '@/components/brand/LedgerPage';
 
 
@@ -89,7 +90,7 @@ export default function SetPasswordPage() {
 
   return (
     <LedgerPage>
-      <div className="mb-10"><NovaCriterioLogo variant="lockup" size={56} /></div>
+      <div className="mb-10"><NovaCriterioLogo shape="lockup" width={320} /></div>
 
       <div className="border border-nc-line bg-nc-bg p-6">
         <h1 className="mb-1 font-nc-display text-2xl font-semibold leading-tight text-nc-text">Crea tu contraseña</h1>
@@ -148,9 +149,7 @@ export default function SetPasswordPage() {
         </form>
       </div>
 
-      <p className="mt-6 text-xs text-nc-muted">
-        Nova Criterio © 2026 · Todos los derechos reservados
-      </p>
+      <CopyrightNotice variant="full" className="mt-6 !justify-start" />
     </LedgerPage>
   );
 }

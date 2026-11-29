@@ -3,7 +3,6 @@ import { join } from 'path';
 import {
   NC_DARK, NC_FONT, NC_LIGHT, NC_PALETTES, NC_TOKEN_KEYS, NC_TYPE_SCALE, NcPalette, NcTokenKey, contrastRatio, ncCssVar, ncCssVarName, ncRgbVarName, relativeLuminance,
 } from './tokens';
-import { BRAND_NAME, BRAND_TAGLINE, NOVATECH_ISOTYPE, SYMBOL_CHEVRON, SYMBOL_RULES, logoMetrics } from './logo-geometry';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 import tailwind from '../../../tailwind.config';
 
@@ -142,29 +141,12 @@ describe('fuentes de la marca', () => {
     expect(layout).toContain('className={inter.className}');
     expect(layout).not.toMatch(/inter = localFont\(\{[^}]*\bvariable:/);
   });
-  it('la escala tipográfica es la de la lámina S2', () => {
+  it('la escala tipográfica es la del manual de marca 1.0 (p. 9): 24/30, 16/22, 13.5/20, 12, 10.5', () => {
     expect(NC_TYPE_SCALE.t1).toMatchObject({ size: 24, line: 30, weight: 600, family: 'display' });
-    expect(NC_TYPE_SCALE.t3).toMatchObject({ size: 13, line: 18, family: 'body' });
+    expect(NC_TYPE_SCALE.t2).toMatchObject({ size: 16, line: 22, family: 'display' });
+    expect(NC_TYPE_SCALE.t3).toMatchObject({ size: 13.5, line: 20, family: 'body' });
+    expect(NC_TYPE_SCALE.t5).toMatchObject({ size: 12, weight: 500, family: 'body' });
+    expect(NC_TYPE_SCALE.t8).toMatchObject({ size: 10.5, family: 'body' });
     expect(NC_TYPE_SCALE.t6).toMatchObject({ size: 12, line: 16, family: 'mono' });
-  });
-});
-
-describe('logo', () => {
-  it('geometría del símbolo y del isotipo NovaTech (lámina L7 y pantallas P1–P2)', () => {
-    expect(SYMBOL_CHEVRON).toEqual({ d: 'M3.5 11.5L9.5 5.5L15.5 11.5', strokeWidth: 2.75 });
-    expect(SYMBOL_RULES).toEqual({ d: 'M3 16.5H21M3 21H21', strokeWidth: 2 });
-    expect(NOVATECH_ISOTYPE.viewBox).toBe('0 0 32 32');
-  });
-  it('textos de la marca', () => {
-    expect(BRAND_NAME).toBe('Nova Criterio');
-    expect(BRAND_TAGLINE.join(' ')).toBe('Inteligencia con criterio. Auditoría con confianza.');
-  });
-  it('proporciones: símbolo 64 → nombre 30 y eslogan 15 (versión completa); símbolo 40 → nombre 30 (una línea)', () => {
-    expect(logoMetrics('lockup', 64)).toMatchObject({ nameSize: 30, taglineSize: 15, byTextSize: 12, byIsotypeSize: 22, gap: 14 });
-    expect(logoMetrics('wordmark', 40)).toMatchObject({ symbolSize: 40, nameSize: 30, gap: 12 });
-  });
-  it('a tamaños pequeños la firma no baja del mínimo legible', () => {
-    expect(logoMetrics('lockup', 24).byTextSize).toBe(10);
-    expect(logoMetrics('lockup', 24).byIsotypeSize).toBe(14);
   });
 });

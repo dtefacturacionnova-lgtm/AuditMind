@@ -15,7 +15,7 @@ import { PaperLibraryItemForm, errorText } from '@/components/working-papers/Pap
 const ORIGIN_BADGE: Record<LibraryOrigin, { text: string; cls: string; tip: string }> = {
   BASE: { text: 'Del sistema', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', tip: 'Viene con la plataforma; se actualiza con cada versión.' },
   EDITED: { text: 'Ajustado', cls: 'bg-amber-50 text-amber-700 border-amber-200', tip: 'Del sistema, con el texto que tu organización le puso. Puedes restaurar el original.' },
-  OWN: { text: 'Propio', cls: 'bg-violet-50 text-violet-700 border-violet-200', tip: 'Lo creó tu organización.' },
+  OWN: { text: 'Propio', cls: 'bg-gray-50 text-gray-700 border-gray-200', tip: 'Lo creó tu organización.' },
 };
 const PRIORITY_CLS = { HIGH: 'text-red-600', MEDIUM: 'text-amber-600', LOW: 'text-gray-500' } as const;
 
@@ -39,7 +39,7 @@ function ItemRow({ paperCode, item, canEdit }: { paperCode: string; item: Librar
 
   if (editing) {
     return (
-      <div className="rounded-xl border border-violet-200 bg-white p-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
         <PaperLibraryItemForm
           initial={item}
           submitLabel="Guardar cambios"
@@ -73,7 +73,7 @@ function ItemRow({ paperCode, item, canEdit }: { paperCode: string; item: Librar
           <div className="flex shrink-0 items-center gap-0.5">
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-400" />}
             <button type="button" title="Editar" disabled={busy} onClick={() => setEditing(true)}
-              className="rounded-lg p-1.5 text-gray-400 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-40"><Pencil className="h-3.5 w-3.5" /></button>
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 disabled:opacity-40"><Pencil className="h-3.5 w-3.5" /></button>
             {item.origin !== 'OWN' && (
               <button type="button" disabled={busy}
                 title={item.hidden ? 'Volver a mostrar en las sugerencias' : 'Ocultar: deja de sugerirse en tu organización'}
@@ -124,13 +124,13 @@ function NewItem({ paperCode }: { paperCode: string }) {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100">
+        className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100">
         <Plus className="h-3.5 w-3.5" /> Nuevo procedimiento propio
       </button>
     );
   }
   return (
-    <div className="rounded-xl border-2 border-dashed border-violet-200 bg-violet-50/30 p-4">
+    <div className="rounded-xl border-2 border-dashed border-gray-200 bg-gray-50/30 p-4">
       <PaperLibraryItemForm
         submitLabel="Agregar a la biblioteca"
         saving={create.isPending}
@@ -147,7 +147,7 @@ function NewItem({ paperCode }: { paperCode: string }) {
 
 function PaperDetail({ paperCode, canEdit }: { paperCode: string; canEdit: boolean }) {
   const { data, isLoading, error } = usePaperLibrary(paperCode);
-  if (isLoading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>;
+  if (isLoading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-gray-500" /></div>;
   if (error || !data) return <p role="alert" className="p-6 text-sm text-red-600">{errorText(error)}</p>;
   const visibles = data.items.filter((i) => !i.hidden).length;
   return (
@@ -178,13 +178,13 @@ function PaperList({ list, selected, onSelect }: { list: PaperLibrarySummary[]; 
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-400" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar papel…" aria-label="Buscar papel"
-          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-8 pr-3 text-sm focus:border-violet-400 focus:outline-none focus:ring-1 focus:ring-violet-300" />
+          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-8 pr-3 text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300" />
       </div>
       <ul className="space-y-1">
         {filtered.map((p) => (
           <li key={p.paperCode}>
             <button type="button" onClick={() => onSelect(p.paperCode)} aria-current={selected === p.paperCode}
-              className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${selected === p.paperCode ? 'border-violet-300 bg-violet-50' : 'border-transparent hover:bg-gray-50'}`}>
+              className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${selected === p.paperCode ? 'border-gray-300 bg-gray-50' : 'border-transparent hover:bg-gray-50'}`}>
               <p className="font-mono text-xs font-semibold text-gray-800">{p.paperCode}</p>
               {p.title && <p className="truncate text-[11px] text-gray-500">{p.title}</p>}
               <p className="mt-0.5 text-[10px] text-gray-400">
@@ -223,7 +223,7 @@ export default function PaperLibraryAdminPage() {
 
       <div className="flex-1 overflow-y-auto p-6">
         {isLoading ? (
-          <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-violet-500" /></div>
+          <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-gray-500" /></div>
         ) : error || !list ? (
           <p role="alert" className="text-sm text-red-600">{errorText(error)}</p>
         ) : list.length === 0 ? (

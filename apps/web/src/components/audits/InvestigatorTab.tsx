@@ -134,7 +134,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
       <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
         <div>
           <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4 text-violet-500" /> Contexto previo del auditor
+            <ShieldAlert className="w-4 h-4 text-gray-500" /> Contexto previo del auditor
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
             Describa (texto o voz) lo que ya cree saber — antecedentes, hipótesis, hechos previos. SHERLOCK
@@ -199,7 +199,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
         <button
           onClick={handleGuardarContexto}
           disabled={crearContexto.isPending}
-          className="flex items-center gap-1.5 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-40 rounded-lg px-3 py-1.5"
+          className="flex items-center gap-1.5 text-xs font-semibold text-white bg-nc-accent hover:bg-nc-accent-hover disabled:opacity-40 rounded-lg px-3 py-1.5"
         >
           {crearContexto.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
           Guardar contexto
@@ -247,7 +247,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
       {/* Objetivo del análisis */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
         <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-          <Search className="w-4 h-4 text-violet-500" /> Objetivo del análisis
+          <Search className="w-4 h-4 text-gray-500" /> Objetivo del análisis
         </h3>
         <textarea
           value={objetivo}
@@ -274,7 +274,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
             <button
               key={r.id}
               onClick={() => setActiveReportId(r.id)}
-              className={`text-[11px] px-2.5 py-1 rounded-full border flex items-center gap-1.5 ${
+              className={`text-[11px] px-2.5 py-1 rounded-[3px] border flex items-center gap-1.5 ${
                 r.id === activeReportId ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200'
               }`}
             >
@@ -300,7 +300,7 @@ function ReporteDetalle({ report }: { report: NonNullable<ReturnType<typeof useI
   if (report.status === 'PENDING' || report.status === 'RUNNING') {
     return (
       <div className="bg-white rounded-2xl border border-gray-200 p-10 flex flex-col items-center gap-3">
-        <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
+        <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
         <p className="text-sm text-gray-600 font-medium">Sherlock está analizando el grafo de evidencia…</p>
         <p className="text-xs text-gray-400">Esto puede tardar uno o dos minutos.</p>
       </div>
@@ -338,7 +338,7 @@ function ReporteDetalle({ report }: { report: NonNullable<ReturnType<typeof useI
       {result.verificacionContexto.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
           <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4 text-violet-500" /> Verificación del contexto del auditor
+            <ShieldAlert className="w-4 h-4 text-gray-500" /> Verificación del contexto del auditor
           </h3>
           {result.verificacionContexto.map((c, i) => {
             const style = VEREDICTO_STYLE[c.veredicto];
@@ -402,7 +402,7 @@ function ClusterGroup({ titulo, icon: Icon, clusters }: { titulo: string; icon: 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
       <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-        <Icon className="w-4 h-4 text-violet-500" /> {titulo}
+        <Icon className="w-4 h-4 text-gray-500" /> {titulo}
       </h3>
       {clusters.length === 0 ? (
         <p className="text-xs text-gray-400">Sin hallazgos en esta categoría para este informe.</p>
@@ -417,7 +417,7 @@ function ClusterGroup({ titulo, icon: Icon, clusters }: { titulo: string; icon: 
               <div key={j} className="bg-white rounded-lg border border-gray-200 p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-gray-800">{h.titulo}</p>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${NIVEL_RIESGO_STYLE[h.nivel_riesgo]}`}>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-[3px] shrink-0 ${NIVEL_RIESGO_STYLE[h.nivel_riesgo]}`}>
                     {h.nivel_riesgo}
                   </span>
                 </div>

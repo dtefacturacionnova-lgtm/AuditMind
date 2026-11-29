@@ -16,9 +16,10 @@ import {
 // ─── Priority config ──────────────────────────────────────────────────────────
 
 const PRIORITY_CONFIG: Record<SuggestionPriority, { label: string; color: string; bg: string; border: string }> = {
-  HIGH:   { label: 'Alta',  color: 'text-red-700',   bg: 'bg-red-50',   border: 'border-red-200' },
-  MEDIUM: { label: 'Media', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' },
-  LOW:    { label: 'Baja',  color: 'text-gray-600',  bg: 'bg-gray-50',  border: 'border-gray-200' },
+  // La prioridad de la sugerencia no es riesgo ni estado: etiqueta neutra (los colores del semáforo son solo para riesgo y estado).
+  HIGH:   { label: 'Alta',  color: 'text-nc-text', bg: 'bg-nc-panel', border: 'border-nc-line' },
+  MEDIUM: { label: 'Media', color: 'text-nc-text', bg: 'bg-nc-panel', border: 'border-nc-line' },
+  LOW:    { label: 'Baja',  color: 'text-nc-text', bg: 'bg-nc-panel', border: 'border-nc-line' },
 };
 
 // ─── Suggestion card ──────────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ function SuggestionCard({
                   : 'Procedimiento curado de la biblioteca de este papel: no gastó IA y trae un desarrollo modelo'}
               className={`mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold shrink-0 border ${
                 suggestion.origin === 'OWN' || suggestion.origin === 'EDITED'
-                  ? 'bg-violet-50 text-violet-700 border-violet-200'
+                  ? 'bg-gray-50 text-gray-700 border-gray-200'
                   : 'bg-emerald-50 text-emerald-700 border-emerald-200'
               }`}>
               {suggestion.origin === 'OWN' || suggestion.origin === 'EDITED' ? 'Tu biblioteca' : 'Biblioteca'}
@@ -117,7 +118,7 @@ function SuggestionCard({
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors disabled:opacity-60 ${
               applied
                 ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
-                : 'text-white bg-violet-600 hover:bg-violet-700'
+                : 'text-white bg-nc-accent hover:bg-nc-accent-hover'
             }`}
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -173,14 +174,14 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-100">
         <div className="flex items-center gap-2">
-          <BookMarked className="w-4 h-4 text-violet-600" />
+          <BookMarked className="w-4 h-4 text-gray-600" />
           <div>
             <p className="text-sm font-semibold text-gray-800">Sugerencias por Aprendizaje Cruzado</p>
             {result && (
               <p className="text-[10px] text-gray-400">
                 {result.basedOnAudits} auditoría(s) anterior(es) · {result.totalFindings} hallazgo(s) analizados
                 {!!result.libraryCount && <span className="text-emerald-600 ml-1.5">· {result.libraryCount} de la biblioteca</span>}
-                {result.aiGenerated && <span className="text-violet-500 ml-1.5">· IA</span>}
+                {result.aiGenerated && <span className="text-gray-500 ml-1.5">· IA</span>}
               </p>
             )}
           </div>
@@ -188,7 +189,7 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
         <button
           onClick={() => handleGenerate(false)}
           disabled={generate.isPending}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-violet-600 rounded-xl hover:bg-violet-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
         >
           {generate.isPending ? (
             <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Analizando…</>
@@ -211,7 +212,7 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
           <p className="text-[10px] text-gray-400 uppercase font-medium mb-2">Áreas con hallazgos recurrentes</p>
           <div className="flex flex-wrap gap-1.5">
             {result.recurringAreas.map(area => (
-              <span key={area} className="text-xs bg-amber-50 border border-amber-200 text-amber-700 px-2.5 py-1 rounded-full flex items-center gap-1">
+              <span key={area} className="text-xs bg-amber-50 border border-amber-200 text-amber-700 px-2.5 py-1 rounded-[3px] flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" />
                 {area}
               </span>
@@ -229,9 +230,9 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
               <button
                 key={p}
                 onClick={() => setFilter(p)}
-                className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+                className={`px-3 py-1 text-xs font-medium rounded-[3px] transition-colors ${
                   filterPriority === p
-                    ? 'bg-violet-600 text-white'
+                    ? 'bg-nc-accent text-white'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
@@ -272,7 +273,7 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
         <div className="px-4 pb-4 -mt-1 flex items-center gap-3">
           <button
             onClick={() => handleGenerate(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" /> Ampliar con IA
           </button>
@@ -285,10 +286,10 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
         <div className="p-8 flex flex-col items-center gap-3">
           <div className="flex gap-1.5">
             {[0,1,2,3].map(i => (
-              <div key={i} className="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: `${i*100}ms` }} />
+              <div key={i} className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: `${i*100}ms` }} />
             ))}
           </div>
-          <p className="text-xs text-violet-600 text-center">
+          <p className="text-xs text-gray-600 text-center">
             Analizando historial de hallazgos de la entidad y generando procedimientos con IA…
           </p>
         </div>
@@ -297,8 +298,8 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
       {/* Empty state */}
       {!result && !generate.isPending && (
         <div className="p-8 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-violet-50 border border-violet-200 flex items-center justify-center mx-auto mb-3">
-            <BookMarked className="w-6 h-6 text-violet-300" />
+          <div className="w-12 h-12 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center mx-auto mb-3">
+            <BookMarked className="w-6 h-6 text-gray-300" />
           </div>
           <p className="text-sm font-medium text-gray-600 mb-1">
             Aprende de la historia de auditorías

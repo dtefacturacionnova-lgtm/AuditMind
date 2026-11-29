@@ -16,32 +16,34 @@ import { useCommitteeDashboard as useCommitteeDashboardLegacy } from '@/hooks/us
 import type { FirmDashboard } from '@/hooks/useCapacity';
 import { formatDate, cn } from '@/lib/utils';
 import Link from 'next/link';
+import { SEM_NEUTRAL_CLASS } from '@/lib/brand/semaforo';
 
 // ─── Config ────────────────────────────────────────────────────────────────
 
+// Semáforo del manual de marca: relleno del color + texto en tinta oscura; Informativo = Bajo.
 const POSTURE_CONFIG = {
-  CRITICAL: { label: 'Crítico',            bg: 'bg-red-600',     text: 'text-white',     border: 'border-red-700'    },
-  HIGH:     { label: 'Alto',               bg: 'bg-orange-500',  text: 'text-white',     border: 'border-orange-600' },
-  MEDIUM:   { label: 'Moderado',           bg: 'bg-amber-400',   text: 'text-amber-900', border: 'border-amber-500'  },
-  LOW:      { label: 'Bajo',               bg: 'bg-blue-500',    text: 'text-white',     border: 'border-blue-600'   },
-  NONE:     { label: 'Sin riesgo abierto', bg: 'bg-emerald-500', text: 'text-white',     border: 'border-emerald-600'},
+  CRITICAL: { label: 'Crítico',            bg: 'bg-sem-rojo',     text: 'text-sem-ink', border: 'border-transparent' },
+  HIGH:     { label: 'Alto',               bg: 'bg-sem-naranja',  text: 'text-sem-ink', border: 'border-transparent' },
+  MEDIUM:   { label: 'Moderado',           bg: 'bg-sem-amarillo', text: 'text-sem-ink', border: 'border-transparent' },
+  LOW:      { label: 'Bajo',               bg: 'bg-sem-verde',    text: 'text-sem-ink', border: 'border-transparent' },
+  NONE:     { label: 'Sin riesgo abierto', bg: 'bg-sem-verde',    text: 'text-sem-ink', border: 'border-transparent' },
 } as const;
 
 const SEVERITY_COLOR: Record<string, string> = {
-  CRITICAL: 'bg-red-500', HIGH: 'bg-orange-400', MEDIUM: 'bg-amber-400', LOW: 'bg-blue-400', INFORMATIONAL: 'bg-gray-400',
+  CRITICAL: 'bg-sem-rojo', HIGH: 'bg-sem-naranja', MEDIUM: 'bg-sem-amarillo', LOW: 'bg-sem-verde', INFORMATIONAL: 'bg-sem-verde',
 };
 const SEVERITY_LABEL: Record<string, string> = {
   CRITICAL: 'Crítico', HIGH: 'Alto', MEDIUM: 'Medio', LOW: 'Bajo', INFORMATIONAL: 'Informativo',
 };
 
 const STATE_CONFIG: Record<EngagementState, { label: string; cls: string; icon: string }> = {
-  DONE_ON_TIME:         { label: 'Terminado a tiempo',       cls: 'bg-emerald-50 text-emerald-700', icon: '✅' },
-  DONE_LATE:            { label: 'Terminado con atraso',     cls: 'bg-emerald-50 text-emerald-700', icon: '✅' },
-  IN_PROGRESS_ON_TRACK: { label: 'En progreso — a tiempo',   cls: 'bg-amber-50 text-amber-700',     icon: '🔶' },
-  IN_PROGRESS_AT_RISK:  { label: 'En riesgo',                cls: 'bg-red-50 text-red-700',         icon: '⚠️' },
-  IN_PROGRESS_OVERDUE:  { label: 'Retrasado',                cls: 'bg-red-50 text-red-700',         icon: '🔴' },
-  NOT_STARTED_ON_TRACK: { label: 'No iniciado',              cls: 'bg-gray-100 text-gray-500',      icon: '⚪' },
-  NOT_STARTED_OVERDUE:  { label: 'No iniciado — retrasado',  cls: 'bg-red-50 text-red-700',         icon: '🔴' },
+  DONE_ON_TIME:         { label: 'Terminado a tiempo',       cls: 'bg-sem-verde text-sem-ink',    icon: '✅' },
+  DONE_LATE:            { label: 'Terminado con atraso',     cls: 'bg-sem-verde text-sem-ink',    icon: '✅' },
+  IN_PROGRESS_ON_TRACK: { label: 'En progreso — a tiempo',   cls: SEM_NEUTRAL_CLASS,              icon: '🔶' },
+  IN_PROGRESS_AT_RISK:  { label: 'En riesgo',                cls: 'bg-sem-naranja text-sem-ink',  icon: '⚠️' },
+  IN_PROGRESS_OVERDUE:  { label: 'Retrasado',                cls: 'bg-sem-rojo text-sem-ink',     icon: '🔴' },
+  NOT_STARTED_ON_TRACK: { label: 'No iniciado',              cls: SEM_NEUTRAL_CLASS,              icon: '⚪' },
+  NOT_STARTED_OVERDUE:  { label: 'No iniciado — retrasado',  cls: 'bg-sem-rojo text-sem-ink',     icon: '🔴' },
 };
 
 const PERIOD_TABS: Array<{ key: PeriodType; label: string }> = [
@@ -68,16 +70,16 @@ const FINDING_STATUS_LABEL: Record<string, string> = {
 // color que el panel del papel PT-COSO (`CosoScorePanel.tsx`), para que un
 // auditor que ya conoce esa pantalla reconozca el mismo semáforo acá.
 const COSO_BAND_COLORS: Record<string, { bg: string; text: string; border: string; dot: string }> = {
-  'Efectivo':      { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500' },
-  'Confiable':     { bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200',   dot: 'bg-amber-400' },
-  'Poco Confiable':{ bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200',  dot: 'bg-orange-500' },
-  'No Confiable':  { bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200',     dot: 'bg-red-500' },
+  'Efectivo':      { bg: 'bg-sem-verde',    text: 'text-sem-ink', border: 'border-transparent', dot: 'bg-sem-ink' },
+  'Confiable':     { bg: 'bg-sem-amarillo', text: 'text-sem-ink', border: 'border-transparent', dot: 'bg-sem-ink' },
+  'Poco Confiable':{ bg: 'bg-sem-naranja',  text: 'text-sem-ink', border: 'border-transparent', dot: 'bg-sem-ink' },
+  'No Confiable':  { bg: 'bg-sem-rojo',     text: 'text-sem-ink', border: 'border-transparent', dot: 'bg-sem-ink' },
 };
 const COSO_CONCLUSION_LABEL: Record<string, string> = {
   EFECTIVO: 'Efectivo', CON_DEBILIDADES_SIGNIFICATIVAS: 'Con Debilidades Significativas', INEFECTIVO: 'Inefectivo',
 };
 const COSO_CONCLUSION_COLOR: Record<string, string> = {
-  EFECTIVO: 'bg-emerald-500', CON_DEBILIDADES_SIGNIFICATIVAS: 'bg-amber-400', INEFECTIVO: 'bg-red-500',
+  EFECTIVO: 'bg-sem-verde', CON_DEBILIDADES_SIGNIFICATIVAS: 'bg-sem-amarillo', INEFECTIVO: 'bg-sem-rojo',
 };
 
 // Mismo criterio de color que apps/web/src/app/dashboard/firm-hours/page.tsx
@@ -109,7 +111,7 @@ function KpiCard({
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex items-start gap-4">
       <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${colorClass}`}>
-        <Icon className="w-5 h-5 text-white" />
+        <Icon className={`w-5 h-5 ${colorClass.includes('bg-sem-') ? 'text-sem-ink' : 'text-white'}`} />
       </div>
       <div className="min-w-0">
         <p className="text-2xl font-bold text-gray-800 leading-tight">{value}</p>
@@ -166,7 +168,7 @@ function ControlInternoGlobalBanner({ cig }: { cig: ControlInternoGlobal }) {
       </div>
       <div className="flex flex-wrap gap-1.5">
         {Object.entries(cig.distribution).map(([key, count]) => (
-          <span key={key} className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-white/70 text-gray-700">
+          <span key={key} className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-[3px] bg-white/70 text-gray-700">
             <span className={`w-2 h-2 rounded-full ${COSO_CONCLUSION_COLOR[key] ?? 'bg-gray-400'}`} />
             {count} {COSO_CONCLUSION_LABEL[key] ?? key}
           </span>
@@ -178,10 +180,10 @@ function ControlInternoGlobalBanner({ cig }: { cig: ControlInternoGlobal }) {
 
 // ─── QAIP y Calidad — resultado del año del corte (IIA Std. 8.3) ─────────────
 const QAIP_RESULT_COLORS: Record<string, { bg: string; border: string; text: string; dot: string }> = {
-  GREEN:   { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-  YELLOW:  { bg: 'bg-amber-50',   border: 'border-amber-200',   text: 'text-amber-700',   dot: 'bg-amber-500' },
-  RED:     { bg: 'bg-red-50',     border: 'border-red-200',     text: 'text-red-700',     dot: 'bg-red-500' },
-  PENDING: { bg: 'bg-gray-50',    border: 'border-gray-200',    text: 'text-gray-500',    dot: 'bg-gray-300' },
+  GREEN:   { bg: 'bg-sem-verde',    border: 'border-transparent', text: 'text-sem-ink', dot: 'bg-sem-ink' },
+  YELLOW:  { bg: 'bg-sem-amarillo', border: 'border-transparent', text: 'text-sem-ink', dot: 'bg-sem-ink' },
+  RED:     { bg: 'bg-sem-rojo',     border: 'border-transparent', text: 'text-sem-ink', dot: 'bg-sem-ink' },
+  PENDING: { bg: 'bg-nc-panel',     border: 'border-nc-line',     text: 'text-nc-muted', dot: 'bg-sem-gris' },
 };
 const QAIP_RESULT_LABEL: Record<string, string> = { GREEN: 'Verde', YELLOW: 'Amarillo', RED: 'Rojo', PENDING: 'Pendiente' };
 const QAIP_TRACK_LABEL: Record<string, string> = { IIA_INTERNAL: 'Auditoría Interna (IIA)', NIGC_EXTERNAL: 'Auditoría Externa (NIGC 1/2)' };
@@ -213,7 +215,7 @@ function QaipBanner({ qaip }: { qaip: QaipSummary }) {
                 <p className={`text-sm font-bold ${c.text}`}>{QAIP_TRACK_LABEL[t.track] ?? t.track}: {QAIP_RESULT_LABEL[t.overallResult]}</p>
               </div>
               {t.overallJustification && <p className={`text-xs mt-1.5 ${c.text} opacity-80`}>{t.overallJustification}</p>}
-              <p className="text-[11px] text-gray-400 mt-1.5">Decidido por {t.decidedByName ?? '—'} el {formatDate(t.decidedAt)}</p>
+              <p className={`text-[11px] mt-1.5 ${c.text} opacity-80`}>Decidido por {t.decidedByName ?? '—'} el {formatDate(t.decidedAt)}</p>
             </div>
           );
         })}
@@ -332,13 +334,13 @@ export default function CommitteePage() {
           )}
 
           {data.meta.frozen ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-600">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-[3px] bg-gray-100 text-gray-600">
               <Lock className="w-3 h-3" />
               Corte cerrado{data.meta.preparedByName ? ` por ${data.meta.preparedByName}` : ''}
               {data.meta.publishedAt ? ` · ${formatDate(data.meta.publishedAt)}` : ''}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-red-50 text-red-600">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-[3px] bg-red-50 text-red-600">
               <Radio className="w-3 h-3 animate-pulse" />
               En vivo — aún no presentado
             </span>
@@ -384,28 +386,28 @@ export default function CommitteePage() {
               <p className="text-4xl font-extrabold text-gray-800 leading-none">{data.summary.completionPct}%</p>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] text-gray-500">
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" />{data.summary.doneOnTime} terminados</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />{data.summary.delayed} retrasados</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400" />{data.summary.atRisk + data.summary.onTrack} en progreso</span>
+              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sem-verde" />{data.summary.doneOnTime} terminados</span>
+              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sem-rojo" />{data.summary.delayed} retrasados</span>
+              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-nc-muted" />{data.summary.atRisk + data.summary.onTrack} en progreso</span>
               <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-gray-300" />{data.summary.notStarted} no iniciados</span>
             </div>
           </div>
-          <KpiCard label="Hallazgos Abiertos" value={data.kpis.openFindings} icon={AlertTriangle} colorClass="bg-orange-500" />
-          <KpiCard label="Críticos / Materiales" value={`${data.kpis.criticalOpen} / ${data.kpis.materialOpen}`} icon={ShieldAlert} colorClass="bg-red-500" />
-          <KpiCard label="Acciones Vencidas" value={data.kpis.overdueActionsCount} icon={Clock} colorClass="bg-amber-500" />
+          <KpiCard label="Hallazgos Abiertos" value={data.kpis.openFindings} icon={AlertTriangle} colorClass="bg-nc-accent" />
+          <KpiCard label="Críticos / Materiales" value={`${data.kpis.criticalOpen} / ${data.kpis.materialOpen}`} icon={ShieldAlert} colorClass="bg-sem-rojo" />
+          <KpiCard label="Acciones Vencidas" value={data.kpis.overdueActionsCount} icon={Clock} colorClass="bg-sem-naranja" />
           <KpiCard
             label="Horas Real / Plan."
             value={`${Math.round(data.summary.hoursReal)} / ${Math.round(data.summary.hoursPlanned)}`}
             sub={`del período seleccionado`}
             icon={BarChart3}
-            colorClass="bg-blue-500"
+            colorClass="bg-nc-accent"
           />
           <KpiCard
             label="Cobertura Universo Anual"
             value={`${data.summary.universeCoveragePct}%`}
             sub={`${data.summary.universeDone} de ${data.summary.universeTotal} auditorías`}
             icon={TrendingUp}
-            colorClass="bg-indigo-500"
+            colorClass="bg-nc-accent"
           />
         </div>
 
@@ -441,7 +443,7 @@ export default function CommitteePage() {
                     </div>
 
                     <div>
-                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${cfg.cls}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-[3px] ${cfg.cls}`}>
                         {cfg.icon} {cfg.label}
                       </span>
                     </div>
@@ -449,7 +451,7 @@ export default function CommitteePage() {
                     <div>
                       <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${item.pct >= 100 ? 'bg-emerald-500' : isBad ? 'bg-red-400' : 'bg-amber-400'}`}
+                          className={`h-full rounded-full ${item.pct >= 100 ? 'bg-sem-verde' : isBad ? 'bg-sem-rojo' : 'bg-sem-amarillo'}`}
                           style={{ width: `${item.pct}%` }}
                         />
                       </div>
@@ -462,7 +464,7 @@ export default function CommitteePage() {
                     <div className="text-[11px] font-variant-numeric-tabular">
                       <p><span className="font-bold text-gray-800">{Math.round(item.hoursReal)}</span> <span className="text-gray-400">/ {Math.round(item.hoursPlanned)} h</span></p>
                       <div className="w-full bg-gray-100 rounded-full h-1 mt-1">
-                        <div className={`h-full rounded-full ${hoursPct > 100 ? 'bg-red-500' : 'bg-blue-500'}`} style={{ width: `${Math.min(hoursPct, 100)}%` }} />
+                        <div className={`h-full rounded-full ${hoursPct > 100 ? 'bg-sem-rojo' : 'bg-nc-accent'}`} style={{ width: `${Math.min(hoursPct, 100)}%` }} />
                       </div>
                     </div>
 
@@ -500,7 +502,7 @@ export default function CommitteePage() {
                   <span className="text-[11px] font-bold text-gray-700">{t.hasData ? `${t.completionPct}%` : '—'}</span>
                   <div className="w-full max-w-[38px] bg-gray-100 rounded-t-md overflow-hidden" style={{ height: '100%' }}>
                     <div
-                      className={`w-full rounded-t-md ${t.isCurrent ? 'bg-amber-400' : t.hasData ? 'bg-emerald-500' : 'bg-gray-200'}`}
+                      className={`w-full rounded-t-md ${t.isCurrent ? 'bg-nc-accent' : t.hasData ? 'bg-nc-muted' : 'bg-gray-200'}`}
                       style={{ height: `${Math.max(t.completionPct, t.hasData ? 4 : 100)}%`, marginTop: 'auto' }}
                     />
                   </div>
@@ -554,7 +556,7 @@ export default function CommitteePage() {
                 <Clock className="w-4 h-4 text-amber-500" />
                 Acciones de Mejora Vencidas
               </h3>
-              <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-[3px]">
                 {data.overdueActions.length} acción{data.overdueActions.length > 1 ? 'es' : ''}
               </span>
             </div>
@@ -592,7 +594,7 @@ export default function CommitteePage() {
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <div className="w-16 bg-gray-100 rounded-full h-1.5">
-                              <div className="h-full rounded-full bg-amber-400" style={{ width: `${action.progressPct}%` }} />
+                              <div className="h-full rounded-full bg-nc-accent" style={{ width: `${action.progressPct}%` }} />
                             </div>
                             <span className="text-gray-500 text-[11px] w-8 text-right">{action.progressPct}%</span>
                           </div>
@@ -614,7 +616,7 @@ export default function CommitteePage() {
                 <Users2 className="w-4 h-4 text-red-500" />
                 Hallazgos Escalados
               </h3>
-              <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-[3px]">
                 {data.escalatedFindings.length} escalado{data.escalatedFindings.length > 1 ? 's' : ''}
               </span>
             </div>
@@ -640,7 +642,7 @@ export default function CommitteePage() {
                         {SEVERITY_LABEL[f.severity] ?? f.severity}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-semibold bg-red-50 text-red-700">
                           {f.escalationLevel?.replace(/_/g, ' ')}
                         </span>
                       </td>
@@ -963,7 +965,7 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-violet-500" />
+            <ShieldCheck className="w-4 h-4 text-gray-500" />
             Control Interno Global — Componentes y Sub-componentes
           </h3>
           <p className="text-[11px] text-gray-400 mt-0.5">
@@ -982,7 +984,7 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
                     <span className="w-40 shrink-0 text-xs text-gray-600 truncate" title={c.label}>{c.label} <span className="text-gray-400">({c.weight}%)</span></span>
                     <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${c.avgConfidencePct === null ? 'bg-gray-200' : c.avgConfidencePct >= 75 ? 'bg-emerald-500' : c.avgConfidencePct >= 50 ? 'bg-amber-400' : c.avgConfidencePct >= 25 ? 'bg-orange-500' : 'bg-red-500'}`}
+                        className={`h-full rounded-full transition-all ${c.avgConfidencePct === null ? 'bg-gray-200' : c.avgConfidencePct >= 75 ? 'bg-sem-verde' : c.avgConfidencePct >= 50 ? 'bg-sem-amarillo' : c.avgConfidencePct >= 25 ? 'bg-sem-naranja' : 'bg-sem-rojo'}`}
                         style={{ width: `${c.avgConfidencePct ?? 0}%` }}
                       />
                     </div>
@@ -1043,7 +1045,7 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
                           <td className="py-1.5 pr-2 text-right tabular-nums text-gray-600">{a.totalScore?.toFixed(0) ?? '—'}</td>
                           <td className="py-1.5 pr-2">
                             {a.band ? (
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${bandColors?.bg} ${bandColors?.text}`}>{a.band}</span>
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-semibold ${bandColors?.bg} ${bandColors?.text}`}>{a.band}</span>
                             ) : <span className="text-gray-300">Sin datos</span>}
                           </td>
                           <td className="py-1.5 text-gray-500">{a.conclusionGlobal ? (COSO_CONCLUSION_LABEL[a.conclusionGlobal] ?? a.conclusionGlobal) : '—'}</td>
@@ -1090,10 +1092,10 @@ function LegacyDetalles() {
           value={`${data.kpis.resolutionRateYtd}%`}
           sub="hallazgos cerrados / total del año en curso"
           icon={Percent}
-          colorClass="bg-emerald-500"
+          colorClass="bg-nc-accent"
         />
-        <KpiCard label="Críticos Abiertos" value={data.kpis.criticalOpen} icon={ShieldAlert} colorClass="bg-red-500" />
-        <KpiCard label="Materiales Abiertos" value={data.kpis.materialOpen} icon={BarChart3} colorClass="bg-purple-500" />
+        <KpiCard label="Críticos Abiertos" value={data.kpis.criticalOpen} icon={ShieldAlert} colorClass="bg-sem-rojo" />
+        <KpiCard label="Materiales Abiertos" value={data.kpis.materialOpen} icon={BarChart3} colorClass="bg-nc-accent" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1115,7 +1117,7 @@ function LegacyDetalles() {
 
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
           <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-            <PieChart className="w-4 h-4 text-indigo-500" />
+            <PieChart className="w-4 h-4 text-gray-500" />
             Hallazgos por Estado (ciclo completo)
           </h3>
           <p className="text-[11px] text-gray-400 -mt-2.5 mb-4">Todos los hallazgos, no solo los abiertos por severidad</p>
@@ -1124,7 +1126,7 @@ function LegacyDetalles() {
           ) : (
             <div className="space-y-3">
               {Object.entries(data.allByStatus).map(([status, count]) => (
-                <HorizBar key={status} label={FINDING_STATUS_LABEL[status] ?? status} value={count} max={maxFindingStatus} color="bg-indigo-500" />
+                <HorizBar key={status} label={FINDING_STATUS_LABEL[status] ?? status} value={count} max={maxFindingStatus} color="bg-nc-accent" />
               ))}
             </div>
           )}

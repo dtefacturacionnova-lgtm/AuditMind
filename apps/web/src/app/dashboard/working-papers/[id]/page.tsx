@@ -116,7 +116,7 @@ function ScriptoriumDraftModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-violet-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-nc-accent flex items-center justify-center">
               <Wand2 className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -132,8 +132,8 @@ function ScriptoriumDraftModal({
         <div className="flex-1 overflow-auto px-6 py-5">
           {!draft && !generate.isPending && (
             <div className="flex flex-col items-center py-10 gap-4 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-violet-50 border border-violet-200 flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-violet-400" />
+              <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center">
+                <Sparkles className="w-8 h-8 text-gray-400" />
               </div>
               <div>
                 <p className="font-semibold text-gray-800 mb-1">Scriptorium generará un borrador completo</p>
@@ -146,7 +146,7 @@ function ScriptoriumDraftModal({
               )}
               <button
                 onClick={() => generate.mutate()}
-                className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700"
+                className="flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover"
               >
                 <Sparkles className="w-4 h-4" /> Generar borrador
               </button>
@@ -157,18 +157,18 @@ function ScriptoriumDraftModal({
             <div className="flex flex-col items-center py-12 gap-3">
               <div className="flex gap-1.5">
                 {[0,1,2,3].map(i => (
-                  <div key={i} className="w-2 h-2 rounded-full bg-violet-400 animate-bounce"
+                  <div key={i} className="w-2 h-2 rounded-full bg-gray-400 animate-bounce"
                     style={{ animationDelay: `${i*100}ms` }} />
                 ))}
               </div>
-              <p className="text-sm text-violet-600">Scriptorium está redactando el papel de trabajo…</p>
+              <p className="text-sm text-gray-600">Scriptorium está redactando el papel de trabajo…</p>
             </div>
           )}
 
           {draft && (
             <div className="space-y-4">
               {aiModel && (
-                <p className="text-xs text-violet-500 flex items-center gap-1.5">
+                <p className="text-xs text-gray-500 flex items-center gap-1.5">
                   <Sparkles className="w-3 h-3" /> Generado con {aiModel}
                 </p>
               )}
@@ -181,7 +181,7 @@ function ScriptoriumDraftModal({
                     {draft.procedures.map((p, i) => (
                       <div key={i} className="bg-gray-50 rounded-xl p-3">
                         <p className="text-sm text-gray-700"><span className="font-medium text-gray-500 mr-1">{i+1}.</span>{p.description}</p>
-                        {p.technique && <p className="text-xs text-violet-600 mt-0.5 ml-4">Técnica: {p.technique}</p>}
+                        {p.technique && <p className="text-xs text-gray-600 mt-0.5 ml-4">Técnica: {p.technique}</p>}
                         {p.expectedEvidence && <p className="text-xs text-blue-600 mt-0.5 ml-4">Evidencia: {p.expectedEvidence}</p>}
                       </div>
                     ))}
@@ -204,7 +204,7 @@ function ScriptoriumDraftModal({
           <div>
             {draft && (
               <button onClick={() => { setDraft(null); generate.mutate(); }}
-                className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-violet-600 border border-gray-200 rounded-lg px-3 py-1.5 hover:border-violet-200">
+                className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-600 border border-gray-200 rounded-lg px-3 py-1.5 hover:border-gray-200">
                 <Sparkles className="w-3.5 h-3.5" /> Regenerar
               </button>
             )}
@@ -216,7 +216,7 @@ function ScriptoriumDraftModal({
             </button>
             {draft && (
               <button onClick={handleApply}
-                className="flex items-center gap-2 px-5 py-1.5 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700">
+                className="flex items-center gap-2 px-5 py-1.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover">
                 <CheckCircle2 className="w-4 h-4" /> Aplicar borrador
               </button>
             )}
@@ -464,9 +464,9 @@ function FileTypeIcon({ mime, filename, size = 'lg' }: {
   if (isExcel) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm`}><FileSpreadsheet className={icon} /></div>;
   if (isPpt)   return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white shadow-sm`}><Presentation className={icon} /></div>;
   if (isPdf)   return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-red-500 text-white ${size === 'lg' ? 'text-sm font-bold' : 'text-[9px] font-bold'} select-none shadow-sm`}>PDF</div>;
-  if (isImage) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-pink-500 text-white shadow-sm`}><ImageIcon className={icon} /></div>;
-  if (isAudio) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-violet-500 text-white shadow-sm`}><Music className={icon} /></div>;
-  if (isVideo) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-sky-500 text-white shadow-sm`}><Video className={icon} /></div>;
+  if (isImage) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-nc-accent text-white shadow-sm`}><ImageIcon className={icon} /></div>;
+  if (isAudio) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-nc-accent text-white shadow-sm`}><Music className={icon} /></div>;
+  if (isVideo) return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl bg-nc-accent text-white shadow-sm`}><Video className={icon} /></div>;
   return <div className={`flex ${dim} shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 shadow-sm`}><FileText className={`${icon} text-slate-400`} /></div>;
 }
 
@@ -676,7 +676,7 @@ function WpKindBadge({ wpKind }: { wpKind: WpKind }) {
   const Icon = icons[wpKind] ?? FileText;
 
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${cfg.bg} ${cfg.color} ${cfg.border}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-[3px] border ${cfg.bg} ${cfg.color} ${cfg.border}`}>
       <Icon className="w-3 h-3" />
       {cfg.label}
     </span>
@@ -690,7 +690,7 @@ function SyncStatusBadge({ syncStatus }: { syncStatus: WpSyncStatus }) {
   const isSpinning = syncStatus === 'REGENERATING';
 
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${cfg.bg} ${cfg.color} ${cfg.border}`}>
+    <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-[3px] border ${cfg.bg} ${cfg.color} ${cfg.border}`}>
       {syncStatus === 'SYNCED'        && <CheckCircle2 className="w-3 h-3" />}
       {syncStatus === 'STALE'         && <AlertTriangle className="w-3 h-3" />}
       {syncStatus === 'REGENERATING'  && <RefreshCw className={`w-3 h-3 ${isSpinning ? 'animate-spin' : ''}`} />}
@@ -743,12 +743,12 @@ function SignOffPanel({ paperId, wp }: { paperId: string; wp: WorkingPaper }) {
 
   const colorMap: Record<string, string> = {
     blue:    'border-blue-200 bg-blue-50 text-blue-700',
-    indigo:  'border-indigo-200 bg-indigo-50 text-indigo-700',
+    indigo:  'border-gray-200 bg-gray-50 text-gray-700',
     emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   };
   const btnMap: Record<string, string> = {
     blue:    'bg-blue-600 hover:bg-blue-700',
-    indigo:  'bg-indigo-600 hover:bg-indigo-700',
+    indigo:  'bg-nc-accent hover:bg-nc-accent-hover',
     emerald: 'bg-emerald-600 hover:bg-emerald-700',
   };
 
@@ -823,10 +823,10 @@ function PbcLinksPanel({ paperId }: { paperId: string }) {
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <Link2 className="h-4 w-4 text-violet-500" />
+          <Link2 className="h-4 w-4 text-gray-500" />
           <p className="text-xs font-semibold text-slate-700">Evidencias PBC Vinculadas</p>
           {linkedItems.length > 0 && (
-            <span className="text-[10px] font-semibold bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-[3px]">
               {linkedItems.length}
             </span>
           )}
@@ -834,7 +834,7 @@ function PbcLinksPanel({ paperId }: { paperId: string }) {
         {availableItems.length > 0 && (
           <button
             onClick={() => setShowAvailable(v => !v)}
-            className="text-[11px] text-violet-600 hover:text-violet-800 font-medium"
+            className="text-[11px] text-gray-600 hover:text-gray-800 font-medium"
           >
             {showAvailable ? 'Ocultar disponibles' : `+ Vincular (${availableItems.length})`}
           </button>
@@ -848,7 +848,7 @@ function PbcLinksPanel({ paperId }: { paperId: string }) {
           {availableItems.length > 0 && (
             <button
               onClick={() => setShowAvailable(true)}
-              className="text-xs text-violet-600 hover:underline mt-1"
+              className="text-xs text-gray-600 hover:underline mt-1"
             >
               Vincular evidencia disponible
             </button>
@@ -865,7 +865,7 @@ function PbcLinksPanel({ paperId }: { paperId: string }) {
                 <p className="text-xs font-medium text-slate-700 truncate">{link.pbc.title}</p>
                 <p className="text-[10px] text-slate-400 truncate">{link.pbc.requestedToEmail}</p>
               </div>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${PBC_STATUS_COLORS[link.pbc.status] ?? 'bg-gray-100 text-gray-600'}`}>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-[3px] font-medium ${PBC_STATUS_COLORS[link.pbc.status] ?? 'bg-gray-100 text-gray-600'}`}>
                 {PBC_STATUS_LABELS[link.pbc.status] ?? link.pbc.status}
               </span>
               <button
@@ -888,19 +888,19 @@ function PbcLinksPanel({ paperId }: { paperId: string }) {
           </p>
           <div className="divide-y divide-slate-50 max-h-48 overflow-y-auto">
             {availableItems.map(pbc => (
-              <div key={pbc.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-violet-50/30">
+              <div key={pbc.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50/30">
                 <Circle className="h-3.5 w-3.5 text-slate-200 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-slate-700 truncate">{pbc.title}</p>
                   <p className="text-[10px] text-slate-400 truncate">{pbc.requestedToEmail}</p>
                 </div>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${PBC_STATUS_COLORS[pbc.status] ?? 'bg-gray-100 text-gray-600'}`}>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-[3px] font-medium ${PBC_STATUS_COLORS[pbc.status] ?? 'bg-gray-100 text-gray-600'}`}>
                   {PBC_STATUS_LABELS[pbc.status] ?? pbc.status}
                 </span>
                 <button
                   onClick={() => linkPbc.mutateAsync(pbc.id)}
                   disabled={linkPbc.isPending}
-                  className="flex items-center gap-1 text-[10px] font-medium text-violet-600 hover:text-violet-800 disabled:opacity-50"
+                  className="flex items-center gap-1 text-[10px] font-medium text-gray-600 hover:text-gray-800 disabled:opacity-50"
                 >
                   <Plus className="h-3 w-3" />
                   Vincular
@@ -1246,7 +1246,7 @@ export default function WpDetailPage() {
                 {(wp.status === 'DRAFT' || wp.status === 'IN_PROGRESS') && wpKind === 'STANDARD' && !isFilePaper && (
                   <button
                     onClick={() => setScripto(true)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-violet-600 text-white text-xs font-medium rounded-lg hover:bg-violet-700"
+                    className="flex items-center gap-1.5 px-2.5 py-1 bg-nc-accent text-white text-xs font-medium rounded-lg hover:bg-nc-accent-hover"
                   >
                     <Sparkles className="w-3 h-3" />
                     Borrador IA
@@ -1283,7 +1283,7 @@ export default function WpDetailPage() {
                     <WpKindBadge wpKind={wpKind} />
                     <SyncStatusBadge syncStatus={syncStatus} />
                     {wp.aiAssisted && (
-                      <span className="flex items-center gap-1 text-[10px] text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px]">
                         <Bot className="w-2.5 h-2.5" /> IA
                       </span>
                     )}
@@ -1302,7 +1302,7 @@ export default function WpDetailPage() {
                     <span className={`text-xs font-medium ${typeConf.color}`}>{typeConf.label}</span>
                     <WpKindBadge wpKind={wpKind} />
                     {wp.aiAssisted && (
-                      <span className="flex items-center gap-1 text-[10px] text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px]">
                         <Bot className="w-2.5 h-2.5" /> IA
                       </span>
                     )}
@@ -1354,7 +1354,7 @@ export default function WpDetailPage() {
                   return (
                     <div key={s} className="flex items-center gap-1">
                       <span className={[
-                        'text-[11px] font-medium px-2 py-0.5 rounded-full border transition-all',
+                        'text-[11px] font-medium px-2 py-0.5 rounded-[3px] border transition-all',
                         isActive ? `${sCfg.bg} ${sCfg.color} ${sCfg.border} ring-2 ring-offset-1 ring-current` :
                         isPast   ? 'bg-emerald-50 text-emerald-600 border-emerald-200 opacity-70' :
                                    'bg-gray-50 text-gray-400 border-gray-200 opacity-50',
@@ -1369,7 +1369,7 @@ export default function WpDetailPage() {
                 })}
                 {/* Mostrar estado legacy si no está en el nuevo flujo */}
                 {!WP_STATUS_FLOW.includes(wp.status as WpStatus) && (
-                  <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${st.bg} ${st.color}`}>
+                  <span className={`text-[11px] font-medium px-2 py-0.5 rounded-[3px] border ${st.bg} ${st.color}`}>
                     ● {st.label}
                   </span>
                 )}
@@ -1426,7 +1426,7 @@ export default function WpDetailPage() {
               {wp.paperCode !== 'PT-A4' && (
                 <button
                   onClick={() => setShowSampling(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-violet-200 bg-violet-50 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-100 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 bg-gray-50 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-100 transition-colors"
                   title="Calcular tamaño de muestra (NIA 530)"
                 >
                   <Calculator className="w-3.5 h-3.5" />
@@ -1436,7 +1436,7 @@ export default function WpDetailPage() {
               {/* PI.7c — Evaluación COSO 2013 asistida por IA */}
               <button
                 onClick={() => setShowCoso(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 border border-violet-200 bg-violet-50 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-100 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 bg-gray-50 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-100 transition-colors"
                 title="Evaluación COSO 2013 asistida por IA"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1527,7 +1527,7 @@ export default function WpDetailPage() {
                 {(wpKind === 'SMART' || wpKind === 'MASTER') && (
                   <button
                     onClick={() => { setActiveTab('review'); setReviewAlert(false); }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-purple-700 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors"
                   >
                     <Star className="w-3.5 h-3.5" /> Quality Gate
                   </button>

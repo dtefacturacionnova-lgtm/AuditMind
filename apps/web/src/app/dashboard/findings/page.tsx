@@ -11,7 +11,7 @@ import {
   useFindingsForOrg, SEVERITY_CONFIG, STATUS_CONFIG, qualityScoreColor,
   type FindingSeverity, type FindingStatus,
 } from '@/hooks/useFindings';
-import { FindingStatusTag, RiskBars } from '@/components/brand/NcTags';
+import { FindingStatusTag, RiskTag } from '@/components/brand/NcTags';
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatDate } from '@/lib/utils';
 
@@ -234,9 +234,8 @@ export default function FindingsPage() {
                     >
                       {/* Severity */}
                       <div className="col-span-1">
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-nc-text">
-                          <RiskBars level={finding.severity} />
-                          {sev.label.slice(0, 3).toUpperCase()}
+                        <span title={sev.label}>
+                          <RiskTag level={finding.severity} className="px-1.5 font-semibold">{sev.label.slice(0, 3).toUpperCase()}</RiskTag>
                         </span>
                       </div>
 
@@ -259,7 +258,7 @@ export default function FindingsPage() {
                       <div className="col-span-2">
                         <FindingStatusTag status={finding.status} label={st.label} />
                         {finding.isRecurring && (
-                          <span className="ml-1 text-xs text-purple-600 font-medium">↩ Recurrente</span>
+                          <span className="ml-1 text-xs text-gray-600 font-medium">↩ Recurrente</span>
                         )}
                       </div>
 

@@ -1,8 +1,10 @@
 # Guía de marca Nova Criterio — para quien programa o diseña en el proyecto
 
-Dirección: **«Cuaderno contable»** (tabla con reglas finas, cifras tabulares, esquinas de 2 px, total con doble raya). Origen: canvas de Claude Design https://claude.ai/artifact/XN57ZNCpbPeaExgqn4Dq4m. Plan y decisiones: `docs/rediseno-identidad-nova-criterio-plan.md`.
+Fuente de verdad: **Manual de marca 1.0** (29 nov. 2026), copia en `docs/brand/Manual-de-marca-Nova-Criterio.pdf` (y `docs/brand/LEEME.md`, que explica los archivos). Esta guía lo traduce al código. Dirección visual: **«Cuaderno contable»** (tabla con reglas finas, cifras tabulares, esquinas de 2 px, total con doble raya). Origen: canvas de Claude Design https://claude.ai/artifact/XN57ZNCpbPeaExgqn4Dq4m. Plan de la primera etapa: `docs/rediseno-identidad-nova-criterio-plan.md`.
 
-**Regla de oro:** el rediseño es solo visual. Nunca se cambian, quitan, renombran ni reordenan las opciones de una pantalla ni su lógica (permisos, candados del plan, formularios, validaciones, textos de ayuda).
+**Regla de oro:** la identidad es solo visual. Nunca se cambian, quitan, renombran ni reordenan las opciones de una pantalla ni su lógica (permisos, candados del plan, formularios, validaciones, textos de ayuda).
+
+**Dos marcas que no se mezclan:** *Nova Criterio* (el producto: ocre) y *NovaTech* (la empresa: coral #FF5A36, solo para la empresa). **Dentro de Nova Criterio el coral está prohibido.**
 
 ## 1. Colores
 
@@ -13,57 +15,99 @@ La fuente única es `apps/web/src/lib/brand/tokens.ts`. En la API, `apps/api/src
 | Fondo | `#F6F3EC` | `#0B2A30` |
 | Panel (tarjetas) | `#FFFFFF` | `#103842` |
 | Línea | `#D8D2C2` | `#1E4A55` |
+| Línea fuerte | `#C9C3B2` | `#2C5E6B` |
 | Texto | `#0B0E14` | `#E9E4D6` |
 | Texto secundario | `#5A5F66` | `#93AAAD` |
 | **Acento (ocre)** | `#8A6A1F` | `#B8934A` |
-| Éxito / advertencia / error | `#1F7A58` / `#B24A12` / `#B8292E` | `#3FB68B` / `#F0702A` / `#E5484D` |
 
-- **El acento es uno solo y escaso:** botón principal, enlace, foco, marca. No decora.
-- **El color de estado nunca va solo:** siempre con texto o ícono (daltonismo, impresión en blanco y negro).
-- **El error en oscuro** (`#E5484D`) da 3.9:1: úsalo solo como ícono; el texto del error va en el color de texto.
-- El **tema oscuro todavía no está activo** (la aplicación va fija en claro): faltan las paletas de categorías, los campos de formulario y 5 parejas de contraste. No lo actives sin revisarlo (ver plan, decisión 2).
+- **El ocre es el único acento y se usa como máximo dos veces por pantalla** (normalmente el botón principal y un elemento activo). No decora.
+- Todo texto cumple un contraste mínimo de 4.5:1.
+- El **tema oscuro todavía no está activo** (la aplicación va fija en claro): faltan las paletas de categorías, los campos de formulario y 5 parejas de contraste. Los tokens oscuros ya están definidos; no lo actives sin revisarlo (ver plan, decisión 2).
+
+### Semáforo (riesgo y estado) — una sola escala
+
+Fuente: `apps/web/src/lib/brand/semaforo.ts` (web) y `brand.ts` (API; una prueba comprueba que coinciden). **Rojo, naranja, amarillo, verde y gris son solo para riesgo y estado, nunca decoran** (ni categorías, ni tipos, ni series de un gráfico que no sea riesgo).
+
+| Color | Significa |
+|---|---|
+| Rojo `#E5484D` | Riesgo crítico, error, fraude, incumplimiento |
+| Naranja `#F0702A` | Riesgo alto, alerta, anomalía, plazo por vencer |
+| Amarillo `#F2C200` | Riesgo medio, precaución, en revisión |
+| Verde `#3FB68B` | Riesgo bajo, conforme, subsanado |
+| Gris `#8A9496` | Sin evaluar, cerrado, no aplica |
+
+- **Orden fijo:** rojo, naranja, amarillo, verde, gris. El ocre y el coral no son semáforo.
+- **Riesgo en cuatro niveles:** Crítico (4 barras), Alto (3), Medio (2), Bajo (1). Etiqueta con **relleno del color, ícono de barras y texto en tinta oscura `#0B0E14`**, esquinas de 3 px, **sin píldora**. Componente único: `RiskTag` (`components/brand/NcTags.tsx`); estados: `StatusTag` y `FindingStatusTag`. En el PDF: clases `.badge-critical/-high/-medium/-low` (con barras) y `.sem-*` (estados) de `pdf.service.ts`.
+- **El color nunca va solo** (siempre texto, y barras en el riesgo) y **el amarillo nunca es texto** (no existe clase `text-sem-*`; una prueba lo vigila).
+- Estados: vencido = rojo; riesgo aceptado = naranja; en revisión = amarillo; aprobado = verde; cerrado y cancelado = gris; borrador, planificación y en progreso = etiqueta neutra.
+- `Mínimo` e `Informativo` cuentan como Bajo; lo que no se reconoce es «sin evaluar» (gris). La traducción de claves del producto a niveles es `riskLevelFromKey`.
+- **Mapa de calor 5 × 5** (`RiskHeatmap`): puntaje = probabilidad × impacto; Bajo 1–4, Medio 5–9, Alto 10–16, Crítico 20–25. Como el riesgo residual puede dar 17–19, **Alto cubre 10–19** (decisión del proyecto, `HEAT_CUTS`). Los tableros y las estadísticas del registro de riesgos usan estos mismos cortes (`riskLevelFromScore`).
+- En escala de grises, cada nivel se distingue por el texto y el número de barras.
 
 ## 2. Tipografía
 
 | Rol | Fuente | Cuándo |
 |---|---|---|
 | Títulos y nombre de la marca | **Space Grotesk** 500/600 | `h1`, `h2`, encabezados de sección |
-| Cuerpo | **Inter** | texto corrido, formularios, tablas |
-| Cifras y referencias | **JetBrains Mono**, siempre tabular | montos, códigos, fechas en columna (`font-mono` ya lo resuelve dentro del dashboard) |
-| Eslogan | **Playfair Display** cursiva | solo el eslogan del logo |
+| Cuerpo | **Inter** 400/500/600 | texto corrido, formularios, tablas |
+| Cifras y referencias | **JetBrains Mono** 400/600, siempre tabular | montos, códigos, fechas en columna (`font-mono` ya lo resuelve dentro del dashboard) |
+| Eslogan | **Playfair Display** cursiva 400 | solo el eslogan del logo (viene dentro del SVG) |
 
-Eslogan: «Inteligencia con criterio. Auditoría con confianza.» · firma «por NovaTech».
+Escala (clases de Tailwind): título de pantalla `text-nc-title` 24/30; bloque `text-nc-block` 16/22; cuerpo `text-nc-body` o `text-sm` 13.5/20; etiquetas `text-nc-label` o `text-xs` 12/16; pies y avisos `text-nc-foot` 10.5/16.
 
-**Las fuentes viven en el repositorio** (`apps/web/src/app/fonts/`, archivos `.woff2` variables del subconjunto latin, licencia OFL; detalle y cómo actualizarlas en `fonts/LEEME.md`) y se sirven con `next/font/local`. **No uses `next/font/google`:** descargaba las fuentes en cada `next build` y, de forma intermitente, dejaba el despliegue a medias y la web caída (lección #50). Una prueba impide volver a importarlo.
+**Las fuentes viven en el repositorio** (`apps/web/src/app/fonts/`, archivos `.woff2` variables del subconjunto latin, licencia OFL; detalle en `fonts/LEEME.md`) y se sirven con `next/font/local`. **No uses `next/font/google`:** descargaba las fuentes en cada `next build` y, de forma intermitente, dejaba el despliegue a medias y la web caída (lección #50). Una prueba impide volver a importarlo.
 
 ## 3. Cómo construir una pantalla nueva
 
 1. **Dentro del dashboard no hace falta nada especial:** el marco (`dashboard/layout.tsx`) aplica el «puente de paleta». Los nombres de color de Tailwind (`gray`, `blue`, `red`, `emerald`, `amber`, `white`…) ya resuelven a los colores de la marca, los radios son de 2 px y las sombras son planas. Fuera del marco valen los de Tailwind de siempre.
 2. **Para algo nuevo, usa los tokens directamente:** `bg-nc-panel`, `text-nc-muted`, `border-nc-line`, `bg-nc-accent`, `text-nc-on-accent`, `rounded-nc`, `font-nc-mono`.
 3. **Tablas:** encabezado con regla, filas con línea fina, cifras a la derecha. En la fila de total, la clase **`nc-total`** (regla arriba y doble raya abajo).
-4. **Estados y riesgo:** `StatusTag`, `FindingStatusTag`, `RiskTag` y `RiskBars` (`components/brand/NcTags.tsx`); el tono de cada estado vive en `lib/brand/status-visual.ts`. Etiqueta neutra con el ícono del color del estado; el riesgo son tres barras.
+4. **Riesgo y estado:** siempre el semáforo (sección 1). Nunca inventes un color de riesgo ni uses píldoras.
 5. **Una página pública fuera del dashboard** (precios, firma, portal): envuélvela en `nc-bridge` o usa los tokens `nc-*`.
-6. **No uses** colores en hexadecimal sueltos en el código de las pantallas (una prueba lo vigila) ni la paleta `primary` (retirada en la fase 4; otra prueba lo vigila).
-7. **Un gráfico (recharts) o un estilo en línea** no pasa por Tailwind: toma los valores de `tokens.ts` (`NC_LIGHT`/`NC_DARK`).
-8. **Si agregas una clase de color en un archivo fuera de `src/app`, `src/components` o `src/pages`** (por ejemplo en `lib/`), agrégalo al `content` de `tailwind.config.ts`; si no, Tailwind no genera la clase y sale sin color (caso real: `status-visual.ts`).
+6. **No uses** colores en hexadecimal sueltos en el código de las pantallas (una prueba lo vigila) ni la paleta `primary` (retirada en la fase 4).
+7. **Un gráfico (recharts) o un estilo en línea** no pasa por Tailwind: toma los valores de `tokens.ts` (`NC_LIGHT`/`NC_DARK`) o del semáforo (`SEMAFORO`).
+8. **Si agregas una clase de color en un archivo fuera de `src/app`, `src/components` o `src/pages`** (por ejemplo en `lib/`), agrégalo al `content` de `tailwind.config.ts`; si no, Tailwind no genera la clase y sale sin color (caso real: `status-visual.ts`; hoy también `semaforo.ts`).
+9. **Sin** degradados, brillos, sombras difusas, píldoras ni emojis. Líneas de 1 px, radios de 2 a 4 px. Todo estado lleva ícono y texto. Cifras alineadas por el punto decimal, negativos entre paréntesis ($4,320.00), formato $197,840.65 y fechas «31 de dic. de 2025». Español con tuteo.
 
-## 4. Logo
+## 4. Logo oficial
 
-- Símbolo: chevron de total sobre doble raya. Componente `components/brand/NovaCriterioLogo.tsx`; favicon `app/icon.svg` (se adapta a claro/oscuro).
-- **Versión de una tinta** (`tone="mono"`: las rayas pasan a la misma tinta, atenuadas) y **versión en color** (`tone="brand"`, por defecto: símbolo en tinta + doble raya en ocre): las dos existen en el código. Variantes: `symbol`, `wordmark`, `lockup`. *Criterio propuesto, por confirmar contra el canvas (lámina L7):* una tinta para impresión en blanco y negro, sellos y fondos de color; color para pantallas y papelería.
-- No estirar, no girar y no cambiar los colores del símbolo.
-- Los iconos de la aplicación (PWA, iOS, favicon PNG) se regeneran con `node scripts/generate-brand-icons.mjs` desde `apps/web`.
+Archivos en `apps/web/public/brand/` (tal como se entregaron; no se retocan ni se recolorean; **no uses filtros de CSS**). Componente: `components/brand/NovaCriterioLogo.tsx`; la elección del archivo y los mínimos, en `lib/brand/logo-files.ts`.
 
-## 5. Correos y PDF
+| Pieza | Cuándo | Mínimo |
+|---|---|---|
+| `lockup-*.svg` (símbolo con panel de auditoría, nombre y eslogan escalonado) | Acceso, portada de informes, pantallas de error | 320 px de ancho |
+| `simbolo-*.svg` (símbolo completo) | Cuando no cabe el nombre | 56 px de alto |
+| `horizontal-*.svg` (^ y nombre) | Barras superiores y firmas de correo | 120 px de ancho |
+| `chevron-*.svg` (el ^ solo) | Menos de 56 px de alto, favicon, avatares | 16 px de alto |
 
-- **Correos de la API** (`email.service.ts`) y **PDF** (`pdf.service.ts` → `renderBrandedLayout`): papel hueso, tarjeta blanca, cabecera con doble raya, botón ocre de 2 px, cifras tabulares. Los colores salen de `common/brand/brand.ts`.
+- Si el tamaño no alcanza el mínimo, el componente baja solo a la pieza siguiente más simple (lockup → símbolo → ^); nunca reduce.
+- **Versión según el fondo:** `claro`, `oscuro`, `una-tinta-negro`, `una-tinta-blanco`. Por defecto el componente elige claro u oscuro según el tema. La versión `color` (con degradado) es **solo para web pública y presentaciones**, nunca dentro de la app ni de los informes (una prueba lo vigila).
+- **El logo no lleva «Sistema de auditoría» ni «por NovaTech»** y el eslogan no se recompone con CSS: viene dentro del SVG.
+- Favicon: `public/favicon.svg`, `favicon.ico`, `apple-touch-icon-180.png`, `brand/favicon-*.png` e `icono-512.png` (oficiales). El ícono de 192 px, el **maskable** (el ^ del favicon dentro de la zona segura), la imagen Open Graph (`og/nova-criterio-1200x630.png`) y el PNG del correo (`brand/email/horizontal-claro-email.png`) se generan desde los oficiales con `node scripts/generate-derived-brand-assets.mjs` (desde `apps/web`).
+- Open Graph: la dirección pública sale de `NEXT_PUBLIC_APP_URL` (por omisión `https://auditoria.ianovatechsystems.com`).
+- **Pendiente de la marca:** el vector original del logo y del isotipo de NovaTech (los SVG actuales están dibujados a partir de la imagen oficial; si se consiguen los originales, sustituyen a estos archivos).
+
+## 5. Aviso de derechos y firma de NovaTech
+
+La firma de NovaTech **no va junto al logo**: va como aviso de derechos con el isotipo NT en una tinta delante (hueso o carbón; nunca coral). Componente web: `CopyrightNotice` (`lib/brand/copyright.ts` tiene los textos); API: `copyrightText` en `brand.ts`.
+
+- **Completa** — «© AÑO NovaTech Intelligent Systems, S.A. de C.V. · Nova Criterio es una marca de NovaTech · Todos los derechos reservados»: acceso, barra de pie de cada pantalla (desde 1280 px), portada y última página del informe.
+- **Corta** — «© AÑO NovaTech Intelligent Systems, S.A. de C.V. · Todos los derechos reservados»: vista compacta (menos de 1280 px) y pie de cada página del informe.
+- El año sale siempre de la fecha actual. **No se usa ®** (no consta registro de marca). Tamaño: 10.5 px en pantalla y 10 px en informe.
+- El isotipo NT es el oficial (aro con la N): a 10 px se parece a un símbolo circular, pero es el isotipo, no un ®.
+
+## 6. Correos y PDF
+
+- **Correos de la API** (`email.service.ts`) y **PDF** (`pdf.service.ts` → `renderBrandedLayout`): papel hueso, tarjeta blanca, cabecera con doble raya, botón ocre de 2 px, cifras tabulares. Los colores salen de `common/brand/brand.ts`. El correo lleva el logo horizontal oficial en PNG (los correos no admiten SVG), servido por la web.
+- **PDF de informe** (`cover: true`: informe de auditoría, análisis CAATs y control interno): **portada** con el lockup oficial, título, fecha y aviso completo; **pie de cada página** con el aviso corto y el isotipo; **aviso completo al final** del último cuerpo. Las etiquetas de riesgo usan el semáforo con barras (se distinguen en escala de grises por el texto y las barras).
+- Los archivos del logo viajan **incrustados** en `common/brand/brand-assets.ts` (la API no puede leer los archivos de la web en producción); una prueba comprueba que son copia exacta de los de la web.
 - **Correos de Supabase Auth:** plantillas en `docs/plantillas-correo-supabase-nova-criterio.md`; se pegan a mano en el panel de Supabase.
-- Los PDF siguen en **A4** a propósito (las firmas selladas fijan ese tamaño). Las fuentes de la marca no están instaladas en el Chromium del servidor (las de `src/app/fonts` son del navegador, no del PDF): el PDF usa la alternativa del sistema.
+- Los PDF siguen en **A4** a propósito (las firmas selladas fijan ese tamaño; el manual habla de carta). Las fuentes de la marca no están instaladas en el Chromium del servidor: el PDF usa la alternativa del sistema.
 
-## 6. Qué vigilan las pruebas
+## 7. Qué vigilan las pruebas
 
-`tokens.spec.ts` (paleta, contraste WCAG), `palette-bridge.spec.ts` (CSS generado, valores originales fuera del marco, legibilidad), `shell.spec.ts` (marco, acceso sin cambios de lógica, `nc-total`, etiquetas, sin `primary`), `status-visual.spec.ts`, `icons.spec.ts` y, en la API, `brand.spec.ts`. Si cambias un color, cambia `tokens.ts` y regenera el CSS: `UPDATE_NC_BRIDGE=1 npx jest palette-bridge`.
+Web: `tokens.spec.ts` (paleta, contraste WCAG, escala), `palette-bridge.spec.ts`, `shell.spec.ts` (marco, acceso sin cambios de lógica, `nc-total`, etiquetas, sin `primary`, fuentes locales), `logo-files.spec.ts` (archivos, mínimos, sin versión color, sin filtros), `copyright.spec.ts`, `semaforo.spec.ts`, `status-visual.spec.ts`, `semaforo-uso.spec.ts` (sin los colores de riesgo anteriores), `icons.spec.ts`. API: `brand.spec.ts` y `brand-semaforo.spec.ts` (igualdad con la web, semáforo en el PDF, portada, aviso, logo del correo). Si cambias un color, cambia `tokens.ts` y regenera el CSS: `UPDATE_NC_BRIDGE=1 npx jest palette-bridge`.
 
-## 7. Pendiente (decisiones del usuario)
+## 8. Pendiente (decisiones del usuario)
 
-Tema oscuro y su selector · razón social del pie del acceso · isotipo NovaTech definitivo · tamaño carta de los PDF · logo de una tinta en correo/PDF · fuentes en el servidor.
+Tema oscuro y su selector · tamaño carta de los PDF · vector original del logo y del isotipo de NovaTech · registro de la marca (para poder usar ®) · fuentes en el servidor · barrido del ocre (máx. dos por pantalla) y de las píldoras en las pantallas que no son de referencia.

@@ -14,22 +14,15 @@ import {
 } from '@/hooks/useDashboard';
 import { useUser } from '@/hooks/useUser';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { RiskTag } from '@/components/brand/NcTags';
+import { semToneClass } from '@/lib/brand/semaforo';
+import { AUDIT_STATUS_TONE } from '@/lib/brand/status-visual';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: 'text-red-600 bg-red-50',
-  HIGH:     'text-orange-600 bg-orange-50',
-  MEDIUM:   'text-yellow-600 bg-yellow-50',
-  LOW:      'text-blue-600 bg-blue-50',
-  INFORMATIONAL: 'text-gray-600 bg-gray-50',
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  PLANNING:    'bg-blue-100 text-blue-700',
-  IN_PROGRESS: 'bg-indigo-100 text-indigo-700',
-  REVIEW:      'bg-amber-100 text-amber-700',
-  CLOSED:      'bg-emerald-100 text-emerald-700',
-};
+// Estado de la auditoría en el semáforo del manual de marca (lib/brand/status-visual.ts).
+const STATUS_COLORS: Record<string, string> = Object.fromEntries(
+  Object.entries(AUDIT_STATUS_TONE).map(([status, tone]) => [status, semToneClass(tone)]),
+);
 
 const STATUS_LABELS: Record<string, string> = {
   PLANNING: 'Planificada', IN_PROGRESS: 'En Progreso',
@@ -45,17 +38,17 @@ function KpiCard({
 }) {
   const variantStyles = {
     default: 'border-slate-200 bg-white',
-    danger:  'border-red-200 bg-red-50',
-    warning: 'border-amber-200 bg-amber-50',
-    success: 'border-emerald-200 bg-emerald-50',
-    info:    'border-blue-200 bg-blue-50',
+    danger:  'border-sem-rojo bg-white',
+    warning: 'border-sem-naranja bg-white',
+    success: 'border-sem-verde bg-white',
+    info:    'border-slate-200 bg-white',
   };
   const iconStyles = {
     default: 'bg-slate-100 text-slate-500',
-    danger:  'bg-red-100 text-red-600',
-    warning: 'bg-amber-100 text-amber-600',
-    success: 'bg-emerald-100 text-emerald-600',
-    info:    'bg-blue-100 text-blue-600',
+    danger:  'bg-sem-rojo text-sem-ink',
+    warning: 'bg-sem-naranja text-sem-ink',
+    success: 'bg-sem-verde text-sem-ink',
+    info:    'bg-nc-accent text-white',
   };
   return (
     <div className={`rounded-xl border p-5 shadow-sm ${variantStyles[variant]}`}>
@@ -119,10 +112,10 @@ function ManagerPanel() {
                     <p className="text-xs font-medium text-gray-800 truncate">{m.name}</p>
                     <p className="text-[10px] text-gray-400">{m.role?.replace('_', ' ')}</p>
                   </div>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                    m.activeAudits >= 3 ? 'bg-red-50 text-red-600' :
-                    m.activeAudits >= 2 ? 'bg-amber-50 text-amber-600' :
-                    'bg-emerald-50 text-emerald-600'
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-[3px] ${
+                    m.activeAudits >= 3 ? 'bg-sem-rojo text-sem-ink' :
+                    m.activeAudits >= 2 ? 'bg-sem-amarillo text-sem-ink' :
+                    'bg-sem-verde text-sem-ink'
                   }`}>
                     {m.activeAudits} aud.
                   </span>
@@ -150,9 +143,7 @@ function ManagerPanel() {
               {data.pendingApproval.slice(0, 5).map((f: any) => (
                 <Link key={f.id} href={`/dashboard/findings/${f.id}`}
                   className="flex items-center gap-2 rounded-lg border border-gray-100 px-3 py-2 hover:bg-blue-50 transition-colors">
-                  <span className={`shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${SEVERITY_COLORS[f.severity] ?? 'text-gray-600 bg-gray-50'}`}>
-                    {f.severity}
-                  </span>
+                  <RiskTag level={f.severity} className="shrink-0 uppercase">{f.severity}</RiskTag>
                   <p className="flex-1 min-w-0 truncate text-xs font-medium text-gray-800">{f.title}</p>
                   <span className="shrink-0 text-[10px] text-gray-400">{f.qualityScore}</span>
                 </Link>
@@ -233,7 +224,7 @@ function AuditorPanel() {
                     <p className="text-[10px] text-gray-400">{a.auditEntity?.name} · {a.myRole}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${STATUS_COLORS[a.status] ?? 'bg-gray-100 text-gray-600'}`}>
+                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] ${STATUS_COLORS[a.status] ?? semToneClass('neutral')}`}>
                       {STATUS_LABELS[a.status] ?? a.status}
                     </span>
                     {a.endDate && (
@@ -264,9 +255,7 @@ function AuditorPanel() {
                 return (
                   <Link key={f.id} href={`/dashboard/findings/${f.id}`}
                     className={`flex items-center gap-2 rounded-lg border px-3 py-2 hover:bg-blue-50 transition-colors ${isOverdue ? 'border-red-200 bg-red-50/50' : 'border-gray-100'}`}>
-                    <span className={`shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${SEVERITY_COLORS[f.severity] ?? 'text-gray-600 bg-gray-50'}`}>
-                      {f.severity}
-                    </span>
+                    <RiskTag level={f.severity} className="shrink-0 uppercase">{f.severity}</RiskTag>
                     <p className="flex-1 min-w-0 truncate text-xs font-medium text-gray-800">{f.title}</p>
                     {f.dueDate && (
                       <span className={`shrink-0 text-[10px] ${isOverdue ? 'text-red-600 font-semibold' : 'text-gray-400'}`}>
@@ -298,13 +287,13 @@ function AuditorPanel() {
               <p className="text-2xl font-bold text-gray-400">{k.hoursPlanned.toLocaleString('es-CL')}</p>
               <p className="text-xs text-gray-400">planificadas</p>
             </div>
-            <div className={`ml-auto text-lg font-bold ${Math.abs(k.hoursVariancePct) > 20 ? 'text-red-600' : 'text-emerald-600'}`}>
+            <div className="ml-auto text-lg font-bold text-nc-text">
               {k.hoursVariancePct > 0 ? '+' : ''}{k.hoursVariancePct}%
             </div>
           </div>
           <div className="mt-3 h-2 bg-gray-100 rounded-full overflow-hidden">
             <div
-              className={`h-full rounded-full ${k.hoursVariancePct > 20 ? 'bg-red-500' : 'bg-emerald-500'}`}
+              className={`h-full rounded-full ${k.hoursVariancePct > 20 ? 'bg-sem-rojo' : 'bg-sem-verde'}`}
               style={{ width: `${Math.min((k.hoursActual / k.hoursPlanned) * 100, 100)}%` }}
             />
           </div>
@@ -410,7 +399,7 @@ export default function DashboardPage() {
         {/* Sección universal: timeline + deadlines + findings */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* AI Stats */}
-          <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-nc-accent to-nc-accent-hover p-5 text-white shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-gray-50 from-nc-accent p-5 text-white shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Bot className="h-5 w-5 text-blue-300" />
               <span className="text-sm font-medium text-blue-100">Motor IA — Este mes</span>
@@ -418,9 +407,9 @@ export default function DashboardPage() {
             <p className="text-4xl font-bold">{kpis?.aiInteractionsThisMonth ?? 0}</p>
             <p className="text-sm text-blue-200 mt-1">interacciones con agentes</p>
             <div className="mt-4 flex gap-2 text-xs text-blue-300">
-              <span className="rounded-full bg-blue-800/50 px-2 py-0.5">Minerva</span>
-              <span className="rounded-full bg-blue-800/50 px-2 py-0.5">Scriptorium</span>
-              <span className="rounded-full bg-blue-800/50 px-2 py-0.5">+12 agentes</span>
+              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">Minerva</span>
+              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">Scriptorium</span>
+              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">+12 agentes</span>
             </div>
           </div>
 
@@ -432,23 +421,23 @@ export default function DashboardPage() {
             </div>
             <div className="space-y-2">
               {deadlines?.pbcDue?.slice(0, 3).map((item: any) => (
-                <div key={item.id} className="flex items-center gap-3 rounded-lg bg-amber-50 px-3 py-2">
-                  <Upload className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <div key={item.id} className="flex items-center gap-3 rounded-lg border border-nc-line bg-nc-panel px-3 py-2">
+                  <Upload className="h-3.5 w-3.5 shrink-0 text-nc-muted" />
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-xs font-medium text-gray-800">{item.title}</p>
                   </div>
-                  <span className="shrink-0 text-[11px] font-medium text-amber-600">
+                  <span className="shrink-0 text-[11px] font-medium text-nc-text">
                     {formatDate(item.dueDate)}
                   </span>
                 </div>
               ))}
               {deadlines?.auditsEnding?.slice(0, 2).map((item: any) => (
-                <div key={item.id} className="flex items-center gap-3 rounded-lg bg-orange-50 px-3 py-2">
-                  <ClipboardList className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                <div key={item.id} className="flex items-center gap-3 rounded-lg border border-nc-line bg-nc-panel px-3 py-2">
+                  <ClipboardList className="h-3.5 w-3.5 shrink-0 text-nc-muted" />
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-xs font-medium text-gray-800">{item.title}</p>
                   </div>
-                  <span className="shrink-0 text-[11px] font-medium text-orange-600">
+                  <span className="shrink-0 text-[11px] font-medium text-nc-text">
                     {formatDate(item.endDate)}
                   </span>
                 </div>
@@ -486,7 +475,7 @@ export default function DashboardPage() {
                       <p className="text-[10px] text-gray-400 mt-0.5">{audit.auditEntity?.name}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[audit.status] ?? 'bg-gray-100 text-gray-600'}`}>
+                      <span className={`inline-block rounded-[3px] px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[audit.status] ?? semToneClass('neutral')}`}>
                         {STATUS_LABELS[audit.status] ?? audit.status}
                       </span>
                       <p className="mt-1 text-[10px] text-gray-400">hasta {formatDate(audit.endDate)}</p>
@@ -516,15 +505,13 @@ export default function DashboardPage() {
                 {findings.slice(0, 6).map((finding: any) => (
                   <Link key={finding.id} href={`/dashboard/findings/${finding.id}`}
                     className="flex items-center gap-3 rounded-lg border border-gray-100 px-3 py-2 hover:border-blue-200 hover:bg-blue-50/50 transition-colors">
-                    <span className={`inline-flex shrink-0 items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase ${SEVERITY_COLORS[finding.severity] ?? 'text-gray-600 bg-gray-50'}`}>
-                      {finding.severity}
-                    </span>
+                    <RiskTag level={finding.severity} className="shrink-0 uppercase">{finding.severity}</RiskTag>
                     <div className="flex-1 min-w-0">
                       <p className="truncate text-xs font-medium text-gray-800">{finding.title}</p>
                       <p className="text-[10px] text-gray-400">{finding.audit?.title}</p>
                     </div>
                     {finding.isMaterial && (
-                      <span className="shrink-0 text-[9px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">
+                      <span className="shrink-0 text-[9px] font-bold text-gray-600 bg-gray-50 px-1.5 py-0.5 rounded">
                         MATERIAL
                       </span>
                     )}

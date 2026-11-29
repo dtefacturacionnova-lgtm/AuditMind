@@ -9,20 +9,22 @@ import {
   useValidateDte, type DteRecord, type DteValidationResult,
   type DteConformity, type DteSeverity,
 } from '@/hooks/useDteValidator';
+import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
 
 const CONFORMITY_STYLE: Record<DteConformity, { bg: string; border: string; text: string; label: string; Icon: typeof CheckCircle2 }> = {
-  CLEAN:           { bg: 'bg-emerald-50',  border: 'border-emerald-200', text: 'text-emerald-700',   label: 'Sin anomalías', Icon: CheckCircle2 },
-  MINOR_ISSUES:    { bg: 'bg-blue-50',     border: 'border-blue-200',    text: 'text-blue-700',      label: 'Anomalías menores', Icon: CheckCircle2 },
-  SUSPECT:         { bg: 'bg-amber-50',    border: 'border-amber-200',   text: 'text-amber-700',     label: 'Sospechosa — revisar', Icon: AlertTriangle },
-  NON_CONFORMING:  { bg: 'bg-red-50',      border: 'border-red-200',     text: 'text-red-700',       label: 'NO conforme — riesgo alto', Icon: ShieldAlert },
+  // Semáforo del manual de marca, en orden de gravedad: sin anomalías = verde, menores = amarillo, sospechosa = naranja, no conforme = rojo.
+  CLEAN:           { bg: 'bg-sem-verde',    border: 'border-transparent', text: 'text-sem-ink', label: 'Sin anomalías', Icon: CheckCircle2 },
+  MINOR_ISSUES:    { bg: 'bg-sem-amarillo', border: 'border-transparent', text: 'text-sem-ink', label: 'Anomalías menores', Icon: CheckCircle2 },
+  SUSPECT:         { bg: 'bg-sem-naranja',  border: 'border-transparent', text: 'text-sem-ink', label: 'Sospechosa — revisar', Icon: AlertTriangle },
+  NON_CONFORMING:  { bg: 'bg-sem-rojo',     border: 'border-transparent', text: 'text-sem-ink', label: 'NO conforme — riesgo alto', Icon: ShieldAlert },
 };
 
 const SEVERITY_STYLE: Record<DteSeverity, { color: string; bg: string }> = {
-  LOW:    { color: 'text-gray-600',   bg: 'bg-gray-100 border-gray-200' },
-  MEDIUM: { color: 'text-amber-700',  bg: 'bg-amber-50 border-amber-200' },
-  HIGH:   { color: 'text-red-700',    bg: 'bg-red-50 border-red-200' },
+  LOW:    { color: 'text-nc-text', bg: 'bg-nc-panel border-sem-verde' },
+  MEDIUM: { color: 'text-nc-text', bg: 'bg-nc-panel border-sem-amarillo' },
+  HIGH:   { color: 'text-nc-text', bg: 'bg-nc-panel border-sem-naranja' },
 };
 
 // ─── CSV parser ──────────────────────────────────────────────────────────────
@@ -78,7 +80,7 @@ function RiskRing({ score }: { score: number }) {
   const r = 30;
   const C = 2 * Math.PI * r;
   const offset = C - (score / 100) * C;
-  const color = score >= 65 ? '#ef4444' : score >= 35 ? '#f59e0b' : score >= 15 ? '#3b82f6' : '#10b981';
+  const color = score >= 65 ? SEMAFORO.rojo : score >= 35 ? SEMAFORO.naranja : score >= 15 ? SEMAFORO.amarillo : SEMAFORO.verde;
   return (
     <svg viewBox="0 0 80 80" className="w-20 h-20">
       <circle cx="40" cy="40" r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
@@ -100,7 +102,7 @@ function AnomalyCard({ anomaly }: { anomaly: DteValidationResult['anomalies'][nu
   return (
     <div className={`border rounded-2xl overflow-hidden ${sevStyle.bg}`}>
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${sevStyle.color} bg-white border border-current/20`}>
+        <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-[3px] ${sevStyle.color} bg-white border border-current/20`}>
           {anomaly.severity}
         </span>
         <div className="flex-1 min-w-0">
@@ -191,8 +193,8 @@ export function DteValidatorPanel() {
     <div className="space-y-4">
       {/* Upload zone */}
       {records.length === 0 && (
-        <div className="bg-white rounded-2xl border-2 border-dashed border-violet-300 p-10 text-center">
-          <FileSpreadsheet className="w-12 h-12 text-violet-300 mx-auto mb-3" />
+        <div className="bg-white rounded-2xl border-2 border-dashed border-gray-300 p-10 text-center">
+          <FileSpreadsheet className="w-12 h-12 text-gray-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-gray-900 mb-1">Validador de DTEs (CT SV)</h3>
           <p className="text-sm text-gray-600 max-w-md mx-auto mb-4">
             Carga un CSV con los DTEs del período. Detectaré saltos en correlativo, emisiones en feriados,
@@ -207,7 +209,7 @@ export function DteValidatorPanel() {
           />
           <button
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover"
           >
             <Upload className="w-4 h-4" />
             Subir CSV
@@ -221,9 +223,9 @@ export function DteValidatorPanel() {
 
       {/* Records loaded — run button */}
       {records.length > 0 && !result && (
-        <div className="bg-violet-50 border border-violet-200 rounded-2xl p-5 flex items-center justify-between gap-3">
+        <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <FileSpreadsheet className="w-6 h-6 text-violet-600" />
+            <FileSpreadsheet className="w-6 h-6 text-gray-600" />
             <div>
               <p className="text-sm font-bold text-gray-900">{filename}</p>
               <p className="text-xs text-gray-600">{records.length} DTEs detectados · listos para análisis</p>
@@ -234,7 +236,7 @@ export function DteValidatorPanel() {
             <button
               onClick={handleRun}
               disabled={validate.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white font-semibold text-sm rounded-xl hover:bg-violet-700 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white font-semibold text-sm rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
             >
               {validate.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <HelpCircle className="w-4 h-4" />}
               Analizar DTEs
@@ -272,7 +274,7 @@ export function DteValidatorPanel() {
                 </button>
                 <button
                   onClick={handleRun}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-violet-200 text-violet-700 text-xs font-medium rounded-lg hover:bg-violet-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Re-analizar

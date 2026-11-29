@@ -466,15 +466,15 @@ export default function NewAuditPage() {
                   </div>
 
                   {matPreview && (
-                    <div className="bg-indigo-50 rounded-xl p-4 grid grid-cols-3 gap-3">
+                    <div className="bg-gray-50 rounded-xl p-4 grid grid-cols-3 gap-3">
                       {[
                         { label: 'MG', value: matPreview.mg },
                         { label: 'ME (75%)', value: matPreview.me },
                         { label: 'UAE (50%)', value: matPreview.uae },
                       ].map((item) => (
                         <div key={item.label} className="text-center">
-                          <p className="text-xs text-indigo-500 font-medium">{item.label}</p>
-                          <p className="font-bold text-indigo-800 font-mono text-sm">
+                          <p className="text-xs text-gray-500 font-medium">{item.label}</p>
+                          <p className="font-bold text-gray-800 font-mono text-sm">
                             ${item.value.toLocaleString('es-CL', { maximumFractionDigits: 0 })}
                           </p>
                         </div>

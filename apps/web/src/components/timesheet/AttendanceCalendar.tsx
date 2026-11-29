@@ -11,7 +11,7 @@ const WEEKDAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 function dayCellTone(day: Attendance['days'][number]): string {
   if (day.totalHours > 0) return 'bg-emerald-50/60 border-emerald-100';
   if (day.hasGap) return 'bg-red-50 border-red-100';
-  if (day.isHoliday) return 'bg-indigo-50 border-indigo-100';
+  if (day.isHoliday) return 'bg-gray-50 border-gray-100';
   if (day.isWeekend) return 'bg-gray-50 border-gray-100';
   return 'bg-white border-gray-100';
 }
@@ -28,7 +28,7 @@ export function AttendanceCalendar({ data }: { data: Attendance }) {
           { label: 'A encargos',        value: `${data.summary.totalBillable.toFixed(1)}h`, color: 'text-emerald-600' },
           { label: 'Administrativas',   value: `${data.summary.totalAdmin.toFixed(1)}h`,     color: 'text-amber-600' },
           { label: 'Ausencias',         value: `${data.summary.totalLeave.toFixed(1)}h`,      color: 'text-blue-600' },
-          { label: 'Festivos',          value: data.summary.holidayDays,                      color: 'text-indigo-600' },
+          { label: 'Festivos',          value: data.summary.holidayDays,                      color: 'text-gray-600' },
           { label: 'Días sin registrar', value: data.summary.gapDays,                          color: data.summary.gapDays > 0 ? 'text-red-600' : 'text-gray-400' },
         ].map(({ label, value, color }) => (
           <div key={label} className="rounded-xl border border-gray-200 bg-white p-3">
@@ -64,7 +64,7 @@ export function AttendanceCalendar({ data }: { data: Attendance }) {
                   )}
                 </div>
               ) : day.isHoliday ? (
-                <span className="text-[9px] text-indigo-600 leading-tight mt-0.5 line-clamp-2">{day.holidayLabel}</span>
+                <span className="text-[9px] text-gray-600 leading-tight mt-0.5 line-clamp-2">{day.holidayLabel}</span>
               ) : day.isWeekend ? (
                 <span className="text-[9px] text-gray-300 mt-0.5">—</span>
               ) : day.isFuture ? (
@@ -78,7 +78,7 @@ export function AttendanceCalendar({ data }: { data: Attendance }) {
         <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100 text-[10px] text-gray-500 flex-wrap">
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-emerald-50 border border-emerald-100" /> Con horas</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-red-50 border border-red-100" /> Sin registrar</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-indigo-50 border border-indigo-100" /> Festivo</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-gray-50 border border-gray-100" /> Festivo</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-gray-50 border border-gray-100" /> Fin de semana</span>
         </div>
       </div>

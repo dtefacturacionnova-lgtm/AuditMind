@@ -73,7 +73,7 @@ const PLAN_LABELS: Record<string, string> = {
 const PLAN_COLORS: Record<string, string> = {
   starter:      'bg-gray-100 text-gray-600',
   professional: 'bg-blue-100 text-blue-700',
-  enterprise:   'bg-purple-100 text-purple-700',
+  enterprise:   'bg-gray-100 text-gray-700',
 };
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
@@ -119,7 +119,7 @@ function PlanBadge({ plan }: { plan: string }) {
   const colors = PLAN_COLORS[plan] ?? 'bg-gray-100 text-gray-600';
   const label  = PLAN_LABELS[plan] ?? plan;
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${colors}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-[3px] text-xs font-semibold ${colors}`}>
       {label}
     </span>
   );
@@ -495,8 +495,8 @@ function OrganizationPageInner() {
               <StatCard
                 label="Usuarios activos"
                 value={stats.totalUsers}
-                icon={<Users className="h-5 w-5 text-indigo-600" />}
-                iconBg="bg-indigo-50"
+                icon={<Users className="h-5 w-5 text-gray-600" />}
+                iconBg="bg-gray-50"
               />
             </div>
           ) : (
@@ -531,7 +531,7 @@ function OrganizationPageInner() {
             >
               <Download className="h-4 w-4" />
               Exportar datos
-              <span className="ml-1 text-[10px] font-semibold bg-red-100 text-red-500 px-1.5 py-0.5 rounded-full uppercase tracking-wide">
+              <span className="ml-1 text-[10px] font-semibold bg-red-100 text-red-500 px-1.5 py-0.5 rounded-[3px] uppercase tracking-wide">
                 Próximamente
               </span>
             </button>

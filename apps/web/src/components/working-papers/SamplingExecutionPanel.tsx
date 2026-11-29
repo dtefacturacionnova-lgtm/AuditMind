@@ -556,29 +556,29 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
           <StepLabel n={3} text="Parámetros de muestreo" />
 
           {mode === 'MUS' && amtCol && bv > 0 && (
-            <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 space-y-3">
+            <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 space-y-3">
               <div className="flex items-center gap-2">
-                <Lightbulb className="w-4 h-4 text-violet-600 shrink-0" />
-                <span className="text-xs font-semibold text-violet-800">
+                <Lightbulb className="w-4 h-4 text-gray-600 shrink-0" />
+                <span className="text-xs font-semibold text-gray-800">
                   Asistencia técnica — parámetros sugeridos NIA 530
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {/* BV */}
-                <div className="bg-white rounded-lg px-3 py-2 border border-violet-100">
+                <div className="bg-white rounded-lg px-3 py-2 border border-gray-100">
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium">BV — Valor en Libros</p>
-                  <p className="text-sm font-bold font-mono text-violet-800 mt-0.5 leading-none">{fmtCurrency(bv)}</p>
-                  <p className="text-[10px] text-violet-400 mt-0.5">Auto del Excel · {records.length} ítems</p>
+                  <p className="text-sm font-bold font-mono text-gray-800 mt-0.5 leading-none">{fmtCurrency(bv)}</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">Auto del Excel · {records.length} ítems</p>
                 </div>
 
                 {/* TM */}
-                <div className={`bg-white rounded-lg px-3 py-2 border ${me != null ? 'border-violet-100' : 'border-amber-200'}`}>
+                <div className={`bg-white rounded-lg px-3 py-2 border ${me != null ? 'border-gray-100' : 'border-amber-200'}`}>
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium">TM — Materialidad Ejecución</p>
                   {me != null ? (
                     <>
-                      <p className="text-sm font-bold font-mono text-violet-800 mt-0.5 leading-none">{fmtCurrency(me)}</p>
-                      <p className="text-[10px] text-violet-400 mt-0.5">Del panel de materialidad (S4)</p>
+                      <p className="text-sm font-bold font-mono text-gray-800 mt-0.5 leading-none">{fmtCurrency(me)}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">Del panel de materialidad (S4)</p>
                     </>
                   ) : (
                     <>
@@ -589,17 +589,17 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
                 </div>
 
                 {/* EE */}
-                <div className="bg-white rounded-lg px-3 py-2 border border-violet-100">
+                <div className="bg-white rounded-lg px-3 py-2 border border-gray-100">
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium">EE — Error Esperado</p>
-                  <p className="text-sm font-bold font-mono text-violet-800 mt-0.5 leading-none">{fmtCurrency(suggestedEE)}</p>
-                  <p className="text-[10px] text-violet-400 mt-0.5">≈ 2.5% BV · ≤ 50% TM (estándar Big 4)</p>
+                  <p className="text-sm font-bold font-mono text-gray-800 mt-0.5 leading-none">{fmtCurrency(suggestedEE)}</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">≈ 2.5% BV · ≤ 50% TM (estándar Big 4)</p>
                 </div>
 
                 {/* CL */}
-                <div className="bg-white rounded-lg px-3 py-2 border border-violet-100">
+                <div className="bg-white rounded-lg px-3 py-2 border border-gray-100">
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium">CL — Nivel de Confianza</p>
-                  <p className="text-sm font-bold font-mono text-violet-800 mt-0.5 leading-none">95%</p>
-                  <p className="text-[10px] text-violet-400 mt-0.5">Estándar NIA 530</p>
+                  <p className="text-sm font-bold font-mono text-gray-800 mt-0.5 leading-none">95%</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">Estándar NIA 530</p>
                 </div>
               </div>
 
@@ -618,7 +618,7 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
                 <button
                   onClick={() => { setMusEE(String(suggestedEE)); setMusCL('95'); }}
                   disabled={readonly}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-medium rounded-lg transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent hover:bg-nc-accent-hover disabled:opacity-50 text-white text-xs font-medium rounded-lg transition-colors"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Aplicar EE y CL sugeridos
@@ -1213,7 +1213,7 @@ function MetricCard({ label, value, color, sub }: { label: string; value: string
   const styles: Record<string, string> = {
     blue:   'bg-blue-50   border-blue-200   text-blue-800',
     gray:   'bg-gray-50   border-gray-200   text-gray-800',
-    violet: 'bg-violet-50 border-violet-200 text-violet-800',
+    violet: 'bg-gray-50 border-gray-200 text-gray-800',
   };
   return (
     <div className={`border rounded-xl p-3 ${styles[color]}`}>

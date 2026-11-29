@@ -269,7 +269,7 @@ export default function ConsumptionPage() {
                         <span className="text-gray-800">{formatBytes(t.bytes)} · {t.bytes > 0 ? pctText(t.share) : '—'} · {costText(t.estCost)}</span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
-                        <div className="h-full rounded-full bg-teal-600" style={{ width: `${barWidth(t.barPct)}%` }} />
+                        <div className="h-full rounded-full bg-nc-accent" style={{ width: `${barWidth(t.barPct)}%` }} />
                       </div>
                     </li>
                   ))}

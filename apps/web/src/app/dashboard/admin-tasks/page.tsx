@@ -157,7 +157,7 @@ function BoardColumn({ status, tasks }: { status: AdminTaskStatus; tasks: AdminT
       <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-200">
         <span className={`w-2 h-2 rounded-full ${cfg.dot}`} />
         <h3 className="text-sm font-semibold text-gray-700">{cfg.label}</h3>
-        <span className="ml-auto text-xs font-medium text-gray-400 bg-white rounded-full px-2 py-0.5 border border-gray-200">
+        <span className="ml-auto text-xs font-medium text-gray-400 bg-white rounded-[3px] px-2 py-0.5 border border-gray-200">
           {tasks.length}
         </span>
       </div>
@@ -200,7 +200,7 @@ export default function AdminTasksPage() {
             {isManager && (
               <button
                 onClick={() => setOnlyMine(o => !o)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-medium border transition-colors ${
                   onlyMine
                     ? 'bg-blue-50 border-blue-200 text-blue-700'
                     : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'

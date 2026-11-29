@@ -81,7 +81,7 @@ export function Dialog({ title, subtitle, onClose, busy = false, size = 'md', ch
 }
 
 export function Chip({ tone, children, title }: { tone: Tone; children: ReactNode; title?: string }) {
-  return <span title={title} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TONE_CHIP[tone]}`}>{children}</span>;
+  return <span title={title} className={`inline-flex items-center gap-1 rounded-[3px] border px-2 py-0.5 text-[11px] font-semibold ${TONE_CHIP[tone]}`}>{children}</span>;
 }
 
 const NOTE: Record<'info' | 'warn' | 'error' | 'ok', { box: string; Icon: typeof Info; icon: string }> = {

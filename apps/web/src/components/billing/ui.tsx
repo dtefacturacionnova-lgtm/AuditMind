@@ -21,7 +21,7 @@ export const BTN_DANGER =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const BTN_SMALL =
-  'inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center gap-1 rounded-[3px] border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Card({ title, subtitle, children, className, action }: {
   title?: ReactNode; subtitle?: ReactNode; children: ReactNode; className?: string; action?: ReactNode;
@@ -44,7 +44,7 @@ export function Card({ title, subtitle, children, className, action }: {
 
 export function StatusPill({ status }: { status: string | null | undefined }) {
   if (!isStatus(status)) return null;
-  return <span className={cn('inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', STATUS_PILL[status])}>{STATUS_LABEL[status]}</span>;
+  return <span className={cn('inline-flex whitespace-nowrap rounded-[3px] px-2.5 py-0.5 text-xs font-semibold', STATUS_PILL[status])}>{STATUS_LABEL[status]}</span>;
 }
 
 export function Pill({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'blue' | 'green' | 'amber' | 'red' }) {
@@ -52,7 +52,7 @@ export function Pill({ children, tone = 'gray' }: { children: ReactNode; tone?: 
     gray: 'bg-gray-100 text-gray-800', blue: 'bg-blue-100 text-blue-900', green: 'bg-green-100 text-green-900',
     amber: 'bg-amber-100 text-amber-900', red: 'bg-red-100 text-red-900',
   };
-  return <span className={cn('inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
+  return <span className={cn('inline-flex whitespace-nowrap rounded-[3px] px-2.5 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
 }
 
 /** Aviso en línea: info (azul), warning (ámbar), critical (rojo), success (verde). */

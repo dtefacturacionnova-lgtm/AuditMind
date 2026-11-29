@@ -29,11 +29,11 @@ const MIME_ICONS: { test: (m: string) => boolean; icon: React.ElementType; color
   { test: (m) => m.includes('presentation') || m.includes('powerpoint'),
     icon: Presentation, color: 'text-orange-500', label: 'PPT' },
   { test: (m) => m.startsWith('audio/'),
-    icon: Music, color: 'text-violet-500', label: 'Audio' },
+    icon: Music, color: 'text-gray-500', label: 'Audio' },
   { test: (m) => m.startsWith('video/'),
-    icon: Video, color: 'text-sky-500', label: 'Video' },
+    icon: Video, color: 'text-gray-500', label: 'Video' },
   { test: (m) => m.startsWith('image/'),
-    icon: ImageIcon, color: 'text-pink-500', label: 'Imagen' },
+    icon: ImageIcon, color: 'text-gray-500', label: 'Imagen' },
   { test: (m) => m === 'application/pdf',
     icon: FileText, color: 'text-red-500', label: 'PDF' },
   { test: (m) => m.includes('word') || m.includes('document'),
@@ -48,12 +48,12 @@ const EXT_MAP: { ext: string; icon: React.ElementType; color: string; label: str
   { ext: '.pptx', icon: Presentation,    color: 'text-orange-500',  label: 'PPT'   },
   { ext: '.ppt',  icon: Presentation,    color: 'text-orange-500',  label: 'PPT'   },
   { ext: '.pdf',  icon: FileText,        color: 'text-red-500',     label: 'PDF'   },
-  { ext: '.mp3',  icon: Music,           color: 'text-violet-500',  label: 'Audio' },
-  { ext: '.wav',  icon: Music,           color: 'text-violet-500',  label: 'Audio' },
-  { ext: '.mp4',  icon: Video,           color: 'text-sky-500',     label: 'Video' },
-  { ext: '.png',  icon: ImageIcon,       color: 'text-pink-500',    label: 'Imagen'},
-  { ext: '.jpg',  icon: ImageIcon,       color: 'text-pink-500',    label: 'Imagen'},
-  { ext: '.jpeg', icon: ImageIcon,       color: 'text-pink-500',    label: 'Imagen'},
+  { ext: '.mp3',  icon: Music,           color: 'text-gray-500',  label: 'Audio' },
+  { ext: '.wav',  icon: Music,           color: 'text-gray-500',  label: 'Audio' },
+  { ext: '.mp4',  icon: Video,           color: 'text-gray-500',     label: 'Video' },
+  { ext: '.png',  icon: ImageIcon,       color: 'text-gray-500',    label: 'Imagen'},
+  { ext: '.jpg',  icon: ImageIcon,       color: 'text-gray-500',    label: 'Imagen'},
+  { ext: '.jpeg', icon: ImageIcon,       color: 'text-gray-500',    label: 'Imagen'},
 ];
 
 function getMimeInfo(mimeType?: string, filename?: string) {
@@ -88,8 +88,8 @@ function formatDate(iso: string) {
 const WP_KIND_CONFIG: Record<string, { label: string; bg: string; color: string; Icon: React.ElementType }> = {
   FILE:     { label: 'Archivo',     bg: 'bg-slate-100',   color: 'text-slate-600',   Icon: File },
   SMART:    { label: 'Inteligente', bg: 'bg-blue-100',    color: 'text-blue-700',    Icon: Brain },
-  STANDARD: { label: 'Estándar',    bg: 'bg-indigo-50',   color: 'text-indigo-700',  Icon: FileText },
-  MASTER:   { label: 'Maestro',     bg: 'bg-purple-100',  color: 'text-purple-700',  Icon: Star },
+  STANDARD: { label: 'Estándar',    bg: 'bg-gray-50',   color: 'text-gray-700',  Icon: FileText },
+  MASTER:   { label: 'Maestro',     bg: 'bg-gray-100',  color: 'text-gray-700',  Icon: Star },
   LIVE:     { label: 'En Vivo',     bg: 'bg-emerald-100', color: 'text-emerald-700', Icon: Activity },
 };
 
@@ -220,7 +220,7 @@ function TreeFolderRow({
         {/* Badge de cantidad de papeles */}
         {paperCount > 0 && (
           <span className={cn(
-            'shrink-0 rounded-full px-1.5 text-[10px] font-medium',
+            'shrink-0 rounded-[3px] px-1.5 text-[10px] font-medium',
             isSelected ? 'bg-blue-200 text-blue-700' : 'bg-blue-100 text-blue-600',
           )}>
             {paperCount}
@@ -654,7 +654,7 @@ function PaperTableRow({
             >
               {paper.title}
             </Link>
-            <span className={cn('hidden shrink-0 rounded-full px-1.5 py-px text-[9px] font-medium sm:block', kindCfg.bg, kindCfg.color)}>
+            <span className={cn('hidden shrink-0 rounded-[3px] px-1.5 py-px text-[9px] font-medium sm:block', kindCfg.bg, kindCfg.color)}>
               {kindCfg.label}
             </span>
           </div>
@@ -1173,7 +1173,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
               <button
                 onClick={() => initFromAuditTemplate.mutate()}
                 disabled={initFromAuditTemplate.isPending}
-                className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-5 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+                className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-60"
               >
                 {initFromAuditTemplate.isPending
                   ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -1342,7 +1342,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
             >
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">{NO_FOLDER_LABEL}</span>
-              <span className="shrink-0 rounded-full bg-amber-200 px-1.5 py-px text-[10px] font-bold text-amber-900">{orphans.length}</span>
+              <span className="shrink-0 rounded-[3px] bg-amber-200 px-1.5 py-px text-[10px] font-bold text-amber-900">{orphans.length}</span>
             </button>
           )}
         </div>
@@ -1359,7 +1359,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
                 <FilePlus className="h-3.5 w-3.5" />
                 Papeles de la plantilla
                 {availPapers && availPapers.length > 0 && (
-                  <span className="rounded-full bg-blue-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                  <span className="rounded-[3px] bg-blue-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
                     {availPapers.length}
                   </span>
                 )}
@@ -1495,7 +1495,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
                   {selectedFolder.name}
                 </span>
                 {(selectedFolder.papers?.length ?? 0) > 0 && (
-                  <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                  <span className="shrink-0 rounded-[3px] bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700">
                     {selectedFolder.papers.length}{' '}
                     {selectedFolder.papers.length === 1 ? 'documento' : 'documentos'}
                   </span>

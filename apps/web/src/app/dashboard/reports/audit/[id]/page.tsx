@@ -5,15 +5,17 @@ import { useSearchParams } from 'next/navigation';
 import { useAuditReport, type ReportFinding } from '@/hooks/useReports';
 import { formatDate } from '@/lib/utils';
 import { Printer, ChevronDown, ChevronRight } from 'lucide-react';
+import { RISK_LEVELS, SEMAFORO, SEMAFORO_INK, riskLevelFromKey } from '@/lib/brand/semaforo';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const SEVERITY_LABELS: Record<string, string> = {
   CRITICAL: 'Crítico', HIGH: 'Alto', MEDIUM: 'Medio', LOW: 'Bajo', INFORMATIONAL: 'Informativo',
 };
-const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: '#dc2626', HIGH: '#ea580c', MEDIUM: '#d97706', LOW: '#2563eb', INFORMATIONAL: '#6b7280',
-};
+// Severidad en el semáforo del manual de marca (Informativo = Bajo); el relleno lleva texto en tinta oscura.
+const SEVERITY_COLORS: Record<string, string> = Object.fromEntries(
+  ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFORMATIONAL'].map((k) => [k, SEMAFORO[RISK_LEVELS[riskLevelFromKey(k)].color]]),
+);
 const METHODOLOGY_LABELS: Record<string, string> = {
   RISK_BASED: 'Basada en Riesgos', COMPLIANCE: 'Cumplimiento', SUBSTANTIVE: 'Sustantiva',
   ANALYTICAL: 'Analítica', FORENSIC: 'Forense',
@@ -33,11 +35,11 @@ const ACTION_STATUS_LABELS: Record<string, string> = {
   PENDING: 'Pendiente', IN_PROGRESS: 'En Curso', COMPLETED: 'Completada', OVERDUE: 'Vencida',
 };
 const OPINION_CONFIG: Record<string, { label: string; color: string; bg: string; border: string; text: string }> = {
-  SATISFACTORY:     { label: 'Satisfactorio',     color: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', text: 'No se identificaron hallazgos significativos abiertos. La gestión de control interno opera de manera efectiva.' },
-  NEEDS_IMPROVEMENT:{ label: 'Con Observaciones', color: '#d97706', bg: '#fffbeb', border: '#fde68a', text: 'Se identificaron oportunidades de mejora en procesos de control. Se requiere implementar las acciones correctivas recomendadas.' },
-  UNSATISFACTORY:   { label: 'Insatisfactorio',   color: '#dc2626', bg: '#fef2f2', border: '#fecaca', text: 'Se identificaron deficiencias significativas de control que requieren atención prioritaria de la administración.' },
-  CRITICAL:         { label: 'Crítico',            color: '#7f1d1d', bg: '#fef2f2', border: '#ef4444', text: 'Se identificaron deficiencias críticas de control que requieren acción inmediata. Se eleva al Comité de Auditoría.' },
-  NOT_RATED:        { label: 'Sin Calificación',   color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb', text: 'Trabajo de asesoría/investigación especial. No aplica calificación de opinión estándar.' },
+  SATISFACTORY:     { label: 'Satisfactorio',     color: SEMAFORO.verde, bg: '#ffffff', border: SEMAFORO.verde, text: 'No se identificaron hallazgos significativos abiertos. La gestión de control interno opera de manera efectiva.' },
+  NEEDS_IMPROVEMENT:{ label: 'Con Observaciones', color: SEMAFORO.amarillo, bg: '#ffffff', border: SEMAFORO.amarillo, text: 'Se identificaron oportunidades de mejora en procesos de control. Se requiere implementar las acciones correctivas recomendadas.' },
+  UNSATISFACTORY:   { label: 'Insatisfactorio',   color: SEMAFORO.naranja, bg: '#ffffff', border: SEMAFORO.naranja, text: 'Se identificaron deficiencias significativas de control que requieren atención prioritaria de la administración.' },
+  CRITICAL:         { label: 'Crítico',            color: SEMAFORO.rojo, bg: '#ffffff', border: SEMAFORO.rojo, text: 'Se identificaron deficiencias críticas de control que requieren acción inmediata. Se eleva al Comité de Auditoría.' },
+  NOT_RATED:        { label: 'Sin Calificación',   color: SEMAFORO.gris, bg: '#ffffff', border: SEMAFORO.gris, text: 'Trabajo de asesoría/investigación especial. No aplica calificación de opinión estándar.' },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -53,10 +55,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function KpiBox({ label, value, color = '#1e293b' }: { label: string; value: string | number; color?: string }) {
+/** `color` (semáforo) pinta el filete superior de la tarjeta; la cifra va siempre en texto normal (el amarillo nunca es texto). */
+function KpiBox({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
-    <div className="border border-gray-200 rounded-xl p-3 text-center">
-      <p className="text-xl font-bold" style={{ color }}>{value}</p>
+    <div className="border border-gray-200 rounded-xl p-3 text-center" style={color ? { borderTop: `3px solid ${color}` } : undefined}>
+      <p className="text-xl font-bold" style={{ color: '#1e293b' }}>{value}</p>
       <p className="text-[11px] text-gray-500 mt-0.5 leading-tight">{label}</p>
     </div>
   );
@@ -80,7 +83,7 @@ function FindingBlock({ finding, index, isPreliminary }: {
   isPreliminary: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const sevColor = SEVERITY_COLORS[finding.severity] ?? '#6b7280';
+  const sevColor = SEVERITY_COLORS[finding.severity] ?? SEMAFORO.gris;
   const sevLabel = SEVERITY_LABELS[finding.severity] ?? finding.severity;
 
   return (
@@ -91,16 +94,16 @@ function FindingBlock({ finding, index, isPreliminary }: {
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors"
         style={{ borderLeft: `4px solid ${sevColor}` }}
       >
-        <span className="text-xs font-bold px-2 py-0.5 rounded text-white shrink-0"
-          style={{ backgroundColor: sevColor }}>
+        <span className="text-xs font-bold px-2 py-0.5 rounded-[3px] shrink-0"
+          style={{ backgroundColor: sevColor, color: SEMAFORO_INK }}>
           {sevLabel}
         </span>
         <p className="flex-1 text-sm font-semibold text-gray-800 truncate">{finding.title}</p>
         <div className="flex items-center gap-2 shrink-0">
           {finding.isMaterial && (
-            <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded-full">MATERIAL</span>
+            <span className="text-[10px] font-bold text-gray-700 border border-gray-300 px-1.5 py-0.5 rounded-[3px]">MATERIAL</span>
           )}
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{finding.status}</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-[3px] bg-gray-100 text-gray-600">{finding.status}</span>
           {collapsed ? <ChevronRight className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
         </div>
       </button>
@@ -237,22 +240,22 @@ function ReportContent({ id }: { id: string }) {
   return (
     <div className="min-h-screen bg-white">
       {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
-      <div className="print:hidden sticky top-0 z-10 bg-nc-accent text-white px-6 py-3 flex items-center justify-between shadow gap-4">
+      <div className="print:hidden sticky top-0 z-10 bg-nc-text text-nc-bg px-6 py-3 flex items-center justify-between shadow gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold truncate">{audit.title}</p>
-          <p className="text-xs text-blue-300">
+          <p className="text-xs text-nc-line">
             {isPreliminary ? 'Borrador Preliminar' : 'Informe Final'} · {new Date(report.generatedAt).toLocaleString('es-CL')}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {/* Mode toggle */}
-          <div className="flex rounded-xl overflow-hidden border border-blue-400 text-xs font-semibold">
+          <div className="flex rounded-xl overflow-hidden border border-nc-line-strong text-xs font-semibold">
             <a href={modeLink('preliminary')}
-              className={`px-3 py-1.5 transition-colors ${isPreliminary ? 'bg-amber-500 text-white' : 'bg-transparent text-blue-200 hover:bg-blue-800'}`}>
+              className={`px-3 py-1.5 transition-colors ${isPreliminary ? 'bg-sem-amarillo text-sem-ink' : 'bg-transparent text-nc-line hover:bg-nc-muted'}`}>
               Preliminar
             </a>
             <a href={modeLink('final')}
-              className={`px-3 py-1.5 transition-colors ${!isPreliminary ? 'bg-emerald-600 text-white' : 'bg-transparent text-blue-200 hover:bg-blue-800'}`}>
+              className={`px-3 py-1.5 transition-colors ${!isPreliminary ? 'bg-sem-verde text-sem-ink' : 'bg-transparent text-nc-line hover:bg-nc-muted'}`}>
               Final
             </a>
           </div>
@@ -299,7 +302,7 @@ function ReportContent({ id }: { id: string }) {
               <p className="text-sm text-gray-500 mt-1">{audit.auditEntity.name} — {audit.auditEntity.category}</p>
             </div>
             <div className="text-right shrink-0 ml-8">
-              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-nc-accent text-white uppercase">
+              <span className="inline-block px-3 py-1 rounded-[3px] text-xs font-bold border border-nc-line-strong bg-nc-panel text-nc-text uppercase">
                 {audit.type}
               </span>
               {audit.methodology && (
@@ -341,14 +344,14 @@ function ReportContent({ id }: { id: string }) {
         <Section title="Opinión de Auditoría">
           <div className="rounded-xl p-5 flex items-start gap-5"
             style={{ backgroundColor: opinion.bg, border: `2px solid ${opinion.border}` }}>
-            <div className="w-12 h-12 rounded-full flex items-center justify-center text-white text-xl font-bold shrink-0"
-              style={{ backgroundColor: opinion.color }}>
+            <div className="w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold shrink-0"
+              style={{ backgroundColor: opinion.color, color: SEMAFORO_INK }}>
               {overallOpinion === 'SATISFACTORY' ? '✓' :
                overallOpinion === 'NOT_RATED' ? '—' :
                overallOpinion === 'CRITICAL' || overallOpinion === 'UNSATISFACTORY' ? '✗' : '!'}
             </div>
             <div>
-              <p className="text-base font-bold" style={{ color: opinion.color }}>{opinion.label}</p>
+              <p className="text-base font-bold" style={{ color: SEMAFORO_INK }}>{opinion.label}</p>
               <p className="text-sm text-gray-600 mt-1 leading-relaxed">{opinion.text}</p>
               {audit.overallConclusion && (
                 <p className="text-sm text-gray-700 mt-2 pt-2 border-t border-gray-200 italic leading-relaxed">
@@ -363,18 +366,18 @@ function ReportContent({ id }: { id: string }) {
         <Section title="Resumen Ejecutivo">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <KpiBox label="Hallazgos totales"  value={summary.findings.total} />
-            <KpiBox label="Críticos / Altos"   value={(summary.findings.bySeverity['CRITICAL'] ?? 0) + (summary.findings.bySeverity['HIGH'] ?? 0)} color="#dc2626" />
-            <KpiBox label="Cerrados"           value={summary.findings.closed} color="#16a34a" />
-            <KpiBox label="Materiales"         value={summary.findings.material} color="#7c3aed" />
+            <KpiBox label="Críticos / Altos"   value={(summary.findings.bySeverity['CRITICAL'] ?? 0) + (summary.findings.bySeverity['HIGH'] ?? 0)} color={SEMAFORO.rojo} />
+            <KpiBox label="Cerrados"           value={summary.findings.closed} color={SEMAFORO.verde} />
+            <KpiBox label="Materiales"         value={summary.findings.material} />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <KpiBox label="Horas planificadas" value={audit.estimatedHours} />
             <KpiBox label="Horas ejecutadas"   value={audit.actualHours}
-              color={Math.abs(audit.hoursVariancePct) > 20 ? '#dc2626' : '#16a34a'} />
+              color={Math.abs(audit.hoursVariancePct) > 20 ? SEMAFORO.rojo : SEMAFORO.verde} />
             <KpiBox label="Varianza"
               value={`${audit.hoursVariancePct > 0 ? '+' : ''}${audit.hoursVariancePct}%`}
-              color={Math.abs(audit.hoursVariancePct) > 20 ? '#dc2626' : '#16a34a'} />
-            <KpiBox label="Papeles aprobados"  value={summary.workingPapers.approved} color="#2563eb" />
+              color={Math.abs(audit.hoursVariancePct) > 20 ? SEMAFORO.rojo : SEMAFORO.verde} />
+            <KpiBox label="Papeles aprobados"  value={summary.workingPapers.approved} />
           </div>
         </Section>
 
@@ -423,8 +426,8 @@ function ReportContent({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2 mb-5">
             {Object.entries(summary.findings.bySeverity).map(([sev, count]) => (
               <span key={sev}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-white"
-                style={{ backgroundColor: SEVERITY_COLORS[sev] ?? '#6b7280' }}>
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[3px] text-xs font-bold"
+                style={{ backgroundColor: SEVERITY_COLORS[sev] ?? SEMAFORO.gris, color: SEMAFORO_INK }}>
                 {SEVERITY_LABELS[sev] ?? sev}: {count}
               </span>
             ))}

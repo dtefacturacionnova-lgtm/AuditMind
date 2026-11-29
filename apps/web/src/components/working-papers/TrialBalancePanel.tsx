@@ -593,7 +593,7 @@ export function AccountClassifier({
             </button>
             {onPropagate && !dirty && (
               <button onClick={handlePropagate} disabled={propagating}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
                 title="Enviar totales por sub-sumaria a B-01..B-06">
                 <RefreshCw className={`w-3.5 h-3.5 ${propagating ? 'animate-spin' : ''}`} />
                 {propagating ? 'Propagando…' : 'Propagar a Cédulas'}
@@ -608,7 +608,7 @@ export function AccountClassifier({
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 mb-3 text-xs ${
           propagateMsg.startsWith('Error')
             ? 'bg-red-50 border border-red-200 text-red-700'
-            : 'bg-indigo-50 border border-indigo-200 text-indigo-700'
+            : 'bg-gray-50 border border-gray-200 text-gray-700'
         }`}>
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           {propagateMsg}
@@ -726,7 +726,7 @@ function semaforoLabel(s: SemaforoRow['semaforo']) {
 }
 
 function semaforoBadge(s: SemaforoRow['semaforo']) {
-  const base = 'text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap';
+  const base = 'text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] whitespace-nowrap';
   if (s === 'ROJO')     return `${base} bg-red-100 text-red-700`;
   if (s === 'AMARILLO') return `${base} bg-amber-100 text-amber-700`;
   return `${base} bg-emerald-100 text-emerald-700`;
@@ -852,17 +852,17 @@ export function AccountSemaforo({
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Desde A-06 PT-A4:</span>
           {mg !== null && (
-            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700">
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-[3px] bg-red-50 border border-red-200 text-red-700">
               MG {fmtN(mg)}
             </span>
           )}
           {me !== null && (
-            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-[3px] bg-amber-50 border border-amber-200 text-amber-700">
               ME {fmtN(me)}
             </span>
           )}
           {mat.uae !== null && (
-            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-[3px] bg-emerald-50 border border-emerald-200 text-emerald-700">
               UAE {fmtN(mat.uae)}
             </span>
           )}
@@ -900,13 +900,13 @@ export function AccountSemaforo({
       {display.length > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Resumen:</span>
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700">
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-red-50 border border-red-200 text-red-700">
             🔴 {rojos} cuenta{rojos !== 1 ? 's' : ''} &gt; MG
           </span>
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-amber-50 border border-amber-200 text-amber-700">
             🟡 {amarillos} ME–MG
           </span>
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-emerald-50 border border-emerald-200 text-emerald-700">
             🟢 {verdes} &lt; ME
           </span>
         </div>

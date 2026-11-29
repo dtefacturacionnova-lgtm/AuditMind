@@ -23,27 +23,29 @@ export const ORG_ENTITY_TYPES: { value: AuditEntityType; label: string }[] = [
   { value: 'SUBSIDIARY',  label: 'Subsidiaria / Filial' },
 ];
 
+// Los tipos de unidad son una categoría, no riesgo ni estado: etiqueta neutra (los colores del semáforo son solo para riesgo y estado).
+const ENTITY_TAG = 'border border-nc-line bg-nc-panel text-nc-text';
 export const ENTITY_TYPE_CONFIG: Record<string, { label: string; icon: string; color: string }> = {
   // Org-chart
-  CORPORATE:    { label: 'Corporativo',     icon: '🏛️', color: 'bg-slate-200 text-slate-800'   },
-  COMPANY:      { label: 'Empresa',         icon: '🏢', color: 'bg-blue-100 text-blue-800'     },
-  DIVISION:     { label: 'División',        icon: '🗂️', color: 'bg-indigo-100 text-indigo-700' },
-  DEPARTMENT:   { label: 'Departamento',    icon: '📁', color: 'bg-sky-100 text-sky-700'       },
-  AREA:         { label: 'Área / Gerencia', icon: '👥', color: 'bg-teal-100 text-teal-700'     },
-  TEAM:         { label: 'Equipo',          icon: '🔹', color: 'bg-green-100 text-green-700'   },
-  BRANCH:       { label: 'Sucursal',        icon: '📍', color: 'bg-amber-100 text-amber-700'   },
-  SUBSIDIARY:   { label: 'Subsidiaria',     icon: '⚖️', color: 'bg-purple-100 text-purple-700' },
+  CORPORATE:    { label: 'Corporativo',     icon: '🏛️', color: ENTITY_TAG },
+  COMPANY:      { label: 'Empresa',         icon: '🏢', color: ENTITY_TAG },
+  DIVISION:     { label: 'División',        icon: '🗂️', color: ENTITY_TAG },
+  DEPARTMENT:   { label: 'Departamento',    icon: '📁', color: ENTITY_TAG },
+  AREA:         { label: 'Área / Gerencia', icon: '👥', color: ENTITY_TAG },
+  TEAM:         { label: 'Equipo',          icon: '🔹', color: ENTITY_TAG },
+  BRANCH:       { label: 'Sucursal',        icon: '📍', color: ENTITY_TAG },
+  SUBSIDIARY:   { label: 'Subsidiaria',     icon: '⚖️', color: ENTITY_TAG },
   // Legados
-  BUSINESS_UNIT:{ label: 'Área / Depto.',   icon: '🏢', color: 'bg-slate-100 text-slate-700'  },
-  LEGAL_ENTITY: { label: 'Entidad Legal',   icon: '⚖️', color: 'bg-purple-100 text-purple-700' },
-  LOCATION:     { label: 'Ubicación',       icon: '📍', color: 'bg-green-100 text-green-700'  },
-  PROCESS:      { label: 'Proceso',         icon: '⚙️', color: 'bg-blue-100 text-blue-700'    },
-  IT_SYSTEM:    { label: 'Sistema TI',      icon: '💻', color: 'bg-cyan-100 text-cyan-700'    },
-  IT_GC:        { label: 'CGTI',            icon: '🔐', color: 'bg-red-100 text-red-700'      },
-  PROJECT:      { label: 'Proyecto',        icon: '📋', color: 'bg-amber-100 text-amber-700'  },
-  VENDOR:       { label: 'Proveedor',       icon: '🤝', color: 'bg-orange-100 text-orange-700'},
-  REGULATORY:   { label: 'Regulatorio',     icon: '📜', color: 'bg-rose-100 text-rose-700'   },
-  STRATEGIC:    { label: 'Estratégico',     icon: '🎯', color: 'bg-indigo-100 text-indigo-700'},
+  BUSINESS_UNIT:{ label: 'Área / Depto.',   icon: '🏢', color: ENTITY_TAG },
+  LEGAL_ENTITY: { label: 'Entidad Legal',   icon: '⚖️', color: ENTITY_TAG },
+  LOCATION:     { label: 'Ubicación',       icon: '📍', color: ENTITY_TAG },
+  PROCESS:      { label: 'Proceso',         icon: '⚙️', color: ENTITY_TAG },
+  IT_SYSTEM:    { label: 'Sistema TI',      icon: '💻', color: ENTITY_TAG },
+  IT_GC:        { label: 'CGTI',            icon: '🔐', color: ENTITY_TAG },
+  PROJECT:      { label: 'Proyecto',        icon: '📋', color: ENTITY_TAG },
+  VENDOR:       { label: 'Proveedor',       icon: '🤝', color: ENTITY_TAG },
+  REGULATORY:   { label: 'Regulatorio',     icon: '📜', color: ENTITY_TAG },
+  STRATEGIC:    { label: 'Estratégico',     icon: '🎯', color: ENTITY_TAG },
 };
 
 export interface AuditEntityNode {
@@ -159,10 +161,10 @@ export interface PlanCandidatesResult {
 }
 
 export const RISK_LEVEL_CONFIG = {
-  CRITICAL: { label: 'Crítico',  color: 'text-red-700',    bg: 'bg-red-100',    border: 'border-red-300' },
-  HIGH:     { label: 'Alto',     color: 'text-orange-700', bg: 'bg-orange-100', border: 'border-orange-300' },
-  MEDIUM:   { label: 'Medio',    color: 'text-amber-700',  bg: 'bg-amber-100',  border: 'border-amber-300' },
-  LOW:      { label: 'Bajo',     color: 'text-green-700',  bg: 'bg-green-100',  border: 'border-green-300' },
+  CRITICAL: { label: 'Crítico',  color: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-transparent' },
+  HIGH:     { label: 'Alto',     color: 'text-sem-ink', bg: 'bg-sem-naranja',  border: 'border-transparent' },
+  MEDIUM:   { label: 'Medio',    color: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-transparent' },
+  LOW:      { label: 'Bajo',     color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent' },
 } as const;
 
 // ─── Hook: Entity Tree ────────────────────────────────────────────────────────

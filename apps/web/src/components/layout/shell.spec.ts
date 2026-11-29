@@ -115,7 +115,7 @@ describe('acceso: la lógica no cambió', () => {
   it('conserva los tres modos, sus textos y la navegación al entrar', () => {
     for (const t of ['Iniciar sesión', 'Recuperar contraseña', 'Contraseña', 'Enlace mágico', 'Correo electrónico', 'Ingresar', 'Ingresando...',
       '¿Olvidaste tu contraseña?', 'Volver a iniciar sesión', 'Enviar enlace para crear contraseña', 'Enviar enlace de acceso', 'Revisa tu correo',
-      'Usar otro método', 'Nova Criterio © 2026 · Todos los derechos reservados', "router.push('/dashboard')"]) {
+      'Usar otro método', '<CopyrightNotice variant="full"', "router.push('/dashboard')"]) {
       expect(login).toContain(t);
     }
   });
@@ -144,11 +144,11 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
 
   it('el marco público conserva sus textos y el aviso de conexión segura', () => {
     const shell = read('components', 'signature', 'PublicShell.tsx');
-    for (const t of ['Nova Criterio', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
+    for (const t of ['<NovaCriterioLogo', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
       expect(shell).toContain(t);
     }
     const portal = read('app', 'portal', 'layout.tsx');
-    for (const t of ['Portal del Auditado', 'Conexión segura', 'Plataforma de auditoría inteligente', "robots: { index: false, follow: false, nocache: true }", "referrer: 'no-referrer'"]) {
+    for (const t of ['Portal del Auditado', 'Conexión segura', '<CopyrightNotice', "robots: { index: false, follow: false, nocache: true }", "referrer: 'no-referrer'"]) {
       expect(portal).toContain(t);
     }
   });
@@ -184,14 +184,6 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
     const logic = s.slice(s.indexOf('export default'), s.indexOf('  if (error) return null;'));
     expect(createHash('sha256').update(logic).digest('hex')).toBe('8e784d91fc4fdfa696d97bac4727f3abec73a6a5f5f17653d53c2345998dbbd4');
     expect(s).toContain('Verificando acceso…');
-  });
-
-  it('el favicon es el símbolo del logo (mismo dibujo) y se adapta al modo oscuro', () => {
-    const svg = readFileSync(join(SRC, 'app', 'icon.svg'), 'utf-8');
-    expect(svg).toContain('M3.5 11.5L9.5 5.5L15.5 11.5');
-    expect(svg).toContain('M3 16.5H21M3 21H21');
-    expect(svg).toContain('stroke-width="2.75"');
-    expect(svg).toContain('prefers-color-scheme: dark');
   });
 
   it('el aspecto de las pantallas de acceso es una sola pieza compartida', () => {
@@ -279,17 +271,18 @@ describe('componentes propios del diseño (fase 2b)', () => {
     }
   });
 
-  it('la lista de hallazgos usa barras de riesgo y etiqueta de estado, con la misma abreviatura y el mismo texto', () => {
+  it('la lista de hallazgos usa la etiqueta de riesgo del semáforo y la de estado, con la misma abreviatura y el mismo texto', () => {
     const page = read('app', 'dashboard', 'findings', 'page.tsx');
-    expect(page).toContain('<RiskBars level={finding.severity} />');
+    expect(page).toContain('<RiskTag level={finding.severity}');
     expect(page).toContain('{sev.label.slice(0, 3).toUpperCase()}');
     expect(page).toContain('<FindingStatusTag status={finding.status} label={st.label} />');
     expect(page).toContain('↩ Recurrente');
   });
 
-  it('las etiquetas son neutras (borde de línea, 2 px) y los tonos salen de los tokens de marca', () => {
+  it('las etiquetas son del semáforo (relleno, tinta oscura, 3 px, sin píldora) y los tonos salen de los tokens de marca', () => {
     const tags = read('components', 'brand', 'NcTags.tsx');
-    expect(tags).toContain('rounded-nc border border-nc-line');
+    expect(tags).toContain('rounded-[3px]');
+    expect(tags).not.toContain('rounded-full');
     expect(tags).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(tags).toContain('aria-hidden="true"');
   });

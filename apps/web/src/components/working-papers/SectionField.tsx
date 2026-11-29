@@ -112,7 +112,7 @@ function ReferenceBadge({ value }: { value: unknown }) {
       {refs.filter(Boolean).map((r, i) => (
         <span
           key={i}
-          className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-indigo-50 border border-indigo-200 text-indigo-700"
+          className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-mono font-medium bg-gray-50 border border-gray-200 text-gray-700"
         >
           {String(r)}
         </span>
@@ -176,23 +176,23 @@ function SectionAiDraft({
   const loading = assist.isPending;
 
   return (
-    <div className="mt-2 bg-violet-50 border border-violet-200 rounded-xl p-3 space-y-2">
+    <div className="mt-2 bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <div className={`w-4 h-4 rounded-full flex items-center justify-center text-white text-[8px] font-bold ${config.agentColor}`}>
             {config.agentName.charAt(0)}
           </div>
-          <span className="text-[11px] font-semibold text-violet-700">
+          <span className="text-[11px] font-semibold text-gray-700">
             {config.agentName} · Borrador IA
           </span>
           {!usedAI && draft && (
-            <span className="text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-[3px]">
               Fallback (sin IA)
             </span>
           )}
         </div>
-        <button onClick={onClose} className="p-0.5 rounded hover:bg-violet-200 text-violet-400">
+        <button onClick={onClose} className="p-0.5 rounded hover:bg-gray-200 text-gray-400">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -204,12 +204,12 @@ function SectionAiDraft({
             {[0, 1, 2].map(i => (
               <div
                 key={i}
-                className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-bounce"
+                className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"
                 style={{ animationDelay: `${i * 100}ms` }}
               />
             ))}
           </div>
-          <span className="text-[11px] text-violet-500">Generando borrador con contexto…</span>
+          <span className="text-[11px] text-gray-500">Generando borrador con contexto…</span>
         </div>
       )}
 
@@ -221,7 +221,7 @@ function SectionAiDraft({
       {/* Draft preview */}
       {draft && !loading && (
         <>
-          <div className="bg-white border border-violet-200 rounded-lg px-3 py-2 max-h-56 overflow-y-auto">
+          <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 max-h-56 overflow-y-auto">
             <p className="text-[12px] text-gray-700 leading-relaxed whitespace-pre-wrap">{draft}</p>
           </div>
 
@@ -233,12 +233,12 @@ function SectionAiDraft({
               onChange={e => setUserPrompt(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') fetchDraft(userPrompt); }}
               placeholder="Refinar: ej. 'más enfoque en NIA 315', 'más conciso'..."
-              className="flex-1 text-[11px] border border-violet-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-violet-400 bg-white"
+              className="flex-1 text-[11px] border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-gray-400 bg-white"
             />
             <button
               onClick={() => fetchDraft(userPrompt)}
               disabled={loading}
-              className="px-2 py-1 bg-violet-100 text-violet-700 text-[11px] font-medium rounded-lg hover:bg-violet-200 disabled:opacity-50"
+              className="px-2 py-1 bg-gray-100 text-gray-700 text-[11px] font-medium rounded-lg hover:bg-gray-200 disabled:opacity-50"
             >
               Refinar
             </button>
@@ -247,13 +247,13 @@ function SectionAiDraft({
           <div className="flex items-center gap-2">
             <button
               onClick={() => { onApply(draft); onClose(); }}
-              className="flex items-center gap-1 px-3 py-1.5 bg-violet-600 text-white text-[11px] font-semibold rounded-lg hover:bg-violet-700 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 bg-nc-accent text-white text-[11px] font-semibold rounded-lg hover:bg-nc-accent-hover transition-colors"
             >
               <Check className="w-3 h-3" /> Aplicar
             </button>
             <button
               onClick={() => fetchDraft('')}
-              className="flex items-center gap-1 px-3 py-1.5 border border-violet-200 text-violet-600 text-[11px] font-medium rounded-lg hover:bg-violet-100 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 border border-gray-200 text-gray-600 text-[11px] font-medium rounded-lg hover:bg-gray-100 transition-colors"
             >
               <RefreshCw className="w-3 h-3" /> Regenerar
             </button>
@@ -564,7 +564,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
   const effectiveAiConfig: AiDraftConfig = aiDraftConfig ?? {
     agentId:      'scriptorium',
     agentName:    'Scriptorium',
-    agentColor:   'bg-violet-500',
+    agentColor:   'bg-nc-accent',
     paperContext: {},
   };
 
@@ -627,14 +627,14 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             {section.isRequired && <span className="text-red-500 ml-0.5">*</span>}
           </p>
           {section.isAutoFilled && (
-            <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-full">
+            <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-[3px]">
               <Bot className="w-2.5 h-2.5" />
               de: {section.sourceRef ?? 'IA'}
             </span>
           )}
           {isStale && (
             <span
-              className="flex items-center gap-1 text-[10px] text-orange-700 bg-orange-100 border border-orange-300 px-1.5 py-0.5 rounded-full"
+              className="flex items-center gap-1 text-[10px] text-orange-700 bg-orange-100 border border-orange-300 px-1.5 py-0.5 rounded-[3px]"
               title={section.staleReason ?? 'Una fuente cambió'}
             >
               <AlertTriangle className="w-2.5 h-2.5" />
@@ -649,8 +649,8 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             onClick={() => setAiDraft(p => !p)}
             className={`flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg border transition-colors ${
               showAiDraft
-                ? 'bg-violet-100 text-violet-700 border-violet-300'
-                : 'bg-violet-50 text-violet-600 border-violet-200 hover:bg-violet-100'
+                ? 'bg-gray-100 text-gray-700 border-gray-300'
+                : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
             }`}
             title="Generar borrador con IA"
           >
@@ -693,7 +693,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
       )}
 
       {section.aiHint && !editing && !isStale && (
-        <p className="text-[11px] text-violet-500 italic mb-2">
+        <p className="text-[11px] text-gray-500 italic mb-2">
           Sugerencia IA: {section.aiHint}
         </p>
       )}
@@ -710,7 +710,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
               <button
                 onClick={() => confirmSection.mutate({ paperId, sectionKey: section.sectionKey })}
                 disabled={confirmSection.isPending}
-                className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 disabled:opacity-50"
+                className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[3px] hover:bg-emerald-100 disabled:opacity-50"
                 title="El valor actual sigue siendo correcto"
               >
                 <ShieldCheck className="w-2.5 h-2.5" />
@@ -719,7 +719,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
               {canAiDraft && (
                 <button
                   onClick={() => setAiDraft(true)}
-                  className="flex items-center gap-1 text-[10px] text-violet-700 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full hover:bg-violet-100"
+                  className="flex items-center gap-1 text-[10px] text-gray-700 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-[3px] hover:bg-gray-100"
                   title="Regenerar con IA usando el contexto actualizado"
                 >
                   <Sparkles className="w-2.5 h-2.5" />
@@ -1071,7 +1071,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
 
             {/* Boolean */}
             {section.fieldType === 'BOOLEAN' && effectiveValue !== null && effectiveValue !== undefined && (
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-medium ${
                 effectiveValue ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'
               }`}>
                 {effectiveValue ? 'Sí' : 'No'}

@@ -811,17 +811,17 @@ export const CLIENT_STATUS_CONFIG: Record<ClientStatus, { label: string; color: 
   PROSPECT:             { label: 'Prospecto',            color: 'text-gray-600',    bg: 'bg-gray-100',    dot: 'bg-gray-400' },
   IN_ACCEPTANCE:        { label: 'En Aceptación',        color: 'text-amber-700',   bg: 'bg-amber-100',   dot: 'bg-amber-500' },
   PROPOSAL_IN_PROGRESS: { label: 'Propuesta en Curso',   color: 'text-blue-700',    bg: 'bg-blue-100',    dot: 'bg-blue-500' },
-  PENDING_SIGNATURE:    { label: 'Pendiente de Firma',   color: 'text-violet-700',  bg: 'bg-violet-100',  dot: 'bg-violet-500' },
+  PENDING_SIGNATURE:    { label: 'Pendiente de Firma',   color: 'text-gray-700',  bg: 'bg-gray-100',  dot: 'bg-nc-accent' },
   ACTIVE:               { label: 'Activo',               color: 'text-emerald-700', bg: 'bg-emerald-100', dot: 'bg-emerald-500' },
   INACTIVE:             { label: 'Inactivo',             color: 'text-gray-500',    bg: 'bg-gray-100',    dot: 'bg-gray-400' },
   DECLINED:             { label: 'Declinado',            color: 'text-red-700',     bg: 'bg-red-100',     dot: 'bg-red-500' },
 };
 
 export const ACCEPTANCE_RATING_CONFIG: Record<AcceptanceRating, { label: string; color: string; bg: string; border: string }> = {
-  PENDING: { label: 'Pendiente', color: 'text-gray-500',    bg: 'bg-gray-100',    border: 'border-gray-200' },
-  GREEN:   { label: 'Verde',     color: 'text-emerald-700', bg: 'bg-emerald-100', border: 'border-emerald-300' },
-  YELLOW:  { label: 'Amarillo',  color: 'text-amber-700',   bg: 'bg-amber-100',   border: 'border-amber-300' },
-  RED:     { label: 'Rojo',      color: 'text-red-700',     bg: 'bg-red-100',     border: 'border-red-300' },
+  PENDING: { label: 'Pendiente', color: 'text-nc-text', bg: 'bg-nc-panel',     border: 'border-nc-line' },
+  GREEN:   { label: 'Verde',     color: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-sem-verde' },
+  YELLOW:  { label: 'Amarillo',  color: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-sem-amarillo' },
+  RED:     { label: 'Rojo',      color: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-sem-rojo' },
 };
 
 export const PROPOSAL_STATUS_CONFIG: Record<ProposalStatus, { label: string; color: string; bg: string }> = {

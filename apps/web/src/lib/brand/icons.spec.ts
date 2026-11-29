@@ -1,47 +1,72 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import manifest from '../../app/manifest';
 
 const WEB = join(__dirname, '..', '..', '..');
+const PUBLIC = join(WEB, 'public');
+const read = (...p: string[]) => readFileSync(join(WEB, ...p), 'utf-8');
 
 /** Ancho y alto de un PNG, leídos de su cabecera (IHDR). */
 function pngSize(file: string): { w: number; h: number } {
-  const b = readFileSync(join(WEB, file));
+  const b = readFileSync(join(PUBLIC, file));
   expect(b.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 }
 
-describe('iconos de la aplicación', () => {
+describe('íconos de la aplicación (logo oficial, manual 1.0)', () => {
   it.each([
-    ['public/icons/icon-16.png', 16],
-    ['public/icons/icon-32.png', 32],
-    ['public/icons/icon-48.png', 48],
-    ['public/icons/icon-192.png', 192],
-    ['public/icons/icon-512.png', 512],
-    ['public/icons/icon-maskable-512.png', 512],
-    ['src/app/apple-icon.png', 180],
-  ])('%s mide %i × %i', (file, size) => {
-    expect(pngSize(file)).toEqual({ w: size, h: size });
+    ['brand/favicon-16.png', 16, 16],
+    ['brand/favicon-32.png', 32, 32],
+    ['brand/favicon-48.png', 48, 48],
+    ['apple-touch-icon-180.png', 180, 180],
+    ['brand/icono-512.png', 512, 512],
+    ['icons/icon-192.png', 192, 192],
+    ['icons/icon-maskable-512.png', 512, 512],
+    ['og/nova-criterio-1200x630.png', 1200, 630],
+    ['brand/email/horizontal-claro-email.png', 420, 50],
+  ])('%s mide %i × %i', (file, w, h) => {
+    expect(pngSize(file)).toEqual({ w, h });
   });
 
-  it('el manifiesto apunta a iconos que existen y usa los colores de la marca', () => {
+  it('favicon.svg y favicon.ico son los oficiales: ^ en hueso sobre petróleo', () => {
+    const svg = readFileSync(join(PUBLIC, 'favicon.svg'), 'utf-8');
+    expect(svg).toContain('fill="#0A2630"');
+    expect(svg).toContain('fill="#E9E4D6"');
+    const ico = readFileSync(join(PUBLIC, 'favicon.ico'));
+    expect(ico.readUInt16LE(0)).toBe(0); // reservado
+    expect(ico.readUInt16LE(2)).toBe(1); // tipo: ícono
+    expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('el ícono maskable lleva el ^ de la marca dentro de la zona segura (centro, sin tocar los bordes)', () => {
+    const script = read('scripts', 'generate-derived-brand-assets.mjs');
+    expect(script).toContain("const PETROLEO = '#0A2630'");
+    expect(script).toContain("const HUESO = '#E9E4D6'");
+    expect(script).toContain('const k = 14'); // 316 px de ancho sobre 512: dentro del círculo seguro (radio 205 px)
+  });
+
+  it('el manifiesto apunta a íconos que existen, con uno maskable', () => {
     const m = manifest();
     expect(m.name).toBe('Nova Criterio');
-    expect(m.background_color).toBe('#F6F3EC');
     const icons = m.icons ?? [];
     expect(icons.map((i) => i.purpose).sort()).toEqual(['any', 'any', 'maskable']);
     for (const i of icons) {
-      const { w } = pngSize(`public${i.src}`);
+      expect(existsSync(join(PUBLIC, i.src))).toBe(true);
+      const { w } = pngSize(i.src);
       expect(`${w}x${w}`).toBe(i.sizes);
     }
   });
 
-  it('el favicon vectorial sigue ahí y el layout declara los PNG de respaldo', () => {
-    expect(readFileSync(join(WEB, 'src/app/icon.svg'), 'utf-8')).toContain('<svg');
-    const layout = readFileSync(join(WEB, 'src/app/layout.tsx'), 'utf-8');
-    expect(layout).toContain('/icons/icon-32.png');
-    // declarar `icons` desactiva los archivos por convención: el vectorial y el de iOS deben ir listados a mano
-    expect(layout).toContain("url: '/icon.svg'");
-    expect(layout).toContain("url: '/apple-icon.png'");
+  it('el layout declara los íconos oficiales y Open Graph con dirección pública absoluta', () => {
+    const layout = read('src', 'app', 'layout.tsx');
+    for (const x of ["url: '/favicon.svg'", "url: '/favicon.ico'", "url: '/apple-touch-icon-180.png'", '/og/nova-criterio-1200x630.png', 'metadataBase', 'https://auditoria.ianovatechsystems.com']) {
+      expect(layout).toContain(x);
+    }
+  });
+
+  it('no quedan íconos ni el generador del logo anterior', () => {
+    for (const f of ['src/app/icon.svg', 'src/app/apple-icon.png', 'scripts/generate-brand-icons.mjs', 'public/icons/icon-16.png', 'public/icons/icon-512.png']) {
+      expect(existsSync(join(WEB, f))).toBe(false);
+    }
   });
 });

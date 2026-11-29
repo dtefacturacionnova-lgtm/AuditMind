@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-/** Manifiesto de la aplicación instalable (PWA). Iconos generados por `scripts/generate-brand-icons.mjs` con la paleta clara de la marca. */
+/** Manifiesto de la aplicación instalable (PWA). Íconos oficiales de la marca; el de 192 px y el maskable salen de `scripts/generate-derived-brand-assets.mjs`. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Nova Criterio',
@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#F6F3EC',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/brand/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };

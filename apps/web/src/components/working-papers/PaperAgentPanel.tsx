@@ -23,45 +23,45 @@ interface AgentMeta {
 const PAPER_AGENT_MAP: Record<string, AgentMeta> = {
   PLANNING_UNDERSTANDING: {
     agentId: 'MINERVA', agentName: 'MINERVA', agentRole: 'Coordinadora de Auditoría',
-    agentColor: 'bg-indigo-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+    agentColor: 'bg-nc-accent', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   CONTROL_EVALUATION: {
     agentId: 'ARGUS', agentName: 'ARGUS', agentRole: 'Evaluador de Controles',
-    agentColor: 'bg-blue-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+    agentColor: 'bg-blue-600', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   SUBSTANTIVE_TEST: {
     agentId: 'HERMES', agentName: 'HERMES', agentRole: 'Analista Forense',
-    agentColor: 'bg-red-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+    agentColor: 'bg-red-600', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   DATA_ANALYSIS: {
     agentId: 'HERMES', agentName: 'HERMES', agentRole: 'Analista Forense',
-    agentColor: 'bg-red-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+    agentColor: 'bg-red-600', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   FINDING: {
     agentId: 'CICERO', agentName: 'CICERO', agentRole: 'Redactor de Informes',
-    agentColor: 'bg-emerald-600', badge: 'Flash ✦', badgeStyle: 'bg-indigo-100 text-indigo-700 border-indigo-200',
+    agentColor: 'bg-emerald-600', badge: 'Flash ✦', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   CLOSURE_CONCLUSION: {
     agentId: 'CICERO', agentName: 'CICERO', agentRole: 'Redactor de Informes',
-    agentColor: 'bg-emerald-600', badge: 'Flash ✦', badgeStyle: 'bg-indigo-100 text-indigo-700 border-indigo-200',
+    agentColor: 'bg-emerald-600', badge: 'Flash ✦', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   INTERVIEW: {
     agentId: 'SOCRATES', agentName: 'SOCRATES', agentRole: 'Asistente de Entrevistas',
-    agentColor: 'bg-amber-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+    agentColor: 'bg-amber-600', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   CONFIRMATION: {
     agentId: 'CICERO', agentName: 'CICERO', agentRole: 'Redactor de Informes',
-    agentColor: 'bg-emerald-600', badge: 'Flash ✦', badgeStyle: 'bg-indigo-100 text-indigo-700 border-indigo-200',
+    agentColor: 'bg-emerald-600', badge: 'Flash ✦', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
   NORMATIVE_ANALYSIS: {
     agentId: 'FISCUS', agentName: 'FISCUS', agentRole: 'Especialista Tributario',
-    agentColor: 'bg-slate-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+    agentColor: 'bg-slate-600', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
   },
 };
 
 const DEFAULT_AGENT: AgentMeta = {
   agentId: 'MINERVA', agentName: 'MINERVA', agentRole: 'Coordinadora',
-  agentColor: 'bg-indigo-600', badge: 'Flash', badgeStyle: 'bg-sky-100 text-sky-700 border-sky-200',
+  agentColor: 'bg-nc-accent', badge: 'Flash', badgeStyle: 'bg-gray-100 text-gray-700 border-gray-200',
 };
 
 // ─── Context-aware suggestions per paper type ─────────────────────────────────
@@ -220,7 +220,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
     <div className="flex flex-col h-full w-[320px] bg-white border-l border-gray-200 shadow-xl flex-shrink-0">
 
       {/* ── Header ── */}
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-nc-accent/5 to-white flex-shrink-0">
+      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gray-50 from-nc-accent/5 flex-shrink-0">
         <div className={cn(
           'w-8 h-8 rounded-xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0',
           agent.agentColor,

@@ -40,7 +40,7 @@ function Semaforo({ result }: { result: AcceptanceRating }) {
   return (
     <div className={`flex items-center gap-3 rounded-2xl border-2 ${cfg.border} ${cfg.bg} px-5 py-4`}>
       <span className={`w-4 h-4 rounded-full ${
-        result === 'GREEN' ? 'bg-emerald-500' : result === 'YELLOW' ? 'bg-amber-500' : result === 'RED' ? 'bg-red-500' : 'bg-gray-300'
+        result === 'GREEN' ? 'bg-sem-ink' : result === 'YELLOW' ? 'bg-sem-ink' : result === 'RED' ? 'bg-sem-ink' : 'bg-sem-gris'
       }`} />
       <div>
         <p className={`text-sm font-bold ${cfg.color}`}>Resultado global: {cfg.label}</p>
@@ -304,7 +304,7 @@ function TrackPanel({ track }: { track: QaipTrack }) {
             }`}
           >
             <span>{a.period}</span>
-            <span className={`w-2 h-2 rounded-full ${QAIP_RATING_CONFIG[a.overallResult].bg.replace('100', '500')}`} />
+            <span className={`w-2 h-2 rounded-full ${QAIP_RATING_CONFIG[a.overallResult].bg}`} />
           </button>
         ))}
       </aside>
@@ -524,8 +524,8 @@ function FindingCard({ finding }: { finding: QaipFinding }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${sCfg.bg} ${sCfg.color}`}>{sCfg.label}</span>
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${stCfg.bg} ${stCfg.color}`}>{stCfg.label}</span>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[3px] ${sCfg.bg} ${sCfg.color}`}>{sCfg.label}</span>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[3px] ${stCfg.bg} ${stCfg.color}`}>{stCfg.label}</span>
             <span className="text-[11px] text-gray-400">{QAIP_TRACK_LABEL[finding.track].label} · {finding.source}</span>
           </div>
           <p className="text-sm text-gray-800">{finding.description}</p>
@@ -710,7 +710,7 @@ function PerformancePanel() {
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Personal por debajo del mínimo de horas CPE</p>
           <div className="flex flex-wrap gap-2">
             {perf.cpeCompliance.belowMinimum.map(u => (
-              <span key={u.id} className="text-xs font-medium bg-red-50 text-red-700 px-3 py-1.5 rounded-full">
+              <span key={u.id} className="text-xs font-medium bg-red-50 text-red-700 px-3 py-1.5 rounded-[3px]">
                 {u.name}: {u.hours}h (faltan {u.missingHours}h)
               </span>
             ))}
@@ -723,7 +723,7 @@ function PerformancePanel() {
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Causas raíz por categoría</p>
           <div className="flex flex-wrap gap-2">
             {Object.entries(perf.qualityFindings.byRootCauseCategory).map(([cat, count]) => (
-              <span key={cat} className="text-xs font-medium bg-amber-50 text-amber-800 px-3 py-1.5 rounded-full">
+              <span key={cat} className="text-xs font-medium bg-amber-50 text-amber-800 px-3 py-1.5 rounded-[3px]">
                 {QAIP_ROOT_CAUSE_LABEL[cat as QaipRootCauseCategory] ?? cat}: {count}
               </span>
             ))}
@@ -1116,7 +1116,7 @@ function CompetenciesPanel() {
                     <td className="px-4 py-2 text-gray-500">{r.role}</td>
                     <td className="px-4 py-2 text-gray-500">{r.certifications.length > 0 ? r.certifications.map(c => c.type).join(', ') : '—'}</td>
                     <td className="px-4 py-2">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${r.cpe.compliant ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-[3px] ${r.cpe.compliant ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                         {r.cpe.hours}h / {r.cpe.minRequired}h
                       </span>
                     </td>

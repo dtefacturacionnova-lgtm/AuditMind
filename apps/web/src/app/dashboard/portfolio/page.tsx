@@ -57,7 +57,7 @@ function ClientCard({ client }: { client: Client }) {
     >
       <p className="text-sm font-semibold text-gray-900 line-clamp-2">{client.legalName}</p>
       {client.dormant && (
-        <span className="inline-flex mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600"
+        <span className="inline-flex mt-1 px-2 py-0.5 rounded-[3px] text-[10px] font-semibold bg-slate-100 text-slate-600"
           title="Sin carta de compromiso firmada ni encargo vigente en el ejercicio anterior ni en el actual">
           Sin actividad reciente
         </span>
@@ -95,7 +95,7 @@ function PipelineColumn({ status, clients }: { status: ClientStatus; clients: Cl
           <Icon className={`w-3.5 h-3.5 ${cfg.color}`} />
         </span>
         <h3 className="text-sm font-semibold text-gray-700">{cfg.label}</h3>
-        <span className="ml-auto text-xs font-medium text-gray-400 bg-white rounded-full px-2 py-0.5 border border-gray-200">
+        <span className="ml-auto text-xs font-medium text-gray-400 bg-white rounded-[3px] px-2 py-0.5 border border-gray-200">
           {clients.length}
         </span>
       </div>
@@ -124,7 +124,7 @@ function ArchivedSection({ clients }: { clients: Client[] }) {
         {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         <Archive className="w-4 h-4 text-gray-400" />
         Inactivos / Declinados
-        <span className="ml-1 text-xs font-medium text-gray-400 bg-gray-100 rounded-full px-2 py-0.5">
+        <span className="ml-1 text-xs font-medium text-gray-400 bg-gray-100 rounded-[3px] px-2 py-0.5">
           {clients.length}
         </span>
       </button>
@@ -139,7 +139,7 @@ function ArchivedSection({ clients }: { clients: Client[] }) {
                 className="border border-gray-100 rounded-xl p-3 cursor-pointer hover:border-gray-300"
               >
                 <p className="text-sm font-medium text-gray-700 line-clamp-1">{c.legalName}</p>
-                <span className={`inline-flex mt-1 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${cfg.bg} ${cfg.color}`}>
+                <span className={`inline-flex mt-1 items-center gap-1 px-2 py-0.5 rounded-[3px] text-[10px] font-semibold ${cfg.bg} ${cfg.color}`}>
                   {cfg.label}
                 </span>
               </div>

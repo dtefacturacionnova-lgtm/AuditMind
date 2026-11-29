@@ -43,7 +43,7 @@ export function ContextualHelpWidget() {
       )}
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-nc-accent text-white shadow-lg hover:bg-nc-accent-hover transition-colors"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-nc-text text-nc-bg shadow-lg hover:bg-nc-muted transition-colors"
         title="Ayuda de esta pantalla"
         aria-label="Ayuda de esta pantalla"
       >

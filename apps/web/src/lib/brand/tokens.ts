@@ -79,11 +79,12 @@ export const NC_FONT = {
 export const NC_TYPE_SCALE = {
   t1: { name: 'Título de pantalla', family: 'display', weight: 600, size: 24, line: 30 },
   t2: { name: 'Título de sección', family: 'display', weight: 600, size: 16, line: 22 },
-  t3: { name: 'Cuerpo', family: 'body', weight: 400, size: 13, line: 18 },
-  t4: { name: 'Cuerpo con énfasis', family: 'body', weight: 600, size: 13, line: 18 },
-  t5: { name: 'Etiqueta de columna', family: 'body', weight: 500, size: 11, line: 14 },
+  t3: { name: 'Cuerpo', family: 'body', weight: 400, size: 13.5, line: 20 },
+  t4: { name: 'Cuerpo con énfasis', family: 'body', weight: 600, size: 13.5, line: 20 },
+  t5: { name: 'Etiquetas y controles', family: 'body', weight: 500, size: 12, line: 16 },
   t6: { name: 'Cifra', family: 'mono', weight: 400, size: 12, line: 16 },
   t7: { name: 'Referencia', family: 'mono', weight: 500, size: 11, line: 14 },
+  t8: { name: 'Pies y avisos', family: 'body', weight: 400, size: 10.5, line: 16 },
 } as const;
 
 /** Radio de esquina y alturas de control/fila (px). */

@@ -104,6 +104,13 @@ La firma de NovaTech **no va junto al logo**: va como aviso de derechos con el i
 - **Correos de Supabase Auth:** plantillas en `docs/plantillas-correo-supabase-nova-criterio.md`; se pegan a mano en el panel de Supabase.
 - Los PDF siguen en **A4** a propósito (las firmas selladas fijan ese tamaño; el manual habla de carta). Las fuentes de la marca no están instaladas en el Chromium del servidor: el PDF usa la alternativa del sistema.
 
+## 6 bis. Tema claro / oscuro
+
+- **Interruptor:** `NEXT_PUBLIC_DARK_MODE=true` (variable de build, ver `.env.example`). Apagado, no hay selector y `<html>` queda en `data-theme="light"`; apagarlo revierte sin tocar código.
+- **Elección:** Claro, Oscuro o Según el sistema, en el menú del usuario (sección «Apariencia»). Se guarda en el navegador (`localStorage`, clave `nc-theme`); quien nunca eligió ve el claro. «Según el sistema» quita el atributo `data-theme` y mandan las reglas `prefers-color-scheme`.
+- **Sin parpadeo:** un script en `<head>` (`themeInitScript`, `lib/theme.ts`) fija el tema antes del primer pintado; el color de la barra del navegador (`theme-color`) sigue al tema.
+- **Para pantallas nuevas:** usar tokens (`bg-nc-*`, `text-nc-*`, `var(--nc-*)` en gráficos); nada de hexadecimales (la prueba `colores-sueltos.spec.ts` los vigila). Lo que imita papel o se imprime va dentro de `.nc-paper` (siempre claro).
+
 ## 7. Qué vigilan las pruebas
 
 Web: `tokens.spec.ts` (paleta, contraste WCAG, escala), `palette-bridge.spec.ts`, `shell.spec.ts` (marco, acceso sin cambios de lógica, `nc-total`, etiquetas, sin `primary`, fuentes locales), `logo-files.spec.ts` (archivos, mínimos, sin versión color, sin filtros), `copyright.spec.ts`, `semaforo.spec.ts`, `status-visual.spec.ts`, `semaforo-uso.spec.ts` (sin los colores de riesgo anteriores), `icons.spec.ts`. API: `brand.spec.ts` y `brand-semaforo.spec.ts` (igualdad con la web, semáforo en el PDF, portada, aviso, logo del correo). Si cambias un color, cambia `tokens.ts` y regenera el CSS: `UPDATE_NC_BRIDGE=1 npx jest palette-bridge`.

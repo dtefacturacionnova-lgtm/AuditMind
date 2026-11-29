@@ -1,6 +1,6 @@
 # Plan del modo oscuro de Nova Criterio
 
-**Estado:** aprobado (2026-11-29). Fases 0 a 3 HECHAS (secciones 4 bis y 4 ter); el interruptor y el selector todavía no existen, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
+**Estado:** aprobado (2026-11-29). Fases 0 a 4 HECHAS (secciones 4 bis, 4 ter y 4 quater); el interruptor `NEXT_PUBLIC_DARK_MODE` está apagado, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
 **Regla de siempre:** solo presentación. No se cambian opciones, textos ni lógica. Cada fase termina con `tsc`, lint, jest y `next build` en verde, y con capturas.
 
 ## 1. Dónde estamos
@@ -92,6 +92,15 @@ Causas de raíz encontradas (casi todos los fallos venían de seis):
 - Medido en oscuro con la herramienta de la fase 0: dashboard, universo, proyectos, planes/[id], mapa estratégico, hallazgo, informe de auditoría y grafo de papeles → 0 fallos de texto (el único «fallo» restante es un emoji).
 
 **Sin verificar visualmente (queda para la fase 5):** `working-papers/[id]` (matrices, Benford/COSO con datos reales), anotador de fotos, páginas públicas de firma, impresión desde el tema oscuro (el navegador imprimiría con los colores del oscuro: hay que forzar el claro en `@media print`) y los grises del informe de índice (`#9ca3af` a 9 px, `#d1d5db` en los guiones), que dan poco contraste también en claro.
+
+## 4 quater. Resultado de la fase 4 (2026-11-29, Sonnet)
+
+- `lib/theme.ts` (lógica pura), `components/theme/ThemeProvider.tsx` y `ThemeSelector.tsx`; el selector (Claro, Oscuro, Según el sistema) va en el menú del usuario, entre Administración y «Cerrar sesión».
+- **Interruptor** `NEXT_PUBLIC_DARK_MODE=true` (documentado en `.env.example`). Apagado: `<html data-theme="light">` fijo, sin script y sin selector (verificado en el navegador aun con `nc-theme=dark` guardado). Encendido: el servidor no pone `data-theme`, `suppressHydrationWarning` evita el aviso y un script en `<head>` lo fija con la elección guardada.
+- **Desviación del plan:** se guarda solo en `localStorage`, sin cookie. El script en línea ya evita el parpadeo, y una cookie obligaría a leerla en el servidor (páginas dinámicas) sin ganar nada.
+- Quien nunca eligió ve el claro; «Según el sistema» = sin atributo (mandan las reglas `prefers-color-scheme`); `theme-color` sigue al tema; el cambio no recarga y se sincroniza entre pestañas y con el sistema operativo.
+- Verificado en el navegador con el interruptor encendido: cambio claro→oscuro sin recarga, la elección sobrevive a navegar/recargar, el script va antes del `<body>` y no hay atributo del servidor, «sistema» sigue al emulador de `prefers-color-scheme` (fondo, logo oscuro y `theme-color`) y no hubo errores de hidratación. 14 pruebas nuevas en `theme.spec.ts`.
+- **Antes de encender en producción (fase 6):** revisión visual de la fase 5 y la impresión forzada en claro.
 
 ## 5. Riesgos
 

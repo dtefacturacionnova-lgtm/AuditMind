@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { Providers } from '@/components/providers';
+import { isDarkModeEnabled, themeInitScript } from '@/lib/theme';
 import './globals.css';
 
 // Las fuentes viven EN EL REPOSITORIO (src/app/fonts, subconjunto «latin» de Google Fonts, licencia OFL; ver src/app/fonts/LEEME.md) y se sirven con
@@ -50,11 +51,22 @@ export const metadata: Metadata = {
   },
 };
 
-// data-theme="light": en la fase 1 solo el marco y el acceso usan la identidad nueva y el contenido de las pantallas sigue en la paleta clara
-// anterior, así que el tema queda fijo en claro. El selector claro/oscuro/sistema llega al terminar la fase 2.
+// Tema (plan docs/modo-oscuro-plan.md, fase 4). Con NEXT_PUBLIC_DARK_MODE apagado, `<html>` queda fijo en data-theme="light" como hasta ahora y no hay selector.
+// Encendido, el servidor no pone data-theme: un script al inicio de <head> lo fija con la elección guardada en el navegador ANTES del primer pintado (sin
+// parpadeo) y `suppressHydrationWarning` evita el aviso de React por ese atributo. Ver lib/theme.ts.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const darkMode = isDarkModeEnabled();
   return (
-    <html lang="es" data-theme="light" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${playfair.variable}`}>
+    <html
+      lang="es"
+      {...(darkMode ? { suppressHydrationWarning: true } : { 'data-theme': 'light' })}
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${playfair.variable}`}
+    >
+      {darkMode && (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+        </head>
+      )}
       <body className={inter.className}>
         <Providers>{children}</Providers>
       </body>

@@ -35,8 +35,8 @@ describe('marco del dashboard', () => {
 
 describe('layout raíz', () => {
   const root = read('app', 'layout.tsx');
-  it('fija el tema claro mientras el contenido de las pantallas use la paleta anterior', () => {
-    expect(root).toContain('<html lang="es" data-theme="light"');
+  it('con el interruptor del modo oscuro apagado el tema queda fijo en claro (el selector y el script de <head> viven en lib/theme.spec.ts)', () => {
+    expect(root).toContain("{ 'data-theme': 'light' }");
   });
   it('precarga Space Grotesk (logo en cada pantalla) y JetBrains Mono (cifras del dashboard); Playfair solo sale en el eslogan y no se precarga', () => {
     expect(root).toMatch(/spaceGrotesk = localFont\(\{[^}]*display: 'swap' \}\)/);

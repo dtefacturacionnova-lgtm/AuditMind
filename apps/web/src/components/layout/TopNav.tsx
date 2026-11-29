@@ -9,6 +9,7 @@ import { useBilling } from '@/contexts/BillingContext';
 import { lockedHref } from '@/lib/billing/menu';
 import { cn } from '@/lib/utils';
 import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { ThemeSelector } from '@/components/theme/ThemeSelector';
 import { NAV_ITEMS, getVisibleNavItems, type NavItem } from './nav-config';
 import { TopNavEntry, buildTopNav, isActiveEntry, isActiveHref, navState, tabLinkState } from './top-nav-model';
 
@@ -241,6 +242,7 @@ export function TopNav() {
                 </div>
               </div>
             )}
+            <ThemeSelector />
             <div className="border-t border-nc-line py-1.5">
               <button
                 type="button"

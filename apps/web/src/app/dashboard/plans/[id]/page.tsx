@@ -645,7 +645,7 @@ function DonutChart({ segments, size = 130, strokeWidth = 22 }: {
   if (total === 0) {
     return (
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size}>
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#f1f5f9" strokeWidth={strokeWidth} />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--nc-line)" strokeWidth={strokeWidth} />
       </svg>
     );
   }
@@ -655,7 +655,7 @@ function DonutChart({ segments, size = 130, strokeWidth = 22 }: {
     <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size}
       style={{ transform: 'rotate(-90deg)' }}>
       {/* Track */}
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#f1f5f9" strokeWidth={strokeWidth} />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--nc-line)" strokeWidth={strokeWidth} />
       {segments.map(seg => {
         if (seg.value === 0) { return null; }
         const pct = seg.value / total;

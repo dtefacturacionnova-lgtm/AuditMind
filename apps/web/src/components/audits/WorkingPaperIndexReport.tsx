@@ -448,7 +448,8 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
   }
 
   return (
-    <div style={{
+    // nc-paper: hoja clara (se imprime); dentro, los tokens valen lo del tema claro aunque la aplicación esté en oscuro.
+    <div className="nc-paper" style={{
       position: 'fixed', inset: 0, zIndex: 9999,
       background: '#f0f4f8', display: 'flex',
       flexDirection: 'column', height: '100vh', overflow: 'hidden',

@@ -380,7 +380,7 @@ function PdfToolsPageInner() {
           <Stamp className="w-8 h-8 text-blue-300 shrink-0 mt-0.5" />
           <div>
             <h2 className="text-base font-semibold">Notario PDF</h2>
-            <p className="text-sm text-blue-200 mt-1">
+            <p className="text-sm text-nc-on-accent/80 mt-1">
               Sube uno o varios PDF, elige una operación y descarga el resultado. Herramienta de uso libre,
               sin vincularse automáticamente a ningún papel de trabajo — adjunta el resultado donde lo necesites.
             </p>

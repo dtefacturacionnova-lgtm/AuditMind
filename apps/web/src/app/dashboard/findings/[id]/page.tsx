@@ -273,7 +273,7 @@ function QualityRing({ score }: { score: number }) {
   return (
     <div className="relative w-16 h-16">
       <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90">
-        <circle cx="30" cy="30" r={r} fill="none" stroke="#f1f5f9" strokeWidth="5" />
+        <circle cx="30" cy="30" r={r} fill="none" stroke="var(--nc-line)" strokeWidth="5" />
         <circle
           cx="30" cy="30" r={r} fill="none"
           stroke={color} strokeWidth="5"

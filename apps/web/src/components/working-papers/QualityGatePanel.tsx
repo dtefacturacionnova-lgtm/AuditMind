@@ -33,7 +33,7 @@ function ScoreRing({ score, level }: { score: number; level: QualityLevel }) {
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#e5e7eb" strokeWidth="8" fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--nc-line)" strokeWidth="8" fill="none" />
         <circle
           cx={size / 2} cy={size / 2} r={r}
           stroke={strokeColor} strokeWidth="8" fill="none"

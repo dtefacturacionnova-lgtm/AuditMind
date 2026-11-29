@@ -34,7 +34,7 @@ function MessageBubble({ msg }: {
             {msg.attachmentUrls?.length > 0 && (
               <div className="mt-2 space-y-1">
                 {(msg.attachmentUrls as string[]).map((url, i) => (
-                  <div key={i} className="flex items-center gap-1.5 text-blue-100 text-xs">
+                  <div key={i} className="flex items-center gap-1.5 text-nc-on-accent/80 text-xs">
                     <Paperclip className="w-3 h-3" />
                     <span>{url}</span>
                   </div>

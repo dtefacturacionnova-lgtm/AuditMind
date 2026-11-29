@@ -449,13 +449,13 @@ export function RiskCatalogView() {
                   <div className={`${selectedCat.color} px-5 py-4 text-nc-on-accent`}>
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-xs text-white/60 mb-0.5">Categoría {selectedCat.num}</p>
+                        <p className="text-xs text-white/90 mb-0.5">Categoría {selectedCat.num}</p>
                         <p className="font-bold text-base">{selectedCat.label}</p>
                       </div>
                       <button onClick={() => setSelected(null)}
-                        className="text-white/60 hover:text-white text-xs">✕</button>
+                        className="text-white/90 hover:text-white text-xs">✕</button>
                     </div>
-                    <p className="text-xs text-white/70 mt-2 leading-relaxed">{selectedCat.desc}</p>
+                    <p className="text-xs text-white/90 mt-2 leading-relaxed">{selectedCat.desc}</p>
                   </div>
 
                   {/* stats */}

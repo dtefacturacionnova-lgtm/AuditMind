@@ -14,7 +14,7 @@ const COLOR_THEMES: Record<string, {
   header: string; headerText: string; badge: string; dot: string;
   lineBorder: string; lineHover: string; ring: string; light: string;
 }> = {
-  blue:   { header: 'bg-blue-700',    headerText: 'text-white', badge: 'bg-blue-900/50 text-blue-100', dot: 'bg-blue-400',    lineBorder: 'border-l-blue-400',   lineHover: 'hover:bg-blue-50',   ring: 'ring-blue-500',   light: 'bg-blue-50'   },
+  blue:   { header: 'bg-blue-700',    headerText: 'text-white', badge: 'bg-blue-900/50 text-nc-on-accent/80', dot: 'bg-blue-400',    lineBorder: 'border-l-blue-400',   lineHover: 'hover:bg-blue-50',   ring: 'ring-blue-500',   light: 'bg-blue-50'   },
   green:  { header: 'bg-emerald-700', headerText: 'text-white', badge: 'bg-emerald-900/50 text-emerald-100', dot: 'bg-emerald-400', lineBorder: 'border-l-emerald-400', lineHover: 'hover:bg-emerald-50', ring: 'ring-emerald-500', light: 'bg-emerald-50' },
   amber:  { header: 'bg-amber-600',   headerText: 'text-white', badge: 'bg-amber-900/50 text-amber-100',    dot: 'bg-amber-400',   lineBorder: 'border-l-amber-400',   lineHover: 'hover:bg-amber-50',   ring: 'ring-amber-500',   light: 'bg-amber-50'   },
   rose:   { header: 'bg-rose-700',    headerText: 'text-white', badge: 'bg-rose-900/50 text-rose-100',      dot: 'bg-rose-400',    lineBorder: 'border-l-rose-400',    lineHover: 'hover:bg-rose-50',    ring: 'ring-rose-500',    light: 'bg-rose-50'    },
@@ -252,7 +252,7 @@ function LineModal({ line, objectiveId, objectiveColor, onClose }: {
       <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
         <div className={cn('px-6 py-4 flex items-center justify-between', t.header)}>
           <div>
-            <p className="text-xs font-mono text-white/70">{isEdit ? 'Editar Línea' : 'Nueva Línea Estratégica'}</p>
+            <p className="text-xs font-mono text-white/90">{isEdit ? 'Editar Línea' : 'Nueva Línea Estratégica'}</p>
             <p className="text-base font-bold text-white">{form.code || 'LE-?.?'} — {form.name || '…'}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-1.5 hover:bg-white/20">
@@ -359,7 +359,7 @@ function ObjectivePillar({ obj }: { obj: StrategicObjective }) {
               {obj.name}
             </p>
             {obj.description && (
-              <p className="text-xs text-white/60 mt-0.5 line-clamp-2">{obj.description}</p>
+              <p className="text-xs text-white/90 mt-0.5 line-clamp-2">{obj.description}</p>
             )}
           </div>
         </div>
@@ -479,25 +479,25 @@ export default function StrategicPage() {
 
       <div className="flex-1 overflow-auto">
         {/* ── Hero banner ── */}
-        <div className="bg-gray-50 from-nc-accent px-6 pt-6 pb-8">
+        <div className="bg-nc-text px-6 pt-6 pb-8">
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <Target className="h-5 w-5 text-blue-300" />
-                <span className="text-xs font-semibold text-blue-300 uppercase tracking-widest">Mapa Estratégico</span>
+                <Target className="h-5 w-5 text-white/90" />
+                <span className="text-xs font-semibold text-white/90 uppercase tracking-widest">Mapa Estratégico</span>
               </div>
               <h2 className="text-2xl font-bold text-white">Objetivos y Líneas Estratégicas</h2>
-              <p className="text-sm text-blue-200 mt-1">
+              <p className="text-sm text-white/80 mt-1">
                 Define los pilares que guían el universo de auditoría — cada línea estratégica se vincula a procesos del mapa.
               </p>
               <div className="flex gap-4 mt-3">
                 <div className="rounded-lg bg-white/10 px-3 py-1.5 text-center">
                   <p className="text-xl font-bold text-white">{objectives.length}</p>
-                  <p className="text-[10px] text-blue-300">Objetivos</p>
+                  <p className="text-[10px] text-white/90">Objetivos</p>
                 </div>
                 <div className="rounded-lg bg-white/10 px-3 py-1.5 text-center">
                   <p className="text-xl font-bold text-white">{totalLines}</p>
-                  <p className="text-[10px] text-blue-300">Líneas estratégicas</p>
+                  <p className="text-[10px] text-white/90">Líneas estratégicas</p>
                 </div>
               </div>
             </div>

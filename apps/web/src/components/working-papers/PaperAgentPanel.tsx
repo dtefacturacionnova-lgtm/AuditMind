@@ -220,7 +220,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
     <div className="flex flex-col h-full w-[320px] bg-white border-l border-gray-200 shadow-xl flex-shrink-0">
 
       {/* ── Header ── */}
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gray-50 from-nc-accent/5 flex-shrink-0">
+      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gray-50 flex-shrink-0">
         <div className={cn(
           'w-8 h-8 rounded-xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0',
           agent.agentColor,

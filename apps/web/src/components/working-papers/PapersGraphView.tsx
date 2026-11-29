@@ -130,15 +130,15 @@ function buildGraph(graph: AuditGraph, onNodeClick: (paperId: string) => void): 
       type:     'smoothstep',
       animated: isAI,
       style: {
-        stroke: isAI ? '#a78bfa' : isAggregated ? '#60a5fa' : '#9ca3af',
+        stroke: isAI ? 'var(--nc-accent-hover)' : isAggregated ? 'var(--nc-accent)' : 'var(--nc-muted)',
         strokeWidth: 1.8,
       },
       markerEnd: {
         type:  MarkerType.ArrowClosed,
-        color: isAI ? '#a78bfa' : isAggregated ? '#60a5fa' : '#9ca3af',
+        color: isAI ? 'var(--nc-accent-hover)' : isAggregated ? 'var(--nc-accent)' : 'var(--nc-muted)',
       },
       label: `${e.sourceField} → ${e.targetField}`,
-      labelStyle: { fontSize: 9, fill: '#6b7280' },
+      labelStyle: { fontSize: 9, fill: 'var(--nc-muted)' },
       labelBgStyle: { fill: 'white', fillOpacity: 0.85 },
       labelBgPadding: [3, 1] as [number, number],
       labelBgBorderRadius: 3,
@@ -215,9 +215,9 @@ function PapersGraphInner({ auditId }: PapersGraphViewProps) {
         </div>
 
         <div className="flex items-center gap-3 text-[10px] text-gray-500">
-          <Legend color="#9ca3af" label="Directo" />
-          <Legend color="#60a5fa" label="Agregado" />
-          <Legend color="#a78bfa" label="IA" />
+          <Legend color="var(--nc-muted)" label="Directo" />
+          <Legend color="var(--nc-accent)" label="Agregado" />
+          <Legend color="var(--nc-accent-hover)" label="IA" />
         </div>
       </div>
 
@@ -235,17 +235,17 @@ function PapersGraphInner({ auditId }: PapersGraphViewProps) {
           nodesDraggable
           elementsSelectable
         >
-          <Background gap={16} size={1} color="#e5e7eb" />
+          <Background gap={16} size={1} color="var(--nc-line)" />
           <Controls className="!bg-white !border !border-gray-200 !rounded-xl !shadow-sm" />
           <MiniMap
             nodeColor={(n) => {
               const d = n.data as unknown as PaperNodeData;
-              if (d.syncStatus === 'STALE') return '#fb923c';
-              if (d.syncStatus === 'REGENERATING') return '#60a5fa';
-              if (d.wpKind === 'MASTER') return '#a78bfa';
-              if (d.wpKind === 'SMART')  return '#60a5fa';
-              if (d.wpKind === 'LIVE')   return '#34d399';
-              return '#d1d5db';
+              if (d.syncStatus === 'STALE') return 'var(--nc-warning)';
+              if (d.syncStatus === 'REGENERATING') return 'var(--nc-accent)';
+              if (d.wpKind === 'MASTER') return 'var(--nc-accent-hover)';
+              if (d.wpKind === 'SMART')  return 'var(--nc-accent)';
+              if (d.wpKind === 'LIVE')   return 'var(--nc-success)';
+              return 'var(--nc-line-strong)';
             }}
             className="!bg-white !border !border-gray-200 !rounded-xl"
             pannable

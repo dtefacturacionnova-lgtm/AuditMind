@@ -54,10 +54,10 @@ export function RollForwardModal({ auditId, sourceTitle, sourceStartDate, source
             </div>
             <div>
               <p className="text-sm font-semibold text-white">Roll-forward</p>
-              <p className="text-xs text-white/60">Copiar estructura al siguiente período</p>
+              <p className="text-xs text-white/90">Copiar estructura al siguiente período</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-white/60 hover:text-white rounded-lg p-1">
+          <button onClick={onClose} className="text-white/90 hover:text-white rounded-lg p-1">
             <X className="h-4 w-4" />
           </button>
         </div>

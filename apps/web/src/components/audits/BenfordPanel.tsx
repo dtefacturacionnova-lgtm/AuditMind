@@ -38,8 +38,8 @@ function DigitDistributionChart({ digits }: { digits: BenfordResultData['digits'
       {/* Y axis ticks */}
       {[0, 10, 20, 30].map(t => (
         <g key={t}>
-          <line x1={PAD.left} x2={PAD.left + innerW} y1={yFor(t)} y2={yFor(t)} stroke="#f3f4f6" strokeWidth={1} />
-          <text x={PAD.left - 6} y={yFor(t) + 3} textAnchor="end" fontSize="9" fill="#9ca3af">{t}%</text>
+          <line x1={PAD.left} x2={PAD.left + innerW} y1={yFor(t)} y2={yFor(t)} stroke="var(--nc-line)" strokeWidth={1} />
+          <text x={PAD.left - 6} y={yFor(t) + 3} textAnchor="end" fontSize="9" fill="var(--nc-muted)">{t}%</text>
         </g>
       ))}
 
@@ -48,7 +48,7 @@ function DigitDistributionChart({ digits }: { digits: BenfordResultData['digits'
         const cx = xFor(i);
         const obsY = yFor(d.observed_pct);
         const expY = yFor(d.expected_pct);
-        const obsColor = d.is_anomalous ? '#fb923c' : '#60a5fa';
+        const obsColor = d.is_anomalous ? 'var(--nc-warning)' : 'var(--nc-accent)';
 
         return (
           <g key={d.digit}>
@@ -56,7 +56,7 @@ function DigitDistributionChart({ digits }: { digits: BenfordResultData['digits'
             <rect
               x={cx - barW} y={expY}
               width={barW * 2} height={PAD.top + innerH - expY}
-              fill="#e5e7eb" opacity={0.7}
+              fill="var(--nc-line-strong)" opacity={0.7}
             />
             {/* Observed (foreground, narrower) */}
             <rect
@@ -65,11 +65,11 @@ function DigitDistributionChart({ digits }: { digits: BenfordResultData['digits'
               fill={obsColor} rx={2}
             />
             {/* X label */}
-            <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="bold" fill="#374151">
+            <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="bold" fill="var(--nc-text)">
               {d.digit}
             </text>
             {/* Observed % above bar */}
-            <text x={cx} y={obsY - 3} textAnchor="middle" fontSize="8" fill="#374151">
+            <text x={cx} y={obsY - 3} textAnchor="middle" fontSize="8" fill="var(--nc-text)">
               {d.observed_pct.toFixed(1)}
             </text>
           </g>
@@ -78,12 +78,12 @@ function DigitDistributionChart({ digits }: { digits: BenfordResultData['digits'
 
       {/* Legend */}
       <g transform={`translate(${PAD.left}, 6)`}>
-        <rect width={10} height={8} fill="#e5e7eb" />
-        <text x={14} y={7} fontSize="9" fill="#6b7280">Esperado (Benford)</text>
-        <rect x={100} width={10} height={8} fill="#60a5fa" />
-        <text x={114} y={7} fontSize="9" fill="#6b7280">Observado</text>
-        <rect x={185} width={10} height={8} fill="#fb923c" />
-        <text x={199} y={7} fontSize="9" fill="#6b7280">Anómalo (&gt;20% desviación)</text>
+        <rect width={10} height={8} fill="var(--nc-line-strong)" />
+        <text x={14} y={7} fontSize="9" fill="var(--nc-muted)">Esperado (Benford)</text>
+        <rect x={100} width={10} height={8} fill="var(--nc-accent)" />
+        <text x={114} y={7} fontSize="9" fill="var(--nc-muted)">Observado</text>
+        <rect x={185} width={10} height={8} fill="var(--nc-warning)" />
+        <text x={199} y={7} fontSize="9" fill="var(--nc-muted)">Anómalo (&gt;20% desviación)</text>
       </g>
     </svg>
   );
@@ -99,7 +99,7 @@ function RiskRing({ score }: { score: number }) {
 
   return (
     <svg viewBox="0 0 80 80" className="w-20 h-20">
-      <circle cx="40" cy="40" r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
+      <circle cx="40" cy="40" r={r} fill="none" stroke="var(--nc-line)" strokeWidth="6" />
       <circle
         cx="40" cy="40" r={r}
         fill="none" stroke={color} strokeWidth="6"
@@ -107,10 +107,10 @@ function RiskRing({ score }: { score: number }) {
         strokeLinecap="round"
         transform="rotate(-90 40 40)"
       />
-      <text x="40" y="44" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#1f2937">
+      <text x="40" y="44" textAnchor="middle" fontSize="16" fontWeight="bold" fill="var(--nc-text)">
         {Math.round(score)}
       </text>
-      <text x="40" y="56" textAnchor="middle" fontSize="6" fill="#9ca3af">/100</text>
+      <text x="40" y="56" textAnchor="middle" fontSize="6" fill="var(--nc-muted)">/100</text>
     </svg>
   );
 }

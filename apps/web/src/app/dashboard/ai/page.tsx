@@ -239,7 +239,7 @@ export default function AIPage() {
                 className={cn(
                   'w-full text-left px-4 py-3 border-b border-gray-50 transition-colors',
                   selectedAgentId === agent.id
-                    ? 'bg-nc-accent/5 border-l-2 border-l-[#0F2D4A]'
+                    ? 'bg-nc-accent/5 border-l-2 border-l-nc-accent'
                     : 'hover:bg-gray-50',
                 )}
               >
@@ -315,7 +315,7 @@ export default function AIPage() {
                     : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm shadow-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
-                  <p className={cn('text-xs mt-1', msg.role === 'user' ? 'text-white/50' : 'text-gray-400')}>
+                  <p className={cn('text-xs mt-1', msg.role === 'user' ? 'text-white/90' : 'text-gray-400')}>
                     {msg.timestamp.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>

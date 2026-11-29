@@ -40,6 +40,7 @@
   --nc-success-text-rgb: 31 122 88;
   --nc-warning-text-rgb: 178 74 18;
   --nc-danger-text-rgb: 184 41 46;
+  --nc-muted-text-rgb: 90 95 102;
 }
 
 :root[data-theme='dark'] {
@@ -77,6 +78,7 @@
   --nc-success-text-rgb: 148 205 177;
   --nc-warning-text-rgb: 237 164 119;
   --nc-danger-text-rgb: 231 150 146;
+  --nc-muted-text-rgb: 186 196 191;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -115,6 +117,7 @@
     --nc-success-text-rgb: 148 205 177;
     --nc-warning-text-rgb: 237 164 119;
     --nc-danger-text-rgb: 231 150 146;
+    --nc-muted-text-rgb: 186 196 191;
   }
 }
 
@@ -246,12 +249,193 @@
   --nc-font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace;
 }
 
+/* Hoja clara (plan docs/modo-oscuro-plan.md, fase 3): lienzos que imitan papel o se imprimen (informe de índice de papeles…). Dentro de .nc-paper los tokens y
+ * los nombres de color de Tailwind valen lo del tema claro aunque la aplicación esté en oscuro; las reglas del oscuro de abajo la excluyen. */
+.nc-paper {
+  --nc-bg-rgb: 246 243 236;
+  --nc-panel-rgb: 255 255 255;
+  --nc-line-rgb: 216 210 194;
+  --nc-line-strong-rgb: 201 195 178;
+  --nc-text-rgb: 11 14 20;
+  --nc-muted-rgb: 90 95 102;
+  --nc-accent-rgb: 138 106 31;
+  --nc-accent-hover-rgb: 122 92 22;
+  --nc-success-rgb: 31 122 88;
+  --nc-warning-rgb: 178 74 18;
+  --nc-danger-rgb: 184 41 46;
+  --nc-hover-rgb: 238 233 220;
+  --nc-pressed-rgb: 227 221 204;
+  --nc-on-accent-rgb: 255 255 255;
+  --nc-muted-soft-rgb: 140 143 148;
+  --nc-accent-t1-rgb: 246 243 237;
+  --nc-accent-t2-rgb: 237 233 221;
+  --nc-accent-t3-rgb: 222 213 192;
+  --nc-success-t1-rgb: 237 244 242;
+  --nc-success-t2-rgb: 221 235 230;
+  --nc-success-t3-rgb: 192 218 208;
+  --nc-warning-t1-rgb: 249 241 236;
+  --nc-warning-t2-rgb: 243 228 219;
+  --nc-warning-t3-rgb: 233 204 189;
+  --nc-danger-t1-rgb: 249 238 238;
+  --nc-danger-t2-rgb: 244 223 224;
+  --nc-danger-t3-rgb: 235 195 196;
+  --nc-success-ink-rgb: 15 36 34;
+  --nc-warning-ink-rgb: 44 26 20;
+  --nc-danger-ink-rgb: 46 19 25;
+  --nc-accent-text-rgb: 138 106 31;
+  --nc-success-text-rgb: 31 122 88;
+  --nc-warning-text-rgb: 178 74 18;
+  --nc-danger-text-rgb: 184 41 46;
+  --nc-muted-text-rgb: 90 95 102;
+  --nc-bg: #F6F3EC;
+  --nc-panel: #FFFFFF;
+  --nc-line: #D8D2C2;
+  --nc-line-strong: #C9C3B2;
+  --nc-text: #0B0E14;
+  --nc-muted: #5A5F66;
+  --nc-accent: #8A6A1F;
+  --nc-accent-hover: #7A5C16;
+  --nc-success: #1F7A58;
+  --nc-warning: #B24A12;
+  --nc-danger: #B8292E;
+  --nc-hover: #EEE9DC;
+  --nc-pressed: #E3DDCC;
+  --nc-on-accent: #FFFFFF;
+  --lg-gray-50: var(--nc-bg-rgb);
+  --lg-gray-100: var(--nc-hover-rgb);
+  --lg-gray-200: var(--nc-line-rgb);
+  --lg-gray-300: var(--nc-line-strong-rgb);
+  --lg-gray-400: var(--nc-muted-soft-rgb);
+  --lg-gray-500: var(--nc-muted-rgb);
+  --lg-gray-600: var(--nc-muted-rgb);
+  --lg-gray-700: var(--nc-text-rgb);
+  --lg-gray-800: var(--nc-text-rgb);
+  --lg-gray-900: var(--nc-text-rgb);
+  --lg-gray-950: var(--nc-text-rgb);
+  --lg-slate-50: var(--nc-bg-rgb);
+  --lg-slate-100: var(--nc-hover-rgb);
+  --lg-slate-200: var(--nc-line-rgb);
+  --lg-slate-300: var(--nc-line-strong-rgb);
+  --lg-slate-400: var(--nc-muted-soft-rgb);
+  --lg-slate-500: var(--nc-muted-rgb);
+  --lg-slate-600: var(--nc-muted-rgb);
+  --lg-slate-700: var(--nc-text-rgb);
+  --lg-slate-800: var(--nc-text-rgb);
+  --lg-slate-900: var(--nc-text-rgb);
+  --lg-slate-950: var(--nc-text-rgb);
+  --lg-blue-50: var(--nc-accent-t1-rgb);
+  --lg-blue-100: var(--nc-accent-t2-rgb);
+  --lg-blue-200: var(--nc-accent-t3-rgb);
+  --lg-blue-300: var(--nc-accent-t3-rgb);
+  --lg-blue-400: var(--nc-accent-rgb);
+  --lg-blue-500: var(--nc-accent-rgb);
+  --lg-blue-600: var(--nc-accent-rgb);
+  --lg-blue-700: var(--nc-accent-hover-rgb);
+  --lg-blue-800: var(--nc-accent-hover-rgb);
+  --lg-blue-900: var(--nc-text-rgb);
+  --lg-blue-950: var(--nc-text-rgb);
+  --lg-emerald-50: var(--nc-success-t1-rgb);
+  --lg-emerald-100: var(--nc-success-t2-rgb);
+  --lg-emerald-200: var(--nc-success-t3-rgb);
+  --lg-emerald-300: var(--nc-success-t3-rgb);
+  --lg-emerald-400: var(--nc-success-rgb);
+  --lg-emerald-500: var(--nc-success-rgb);
+  --lg-emerald-600: var(--nc-success-rgb);
+  --lg-emerald-700: var(--nc-success-ink-rgb);
+  --lg-emerald-800: var(--nc-success-ink-rgb);
+  --lg-emerald-900: var(--nc-text-rgb);
+  --lg-emerald-950: var(--nc-text-rgb);
+  --lg-green-50: var(--nc-success-t1-rgb);
+  --lg-green-100: var(--nc-success-t2-rgb);
+  --lg-green-200: var(--nc-success-t3-rgb);
+  --lg-green-300: var(--nc-success-t3-rgb);
+  --lg-green-400: var(--nc-success-rgb);
+  --lg-green-500: var(--nc-success-rgb);
+  --lg-green-600: var(--nc-success-rgb);
+  --lg-green-700: var(--nc-success-ink-rgb);
+  --lg-green-800: var(--nc-success-ink-rgb);
+  --lg-green-900: var(--nc-text-rgb);
+  --lg-green-950: var(--nc-text-rgb);
+  --lg-red-50: var(--nc-danger-t1-rgb);
+  --lg-red-100: var(--nc-danger-t2-rgb);
+  --lg-red-200: var(--nc-danger-t3-rgb);
+  --lg-red-300: var(--nc-danger-t3-rgb);
+  --lg-red-400: var(--nc-danger-rgb);
+  --lg-red-500: var(--nc-danger-rgb);
+  --lg-red-600: var(--nc-danger-rgb);
+  --lg-red-700: var(--nc-danger-ink-rgb);
+  --lg-red-800: var(--nc-danger-ink-rgb);
+  --lg-red-900: var(--nc-text-rgb);
+  --lg-red-950: var(--nc-text-rgb);
+  --lg-rose-50: var(--nc-danger-t1-rgb);
+  --lg-rose-100: var(--nc-danger-t2-rgb);
+  --lg-rose-200: var(--nc-danger-t3-rgb);
+  --lg-rose-300: var(--nc-danger-t3-rgb);
+  --lg-rose-400: var(--nc-danger-rgb);
+  --lg-rose-500: var(--nc-danger-rgb);
+  --lg-rose-600: var(--nc-danger-rgb);
+  --lg-rose-700: var(--nc-danger-ink-rgb);
+  --lg-rose-800: var(--nc-danger-ink-rgb);
+  --lg-rose-900: var(--nc-text-rgb);
+  --lg-rose-950: var(--nc-text-rgb);
+  --lg-amber-50: var(--nc-warning-t1-rgb);
+  --lg-amber-100: var(--nc-warning-t2-rgb);
+  --lg-amber-200: var(--nc-warning-t3-rgb);
+  --lg-amber-300: var(--nc-warning-t3-rgb);
+  --lg-amber-400: var(--nc-warning-rgb);
+  --lg-amber-500: var(--nc-warning-rgb);
+  --lg-amber-600: var(--nc-warning-rgb);
+  --lg-amber-700: var(--nc-warning-ink-rgb);
+  --lg-amber-800: var(--nc-warning-ink-rgb);
+  --lg-amber-900: var(--nc-text-rgb);
+  --lg-amber-950: var(--nc-text-rgb);
+  --lg-yellow-50: var(--nc-warning-t1-rgb);
+  --lg-yellow-100: var(--nc-warning-t2-rgb);
+  --lg-yellow-200: var(--nc-warning-t3-rgb);
+  --lg-yellow-300: var(--nc-warning-t3-rgb);
+  --lg-yellow-400: var(--nc-warning-rgb);
+  --lg-yellow-500: var(--nc-warning-rgb);
+  --lg-yellow-600: var(--nc-warning-rgb);
+  --lg-yellow-700: var(--nc-warning-ink-rgb);
+  --lg-yellow-800: var(--nc-warning-ink-rgb);
+  --lg-yellow-900: var(--nc-text-rgb);
+  --lg-yellow-950: var(--nc-text-rgb);
+  --lg-orange-50: var(--nc-warning-t1-rgb);
+  --lg-orange-100: var(--nc-warning-t2-rgb);
+  --lg-orange-200: var(--nc-warning-t3-rgb);
+  --lg-orange-300: var(--nc-warning-t3-rgb);
+  --lg-orange-400: var(--nc-warning-rgb);
+  --lg-orange-500: var(--nc-warning-rgb);
+  --lg-orange-600: var(--nc-warning-rgb);
+  --lg-orange-700: var(--nc-warning-ink-rgb);
+  --lg-orange-800: var(--nc-warning-ink-rgb);
+  --lg-orange-900: var(--nc-text-rgb);
+  --lg-orange-950: var(--nc-text-rgb);
+  --lg-white: var(--nc-panel-rgb);
+  --nc-r-sm: 2px;
+  --nc-r: 2px;
+  --nc-r-md: 2px;
+  --nc-r-lg: 2px;
+  --nc-r-xl: 2px;
+  --nc-r-2xl: 2px;
+  --nc-r-3xl: 2px;
+  --nc-shadow-sm: none;
+  --nc-shadow: none;
+  --nc-shadow-md: none;
+  --nc-shadow-lg: 0 12px 28px rgb(0 0 0 / 0.18);
+  --nc-shadow-xl: 0 12px 28px rgb(0 0 0 / 0.18);
+  --nc-shadow-2xl: 0 16px 40px rgb(0 0 0 / 0.22);
+  --nc-font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace;
+  color-scheme: light;
+  color: rgb(var(--nc-text-rgb));
+}
+
 /* Modo oscuro: correcciones de contraste que solo aplican con el tema oscuro (plan docs/modo-oscuro-plan.md, fase 1). El claro no cambia. */
 :root[data-theme='dark'] { color-scheme: dark; }
 :root[data-theme='dark'] body { color: rgb(var(--nc-text-rgb)); background-color: rgb(var(--nc-bg-rgb)); }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea) { background-color: rgb(var(--nc-panel-rgb)); color: inherit; }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) ::placeholder { color: rgb(var(--nc-muted-rgb)); opacity: 1; }
-:root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.text-gray-300, .text-gray-400, .text-slate-300, .text-slate-400) { color: rgb(var(--nc-muted-rgb)); }
+:root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.text-gray-300, .text-gray-400, .text-gray-500, .text-slate-300, .text-slate-400, .text-slate-500) { color: rgb(var(--nc-muted-text-rgb)); }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.placeholder\:text-gray-300, .placeholder\:text-gray-400, .placeholder\:text-slate-300, .placeholder\:text-slate-400)::placeholder { color: rgb(var(--nc-muted-rgb)); }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.bg-gray-200, .bg-slate-200) { background-color: rgb(var(--nc-hover-rgb)); }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800) { color: rgb(var(--nc-accent-text-rgb)); }
@@ -262,14 +446,14 @@
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.text-amber-400, .text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800) { color: rgb(var(--nc-warning-text-rgb)); }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.text-yellow-400, .text-yellow-500, .text-yellow-600, .text-yellow-700, .text-yellow-800) { color: rgb(var(--nc-warning-text-rgb)); }
 :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.text-orange-400, .text-orange-500, .text-orange-600, .text-orange-700, .text-orange-800) { color: rgb(var(--nc-warning-text-rgb)); }
-:root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800):is(.text-white, .text-nc-on-accent, .text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950, .text-green-700, .text-green-800, .text-green-900, .text-green-950, .text-red-700, .text-red-800, .text-red-900, .text-red-950, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950, .text-orange-700, .text-orange-800, .text-orange-900, .text-orange-950, .text-gray-700, .text-gray-800, .text-gray-900, .text-gray-950, .text-slate-700, .text-slate-800, .text-slate-900, .text-slate-950), :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800) :is(.text-white, .text-nc-on-accent) { color: #0B0E14; }
+:root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800):is(.text-white, .text-nc-on-accent, .text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950, .text-green-700, .text-green-800, .text-green-900, .text-green-950, .text-red-700, .text-red-800, .text-red-900, .text-red-950, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950, .text-orange-700, .text-orange-800, .text-orange-900, .text-orange-950, .text-gray-700, .text-gray-800, .text-gray-900, .text-gray-950, .text-slate-700, .text-slate-800, .text-slate-900, .text-slate-950):not(.nc-paper *), :root[data-theme='dark'] :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800) :is(.text-white, .text-nc-on-accent):not(.nc-paper *) { color: #0B0E14; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) { color-scheme: dark; }
   :root:not([data-theme='light']) body { color: rgb(var(--nc-text-rgb)); background-color: rgb(var(--nc-bg-rgb)); }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea) { background-color: rgb(var(--nc-panel-rgb)); color: inherit; }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) ::placeholder { color: rgb(var(--nc-muted-rgb)); opacity: 1; }
-  :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.text-gray-300, .text-gray-400, .text-slate-300, .text-slate-400) { color: rgb(var(--nc-muted-rgb)); }
+  :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.text-gray-300, .text-gray-400, .text-gray-500, .text-slate-300, .text-slate-400, .text-slate-500) { color: rgb(var(--nc-muted-text-rgb)); }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.placeholder\:text-gray-300, .placeholder\:text-gray-400, .placeholder\:text-slate-300, .placeholder\:text-slate-400)::placeholder { color: rgb(var(--nc-muted-rgb)); }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.bg-gray-200, .bg-slate-200) { background-color: rgb(var(--nc-hover-rgb)); }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800) { color: rgb(var(--nc-accent-text-rgb)); }
@@ -280,7 +464,7 @@
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.text-amber-400, .text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800) { color: rgb(var(--nc-warning-text-rgb)); }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.text-yellow-400, .text-yellow-500, .text-yellow-600, .text-yellow-700, .text-yellow-800) { color: rgb(var(--nc-warning-text-rgb)); }
   :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.text-orange-400, .text-orange-500, .text-orange-600, .text-orange-700, .text-orange-800) { color: rgb(var(--nc-warning-text-rgb)); }
-  :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800):is(.text-white, .text-nc-on-accent, .text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950, .text-green-700, .text-green-800, .text-green-900, .text-green-950, .text-red-700, .text-red-800, .text-red-900, .text-red-950, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950, .text-orange-700, .text-orange-800, .text-orange-900, .text-orange-950, .text-gray-700, .text-gray-800, .text-gray-900, .text-gray-950, .text-slate-700, .text-slate-800, .text-slate-900, .text-slate-950), :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800) :is(.text-white, .text-nc-on-accent) { color: #0B0E14; }
+  :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800):is(.text-white, .text-nc-on-accent, .text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950, .text-green-700, .text-green-800, .text-green-900, .text-green-950, .text-red-700, .text-red-800, .text-red-900, .text-red-950, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950, .text-orange-700, .text-orange-800, .text-orange-900, .text-orange-950, .text-gray-700, .text-gray-800, .text-gray-900, .text-gray-950, .text-slate-700, .text-slate-800, .text-slate-900, .text-slate-950):not(.nc-paper *), :root:not([data-theme='light']) :is(.nc-shell, .nc-bridge) :is(.bg-nc-accent, .bg-nc-accent-hover, .bg-nc-success, .bg-nc-warning, .bg-nc-danger, .bg-blue-400, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-green-400, .bg-green-500, .bg-green-600, .bg-green-700, .bg-green-800, .bg-red-400, .bg-red-500, .bg-red-600, .bg-red-700, .bg-red-800, .bg-rose-400, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-yellow-400, .bg-yellow-500, .bg-yellow-600, .bg-yellow-700, .bg-yellow-800, .bg-orange-400, .bg-orange-500, .bg-orange-600, .bg-orange-700, .bg-orange-800) :is(.text-white, .text-nc-on-accent):not(.nc-paper *) { color: #0B0E14; }
 }
 
 /* Tipografía del diseño dentro del marco: títulos en Space Grotesk, cifras tabulares y las cifras/referencias (font-mono) en JetBrains Mono. */

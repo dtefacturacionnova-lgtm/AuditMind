@@ -515,7 +515,7 @@ export function AtlasAnalysisModal({
               <p className="text-[11px] text-blue-300">Análisis de carry-forward · Big 4 methodology</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10 text-white/90 hover:text-white">
             <X className="h-5 w-5" />
           </button>
         </div>

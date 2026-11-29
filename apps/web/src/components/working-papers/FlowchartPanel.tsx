@@ -572,8 +572,8 @@ function FlowchartPanelInner({ paperId, auditId, sectionKey, value, onChange, re
 
   const rfEdges: Edge[] = useMemo(() => stored.edges.map(e => ({
     id: e.id, source: e.source, target: e.target, type: 'smoothstep',
-    style: { stroke: '#9ca3af', strokeWidth: 1.8 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: '#9ca3af' },
+    style: { stroke: 'var(--nc-muted)', strokeWidth: 1.8 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--nc-muted)' },
   })), [stored.edges]);
 
   // `fitView` (prop de <ReactFlow>) solo ajusta el zoom/pan al MONTAR — un nodo
@@ -687,7 +687,7 @@ function FlowchartPanelInner({ paperId, auditId, sectionKey, value, onChange, re
             maxZoom={1.8}
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={16} size={1} color="#e5e7eb" />
+            <Background gap={16} size={1} color="var(--nc-line)" />
             <Controls className="!bg-white !border !border-gray-200 !rounded-xl !shadow-sm" />
           </ReactFlow>
         )}

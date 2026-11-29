@@ -108,6 +108,9 @@ const rgbBlock = (p: NcPalette, indent: string) => {
 
 export const BRIDGE_SCOPE = '.nc-shell, .nc-bridge';
 
+/** Hoja clara (plan del modo oscuro, fase 3): lienzo que imita papel o se imprime (informe de índice de papeles…). Dentro de ella los tokens valen lo del tema claro aunque la aplicación esté en oscuro. */
+export const PAPER_SELECTOR = '.nc-paper';
+
 // ─── Modo oscuro (plan docs/modo-oscuro-plan.md, fase 1) ─────────────────────────────────────────────────────────────────────────────────────────────
 // Reglas que SOLO aplican con el tema oscuro (el claro no cambia). Salen de la auditoría de contraste de la fase 0: los textos tenues (gray-300/400),
 // los textos de color (red-600, blue-600…), el texto blanco sobre rellenos de color, los campos de formulario y el texto que no tenía color propio.
@@ -147,11 +150,11 @@ export function darkOverrides(prefix: string, indent = ''): string {
     `${prefix} body { color: rgb(var(--nc-text-rgb)); background-color: rgb(var(--nc-bg-rgb)); }`,
     `${S} ${field} { background-color: rgb(var(--nc-panel-rgb)); color: inherit; }`,
     `${S} ::placeholder { color: rgb(var(--nc-muted-rgb)); opacity: 1; }`,
-    `${S} :is(.text-gray-300, .text-gray-400, .text-slate-300, .text-slate-400) { color: rgb(var(--nc-muted-rgb)); }`,
+    `${S} :is(${['gray', 'slate'].flatMap((pal) => ['300', '400', '500'].map((sh) => `.text-${pal}-${sh}`)).join(', ')}) { color: rgb(var(--nc-muted-text-rgb)); }`,
     `${S} :is(${['gray', 'slate'].flatMap((pal) => ['300', '400'].map((sh) => '.' + esc(`placeholder:text-${pal}-${sh}`))).join(', ')})::placeholder { color: rgb(var(--nc-muted-rgb)); }`,
     `${S} :is(.bg-gray-200, .bg-slate-200) { background-color: rgb(var(--nc-hover-rgb)); }`,
     ...textColor,
-    `${S} :is(${fills}):is(${onFill}), ${S} :is(${fills}) :is(.text-white, .text-nc-on-accent) { color: ${DARK_INK_ON_FILL}; }`,
+    `${S} :is(${fills}):is(${onFill}):not(${PAPER_SELECTOR} *), ${S} :is(${fills}) :is(.text-white, .text-nc-on-accent):not(${PAPER_SELECTOR} *) { color: ${DARK_INK_ON_FILL}; }`,
   ];
   return lines.map((l) => indent + l).join('\n');
 }
@@ -188,6 +191,16 @@ ${rgbBlock(NC_DARK, '    ')}
 
 ${BRIDGE_SCOPE} {
 ${scope.join('\n')}
+}
+
+/* Hoja clara (plan docs/modo-oscuro-plan.md, fase 3): lienzos que imitan papel o se imprimen (informe de índice de papeles…). Dentro de .nc-paper los tokens y
+ * los nombres de color de Tailwind valen lo del tema claro aunque la aplicación esté en oscuro; las reglas del oscuro de abajo la excluyen. */
+${PAPER_SELECTOR} {
+${rgbBlock(NC_LIGHT, '  ')}
+${NC_TOKEN_KEYS.map((k) => `  ${ncRgbVarName(k).replace(/-rgb$/, '')}: ${NC_LIGHT[k]};`).join('\n')}
+${scope.join('\n')}
+  color-scheme: light;
+  color: rgb(var(--nc-text-rgb));
 }
 
 /* Modo oscuro: correcciones de contraste que solo aplican con el tema oscuro (plan docs/modo-oscuro-plan.md, fase 1). El claro no cambia. */

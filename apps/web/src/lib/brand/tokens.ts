@@ -162,6 +162,7 @@ export const NC_DERIVED_KEYS = [
   'dangerT1', 'dangerT2', 'dangerT3',
   'successInk', 'warningInk', 'dangerInk',
   'accentText', 'successText', 'warningText', 'dangerText',
+  'mutedText',
 ] as const;
 export type NcDerivedKey = (typeof NC_DERIVED_KEYS)[number];
 
@@ -191,6 +192,17 @@ export function deriveTokens(p: NcPalette, theme: NcTheme = p === NC_DARK ? 'dar
     }
     out[`${c}Text` as NcDerivedKey] = text;
   }
+  // Texto tenue sobre cualquier fondo (text-gray-400/500…): en claro es el gris de apoyo tal cual; en oscuro se aclara hacia el texto principal lo justo para
+  // pasar también sobre los fondos suaves de los cuatro colores (el gris de apoyo da 4.1:1 sobre el fondo suave del ocre).
+  let mutedText = p.muted;
+  if (theme === 'dark') {
+    const grounds = [p.bg, p.panel, p.hover, ...NC_TINTED.flatMap((c) => [out[`${c}T1` as NcDerivedKey], out[`${c}T2` as NcDerivedKey]])];
+    for (let a = 100; a >= 0; a -= 5) {
+      const candidate = blend(p.muted, p.text, a / 100);
+      if (grounds.every((g) => contrastRatio(candidate, g) >= NC_TEXT_MIN_CONTRAST)) { mutedText = candidate; break; }
+    }
+  }
+  out.mutedText = mutedText;
   // Tinta de los textos fuertes sobre fondo suave (p. ej. text-emerald-700 sobre bg-emerald-50): el color de estado mezclado con el texto principal,
   // así queda más oscuro en el tema claro y más claro en el oscuro, y alcanza el contraste en los dos.
   for (const c of ['success', 'warning', 'danger'] as const) out[`${c}Ink` as NcDerivedKey] = blend(p[c], p.text, 0.2);

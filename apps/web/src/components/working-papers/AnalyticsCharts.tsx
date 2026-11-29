@@ -81,11 +81,11 @@ export function RatioTrendChart({ rows }: Props) {
           <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 10 }} />
           <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
           <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Bar dataKey="Anterior" fill="#94a3b8" radius={[0, 4, 4, 0]}>
-            <LabelList dataKey="Anterior" position="right" formatter={fmtLabel} style={{ fontSize: 9, fill: '#64748b' }} />
+          <Bar dataKey="Anterior" fill="var(--nc-muted)" radius={[0, 4, 4, 0]}>
+            <LabelList dataKey="Anterior" position="right" formatter={fmtLabel} style={{ fontSize: 9, fill: 'var(--nc-muted)' }} />
           </Bar>
-          <Bar dataKey="Actual" fill="#4f46e5" radius={[0, 4, 4, 0]}>
-            <LabelList dataKey="Actual" position="right" formatter={fmtLabel} style={{ fontSize: 9, fill: '#4f46e5', fontWeight: 600 }} />
+          <Bar dataKey="Actual" fill="var(--nc-accent)" radius={[0, 4, 4, 0]}>
+            <LabelList dataKey="Actual" position="right" formatter={fmtLabel} style={{ fontSize: 9, fill: 'var(--nc-accent)', fontWeight: 600 }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -157,7 +157,7 @@ export function VariationChart({ rows }: Props) {
           <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => `${v.toFixed(1)}%`} />
           <Bar dataKey="variacion" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => <Cell key={i} fill={severityColor(Math.abs(d.variacion))} />)}
-            <LabelList dataKey="variacion" position="right" formatter={(v: number) => `${Number(v).toFixed(1)}%`} style={{ fontSize: 9, fontWeight: 600, fill: '#334155' }} />
+            <LabelList dataKey="variacion" position="right" formatter={(v: number) => `${Number(v).toFixed(1)}%`} style={{ fontSize: 9, fontWeight: 600, fill: 'var(--nc-text)' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -213,7 +213,7 @@ export function AjeImpactChart({ rows }: Props) {
           <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => fmtLabel(Number(v))} />
           <Bar dataKey="amount" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => <Cell key={i} fill={d.amount >= 0 ? 'var(--nc-accent)' : 'var(--nc-muted)'} />)}
-            <LabelList dataKey="amount" position="right" formatter={fmtLabel} style={{ fontSize: 9, fontWeight: 600, fill: '#334155' }} />
+            <LabelList dataKey="amount" position="right" formatter={fmtLabel} style={{ fontSize: 9, fontWeight: 600, fill: 'var(--nc-text)' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -271,7 +271,7 @@ export function MaterialityBridgeChart({ rows }: Props) {
           )}
           <Bar dataKey="total" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => <Cell key={i} fill={colorFor(d.total)} />)}
-            <LabelList dataKey="total" position="right" formatter={fmtLabel} style={{ fontSize: 9, fontWeight: 600, fill: '#334155' }} />
+            <LabelList dataKey="total" position="right" formatter={fmtLabel} style={{ fontSize: 9, fontWeight: 600, fill: 'var(--nc-text)' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -331,7 +331,7 @@ export function ConcentrationChart({ rows }: Props) {
           <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => v.toLocaleString('es-SV')} />
           <Bar dataKey="amount" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => <Cell key={i} fill={colorForGroup(d.group)} />)}
-            <LabelList dataKey="amount" position="right" formatter={fmtLabel} style={{ fontSize: 9, fill: '#475569', fontWeight: 600 }} />
+            <LabelList dataKey="amount" position="right" formatter={fmtLabel} style={{ fontSize: 9, fill: 'var(--nc-text)', fontWeight: 600 }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>

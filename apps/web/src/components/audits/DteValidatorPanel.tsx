@@ -83,12 +83,12 @@ function RiskRing({ score }: { score: number }) {
   const color = score >= 65 ? SEMAFORO.rojo : score >= 35 ? SEMAFORO.naranja : score >= 15 ? SEMAFORO.amarillo : SEMAFORO.verde;
   return (
     <svg viewBox="0 0 80 80" className="w-20 h-20">
-      <circle cx="40" cy="40" r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
+      <circle cx="40" cy="40" r={r} fill="none" stroke="var(--nc-line)" strokeWidth="6" />
       <circle cx="40" cy="40" r={r} fill="none" stroke={color} strokeWidth="6"
         strokeDasharray={C} strokeDashoffset={offset} strokeLinecap="round"
         transform="rotate(-90 40 40)" />
-      <text x="40" y="44" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#1f2937">{Math.round(score)}</text>
-      <text x="40" y="56" textAnchor="middle" fontSize="6" fill="#9ca3af">/100</text>
+      <text x="40" y="44" textAnchor="middle" fontSize="16" fontWeight="bold" fill="var(--nc-text)">{Math.round(score)}</text>
+      <text x="40" y="56" textAnchor="middle" fontSize="6" fill="var(--nc-muted)">/100</text>
     </svg>
   );
 }

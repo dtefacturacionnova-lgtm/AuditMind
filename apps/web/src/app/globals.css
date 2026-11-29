@@ -134,3 +134,21 @@
   :root:not([data-theme='light']) .nc-logo-light { display: none !important; }
   :root:not([data-theme='light']) .nc-logo-dark { display: block !important; }
 }
+
+/* React Flow (flujogramas y grafos de papeles/evidencia): sus colores salen de los tokens del tema, así el lienzo, los controles y el minimapa siguen al claro/oscuro. */
+.react-flow {
+  --xy-background-color: rgb(var(--nc-panel-rgb));
+  --xy-background-pattern-color: rgb(var(--nc-line-rgb));
+  --xy-edge-stroke: rgb(var(--nc-line-strong-rgb));
+  --xy-edge-stroke-selected: rgb(var(--nc-accent-rgb));
+  --xy-connectionline-stroke: rgb(var(--nc-line-strong-rgb));
+  --xy-edge-label-color: rgb(var(--nc-muted-rgb));
+  --xy-edge-label-background-color: rgb(var(--nc-panel-rgb));
+  --xy-controls-button-background-color: rgb(var(--nc-panel-rgb));
+  --xy-controls-button-background-color-hover: rgb(var(--nc-hover-rgb));
+  --xy-controls-button-color: rgb(var(--nc-text-rgb));
+  --xy-controls-button-border-color: rgb(var(--nc-line-rgb));
+  --xy-minimap-background-color: rgb(var(--nc-panel-rgb));
+  --xy-minimap-mask-background-color: rgb(var(--nc-bg-rgb) / 0.7);
+  --xy-minimap-mask-stroke-color: rgb(var(--nc-line-strong-rgb));
+}

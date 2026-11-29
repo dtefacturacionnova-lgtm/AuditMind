@@ -1767,14 +1767,14 @@ function ProcessCategoryCard({
 }) {
   const t = theme === 'strategic' ? {
     card:  'border-nc-accent-hover bg-nc-accent',
-    code:  'bg-nc-accent-hover text-blue-200 border-nc-accent-hover',
-    title: 'text-blue-50',
-    add:   'text-blue-300 hover:bg-white/10 hover:text-white',
-    proc:  'bg-nc-accent-hover/70 border-nc-accent-hover text-blue-100',
-    pcode: 'text-blue-300',
-    del:   'text-blue-400 hover:text-red-300 hover:bg-red-900/20',
-    empty: 'border-blue-500/30 text-blue-400/60',
-    count: 'text-blue-400/60',
+    code:  'bg-nc-accent-hover text-nc-on-accent/80 border-nc-accent-hover',
+    title: 'text-nc-on-accent',
+    add:   'text-nc-on-accent/80 hover:bg-white/10 hover:text-nc-on-accent',
+    proc:  'bg-nc-accent-hover/70 border-nc-accent-hover text-nc-on-accent/80',
+    pcode: 'text-nc-on-accent/80',
+    del:   'text-nc-on-accent/70 hover:text-nc-on-accent hover:bg-black/20',
+    empty: 'border-nc-on-accent/30 text-nc-on-accent/70',
+    count: 'text-nc-on-accent/70',
   } : {
     card:  'border-gray-200 bg-white',
     code:  'bg-gray-100 text-gray-700 border-gray-200',
@@ -1855,7 +1855,7 @@ function OperatingChevronCard({
         paddingBottom: '10px',
         paddingLeft: isFirst ? '10px' : `${N + 6}px`,
         paddingRight: isLast ? '10px' : `${N + 6}px`,
-        filter: 'drop-shadow(1px 0 0 #bfdbfe) drop-shadow(-1px 0 0 #bfdbfe) drop-shadow(0 1px 0 #bfdbfe) drop-shadow(0 -1px 0 #bfdbfe)',
+        filter: 'drop-shadow(1px 0 0 var(--nc-line-strong)) drop-shadow(-1px 0 0 var(--nc-line-strong)) drop-shadow(0 1px 0 var(--nc-line-strong)) drop-shadow(0 -1px 0 var(--nc-line-strong))',
       }}
     >
       <div className="flex items-start justify-between gap-1">
@@ -1953,7 +1953,7 @@ function ProcessesTab() {
       </div>
 
       {/* ── CANVAS ── */}
-      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #cbd5e1', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--nc-line-strong)' }}>
 
         {/* ══════════ STRATEGIC BAND ══════════ */}
         <div className="bg-nc-accent">
@@ -1997,7 +1997,7 @@ function ProcessesTab() {
 
         {/* ══════════ OPERATING BAND ══════════ */}
         <div style={{ background: 'rgb(var(--nc-bg-rgb))' }}>
-          <div className="px-5 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(249,115,22,0.12)' }}>
+          <div className="px-5 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgb(var(--nc-line-rgb))' }}>
             <div className="flex items-center gap-3">
               <div className="w-1 h-7 rounded-full bg-orange-400" />
               <div>
@@ -2032,8 +2032,8 @@ function ProcessesTab() {
         <BandConnector label="Procesos de soporte habilitan los procesos misionales" arrowUp />
 
         {/* ══════════ SUPPORT BAND ══════════ */}
-        <div style={{ background: 'rgba(245,243,255,0.5)' }}>
-          <div className="px-5 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(147,51,234,0.08)' }}>
+        <div style={{ background: 'rgb(var(--nc-hover-rgb) / 0.5)' }}>
+          <div className="px-5 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgb(var(--nc-line-rgb))' }}>
             <div className="flex items-center gap-3">
               <div className="w-1 h-7 rounded-full bg-gray-400" />
               <div>

@@ -222,7 +222,7 @@ function StatCard({
         <Icon className={cn('h-5 w-5', color.startsWith('bg-sem-') ? 'text-sem-ink' : 'text-white')} />
       </div>
       <div>
-        <p className="text-[11px] text-blue-200">{label}</p>
+        <p className="text-[11px] text-white/80">{label}</p>
         <p className="text-xl font-bold text-white leading-tight">{value}</p>
       </div>
     </div>
@@ -608,7 +608,7 @@ function ProjectsPageContent() {
       {pageTab === 'projects' && <>
 
       {/* ── Banner ── */}
-      <div className="bg-gray-50 from-nc-accent px-6 py-5">
+      <div className="bg-nc-text px-6 py-5">
         <div className="flex flex-wrap gap-3">
           <StatCard label="Total Proyectos"      value={stats?.total ?? 0}       icon={ClipboardList}  color="bg-blue-500"   />
           <StatCard label="En Plan Anual"        value={stats?.inPlan ?? 0}      icon={CheckCircle2}   color="bg-sem-verde"/>
@@ -1282,9 +1282,9 @@ function ProjectsPageContent() {
 
       {/* ── Global styles ── */}
       <style jsx global>{`
-        .label-sm { display:block; margin-bottom:4px; font-size:12px; font-weight:500; color:#64748b; }
-        .input-sm { width:100%; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; padding:6px 10px; font-size:13px; color:#1e293b; outline:none; transition:box-shadow 0.15s; }
-        .input-sm:focus { box-shadow:0 0 0 2px #3b82f6; border-color:#3b82f6; background:white; }
+        .label-sm { display:block; margin-bottom:4px; font-size:12px; font-weight:500; color:var(--nc-muted); }
+        .input-sm { width:100%; border-radius:8px; border:1px solid var(--nc-line); background:var(--nc-bg); padding:6px 10px; font-size:13px; color:var(--nc-text); outline:none; transition:box-shadow 0.15s; }
+        .input-sm:focus { box-shadow:0 0 0 2px var(--nc-accent); border-color:var(--nc-accent); background:var(--nc-panel); }
         .input-sm:disabled { opacity:0.5; cursor:not-allowed; }
       `}</style>
     </div>

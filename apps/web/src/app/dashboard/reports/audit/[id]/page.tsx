@@ -35,11 +35,11 @@ const ACTION_STATUS_LABELS: Record<string, string> = {
   PENDING: 'Pendiente', IN_PROGRESS: 'En Curso', COMPLETED: 'Completada', OVERDUE: 'Vencida',
 };
 const OPINION_CONFIG: Record<string, { label: string; color: string; bg: string; border: string; text: string }> = {
-  SATISFACTORY:     { label: 'Satisfactorio',     color: SEMAFORO.verde, bg: '#ffffff', border: SEMAFORO.verde, text: 'No se identificaron hallazgos significativos abiertos. La gestión de control interno opera de manera efectiva.' },
-  NEEDS_IMPROVEMENT:{ label: 'Con Observaciones', color: SEMAFORO.amarillo, bg: '#ffffff', border: SEMAFORO.amarillo, text: 'Se identificaron oportunidades de mejora en procesos de control. Se requiere implementar las acciones correctivas recomendadas.' },
-  UNSATISFACTORY:   { label: 'Insatisfactorio',   color: SEMAFORO.naranja, bg: '#ffffff', border: SEMAFORO.naranja, text: 'Se identificaron deficiencias significativas de control que requieren atención prioritaria de la administración.' },
-  CRITICAL:         { label: 'Crítico',            color: SEMAFORO.rojo, bg: '#ffffff', border: SEMAFORO.rojo, text: 'Se identificaron deficiencias críticas de control que requieren acción inmediata. Se eleva al Comité de Auditoría.' },
-  NOT_RATED:        { label: 'Sin Calificación',   color: SEMAFORO.gris, bg: '#ffffff', border: SEMAFORO.gris, text: 'Trabajo de asesoría/investigación especial. No aplica calificación de opinión estándar.' },
+  SATISFACTORY:     { label: 'Satisfactorio',     color: SEMAFORO.verde, bg: 'var(--nc-panel)', border: SEMAFORO.verde, text: 'No se identificaron hallazgos significativos abiertos. La gestión de control interno opera de manera efectiva.' },
+  NEEDS_IMPROVEMENT:{ label: 'Con Observaciones', color: SEMAFORO.amarillo, bg: 'var(--nc-panel)', border: SEMAFORO.amarillo, text: 'Se identificaron oportunidades de mejora en procesos de control. Se requiere implementar las acciones correctivas recomendadas.' },
+  UNSATISFACTORY:   { label: 'Insatisfactorio',   color: SEMAFORO.naranja, bg: 'var(--nc-panel)', border: SEMAFORO.naranja, text: 'Se identificaron deficiencias significativas de control que requieren atención prioritaria de la administración.' },
+  CRITICAL:         { label: 'Crítico',            color: SEMAFORO.rojo, bg: 'var(--nc-panel)', border: SEMAFORO.rojo, text: 'Se identificaron deficiencias críticas de control que requieren acción inmediata. Se eleva al Comité de Auditoría.' },
+  NOT_RATED:        { label: 'Sin Calificación',   color: SEMAFORO.gris, bg: 'var(--nc-panel)', border: SEMAFORO.gris, text: 'Trabajo de asesoría/investigación especial. No aplica calificación de opinión estándar.' },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function KpiBox({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
     <div className="border border-gray-200 rounded-xl p-3 text-center" style={color ? { borderTop: `3px solid ${color}` } : undefined}>
-      <p className="text-xl font-bold" style={{ color: '#1e293b' }}>{value}</p>
+      <p className="text-xl font-bold" style={{ color: 'var(--nc-text)' }}>{value}</p>
       <p className="text-[11px] text-gray-500 mt-0.5 leading-tight">{label}</p>
     </div>
   );
@@ -351,7 +351,7 @@ function ReportContent({ id }: { id: string }) {
                overallOpinion === 'CRITICAL' || overallOpinion === 'UNSATISFACTORY' ? '✗' : '!'}
             </div>
             <div>
-              <p className="text-base font-bold" style={{ color: SEMAFORO_INK }}>{opinion.label}</p>
+              <p className="text-base font-bold text-nc-text">{opinion.label}</p>
               <p className="text-sm text-gray-600 mt-1 leading-relaxed">{opinion.text}</p>
               {audit.overallConclusion && (
                 <p className="text-sm text-gray-700 mt-2 pt-2 border-t border-gray-200 italic leading-relaxed">

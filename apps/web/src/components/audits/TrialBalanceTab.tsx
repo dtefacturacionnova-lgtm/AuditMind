@@ -74,7 +74,7 @@ function LinkToPaperModal({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b bg-nc-accent">
           <p className="text-sm font-semibold text-white">Vincular cuentas a papel de trabajo</p>
-          <button onClick={onClose} className="text-white/60 hover:text-white"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="text-white/90 hover:text-white"><X className="h-4 w-4" /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">

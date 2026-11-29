@@ -147,7 +147,7 @@ function buildGraph(
       },
       markerEnd: { type: MarkerType.ArrowClosed, color: style.color },
       label: `${style.label}${bajaConfianza ? ' · baja confianza' : ''}${e.confirmadoPorAuditor ? ' ✓' : ''}`,
-      labelStyle: { fontSize: 9, fill: '#6b7280' },
+      labelStyle: { fontSize: 9, fill: 'var(--nc-muted)' },
       labelBgStyle: { fill: 'white', fillOpacity: 0.85 },
       labelBgPadding: [3, 1] as [number, number],
       labelBgBorderRadius: 3,
@@ -244,12 +244,12 @@ function EvidenceGraphInner({ auditId }: EvidenceGraphViewProps) {
           nodesDraggable
           elementsSelectable
         >
-          <Background gap={16} size={1} color="#e5e7eb" />
+          <Background gap={16} size={1} color="var(--nc-line)" />
           <Controls className="!bg-white !border !border-gray-200 !rounded-xl !shadow-sm" />
           <MiniMap
             nodeColor={(n) => {
               const d = n.data as unknown as EntityNodeData;
-              return ENTITY_STYLE[d.tipo]?.dot ?? '#d1d5db';
+              return ENTITY_STYLE[d.tipo]?.dot ?? 'var(--nc-line-strong)';
             }}
             className="!bg-white !border !border-gray-200 !rounded-xl"
             pannable

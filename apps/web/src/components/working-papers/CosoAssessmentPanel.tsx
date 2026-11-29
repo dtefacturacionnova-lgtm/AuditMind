@@ -30,7 +30,7 @@ function ScoreRing({ score, size = 76 }: { score: number; size?: number }) {
 
   return (
     <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size}>
-      <circle cx={cx} cy={cx} r={r} fill="none" stroke="#e5e7eb" strokeWidth="6" />
+      <circle cx={cx} cy={cx} r={r} fill="none" stroke="var(--nc-line)" strokeWidth="6" />
       <circle
         cx={cx} cy={cx} r={r}
         fill="none" stroke={color} strokeWidth="6"
@@ -38,10 +38,10 @@ function ScoreRing({ score, size = 76 }: { score: number; size?: number }) {
         strokeLinecap="round"
         transform={`rotate(-90 ${cx} ${cx})`}
       />
-      <text x={cx} y={cx + 4} textAnchor="middle" fontSize={size * 0.22} fontWeight="bold" fill="#1f2937">
+      <text x={cx} y={cx + 4} textAnchor="middle" fontSize={size * 0.22} fontWeight="bold" fill="var(--nc-text)">
         {Math.round(score)}
       </text>
-      <text x={cx} y={cx + size * 0.22} textAnchor="middle" fontSize={size * 0.10} fill="#9ca3af">
+      <text x={cx} y={cx + size * 0.22} textAnchor="middle" fontSize={size * 0.10} fill="var(--nc-muted)">
         /100
       </text>
     </svg>

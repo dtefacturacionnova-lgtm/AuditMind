@@ -399,17 +399,17 @@ export default function DashboardPage() {
         {/* Sección universal: timeline + deadlines + findings */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* AI Stats */}
-          <div className="rounded-xl border border-slate-200 bg-gray-50 from-nc-accent p-5 text-white shadow-sm">
+          <div className="rounded-xl border border-nc-text bg-nc-text p-5 text-white shadow-sm">
             <div className="flex items-center gap-2 mb-3">
-              <Bot className="h-5 w-5 text-blue-300" />
-              <span className="text-sm font-medium text-blue-100">Motor IA — Este mes</span>
+              <Bot className="h-5 w-5 text-white/90" />
+              <span className="text-sm font-medium text-white/80">Motor IA — Este mes</span>
             </div>
             <p className="text-4xl font-bold">{kpis?.aiInteractionsThisMonth ?? 0}</p>
-            <p className="text-sm text-blue-200 mt-1">interacciones con agentes</p>
-            <div className="mt-4 flex gap-2 text-xs text-blue-300">
-              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">Minerva</span>
-              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">Scriptorium</span>
-              <span className="rounded-[3px] bg-blue-800/50 px-2 py-0.5">+12 agentes</span>
+            <p className="text-sm text-white/80 mt-1">interacciones con agentes</p>
+            <div className="mt-4 flex gap-2 text-xs text-white">
+              <span className="rounded-[3px] bg-white/15 px-2 py-0.5">Minerva</span>
+              <span className="rounded-[3px] bg-white/15 px-2 py-0.5">Scriptorium</span>
+              <span className="rounded-[3px] bg-white/15 px-2 py-0.5">+12 agentes</span>
             </div>
           </div>
 

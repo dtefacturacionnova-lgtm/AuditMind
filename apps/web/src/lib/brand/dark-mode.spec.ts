@@ -46,6 +46,14 @@ describe('tokens del modo oscuro', () => {
     for (const g of [D.bg, D.panel, D.hover]) expect(contrastRatio(D.muted, g)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('el texto tenue «de texto» (text-gray-400/500) pasa 4.5:1 también sobre los fondos suaves de los cuatro colores; en claro es el gris de apoyo', () => {
+    for (const g of [D.bg, D.panel, D.hover, ...NC_TINTED.flatMap((c) => [dd[`${c}T1` as keyof typeof dd], dd[`${c}T2` as keyof typeof dd]])]) {
+      expect(contrastRatio(dd.mutedText, g)).toBeGreaterThanOrEqual(NC_TEXT_MIN_CONTRAST);
+    }
+    expect(dl.mutedText).toBe(NC_LIGHT.muted);
+    expect(dd.mutedText).not.toBe(D.muted); // el gris de apoyo solo no alcanza sobre el fondo suave del ocre
+  });
+
   it('la tinta sobre rellenos de color pasa 4.5:1 sobre el ocre, el verde, el naranja y el rojo del oscuro', () => {
     for (const c of ['accent', 'accentHover', 'success', 'warning', 'danger'] as const) {
       expect(contrastRatio(DARK_INK_ON_FILL, D[c])).toBeGreaterThanOrEqual(4.5);
@@ -73,7 +81,7 @@ describe('reglas generadas del modo oscuro', () => {
   });
 
   it('textos tenues, textos de color y texto sobre rellenos', () => {
-    expect(dark).toContain(':is(.text-gray-300, .text-gray-400, .text-slate-300, .text-slate-400) { color: rgb(var(--nc-muted-rgb)); }');
+    expect(dark).toContain(':is(.text-gray-300, .text-gray-400, .text-gray-500, .text-slate-300, .text-slate-400, .text-slate-500) { color: rgb(var(--nc-muted-text-rgb)); }');
     expect(dark).toContain('.placeholder\\:text-gray-400');
     expect(dark).toMatch(/\.text-red-600[^{]*\{ color: rgb\(var\(--nc-danger-text-rgb\)\); \}/);
     expect(dark).toMatch(/\.text-blue-600[^{]*\{ color: rgb\(var\(--nc-accent-text-rgb\)\); \}/);

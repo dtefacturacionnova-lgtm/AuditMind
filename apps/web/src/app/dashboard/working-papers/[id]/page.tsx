@@ -1223,14 +1223,14 @@ export default function WpDetailPage() {
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             {/* Franja superior: auditoría + ruta */}
             <div className="bg-nc-accent px-5 py-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0 text-xs text-blue-200">
+              <div className="flex items-center gap-2 min-w-0 text-xs text-nc-on-accent/80">
                 <FileText className="h-3.5 w-3.5 shrink-0 text-blue-300" />
                 <span className="font-semibold text-white truncate">{wp.audit?.title ?? '—'}</span>
                 {wp.folder && (
                   <>
                     <ChevronRight className="h-3 w-3 shrink-0 text-blue-400" />
                     <Folder className="h-3 w-3 shrink-0 text-amber-300" />
-                    <span className="truncate text-blue-200">
+                    <span className="truncate text-nc-on-accent/80">
                       <span className="font-mono">{wp.folder.ref}</span>
                       {' — '}{wp.folder.name}
                     </span>

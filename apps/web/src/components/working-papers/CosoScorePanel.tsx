@@ -292,10 +292,10 @@ export function CosoScorePanel({ sections }: Props) {
             <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Forma del SCI — riesgo promedio por componente (1-4)</p>
             <ResponsiveContainer width="100%" height={220}>
               <RadarChart data={radarData} outerRadius="75%">
-                <PolarGrid stroke="#e5e7eb" />
+                <PolarGrid stroke="var(--nc-line)" />
                 <PolarAngleAxis dataKey="component" tick={{ fontSize: 10 }} />
                 <PolarRadiusAxis domain={[0, 4]} tick={{ fontSize: 9 }} tickCount={5} />
-                <Radar dataKey="riesgo" stroke="#7c3aed" fill="#7c3aed" fillOpacity={0.25} />
+                <Radar dataKey="riesgo" stroke="var(--nc-accent)" fill="var(--nc-accent)" fillOpacity={0.25} />
                 <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => v.toFixed(2)} />
               </RadarChart>
             </ResponsiveContainer>
@@ -338,10 +338,10 @@ export function CosoScorePanel({ sections }: Props) {
             <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 9 }} unit="%" />
             <YAxis type="category" dataKey="label" width={140} tick={{ fontSize: 10 }} />
             <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => `${v.toFixed(0)}%`} />
-            <ReferenceLine x={totalConfidencePct} stroke="#6b7280" strokeDasharray="4 4" label={{ value: `${totalConfidencePct.toFixed(0)}% global`, fontSize: 9, fill: '#6b7280', position: 'top' }} />
+            <ReferenceLine x={totalConfidencePct} stroke="var(--nc-muted)" strokeDasharray="4 4" label={{ value: `${totalConfidencePct.toFixed(0)}% global`, fontSize: 9, fill: 'var(--nc-muted)', position: 'top' }} />
             <Bar dataKey="confidencePct" radius={[0, 4, 4, 0]}>
-              {componentBarData.map((d, i) => <Cell key={i} fill={d.hasData ? riskColor(d.confidencePct) : '#e5e7eb'} />)}
-              <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: '#64748b' }} />
+              {componentBarData.map((d, i) => <Cell key={i} fill={d.hasData ? riskColor(d.confidencePct) : 'var(--nc-line)'} />)}
+              <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: 'var(--nc-muted)' }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -362,7 +362,7 @@ export function CosoScorePanel({ sections }: Props) {
               />
               <Bar dataKey="confidencePct" radius={[0, 4, 4, 0]}>
                 {allPrinciplesData.map((d, i) => <Cell key={i} fill={riskColor(d.confidencePct)} />)}
-                <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: '#64748b' }} />
+                <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: 'var(--nc-muted)' }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -407,7 +407,7 @@ export function CosoPrincipleMiniChart({ section, componentMeta }: {
           />
           <Bar dataKey="confidencePct" radius={[0, 4, 4, 0]}>
             {data.map((d, i) => <Cell key={i} fill={riskColor(d.confidencePct as number)} />)}
-            <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: '#64748b' }} />
+            <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: 'var(--nc-muted)' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>

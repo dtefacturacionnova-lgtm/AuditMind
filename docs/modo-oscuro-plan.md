@@ -1,6 +1,6 @@
 # Plan del modo oscuro de Nova Criterio
 
-**Estado:** aprobado (2026-11-29). Fases 0 y 1 HECHAS (sección 4 bis); el interruptor y el selector todavía no existen, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
+**Estado:** aprobado (2026-11-29). Fases 0 a 3 HECHAS (secciones 4 bis y 4 ter); el interruptor y el selector todavía no existen, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
 **Regla de siempre:** solo presentación. No se cambian opciones, textos ni lógica. Cada fase termina con `tsc`, lint, jest y `next build` en verde, y con capturas.
 
 ## 1. Dónde estamos
@@ -76,6 +76,22 @@ Causas de raíz encontradas (casi todos los fallos venían de seis):
 - Universo: clases armadas con texto (`bg-sky-100 text-sky-700`) que Tailwind no genera: el texto sale negro también en claro (error de las dos versiones).
 - Variantes `hover:text-*`: en oscuro conservan el color base (la regla cubre la clase sin `hover:`). Aceptable; revisar si molesta.
 - Fuera del alcance del oscuro, pero visto: en claro `text-gray-400` da ~3.3:1 sobre blanco.
+
+## 4 ter. Resultado de las fases 2 y 3 (2026-11-29, Sonnet)
+
+**Fase 2, colores sueltos.** De los ~25 archivos con hexadecimales quedan solo los que no son interfaz, anotados en `colores-sueltos.spec.ts` con su razón (manifiesto de la PWA, color de marca de la organización cliente, valores por defecto de las herramientas de PDF, la ventana de impresión de antigüedad de cartera, la barra lateral sin usar y la hoja del informe de índice). Los gráficos leen los tokens: `stroke`/`fill` con `var(--nc-*)` (comprobado en el navegador que el atributo SVG resuelve al valor del tema) en Benford, DTE, COSO (anillo y radar), Calidad, anillos de hallazgos y planes, `AnalyticsCharts` y los tres grafos de React Flow (minimapa, aristas y leyenda). Sin gancho `useThemeColors`: no hizo falta, porque las variables hexadecimales ya cambian con el tema.
+- Informe de auditoría (`reports/audit/[id]`): colores en línea (`#1e293b`, fondo `#ffffff`, tinta del semáforo sobre el panel) pasados a tokens → 49 → 0 fallos en oscuro.
+- Textos `text-blue-100/200/300/400` sobre rellenos ocre pasados a `text-nc-on-accent`; `text-white/50-70` subido a `/90`.
+- **Fallo encontrado y corregido (también en claro, ya estaba en producción):** el barrido de degradados había dejado `bg-gray-50 from-nc-accent` con texto blanco en 5 bandas (tarjeta «Motor IA» del dashboard, cabecera de Proyectos, Mapa Estratégico y los modales de metodología CAATs y de guardar como papel): texto blanco sobre fondo claro. Ahora son bandas de tinta (`bg-nc-text`) y una prueba nueva impide que quede un `from-/via-` suelto.
+- Token nuevo `mutedText` (en claro es el gris de apoyo tal cual; en oscuro se aclara lo justo para pasar 4.6:1 también sobre los fondos suaves de los cuatro colores) para `text-gray/slate-300/400/500`. Hacía falta: el gris de apoyo daba 4.1:1 sobre el fondo suave del ocre en los nodos del grafo de papeles.
+
+**Fase 3, lienzos propios.**
+- **Hoja clara** `.nc-paper` (generada en `nc-bridge.css`): dentro, los tokens, las variables hexadecimales y los nombres de color de Tailwind valen lo del tema claro aunque la app esté en oscuro, y las reglas del oscuro la excluyen. La usa el informe de índice de papeles (`WorkingPaperIndexReport`, que se imprime). Verificado: con la app en oscuro, el informe sigue claro y su botón ocre conserva el ocre del claro.
+- **React Flow**: variables `--xy-*` apuntan a los tokens (lienzo, controles, aristas, minimapa). Grafo de papeles verificado en oscuro: 0 fallos de contraste.
+- Visor de PDF: las páginas de pdf.js y el `iframe` son papel blanco por naturaleza; el marco que los rodea ya sigue el tema. Modales: el velo `bg-black/NN` sirve en los dos temas.
+- Medido en oscuro con la herramienta de la fase 0: dashboard, universo, proyectos, planes/[id], mapa estratégico, hallazgo, informe de auditoría y grafo de papeles → 0 fallos de texto (el único «fallo» restante es un emoji).
+
+**Sin verificar visualmente (queda para la fase 5):** `working-papers/[id]` (matrices, Benford/COSO con datos reales), anotador de fotos, páginas públicas de firma, impresión desde el tema oscuro (el navegador imprimiría con los colores del oscuro: hay que forzar el claro en `@media print`) y los grises del informe de índice (`#9ca3af` a 9 px, `#d1d5db` en los guiones), que dan poco contraste también en claro.
 
 ## 5. Riesgos
 

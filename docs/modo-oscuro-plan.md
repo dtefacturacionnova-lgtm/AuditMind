@@ -1,6 +1,6 @@
 # Plan del modo oscuro de Nova Criterio
 
-**Estado:** propuesta para aprobar (2026-11-29). Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
+**Estado:** aprobado (2026-11-29). Fases 0 y 1 HECHAS (sección 4 bis); el interruptor y el selector todavía no existen, así que producción sigue en claro. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
 **Regla de siempre:** solo presentación. No se cambian opciones, textos ni lógica. Cada fase termina con `tsc`, lint, jest y `next build` en verde, y con capturas.
 
 ## 1. Dónde estamos
@@ -51,6 +51,31 @@ Orden de pantallas para la revisión (de mayor a menor uso): acceso, dashboard, 
 - **Contraste automático:** el script de la fase 0 se reutiliza al final; cada texto visible debe dar 4.5:1 o más (3:1 para íconos y texto grande), y el error en rojo solo como ícono.
 - **Sin regresión en claro:** el tema claro no cambia: las pruebas de `palette-bridge` y `shell` deben seguir en verde, y las capturas en claro se comparan antes y después.
 - **Escala de grises e impresión:** no cambian (el informe sigue claro).
+
+## 4 bis. Resultado de las fases 0 y 1 (2026-11-29, Opus)
+
+**Fase 0, auditoría.** Herramienta: `apps/web/scripts/dark-contrast-audit.js` (se pega en la consola con la app local; fuerza el oscuro sin guardar nada y apaga las transiciones, que con el panel oculto dejaban colores a medio cambiar). Se midieron 13 pantallas: dashboard, auditorías (lista y detalle), hallazgos, riesgos, planes, comité, informe, horas, cartera, universo, QAIP y portal.
+
+Causas de raíz encontradas (casi todos los fallos venían de seis):
+1. **Texto tenue** `text-gray-400`/`slate-400` (y `gray-300`): 3.3:1 sobre el panel. Era el fallo más frecuente (hasta 40 por pantalla).
+2. **Texto de color** `text-red-600`, `text-blue-600`, `text-amber-500`…: el rojo de la marca da 3.2:1 sobre el panel y el ocre 4.4:1.
+3. **Texto blanco sobre rellenos** (`bg-nc-accent`/`bg-blue-600` con `text-white`): el «blanco» del puente es el panel oscuro → 4.4:1 sobre el ocre.
+4. **Campos de formulario**: texto negro (los campos no heredan el color) o fondo blanco del navegador.
+5. **Texto sin color propio** (celdas, párrafos): negro sobre el petróleo (1.7:1).
+6. **Fondos suaves** al 8 %: casi iguales entre colores; y `bg-gray-200` con texto tenue (4.0:1).
+
+**Fase 1, correcciones (solo con el tema oscuro; el claro no cambia y una prueba lo vigila).**
+- Tokens (`lib/brand/tokens.ts`): fondos suaves en oscuro al 16/24/36 % (`NC_TINT_ALPHA_DARK`); nuevas tintas `accentText`, `successText`, `warningText`, `dangerText` que en oscuro mezclan el color con el texto principal lo justo para pasar 4.6:1 sobre el fondo, el panel y sus fondos suaves (en claro son el color tal cual).
+- Reglas del oscuro generadas en `nc-bridge.css` (`darkOverrides` en `palette-bridge.ts`, para el oscuro elegido y el del sistema): `color-scheme: dark`; color del texto y fondo en `body`; campos con fondo del panel y color heredado (con especificidad cero, así las clases siguen mandando); placeholder y `text-gray/slate-300/400` → texto secundario; `bg-gray-200` → hover; `text-{color}-400…800` → la tinta de texto de su color; texto blanco u oscuro sobre rellenos de color → tinta `#0B0E14`.
+- Pruebas: `dark-mode.spec.ts` (contraste real de cada combinación, todas las paletas cubiertas, el CSS del repositorio es el generado, el claro sin cambios).
+- **Resultado medido:** auditorías 78 → 0 fallos; QAIP 45 → 0; comité 21 → 0; horas 13 → 0 (49 campos ilegibles → 0); informe 49 → 9.
+
+**Lo que queda para las fases 2 y 3 (Sonnet), ya ubicado:**
+- Informe de auditoría: párrafos con color `#1e293b` en estilo en línea (8) y un bloque con fondo blanco en línea.
+- Tarjeta del dashboard: textos `text-blue-100/200` sobre el relleno ocre (tono claro usado como texto «inverso»: en oscuro el tono 100 es oscuro). Pasar a `text-nc-on-accent`.
+- Universo: clases armadas con texto (`bg-sky-100 text-sky-700`) que Tailwind no genera: el texto sale negro también en claro (error de las dos versiones).
+- Variantes `hover:text-*`: en oscuro conservan el color base (la regla cubre la clase sin `hover:`). Aceptable; revisar si molesta.
+- Fuera del alcance del oscuro, pero visto: en claro `text-gray-400` da ~3.3:1 sobre blanco.
 
 ## 5. Riesgos
 

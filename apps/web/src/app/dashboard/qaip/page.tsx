@@ -44,7 +44,7 @@ function Semaforo({ result }: { result: AcceptanceRating }) {
       }`} />
       <div>
         <p className={`text-sm font-bold ${cfg.color}`}>Resultado global: {cfg.label}</p>
-        <p className="text-xs text-gray-500">Se calcula automáticamente como la peor calificación de todos los standards.</p>
+        <p className={`text-xs ${cfg.color}`}>Se calcula automáticamente como la peor calificación de todos los standards.</p>
       </div>
     </div>
   );

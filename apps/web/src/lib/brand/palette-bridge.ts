@@ -108,6 +108,54 @@ const rgbBlock = (p: NcPalette, indent: string) => {
 
 export const BRIDGE_SCOPE = '.nc-shell, .nc-bridge';
 
+// ─── Modo oscuro (plan docs/modo-oscuro-plan.md, fase 1) ─────────────────────────────────────────────────────────────────────────────────────────────
+// Reglas que SOLO aplican con el tema oscuro (el claro no cambia). Salen de la auditoría de contraste de la fase 0: los textos tenues (gray-300/400),
+// los textos de color (red-600, blue-600…), el texto blanco sobre rellenos de color, los campos de formulario y el texto que no tenía color propio.
+
+/** Paletas con color de estado y el token cuyo «texto» usan en oscuro. */
+const TINTED_TEXT: Readonly<Record<string, 'accent' | 'success' | 'warning' | 'danger'>> = {
+  blue: 'accent', emerald: 'success', green: 'success', red: 'danger', rose: 'danger', amber: 'warning', yellow: 'warning', orange: 'warning',
+};
+const TEXT_SHADES = ['400', '500', '600', '700', '800'];
+const FILL_SHADES = ['400', '500', '600', '700', '800'];
+const DARK_TEXT_ON_FILL = ['700', '800', '900', '950'];
+
+const esc = (c: string) => c.replace(/:/g, '\\:').replace(/\//g, '\\/');
+
+/** Tinta del texto sobre un relleno de color en oscuro (la del semáforo): pasa 4.5:1 sobre el ocre, el verde, el naranja y el rojo de la marca. */
+export const DARK_INK_ON_FILL = '#0B0E14';
+
+export function darkOverrides(prefix: string, indent = ''): string {
+  const S = `${prefix} :is(${BRIDGE_SCOPE})`;
+  const textColor: string[] = [];
+  for (const [pal, tok] of Object.entries(TINTED_TEXT)) {
+    const sel = TEXT_SHADES.map((sh) => `.text-${pal}-${sh}`).join(', ');
+    textColor.push(`${S} :is(${sel}) { color: rgb(var(${ncRgbVarName(`${tok}Text` as NcAnyKey)})); }`);
+  }
+  const fills = [
+    '.bg-nc-accent', '.bg-nc-accent-hover', '.bg-nc-success', '.bg-nc-warning', '.bg-nc-danger',
+    ...Object.keys(TINTED_TEXT).flatMap((pal) => FILL_SHADES.map((sh) => `.bg-${pal}-${sh}`)),
+  ].join(', ');
+  const onFill = [
+    '.text-white', '.text-nc-on-accent',
+    ...Object.keys(TINTED_TEXT).flatMap((pal) => DARK_TEXT_ON_FILL.map((sh) => `.text-${pal}-${sh}`)),
+    ...['gray', 'slate'].flatMap((pal) => DARK_TEXT_ON_FILL.map((sh) => `.text-${pal}-${sh}`)),
+  ].join(', ');
+  const field = ':where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea)';
+  const lines = [
+    `${prefix} { color-scheme: dark; }`,
+    `${prefix} body { color: rgb(var(--nc-text-rgb)); background-color: rgb(var(--nc-bg-rgb)); }`,
+    `${S} ${field} { background-color: rgb(var(--nc-panel-rgb)); color: inherit; }`,
+    `${S} ::placeholder { color: rgb(var(--nc-muted-rgb)); opacity: 1; }`,
+    `${S} :is(.text-gray-300, .text-gray-400, .text-slate-300, .text-slate-400) { color: rgb(var(--nc-muted-rgb)); }`,
+    `${S} :is(${['gray', 'slate'].flatMap((pal) => ['300', '400'].map((sh) => '.' + esc(`placeholder:text-${pal}-${sh}`))).join(', ')})::placeholder { color: rgb(var(--nc-muted-rgb)); }`,
+    `${S} :is(.bg-gray-200, .bg-slate-200) { background-color: rgb(var(--nc-hover-rgb)); }`,
+    ...textColor,
+    `${S} :is(${fills}):is(${onFill}), ${S} :is(${fills}) :is(.text-white, .text-nc-on-accent) { color: ${DARK_INK_ON_FILL}; }`,
+  ];
+  return lines.map((l) => indent + l).join('\n');
+}
+
 /** El contenido de `src/app/nc-bridge.css` (generado: no se edita a mano; `palette-bridge.spec.ts` lo comprueba). */
 export function bridgeCss(): string {
   const scope: string[] = [];
@@ -140,6 +188,13 @@ ${rgbBlock(NC_DARK, '    ')}
 
 ${BRIDGE_SCOPE} {
 ${scope.join('\n')}
+}
+
+/* Modo oscuro: correcciones de contraste que solo aplican con el tema oscuro (plan docs/modo-oscuro-plan.md, fase 1). El claro no cambia. */
+${darkOverrides(":root[data-theme='dark']")}
+
+@media (prefers-color-scheme: dark) {
+${darkOverrides(":root:not([data-theme='light'])", '  ')}
 }
 
 /* Tipografía del diseño dentro del marco: títulos en Space Grotesk, cifras tabulares y las cifras/referencias (font-mono) en JetBrains Mono. */

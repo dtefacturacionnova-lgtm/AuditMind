@@ -107,7 +107,9 @@ describe('equivalencias de la marca', () => {
   });
   it('las versiones suaves se calculan mezclando el color sobre el panel', () => {
     expect(deriveTokens(NC_LIGHT).accentT1).toBe(blend(NC_LIGHT.accent, NC_LIGHT.panel, 0.08));
-    expect(deriveTokens(NC_DARK).dangerT3).toBe(blend(NC_DARK.danger, NC_DARK.panel, 0.28));
+    // en oscuro los fondos suaves son más fuertes (al 8 % no se distinguían sobre el petróleo): plan del modo oscuro, fase 1
+    expect(deriveTokens(NC_DARK).dangerT3).toBe(blend(NC_DARK.danger, NC_DARK.panel, 0.36));
+    expect(deriveTokens(NC_DARK).accentT1).toBe(blend(NC_DARK.accent, NC_DARK.panel, 0.16));
     expect(hexToChannels('#B8934A')).toBe('184 147 74');
     expect(blend('#000000', '#FFFFFF', 0.5)).toBe('#808080');
     expect(() => hexToChannels('rojo')).toThrow(/inválido/);

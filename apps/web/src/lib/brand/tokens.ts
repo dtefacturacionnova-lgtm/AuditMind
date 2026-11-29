@@ -142,6 +142,15 @@ export function blend(fg: string, bg: string, a: number): string {
 /** Opacidad de las tres versiones suaves de cada color (fondos de aviso, de seleccionado y de borde). */
 export const NC_TINT_ALPHA = { t1: 0.08, t2: 0.15, t3: 0.28 } as const;
 
+/**
+ * Modo oscuro (plan `docs/modo-oscuro-plan.md`, fase 1): sobre el petróleo, los fondos suaves al 8 % casi no se distinguen entre colores, así que en
+ * oscuro se suben. El claro no cambia.
+ */
+export const NC_TINT_ALPHA_DARK = { t1: 0.16, t2: 0.24, t3: 0.36 } as const;
+
+/** Contraste mínimo que buscan las tintas de texto calculadas (un poco por encima de 4.5:1 para no quedar al límite por redondeo). */
+export const NC_TEXT_MIN_CONTRAST = 4.6;
+
 export const NC_TINTED = ['accent', 'success', 'warning', 'danger'] as const;
 export type NcTinted = (typeof NC_TINTED)[number];
 
@@ -152,6 +161,7 @@ export const NC_DERIVED_KEYS = [
   'warningT1', 'warningT2', 'warningT3',
   'dangerT1', 'dangerT2', 'dangerT3',
   'successInk', 'warningInk', 'dangerInk',
+  'accentText', 'successText', 'warningText', 'dangerText',
 ] as const;
 export type NcDerivedKey = (typeof NC_DERIVED_KEYS)[number];
 
@@ -159,12 +169,27 @@ export type NcDerivedKey = (typeof NC_DERIVED_KEYS)[number];
  * Colores que no existen en el diseño como tales pero que las pantallas necesitan: un gris atenuado para íconos y textos de apoyo y un fondo suave de
  * cada color de estado (mezcla del color sobre el panel). Se calculan de la paleta de cada tema, así que siguen al tema claro u oscuro.
  */
-export function deriveTokens(p: NcPalette): Record<NcDerivedKey, string> {
+export function deriveTokens(p: NcPalette, theme: NcTheme = p === NC_DARK ? 'dark' : 'light'): Record<NcDerivedKey, string> {
+  const alpha = theme === 'dark' ? NC_TINT_ALPHA_DARK : NC_TINT_ALPHA;
   const out = { mutedSoft: blend(p.muted, p.panel, 0.7) } as Record<NcDerivedKey, string>;
   for (const c of NC_TINTED) {
-    out[`${c}T1` as NcDerivedKey] = blend(p[c], p.panel, NC_TINT_ALPHA.t1);
-    out[`${c}T2` as NcDerivedKey] = blend(p[c], p.panel, NC_TINT_ALPHA.t2);
-    out[`${c}T3` as NcDerivedKey] = blend(p[c], p.panel, NC_TINT_ALPHA.t3);
+    out[`${c}T1` as NcDerivedKey] = blend(p[c], p.panel, alpha.t1);
+    out[`${c}T2` as NcDerivedKey] = blend(p[c], p.panel, alpha.t2);
+    out[`${c}T3` as NcDerivedKey] = blend(p[c], p.panel, alpha.t3);
+  }
+  // Texto en color (text-red-600, text-blue-600…). En claro es el color tal cual (ya pasa 4.5:1). En oscuro el rojo y el naranja de la marca no
+  // llegan como texto sobre el panel, así que se mezclan con el texto principal lo justo para pasar sobre el fondo, el panel y los fondos suaves,
+  // conservando el matiz lo más posible.
+  for (const c of NC_TINTED) {
+    let text = p[c];
+    if (theme === 'dark') {
+      const grounds = [p.bg, p.panel, out[`${c}T1` as NcDerivedKey], out[`${c}T2` as NcDerivedKey]];
+      for (let a = 100; a >= 0; a -= 5) {
+        const candidate = blend(p[c], p.text, a / 100);
+        if (grounds.every((g) => contrastRatio(candidate, g) >= NC_TEXT_MIN_CONTRAST)) { text = candidate; break; }
+      }
+    }
+    out[`${c}Text` as NcDerivedKey] = text;
   }
   // Tinta de los textos fuertes sobre fondo suave (p. ej. text-emerald-700 sobre bg-emerald-50): el color de estado mezclado con el texto principal,
   // así queda más oscuro en el tema claro y más claro en el oscuro, y alcanza el contraste en los dos.

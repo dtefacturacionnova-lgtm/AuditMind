@@ -611,7 +611,7 @@ function ProjectsPageContent() {
       {pageTab === 'projects' && <>
 
       {/* ── Banner ── */}
-      <div className="bg-gradient-to-r from-[#0F2D4A] to-[#1a4a7a] px-6 py-5">
+      <div className="bg-gradient-to-r from-nc-accent to-nc-accent-hover px-6 py-5">
         <div className="flex flex-wrap gap-3">
           <StatCard label="Total Proyectos"      value={stats?.total ?? 0}       icon={ClipboardList}  color="bg-blue-500"   />
           <StatCard label="En Plan Anual"        value={stats?.inPlan ?? 0}      icon={CheckCircle2}   color="bg-emerald-500"/>

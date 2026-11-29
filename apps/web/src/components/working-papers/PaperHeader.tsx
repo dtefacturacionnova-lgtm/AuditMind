@@ -36,7 +36,7 @@ function FieldRow({
       <span
         className={[
           'flex-1 leading-tight break-words',
-          accent ? 'text-[11px] font-bold text-[#1A2B4A]' : 'text-[10px] text-gray-700',
+          accent ? 'text-[11px] font-bold text-nc-text' : 'text-[10px] text-gray-700',
           small ? 'text-[9px]' : '',
           auto ? 'italic text-gray-500' : '',
         ]
@@ -70,7 +70,7 @@ function SigRow({
           <span
             className={[
               'font-mono text-xs font-black',
-              auto ? 'text-[#2E5090]' : 'text-gray-300',
+              auto ? 'text-nc-accent' : 'text-gray-300',
             ].join(' ')}
           >
             {initials}
@@ -115,11 +115,11 @@ export function PaperHeader({ wp }: { wp: WorkingPaper }) {
               className="w-8 h-8 rounded object-contain"
             />
           ) : (
-            <div className="w-8 h-8 rounded bg-[#2E5090] flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded bg-nc-accent-hover flex items-center justify-center flex-shrink-0">
               <Building2 className="w-4 h-4 text-white" />
             </div>
           )}
-          <p className="text-[8px] font-bold text-center text-[#1A2B4A] uppercase leading-tight tracking-wide">
+          <p className="text-[8px] font-bold text-center text-nc-text uppercase leading-tight tracking-wide">
             {org?.name ?? 'Nova Criterio'}
           </p>
         </div>
@@ -134,14 +134,14 @@ export function PaperHeader({ wp }: { wp: WorkingPaper }) {
 
         {/* Col C: Ref + Firmas */}
         <div className="flex flex-col">
-          <div className="bg-[#2E5090] text-white text-center py-2.5">
+          <div className="bg-nc-accent-hover text-white text-center py-2.5">
             <p className="text-[7.5px] uppercase tracking-widest opacity-70 mb-0.5">
               Ref. Archivo
             </p>
             <p className="font-mono font-black text-xl leading-none">{ref}</p>
           </div>
 
-          <div className="grid grid-cols-2 border-t border-[#3a63a8]">
+          <div className="grid grid-cols-2 border-t border-nc-accent-hover">
             <div className="border-r border-gray-100 px-2 py-1 bg-blue-50">
               <p className="text-[7px] font-bold uppercase tracking-widest text-gray-400 text-center">
                 Firma
@@ -170,7 +170,7 @@ export function PaperHeader({ wp }: { wp: WorkingPaper }) {
       </div>
 
       {/* Barra de título */}
-      <div className="bg-[#1A2B4A] text-white text-center py-2 px-4">
+      <div className="bg-nc-accent text-white text-center py-2 px-4">
         <p className="text-xs font-black uppercase tracking-[0.14em]">{wp.title}</p>
       </div>
     </div>

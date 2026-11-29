@@ -21,7 +21,7 @@ export const BUY_AI_HREF = '/dashboard/billing/comprar?tipo=IA';
 export const BUY_STORAGE_HREF = '/dashboard/billing/comprar?tipo=ESPACIO';
 
 const BUY_LINK =
-  'inline-flex self-start items-center rounded-full border border-blue-300 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900 transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A]';
+  'inline-flex self-start items-center rounded-full border border-blue-300 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900 transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text';
 
 type UsageQuery = Pick<UseQueryResult<ClientUsage>, 'data' | 'isLoading' | 'isError' | 'refetch'>;
 type PackLimits = Pick<BillingLimits, 'packsAi' | 'packsStorage'> | null | undefined;

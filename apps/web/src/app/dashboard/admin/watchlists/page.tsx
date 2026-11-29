@@ -92,7 +92,7 @@ export default function WatchlistsPage() {
           <button
             onClick={() => triggerSync.mutate(undefined)}
             disabled={triggerSync.isPending}
-            className="flex items-center gap-2 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] disabled:opacity-40 transition-colors"
+            className="flex items-center gap-2 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-40 transition-colors"
           >
             {triggerSync.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             Sincronizar ahora

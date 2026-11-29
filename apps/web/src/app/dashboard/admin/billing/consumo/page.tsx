@@ -42,7 +42,7 @@ function Seg<T extends string>({ label, value, options, onChange }: { label: str
         <button
           key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}
           className={cn(
-            'rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F2D4A]',
+            'rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-nc-text',
             value === id ? 'bg-white font-semibold text-gray-900 shadow-sm' : 'text-gray-700 hover:text-gray-900',
           )}
         >

@@ -119,10 +119,10 @@ export default function AuditDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex items-center justify-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#0F2D4A]" />
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-nc-text" />
         </div>
       </div>
     );
@@ -130,12 +130,12 @@ export default function AuditDetailPage() {
 
   if (!audit) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex items-center justify-center flex-col gap-3">
           <AlertTriangle className="h-12 w-12 text-gray-400" />
           <p className="text-gray-600">Auditoría no encontrada</p>
-          <Link href="/dashboard/audits" className="text-[#0F2D4A] font-medium hover:underline">
+          <Link href="/dashboard/audits" className="text-nc-text font-medium hover:underline">
             Volver al listado
           </Link>
         </div>
@@ -186,7 +186,7 @@ export default function AuditDetailPage() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[#F0F4F8]">
+    <div className="flex flex-col h-screen bg-nc-bg">
       <Header />
 
       <div className="flex-1 overflow-auto">
@@ -277,7 +277,7 @@ export default function AuditDetailPage() {
                 {nextStatuses.length > 0 && (
                   <button
                     onClick={() => setShowStatusModal(true)}
-                    className="px-3 py-1.5 bg-[#0F2D4A] text-white rounded-lg text-sm font-medium hover:bg-[#1a3f5f] flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover flex items-center gap-1.5"
                   >
                     <Edit2 className="h-3.5 w-3.5" />
                     Cambiar Estado
@@ -312,14 +312,14 @@ export default function AuditDetailPage() {
                   onClick={() => setActiveTab(tab.key)}
                   className={`px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                     activeTab === tab.key
-                      ? 'text-[#0F2D4A] border-b-2 border-[#0F2D4A] bg-blue-50/30'
+                      ? 'text-nc-text border-b-2 border-nc-text bg-blue-50/30'
                       : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
                   }`}
                 >
                   {tab.label}
                   {tab.count !== undefined && (
                     <span className={`px-1.5 py-0.5 rounded-full text-xs ${
-                      activeTab === tab.key ? 'bg-[#0F2D4A] text-white' : 'bg-gray-200 text-gray-600'
+                      activeTab === tab.key ? 'bg-nc-accent text-white' : 'bg-gray-200 text-gray-600'
                     }`}>
                       {tab.count}
                     </span>
@@ -457,7 +457,7 @@ export default function AuditDetailPage() {
                   key={s}
                   onClick={() => handleStatusChange(s)}
                   disabled={updateStatus.isPending}
-                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-[#0F2D4A] hover:bg-blue-50/30 transition-colors text-left"
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-nc-text hover:bg-blue-50/30 transition-colors text-left"
                 >
                   <span className="font-medium text-gray-800">{STATUS_LABELS[s] ?? s}</span>
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[s]}`}>
@@ -472,7 +472,7 @@ export default function AuditDetailPage() {
               onChange={(e) => setStatusComment(e.target.value)}
               placeholder="Comentario (opcional)..."
               rows={3}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 mb-4"
+              className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30 mb-4"
             />
 
             <button
@@ -951,7 +951,7 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
           </div>
           <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#0F2D4A] rounded-full transition-all"
+              className="h-full bg-nc-accent rounded-full transition-all"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -1066,7 +1066,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
   const NewButton = () => (
     <Link
       href={newHref}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0F2D4A] text-white rounded-lg text-sm font-medium hover:bg-[#1a3f5f] transition-colors"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover transition-colors"
     >
       <Plus className="h-4 w-4" />
       Nuevo Hallazgo
@@ -1117,7 +1117,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
               <Link
                 key={finding.id}
                 href={`/dashboard/findings/${finding.id}`}
-                className="flex items-center gap-3 bg-gray-50 hover:bg-blue-50/40 border border-gray-200 hover:border-[#0F2D4A]/20 rounded-xl px-4 py-3 transition-colors group"
+                className="flex items-center gap-3 bg-gray-50 hover:bg-blue-50/40 border border-gray-200 hover:border-nc-text/20 rounded-xl px-4 py-3 transition-colors group"
               >
                 {/* Severity dot */}
                 <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${sev.dot}`} />
@@ -1156,7 +1156,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
                 )}
 
                 {/* Arrow */}
-                <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-[#0F2D4A] transition-colors" />
+                <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-nc-text transition-colors" />
               </Link>
             );
           })}
@@ -1279,7 +1279,7 @@ function AddTeamMemberForm({
         <select
           value={userId}
           onChange={e => setUserId(e.target.value)}
-          className="flex-1 min-w-[180px] border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+          className="flex-1 min-w-[180px] border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
         >
           <option value="">Seleccionar persona…</option>
           {available.map(u => (
@@ -1291,14 +1291,14 @@ function AddTeamMemberForm({
         <select
           value={role}
           onChange={e => setRole(e.target.value)}
-          className="border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+          className="border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
         >
           {TEAM_ROLE_OPTIONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
         </select>
         <button
           onClick={handleAdd}
           disabled={!userId || addMember.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0F2D4A] text-white text-xs font-semibold rounded-lg hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
         >
           {addMember.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
           Agregar
@@ -1360,7 +1360,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
           {team.map((member) => (
             <div key={member.id} className="bg-gray-50 rounded-xl p-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#0F2D4A] flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-nc-accent flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
                   {member.user?.name?.charAt(0)?.toUpperCase() ?? '?'}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1370,7 +1370,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                       value={member.role}
                       disabled={updateMember.isPending}
                       onChange={e => updateMember.mutate({ memberId: member.id, role: e.target.value })}
-                      className="mt-0.5 text-xs text-gray-600 border border-gray-200 rounded px-1 py-0.5 -ml-1 focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+                      className="mt-0.5 text-xs text-gray-600 border border-gray-200 rounded px-1 py-0.5 -ml-1 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                     >
                       {TEAM_ROLE_OPTIONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                     </select>
@@ -1379,7 +1379,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                   )}
                 </div>
                 {member.role === 'LEAD' && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#0F2D4A] text-white text-xs flex-shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-nc-accent text-white text-xs flex-shrink-0">
                     Líder
                   </span>
                 )}
@@ -1419,7 +1419,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                       if (member.budgetedHours === n) return;
                       updateMember.mutate({ memberId: member.id, budgetedHours: n });
                     }}
-                    className="w-20 text-right text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+                    className="w-20 text-right text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                   />
                 ) : (
                   <span className="text-xs font-mono text-gray-700">{member.budgetedHours ?? '—'}</span>
@@ -1434,7 +1434,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                 {canManageRates && editingId !== member.id && (
                   <button
                     onClick={() => setEditingId(member.id)}
-                    className="text-[11px] font-medium text-[#0F2D4A] hover:underline"
+                    className="text-[11px] font-medium text-nc-text hover:underline"
                   >
                     Cambiar tarifa
                   </button>
@@ -1844,7 +1844,7 @@ function EmptyTab({ icon: Icon, title, description, href, linkLabel }: {
       <p className="text-sm text-gray-400 mb-4">{description}</p>
       <Link
         href={href}
-        className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F2D4A] text-white rounded-lg text-sm font-medium hover:bg-[#1a3f5f]"
+        className="inline-flex items-center gap-1.5 px-4 py-2 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover"
       >
         {linkLabel}
         <ChevronRight className="h-4 w-4" />

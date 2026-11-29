@@ -479,7 +479,7 @@ export default function StrategicPage() {
 
       <div className="flex-1 overflow-auto">
         {/* ── Hero banner ── */}
-        <div className="bg-gradient-to-br from-[#0f2d4a] via-[#1a4a7a] to-[#0f3460] px-6 pt-6 pb-8">
+        <div className="bg-gradient-to-br from-nc-accent via-nc-accent-hover to-nc-accent px-6 pt-6 pb-8">
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-2 mb-1">

@@ -178,7 +178,7 @@ export default function TimesheetReportPage() {
               onClick={() => setViewMode(key)}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
-                viewMode === key ? 'bg-[#0F2D4A] text-white' : 'text-gray-500 hover:bg-gray-50',
+                viewMode === key ? 'bg-nc-accent text-white' : 'text-gray-500 hover:bg-gray-50',
               )}
             >
               <Icon className="w-3.5 h-3.5" />

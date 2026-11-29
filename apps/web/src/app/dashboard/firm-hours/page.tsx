@@ -76,7 +76,7 @@ export default function FirmHoursDashboardPage() {
             <select
               value={year}
               onChange={e => setYear(Number(e.target.value))}
-              className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] font-medium text-gray-700"
+              className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text font-medium text-gray-700"
             >
               {YEAR_OPTIONS.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
@@ -179,7 +179,7 @@ export default function FirmHoursDashboardPage() {
                       {data.rankingEncargos.map(e => (
                         <tr key={e.auditId} className="border-b border-gray-50 last:border-0">
                           <td className="px-3 py-2">
-                            <Link href={`/dashboard/audits/${e.auditId}`} className="font-medium text-[#0F2D4A] hover:underline">
+                            <Link href={`/dashboard/audits/${e.auditId}`} className="font-medium text-nc-text hover:underline">
                               {e.auditTitle}
                             </Link>
                           </td>

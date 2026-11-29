@@ -254,7 +254,7 @@ function InviteUserModal({
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="Saúl Nerio"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
             />
           </div>
 
@@ -266,7 +266,7 @@ function InviteUserModal({
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="nombre@empresa.com"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
             />
           </div>
 
@@ -275,7 +275,7 @@ function InviteUserModal({
             <select
               value={role}
               onChange={e => setRole(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
             >
               {assignableRoles.map(r => (
                 <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -296,7 +296,7 @@ function InviteUserModal({
             <button
               type="submit"
               disabled={invite.isPending || !name.trim() || !email.trim() || !role}
-              className="flex items-center gap-1.5 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
             >
               {invite.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
               {invite.isPending ? 'Enviando…' : 'Enviar invitación'}
@@ -421,13 +421,13 @@ function UsersPageInner() {
                 value={search}
                 onChange={e => handleSearchChange(e.target.value)}
                 placeholder="Buscar por nombre o email…"
-                className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] w-64 bg-white"
+                className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text w-64 bg-white"
               />
             </div>
             {/* Invite button */}
             <button
               onClick={() => setShowInvite(true)}
-              className="flex items-center gap-2 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] transition-colors"
+              className="flex items-center gap-2 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover transition-colors"
             >
               <UserPlus className="h-4 w-4" />
               Invitar usuario
@@ -440,7 +440,7 @@ function UsersPageInner() {
           <div className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-blue-50 rounded-lg">
-                <Users className="h-4 w-4 text-[#0F2D4A]" />
+                <Users className="h-4 w-4 text-nc-text" />
               </div>
               <div>
                 <p className="text-xs text-gray-500">Total usuarios</p>
@@ -494,7 +494,7 @@ function UsersPageInner() {
               <p className="text-sm font-medium text-gray-700">Error al cargar los usuarios</p>
               <button
                 onClick={() => qc.invalidateQueries({ queryKey: ['users'] })}
-                className="text-sm text-[#0F2D4A] hover:underline"
+                className="text-sm text-nc-text hover:underline"
               >
                 Reintentar
               </button>
@@ -602,7 +602,7 @@ function UsersPageInner() {
                                   defaultValue={u.role}
                                   disabled={isPending || !u.active}
                                   onChange={e => handleRoleChange(u.id, e.target.value)}
-                                  className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] disabled:opacity-50 disabled:cursor-not-allowed max-w-[180px]"
+                                  className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:opacity-50 disabled:cursor-not-allowed max-w-[180px]"
                                 >
                                   {ASSIGNABLE_ROLES.filter(r => canAssignRole(r)).map(r => (
                                     <option key={r} value={r}>
@@ -678,7 +678,7 @@ function UsersPageInner() {
                           onClick={() => setPage(n)}
                           className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                             n === page
-                              ? 'bg-[#0F2D4A] text-white border-[#0F2D4A]'
+                              ? 'bg-nc-accent text-white border-nc-text'
                               : 'border-gray-200 hover:bg-gray-50 text-gray-700'
                           }`}
                         >

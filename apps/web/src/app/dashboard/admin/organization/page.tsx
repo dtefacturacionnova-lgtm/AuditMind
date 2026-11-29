@@ -330,7 +330,7 @@ function OrganizationPageInner() {
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="Nombre de la organización"
-              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] bg-white placeholder-gray-300"
+              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text bg-white placeholder-gray-300"
             />
           </div>
 
@@ -359,7 +359,7 @@ function OrganizationPageInner() {
                 maxLength={7}
                 placeholder="#0F2D4A"
                 spellCheck={false}
-                className="w-32 text-sm font-mono border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] bg-white"
+                className="w-32 text-sm font-mono border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text bg-white"
               />
               {/* Live preview chip */}
               <div
@@ -383,7 +383,7 @@ function OrganizationPageInner() {
                 value={logoUrl}
                 onChange={e => setLogoUrl(e.target.value)}
                 placeholder="https://ejemplo.com/logo.png"
-                className="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] bg-white placeholder-gray-300"
+                className="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text bg-white placeholder-gray-300"
               />
               {/* Logo preview */}
               {logoUrl && (
@@ -418,11 +418,11 @@ function OrganizationPageInner() {
                   onClick={() => setAuditModality(opt.value)}
                   className={`text-left rounded-lg border px-3 py-2.5 transition-colors ${
                     auditModality === opt.value
-                      ? 'border-[#0F2D4A] bg-[#0F2D4A]/5 ring-1 ring-[#0F2D4A]/20'
+                      ? 'border-nc-text bg-nc-accent/5 ring-1 ring-nc-text/20'
                       : 'border-gray-200 hover:border-gray-300 bg-white'
                   }`}
                 >
-                  <p className={`text-sm font-medium ${auditModality === opt.value ? 'text-[#0F2D4A]' : 'text-gray-800'}`}>
+                  <p className={`text-sm font-medium ${auditModality === opt.value ? 'text-nc-text' : 'text-gray-800'}`}>
                     {opt.label}
                   </p>
                   <p className="text-[11px] text-gray-400 mt-0.5 leading-snug">{opt.description}</p>
@@ -444,7 +444,7 @@ function OrganizationPageInner() {
             <button
               onClick={handleSave}
               disabled={!dirty || updateOrg.isPending || !name.trim()}
-              className="flex items-center gap-2 bg-[#0F2D4A] text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 bg-nc-accent text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {updateOrg.isPending ? (
                 <>
@@ -476,7 +476,7 @@ function OrganizationPageInner() {
                 label="Auditorías activas"
                 value={stats.activeAudits}
                 sub={`de ${stats.totalAudits} en total`}
-                icon={<FileSearch className="h-5 w-5 text-[#0F2D4A]" />}
+                icon={<FileSearch className="h-5 w-5 text-nc-text" />}
                 iconBg="bg-blue-50"
               />
               <StatCard

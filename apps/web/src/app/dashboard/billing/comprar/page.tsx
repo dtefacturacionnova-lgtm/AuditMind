@@ -36,7 +36,7 @@ function OptionCard({ name, checked, onChange, children, value }: {
   return (
     <label
       className={cn(
-        'relative flex min-h-[5.5rem] cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0F2D4A]',
+        'relative flex min-h-[5.5rem] cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nc-text',
         checked ? 'border-2 border-blue-600 bg-blue-50/70' : 'border-gray-300 bg-white hover:bg-gray-50',
       )}
     >
@@ -218,8 +218,8 @@ function BuyInner() {
             <button
               key={t.id} type="button" aria-pressed={on} onClick={() => { setTab(t.id); setError(null); }}
               className={cn(
-                'rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A]',
-                on ? 'border-[#0F2D4A] bg-[#0F2D4A] font-semibold text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50',
+                'rounded-full border px-4 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text',
+                on ? 'border-nc-text bg-nc-accent font-semibold text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50',
               )}
             >
               {t.label}
@@ -292,7 +292,7 @@ function BuyInner() {
                 <label
                   key={m.value}
                   className={cn(
-                    'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0F2D4A]',
+                    'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nc-text',
                     method === m.value ? 'border-2 border-blue-600 bg-blue-50/70' : 'border-gray-300 bg-white hover:bg-gray-50',
                   )}
                 >

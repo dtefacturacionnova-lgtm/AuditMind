@@ -81,6 +81,30 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - Sin sesión, el menú de usuario (con Administración y «Cerrar sesión») no se pudo ver renderizado; su código reutiliza el mismo filtro y las mismas reglas.
 
 ### Fase 2 — Componentes y pantallas de trabajo · Sonnet (pruebas de lógica: Haiku)
+**Estado (2026-11-28): fase 2a «puente de paleta» CONSTRUIDA, SIN COMMIT NI DEPLOY.** Cambia el aspecto de TODAS las pantallas del dashboard sin tocar su código; falta 2b (componentes propios del diseño, p. ej. tabla de cuaderno con total de doble raya y cifras en JetBrains Mono, pantalla por pantalla) y la revisión con sesión real.
+
+**Por qué un puente y no pantalla por pantalla.** Hay ~206 archivos y ~14.000 usos de colores de Tailwind (`gray` 6.343, `blue` 1.631, `red` 1.248, `amber` 875, `emerald` 745…) más ~450 colores hexadecimales sueltos. Reescribirlos a mano, sin poder verlos con sesión, era enorme y arriesgado. En su lugar:
+- Los nombres de color que ya usan las pantallas (`gray`, `slate`, `blue`, `emerald`, `green`, `red`, `rose`, `amber`, `yellow`, `orange`, `white` y `primary`) resuelven, **solo dentro del marco del dashboard** (`.nc-bridge` / `.nc-shell`), a los colores de la marca. Fuera del marco valen lo de siempre: cada color trae como valor por defecto el original de Tailwind (`rgb(var(--lg-gray-50, 249 250 251) / <alpha>)`).
+- Los radios pasan a 2 px y las sombras se aplanan (lo que flota —menús, diálogos— conserva una sombra suave). Los títulos `h1`/`h2` usan Space Grotesk y las tablas, cifras tabulares.
+- Código: `lib/brand/palette-bridge.ts` (equivalencias y generadores) → `app/nc-bridge.css` (**generado**, no se edita: `UPDATE_NC_BRIDGE=1 npx jest palette-bridge`) → `tailwind.config.ts`. El contenedor `<div className="nc-bridge contents">` está en `dashboard/layout.tsx` y **quitarle esa clase devuelve todas las pantallas a su aspecto anterior** (rollback de un cambio).
+- Equivalencias: neutros → fondo / hover / línea / texto de apoyo / texto; azul → acento ocre; verde, rojo y ámbar/naranja → éxito, error y advertencia, con sus fondos suaves y una «tinta» más oscura para el texto fuerte sobre fondo suave; blanco → panel.
+- Los ~450 hexadecimales sueltos (azul marino) se convirtieron en las clases con un script que **solo toca clases** y demuestra que el resto del código de cada archivo es idéntico (67 archivos, 441 clases, 0 diferencias de lógica). `Sidebar.tsx` se dejó intacto a propósito (si se vuelve a la barra lateral conserva su azul marino).
+- Los colores `nc-*` de Tailwind ahora admiten opacidad (`bg-nc-accent/10`).
+
+**Cómo se verificó (solo aspecto, nada cambia fuera del dashboard):**
+- Comparación del CSS compilado antes y después: de 510 reglas del puente, **505 resuelven exactamente igual** con los valores por defecto; las otras 5 solo cambian una variable interna de sombras de color (`--tw-shadow-colored`), que ninguna pantalla usa (0 sombras con color en el código).
+- Pruebas de las equivalencias, del CSS generado (debe coincidir con el generador), de que las paletas categóricas y el negro no se tocan, de que el ámbito lo define el marco y no la raíz, y de que no reaparezcan hexadecimales sueltos.
+- Legibilidad de las parejas heredadas (`text-gray-500` sobre `bg-white`, `text-blue-700` sobre `bg-blue-50`, `text-white` sobre `bg-blue-600`…): **todas ≥ 4,5:1 en el tema claro**.
+- Se vieron renderizados el mismo marcado «antes y después» lado a lado y tres pantallas reales (auditorías, riesgos y hallazgos) sin sesión (estados vacío y de carga).
+
+**Pendiente antes de activar el tema oscuro (el selector claro/oscuro/sistema):**
+1. Las paletas categóricas (violeta, índigo, púrpura, cielo, cian, verde azulado, rosa, fucsia, lima ≈ 1.200 usos) no pasan por el puente: en oscuro saltan. Decidir con ejemplos reales si se funden con el acento o se conservan.
+2. Los campos sin fondo explícito quedan blancos en oscuro (falta una regla base para formularios con `color-scheme`).
+3. En oscuro los fondos suaves de aviso casi no se distinguen entre colores (subir su opacidad en ese tema).
+4. Cinco parejas heredadas quedan entre 3 y 4,5:1 en oscuro (enlace azul sobre blanco, texto azul sobre azul suave tono 100, texto blanco sobre azul, rojo y ámbar).
+5. Colores escritos en línea (`style={{…}}`, ~127) y colores de gráficos (recharts) no pasan por el puente.
+
+**Hallazgo aparte (anterior a este trabajo):** la cabecera de página (`Header.tsx`) muestra un botón «Buscar… ⌘K» y un botón del asistente de IA que **no tienen ninguna acción**. Se dejaron como estaban; conviene decidir si se implementan o se quitan.
 - Componentes base (lámina S3): botón principal/secundario/de texto, campo, etiqueta de estado con ícono, indicador de riesgo, marcas de auditoría (✓ cotejado, ^ sumado, A ajuste, F por confirmar), tabla de cuaderno con fila de 32 / 40 px y **total con doble raya**, cifras tabulares a la derecha.
 - Estados vacío y error (P5).
 - Migración por prioridad: **lista de auditorías** (P2/P6, incluida la densidad compacta a 1024 × 768) → **papel de trabajo C-1** (P3) → **hallazgos** (P4) → papeles de trabajo restantes → Cartera, Horas, Comité, Administración.

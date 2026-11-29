@@ -119,3 +119,61 @@ export function contrastRatio(a: string, b: string): number {
   const [hi, lo] = la >= lb ? [la, lb] : [lb, la];
   return (hi + 0.05) / (lo + 0.05);
 }
+
+// ── Derivados: canales RGB y versiones suaves (fase 2: «puente de paleta») ──────────────────────────────────────
+
+/** `#B8934A` → `184 147 74` (canales para `rgb(var(--x) / <alpha>)`, que permite las opacidades de Tailwind como `bg-white/70`). */
+export function hexToChannels(hex: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) throw new Error(`Color hexadecimal inválido: ${hex}`);
+  const n = parseInt(m[1], 16);
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
+
+/** Mezcla `fg` sobre `bg` con opacidad `a` (0 a 1) y devuelve `#RRGGBB`. */
+export function blend(fg: string, bg: string, a: number): string {
+  const f = hexToChannels(fg).split(' ').map(Number);
+  const b = hexToChannels(bg).split(' ').map(Number);
+  const mix = f.map((c, i) => Math.round(c * a + b[i] * (1 - a)));
+  return '#' + mix.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+/** Opacidad de las tres versiones suaves de cada color (fondos de aviso, de seleccionado y de borde). */
+export const NC_TINT_ALPHA = { t1: 0.08, t2: 0.15, t3: 0.28 } as const;
+
+export const NC_TINTED = ['accent', 'success', 'warning', 'danger'] as const;
+export type NcTinted = (typeof NC_TINTED)[number];
+
+export const NC_DERIVED_KEYS = [
+  'mutedSoft',
+  'accentT1', 'accentT2', 'accentT3',
+  'successT1', 'successT2', 'successT3',
+  'warningT1', 'warningT2', 'warningT3',
+  'dangerT1', 'dangerT2', 'dangerT3',
+  'successInk', 'warningInk', 'dangerInk',
+] as const;
+export type NcDerivedKey = (typeof NC_DERIVED_KEYS)[number];
+
+/**
+ * Colores que no existen en el diseño como tales pero que las pantallas necesitan: un gris atenuado para íconos y textos de apoyo y un fondo suave de
+ * cada color de estado (mezcla del color sobre el panel). Se calculan de la paleta de cada tema, así que siguen al tema claro u oscuro.
+ */
+export function deriveTokens(p: NcPalette): Record<NcDerivedKey, string> {
+  const out = { mutedSoft: blend(p.muted, p.panel, 0.7) } as Record<NcDerivedKey, string>;
+  for (const c of NC_TINTED) {
+    out[`${c}T1` as NcDerivedKey] = blend(p[c], p.panel, NC_TINT_ALPHA.t1);
+    out[`${c}T2` as NcDerivedKey] = blend(p[c], p.panel, NC_TINT_ALPHA.t2);
+    out[`${c}T3` as NcDerivedKey] = blend(p[c], p.panel, NC_TINT_ALPHA.t3);
+  }
+  // Tinta de los textos fuertes sobre fondo suave (p. ej. text-emerald-700 sobre bg-emerald-50): el color de estado mezclado con el texto principal,
+  // así queda más oscuro en el tema claro y más claro en el oscuro, y alcanza el contraste en los dos.
+  for (const c of ['success', 'warning', 'danger'] as const) out[`${c}Ink` as NcDerivedKey] = blend(p[c], p.text, 0.2);
+  return out;
+}
+
+export type NcAnyKey = NcTokenKey | NcDerivedKey;
+
+/** `accentT1` → `--nc-accent-t1-rgb`; `bg` → `--nc-bg-rgb`. */
+export function ncRgbVarName(key: NcAnyKey): string {
+  return `${ncCssVarName(key as NcTokenKey)}-rgb`;
+}

@@ -114,7 +114,7 @@ export default function CostProfilesPage() {
   }, [profile, userId, year]);
 
   const selectedUser = users.find(u => u.id === userId);
-  const numCls = 'w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] disabled:bg-gray-50 disabled:text-gray-400';
+  const numCls = 'w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:bg-gray-50 disabled:text-gray-400';
 
   // Base para calcular las 3 tarifas de venta: la Tarifa de Costo vigente
   // (override si está definida, si no la sugerida). Como en el resto de esta
@@ -228,7 +228,7 @@ export default function CostProfilesPage() {
                 value={userId}
                 onChange={e => setUserId(e.target.value)}
                 disabled={loadingUsers}
-                className="w-full appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+                className="w-full appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
               >
                 {loadingUsers && <option>Cargando…</option>}
                 {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
@@ -242,7 +242,7 @@ export default function CostProfilesPage() {
               <select
                 value={year}
                 onChange={e => setYear(Number(e.target.value))}
-                className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] font-medium text-gray-700"
+                className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text font-medium text-gray-700"
               >
                 {YEAR_OPTIONS.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
@@ -370,14 +370,14 @@ export default function CostProfilesPage() {
                           next[i as 0 | 1 | 2] = { ...next[i as 0 | 1 | 2], label: e.target.value };
                           return next;
                         })}
-                        className="flex-1 min-w-0 border rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] disabled:bg-gray-50 disabled:text-gray-400"
+                        className="flex-1 min-w-0 border rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:bg-gray-50 disabled:text-gray-400"
                       />
                       <div className="relative w-20 shrink-0">
                         <input
                           type="number" step={0.1} value={t.percent}
                           disabled={!canEdit}
                           onChange={e => handleTierPercentChange(i as 0 | 1 | 2, e.target.value)}
-                          className="w-full border rounded-lg pl-2.5 pr-5 py-1.5 text-xs text-right focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] disabled:bg-gray-50 disabled:text-gray-400"
+                          className="w-full border rounded-lg pl-2.5 pr-5 py-1.5 text-xs text-right focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:bg-gray-50 disabled:text-gray-400"
                         />
                         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">%</span>
                       </div>
@@ -387,7 +387,7 @@ export default function CostProfilesPage() {
                           type="number" step={0.01} value={t.amount}
                           disabled={!canEdit}
                           onChange={e => handleTierAmountChange(i as 0 | 1 | 2, e.target.value)}
-                          className="w-full border rounded-lg pl-4 pr-2 py-1.5 text-xs text-right font-mono focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] disabled:bg-gray-50 disabled:text-gray-400"
+                          className="w-full border rounded-lg pl-4 pr-2 py-1.5 text-xs text-right font-mono focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:bg-gray-50 disabled:text-gray-400"
                         />
                       </div>
                     </div>
@@ -399,7 +399,7 @@ export default function CostProfilesPage() {
                 <button
                   onClick={handleSave}
                   disabled={!userId || upsert.isPending || form.annualBaseSalary <= 0}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F2D4A] text-white text-sm font-medium rounded-lg hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-nc-accent text-white text-sm font-medium rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
                 >
                   {upsert.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                   {upsert.isPending ? 'Guardando…' : 'Guardar perfil de costeo'}

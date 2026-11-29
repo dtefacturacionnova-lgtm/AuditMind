@@ -1,4 +1,21 @@
 import type { Config } from 'tailwindcss';
+import { bridgeColors, bridgeRadius, bridgeShadows } from './src/lib/brand/palette-bridge';
+
+/** La paleta `primary` (azul marino) de siempre; el puente de la marca decide a qué color pasa cada tono dentro del marco del dashboard. */
+const PRIMARY = {
+  DEFAULT: '#0F2D4A',
+  light: '#1a4a7a',
+  50: '#e8f0f9',
+  100: '#c5d8ef',
+  200: '#9ebce3',
+  300: '#77a0d7',
+  400: '#5a8cce',
+  500: '#3d78c5',
+  600: '#3570be',
+  700: '#2b64b5',
+  800: '#215aab',
+  900: '#0F2D4A',
+};
 
 const config: Config = {
   content: [
@@ -10,38 +27,27 @@ const config: Config = {
     extend: {
       colors: {
         nc: {
-          bg: 'var(--nc-bg)',
-          panel: 'var(--nc-panel)',
-          line: 'var(--nc-line)',
-          'line-strong': 'var(--nc-line-strong)',
-          text: 'var(--nc-text)',
-          muted: 'var(--nc-muted)',
-          accent: 'var(--nc-accent)',
-          'accent-hover': 'var(--nc-accent-hover)',
-          success: 'var(--nc-success)',
-          warning: 'var(--nc-warning)',
-          danger: 'var(--nc-danger)',
-          hover: 'var(--nc-hover)',
-          pressed: 'var(--nc-pressed)',
-          'on-accent': 'var(--nc-on-accent)',
+          bg: 'rgb(var(--nc-bg-rgb) / <alpha-value>)',
+          panel: 'rgb(var(--nc-panel-rgb) / <alpha-value>)',
+          line: 'rgb(var(--nc-line-rgb) / <alpha-value>)',
+          'line-strong': 'rgb(var(--nc-line-strong-rgb) / <alpha-value>)',
+          text: 'rgb(var(--nc-text-rgb) / <alpha-value>)',
+          muted: 'rgb(var(--nc-muted-rgb) / <alpha-value>)',
+          accent: 'rgb(var(--nc-accent-rgb) / <alpha-value>)',
+          'accent-hover': 'rgb(var(--nc-accent-hover-rgb) / <alpha-value>)',
+          success: 'rgb(var(--nc-success-rgb) / <alpha-value>)',
+          warning: 'rgb(var(--nc-warning-rgb) / <alpha-value>)',
+          danger: 'rgb(var(--nc-danger-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--nc-hover-rgb) / <alpha-value>)',
+          pressed: 'rgb(var(--nc-pressed-rgb) / <alpha-value>)',
+          'on-accent': 'rgb(var(--nc-on-accent-rgb) / <alpha-value>)',
         },
-        primary: {
-          DEFAULT: '#0F2D4A',
-          light: '#1a4a7a',
-          50: '#e8f0f9',
-          100: '#c5d8ef',
-          200: '#9ebce3',
-          300: '#77a0d7',
-          400: '#5a8cce',
-          500: '#3d78c5',
-          600: '#3570be',
-          700: '#2b64b5',
-          800: '#215aab',
-          900: '#0F2D4A',
-        },
+        // Los colores de Tailwind que usan las pantallas (gray, blue, red…, white y primary) pasan por el puente de paleta de la marca:
+        // fuera del marco del dashboard valen lo de siempre; dentro, los de Nova Criterio (src/app/nc-bridge.css, generado).
+        ...bridgeColors(PRIMARY),
       },
       // Identidad Nova Criterio (fase 0): claves nuevas con prefijo nc; NO se redefine font-sans ni font-mono (las usan decenas de pantallas).
-      // Los colores apuntan a las variables --nc-* de globals.css, que cambian con el tema (claro/oscuro).
+      // Los colores nc-* salen de los canales --nc-*-rgb (src/app/nc-bridge.css), que cambian con el tema (claro/oscuro) y admiten opacidad: bg-nc-accent/10.
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
         'nc-display': ['var(--font-space-grotesk)', "'Space Grotesk'", 'system-ui', 'sans-serif'],
@@ -49,9 +55,11 @@ const config: Config = {
         'nc-tagline': ['var(--font-playfair)', "'Playfair Display'", 'Georgia', 'serif'],
       },
       borderRadius: {
+        ...bridgeRadius(),
         nc: '2px',
       },
       boxShadow: {
+        ...bridgeShadows(),
         card: '0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05)',
         'card-hover': '0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08)',
       },

@@ -45,7 +45,7 @@ const OPINION_CONFIG: Record<string, { label: string; color: string; bg: string;
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-8 print:mb-6">
-      <h2 className="text-sm font-bold text-[#0F2D4A] border-b-2 border-[#0F2D4A] pb-1 mb-4 uppercase tracking-wide">
+      <h2 className="text-sm font-bold text-nc-text border-b-2 border-nc-text pb-1 mb-4 uppercase tracking-wide">
         {title}
       </h2>
       {children}
@@ -219,7 +219,7 @@ function ReportContent({ id }: { id: string }) {
 
   if (isLoading) return (
     <div className="flex items-center justify-center min-h-screen">
-      <div className="w-8 h-8 border-2 border-[#0F2D4A] border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-nc-text border-t-transparent rounded-full animate-spin" />
     </div>
   );
   if (error || !report) return (
@@ -237,7 +237,7 @@ function ReportContent({ id }: { id: string }) {
   return (
     <div className="min-h-screen bg-white">
       {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
-      <div className="print:hidden sticky top-0 z-10 bg-[#0F2D4A] text-white px-6 py-3 flex items-center justify-between shadow gap-4">
+      <div className="print:hidden sticky top-0 z-10 bg-nc-accent text-white px-6 py-3 flex items-center justify-between shadow gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold truncate">{audit.title}</p>
           <p className="text-xs text-blue-300">
@@ -265,7 +265,7 @@ function ReportContent({ id }: { id: string }) {
                 ).catch(e => alert((e as Error).message))
               );
             }}
-            className="flex items-center gap-2 px-3 py-1.5 bg-white text-[#0F2D4A] rounded-xl text-xs font-semibold hover:bg-blue-50 transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 bg-white text-nc-text rounded-xl text-xs font-semibold hover:bg-blue-50 transition-colors"
           >
             <Printer className="w-4 h-4" />
             Descargar PDF
@@ -289,17 +289,17 @@ function ReportContent({ id }: { id: string }) {
         )}
 
         {/* ── Portada ───────────────────────────────────────────────────────── */}
-        <div className="mb-10 pb-8 border-b-4 border-[#0F2D4A]">
+        <div className="mb-10 pb-8 border-b-4 border-nc-text">
           <div className="flex items-start justify-between mb-6">
             <div>
               <p className="text-xs font-bold uppercase text-gray-400 tracking-widest mb-1">
                 {audit.organization.name} — Auditoría Interna
               </p>
-              <h1 className="text-2xl font-bold text-[#0F2D4A] leading-tight">{audit.title}</h1>
+              <h1 className="text-2xl font-bold text-nc-text leading-tight">{audit.title}</h1>
               <p className="text-sm text-gray-500 mt-1">{audit.auditEntity.name} — {audit.auditEntity.category}</p>
             </div>
             <div className="text-right shrink-0 ml-8">
-              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#0F2D4A] text-white uppercase">
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-nc-accent text-white uppercase">
                 {audit.type}
               </span>
               {audit.methodology && (
@@ -617,7 +617,7 @@ export default function AuditReportPage({ params }: { params: Promise<{ id: stri
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-2 border-[#0F2D4A] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-nc-text border-t-transparent rounded-full animate-spin" />
       </div>
     }>
       <ReportContent id={id} />

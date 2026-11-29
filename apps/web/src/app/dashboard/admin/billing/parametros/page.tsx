@@ -108,12 +108,12 @@ export default function BillingSettingsPage() {
                 <label
                   key={m}
                   className={cn(
-                    'flex cursor-pointer flex-col gap-1.5 rounded-xl border p-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[#0F2D4A]',
-                    on ? (m === 'ENFORCE' ? 'border-red-400 bg-red-50' : 'border-[#0F2D4A] bg-blue-50/60') : 'border-gray-200 bg-white hover:bg-gray-50',
+                    'flex cursor-pointer flex-col gap-1.5 rounded-xl border p-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-nc-text',
+                    on ? (m === 'ENFORCE' ? 'border-red-400 bg-red-50' : 'border-nc-text bg-blue-50/60') : 'border-gray-200 bg-white hover:bg-gray-50',
                   )}
                 >
                   <span className="flex items-center gap-2">
-                    <input type="radio" name="enforcement-mode" value={m} checked={on} onChange={() => setTarget(m)} className="h-4 w-4 border-gray-400 text-[#0F2D4A] focus:ring-2 focus:ring-[#0F2D4A]/40" />
+                    <input type="radio" name="enforcement-mode" value={m} checked={on} onChange={() => setTarget(m)} className="h-4 w-4 border-gray-400 text-nc-text focus:ring-2 focus:ring-nc-text/40" />
                     <span className="text-sm font-bold text-gray-900">{MODE_INFO[m].label}</span>
                     <span className="text-xs text-gray-600">· {MODE_INFO[m].short}</span>
                     {m === mode && <Pill tone="blue">Actual</Pill>}

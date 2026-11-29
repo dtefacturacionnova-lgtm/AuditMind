@@ -97,7 +97,7 @@ function NewWorkingPaperInner() {
 
   if (!auditId) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex flex-col items-center justify-center gap-3">
           <AlertTriangle className="w-10 h-10 text-amber-500" />
@@ -110,7 +110,7 @@ function NewWorkingPaperInner() {
 
   if (auditLoading && !auditError) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
@@ -123,7 +123,7 @@ function NewWorkingPaperInner() {
   // If audit not found or errored, still allow creating with the auditId we have
   if (auditError || !audit) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex flex-col items-center justify-center gap-3 max-w-md mx-auto text-center px-6">
           <AlertTriangle className="w-10 h-10 text-amber-500" />
@@ -163,7 +163,7 @@ function NewWorkingPaperInner() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[#F0F4F8]">
+    <div className="flex flex-col h-screen bg-nc-bg">
       <Header />
 
       <div className="flex-1 overflow-auto">
@@ -353,7 +353,7 @@ function NewWorkingPaperInner() {
               <button
                 onClick={handleCreate}
                 disabled={create.isPending || !title.trim()}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#0F2D4A] text-white font-semibold rounded-xl hover:bg-[#1a4a7a] disabled:opacity-50 text-sm"
+                className="flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50 text-sm"
               >
                 {create.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 Crear papel
@@ -371,7 +371,7 @@ export default function NewWorkingPaperPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex flex-col h-screen bg-[#F0F4F8]">
+        <div className="flex flex-col h-screen bg-nc-bg">
           <Header />
           <div className="flex-1 flex items-center justify-center">
             <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />

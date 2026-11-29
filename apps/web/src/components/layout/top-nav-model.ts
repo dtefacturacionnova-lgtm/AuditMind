@@ -96,8 +96,9 @@ export type NavState = { kind: 'hidden' } | { kind: 'locked'; module: ModuleKey 
  */
 export function navState(item: NavItem, depth: 0 | 1, billing: NavBilling): NavState {
   if (item.planOnly && !billing.planActive) return { kind: 'hidden' };
-  const module = depth === 0 ? moduleOfGroup(item.label) : moduleOfItem(item.label);
-  if (module && billing.isLocked(module)) return { kind: 'locked', module };
+  // (no se llama `module`: Next prohíbe ese nombre de variable y el build de producción falla con un error de lint)
+  const planModule = depth === 0 ? moduleOfGroup(item.label) : moduleOfItem(item.label);
+  if (planModule && billing.isLocked(planModule)) return { kind: 'locked', module: planModule };
   return { kind: 'open' };
 }
 

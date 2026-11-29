@@ -61,7 +61,7 @@ export default function AttendancePage() {
           <select
             value={userId}
             onChange={e => setUserId(e.target.value)}
-            className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] font-medium text-gray-700"
+            className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text font-medium text-gray-700"
           >
             <option value="">Selecciona una persona…</option>
             {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -69,14 +69,14 @@ export default function AttendancePage() {
           <select
             value={month}
             onChange={e => setMonth(Number(e.target.value))}
-            className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] font-medium text-gray-700"
+            className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text font-medium text-gray-700"
           >
             {MONTH_LABELS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
           <select
             value={year}
             onChange={e => setYear(Number(e.target.value))}
-            className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] font-medium text-gray-700"
+            className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text font-medium text-gray-700"
           >
             {YEAR_OPTIONS.map(y => <option key={y} value={y}>{y}</option>)}
           </select>

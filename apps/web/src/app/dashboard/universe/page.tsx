@@ -1763,11 +1763,11 @@ function ProcessCategoryCard({
   onDelete: (id: string) => void;
 }) {
   const t = theme === 'strategic' ? {
-    card:  'border-[#1d3f62] bg-[#1a3a5c]',
-    code:  'bg-[#234f7a] text-blue-200 border-[#2d5f8a]',
+    card:  'border-nc-accent-hover bg-nc-accent',
+    code:  'bg-nc-accent-hover text-blue-200 border-nc-accent-hover',
     title: 'text-blue-50',
     add:   'text-blue-300 hover:bg-white/10 hover:text-white',
-    proc:  'bg-[#234f7a]/70 border-[#2d5f8a] text-blue-100',
+    proc:  'bg-nc-accent-hover/70 border-nc-accent-hover text-blue-100',
     pcode: 'text-blue-300',
     del:   'text-blue-400 hover:text-red-300 hover:bg-red-900/20',
     empty: 'border-blue-500/30 text-blue-400/60',
@@ -1843,7 +1843,7 @@ function OperatingChevronCard({
 
   return (
     <div
-      className="bg-[#dbeafe] flex flex-col gap-2 relative"
+      className="bg-nc-hover flex flex-col gap-2 relative"
       style={{
         clipPath,
         width: '176px',
@@ -1953,7 +1953,7 @@ function ProcessesTab() {
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #cbd5e1', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
 
         {/* ══════════ STRATEGIC BAND ══════════ */}
-        <div className="bg-[#0f2d4a]">
+        <div className="bg-nc-accent">
           <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-white/10">
             <div className="flex items-center gap-3">
               <div className="w-1 h-7 rounded-full bg-blue-400" />
@@ -1962,7 +1962,7 @@ function ProcessesTab() {
                 <p className="text-blue-300/80 text-[10px]">Gobierno corporativo · Dirección · Planeación</p>
               </div>
             </div>
-            <span className="text-[10px] text-blue-300 bg-[#1a3f5f] px-2.5 py-1 rounded-full border border-blue-700/40">
+            <span className="text-[10px] text-blue-300 bg-nc-accent-hover px-2.5 py-1 rounded-full border border-blue-700/40">
               {stratCount} proceso{stratCount !== 1 ? 's' : ''}
             </span>
           </div>

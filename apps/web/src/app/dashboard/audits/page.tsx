@@ -101,7 +101,7 @@ export default function AuditsPage() {
   };
 
   return (
-    <div className="min-h-full bg-[#F0F4F8]">
+    <div className="min-h-full bg-nc-bg">
       <Header
         breadcrumbs={[
           { label: 'Dashboard', href: '/dashboard' },
@@ -140,7 +140,7 @@ export default function AuditsPage() {
             </button>
             <Link
               href="/dashboard/audits/new"
-              className="flex items-center gap-1.5 rounded-xl bg-[#0F2D4A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#1a4a7a] transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-nc-accent px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-nc-accent-hover transition-colors"
             >
               <Plus className="h-4 w-4" />
               Nueva Auditoría
@@ -155,7 +155,7 @@ export default function AuditsPage() {
               onClick={() => { setStatus(''); setPage(1); }}
               className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
                 status === ''
-                  ? 'bg-[#0F2D4A] text-white border-[#0F2D4A] shadow-sm'
+                  ? 'bg-nc-accent text-white border-nc-text shadow-sm'
                   : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
               }`}
             >
@@ -256,7 +256,7 @@ export default function AuditsPage() {
               <p className="text-sm text-gray-400 mt-1 mb-5">Crea la primera auditoría de tu organización</p>
               <Link
                 href="/dashboard/audits/new"
-                className="flex items-center gap-2 rounded-xl bg-[#0F2D4A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1a4a7a]"
+                className="flex items-center gap-2 rounded-xl bg-nc-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-nc-accent-hover"
               >
                 <Plus className="h-4 w-4" /> Nueva Auditoría
               </Link>
@@ -275,7 +275,7 @@ export default function AuditsPage() {
                 <Link
                   key={audit.id}
                   href={`/dashboard/audits/${audit.id}`}
-                  className="group block bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-[#0F2D4A]/20 transition-all overflow-hidden"
+                  className="group block bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-nc-text/20 transition-all overflow-hidden"
                 >
                   <div className="flex items-stretch">
                     {/* Left accent bar */}
@@ -286,7 +286,7 @@ export default function AuditsPage() {
                       <div className="flex items-start gap-3 mb-2">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                            <span className="font-mono text-xs font-bold text-[#0F2D4A]/60 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-lg">
+                            <span className="font-mono text-xs font-bold text-nc-text/60 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-lg">
                               {audit.code}
                             </span>
                             {audit.isInvestigationMode && (
@@ -295,7 +295,7 @@ export default function AuditsPage() {
                               </span>
                             )}
                           </div>
-                          <h3 className="text-base font-bold text-gray-900 truncate group-hover:text-[#0F2D4A]">
+                          <h3 className="text-base font-bold text-gray-900 truncate group-hover:text-nc-text">
                             {audit.title}
                           </h3>
                           {audit.auditableUnit?.name && (
@@ -304,7 +304,7 @@ export default function AuditsPage() {
                         </div>
 
                         {/* Right: arrow */}
-                        <div className="flex-shrink-0 w-8 h-8 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center group-hover:bg-[#0F2D4A] group-hover:border-[#0F2D4A] transition-colors mt-0.5">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center group-hover:bg-nc-accent group-hover:border-nc-text transition-colors mt-0.5">
                           <ArrowRight className="h-3.5 w-3.5 text-gray-400 group-hover:text-white transition-colors" />
                         </div>
                       </div>

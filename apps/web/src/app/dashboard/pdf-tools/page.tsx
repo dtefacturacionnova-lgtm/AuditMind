@@ -376,7 +376,7 @@ function PdfToolsPageInner() {
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
         {/* Banner */}
-        <div className="rounded-xl bg-[#0F2D4A] text-white p-5 flex items-start gap-4">
+        <div className="rounded-xl bg-nc-accent text-white p-5 flex items-start gap-4">
           <Stamp className="w-8 h-8 text-blue-300 shrink-0 mt-0.5" />
           <div>
             <h2 className="text-base font-semibold">Notario PDF</h2>

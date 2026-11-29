@@ -205,7 +205,7 @@ function AssessmentView({ assessment }: { assessment: QaipAssessment }) {
             onClick={() => setShowDecide(true)}
             disabled={!allEvaluated}
             title={!allEvaluated ? 'Califique todos los standards antes de decidir' : undefined}
-            className="px-4 py-2 bg-[#0F2D4A] text-white text-sm font-medium rounded-xl hover:bg-[#1a3f5f] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-nc-accent text-white text-sm font-medium rounded-xl hover:bg-nc-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Decidir evaluación
           </button>
@@ -845,7 +845,7 @@ function EqrPanel() {
                 <div className="bg-white rounded-2xl border border-gray-200 p-5">
                   <p className="text-sm font-semibold text-gray-700 mb-3">Completar EQR</p>
                   {!showComplete ? (
-                    <button onClick={() => setShowComplete(true)} className="px-4 py-2 bg-[#0F2D4A] text-white text-sm font-medium rounded-xl hover:bg-[#1a3f5f]">
+                    <button onClick={() => setShowComplete(true)} className="px-4 py-2 bg-nc-accent text-white text-sm font-medium rounded-xl hover:bg-nc-accent-hover">
                       Completar revisión
                     </button>
                   ) : (

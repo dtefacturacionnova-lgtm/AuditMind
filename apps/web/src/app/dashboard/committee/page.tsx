@@ -274,7 +274,7 @@ export default function CommitteePage() {
           <button
             onClick={() => setActiveTab('resumen')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === 'resumen' ? 'bg-white text-[#0F2D4A] shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              activeTab === 'resumen' ? 'bg-white text-nc-text shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -283,7 +283,7 @@ export default function CommitteePage() {
           <button
             onClick={() => setActiveTab('detalles')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === 'detalles' ? 'bg-white text-[#0F2D4A] shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              activeTab === 'detalles' ? 'bg-white text-nc-text shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             <PieChart className="w-3.5 h-3.5" />
@@ -309,7 +309,7 @@ export default function CommitteePage() {
                 key={t.key}
                 onClick={() => changePeriodType(t.key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  periodType === t.key ? 'bg-white text-[#0F2D4A] shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                  periodType === t.key ? 'bg-white text-nc-text shadow-sm' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 {t.label}
@@ -348,7 +348,7 @@ export default function CommitteePage() {
             <button
               onClick={handleCloseCut}
               disabled={publishSnapshot.isPending || data.planExecution.length === 0}
-              className="ml-auto text-xs font-bold bg-[#0F2D4A] text-white rounded-xl px-3.5 py-2 disabled:opacity-40"
+              className="ml-auto text-xs font-bold bg-nc-accent text-white rounded-xl px-3.5 py-2 disabled:opacity-40"
             >
               {publishSnapshot.isPending ? 'Cerrando…' : 'Cerrar corte del comité'}
             </button>
@@ -413,7 +413,7 @@ export default function CommitteePage() {
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100">
             <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              <ListChecks className="w-4 h-4 text-[#0F2D4A]" />
+              <ListChecks className="w-4 h-4 text-nc-text" />
               Ejecución del Plan Anual — {data.period.label}
             </h3>
             <p className="text-[11px] text-gray-400 mt-0.5">
@@ -490,7 +490,7 @@ export default function CommitteePage() {
 
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
             <h3 className="text-sm font-semibold text-gray-700 mb-1 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#0F2D4A]" />
+              <TrendingUp className="w-4 h-4 text-nc-text" />
               Cumplimiento del Plan por Período
             </h3>
             <p className="text-[11px] text-gray-400 mb-4">Comparado entre cortes ya presentados al comité</p>
@@ -504,7 +504,7 @@ export default function CommitteePage() {
                       style={{ height: `${Math.max(t.completionPct, t.hasData ? 4 : 100)}%`, marginTop: 'auto' }}
                     />
                   </div>
-                  <span className={`text-[10px] ${t.isCurrent ? 'text-[#0F2D4A] font-bold' : 'text-gray-400'}`}>{t.label.split(' ')[0]}</span>
+                  <span className={`text-[10px] ${t.isCurrent ? 'text-nc-text font-bold' : 'text-gray-400'}`}>{t.label.split(' ')[0]}</span>
                 </div>
               ))}
             </div>
@@ -830,7 +830,7 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
                       .map(e => (
                         <tr key={e.auditId} className="border-b border-gray-50 last:border-0">
                           <td className="px-3 py-2 max-w-[180px]">
-                            <Link href={`/dashboard/audits/${e.auditId}`} className="font-medium text-[#0F2D4A] hover:underline truncate block">
+                            <Link href={`/dashboard/audits/${e.auditId}`} className="font-medium text-nc-text hover:underline truncate block">
                               {e.auditTitle}
                             </Link>
                           </td>

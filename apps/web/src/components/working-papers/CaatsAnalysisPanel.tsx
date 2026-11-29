@@ -269,21 +269,21 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
               className={cn(
                 'w-full h-full flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 text-center transition-all',
                 engine === e.id
-                  ? 'border-[#0F2D4A] bg-[#0F2D4A]/5 shadow-sm'
+                  ? 'border-nc-text bg-nc-accent/5 shadow-sm'
                   : 'border-gray-200 bg-white hover:border-gray-300',
               )}
             >
               <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center', e.color)}>
                 <e.icon className="w-4 h-4 text-white" />
               </div>
-              <p className={cn('text-[11px] font-semibold leading-tight', engine === e.id ? 'text-[#0F2D4A]' : 'text-gray-600')}>
+              <p className={cn('text-[11px] font-semibold leading-tight', engine === e.id ? 'text-nc-text' : 'text-gray-600')}>
                 {e.label}
               </p>
             </button>
             <button
               type="button"
               onClick={() => setInfoEngine(e.id)}
-              className="absolute top-1 right-1 p-1 rounded-full text-gray-300 hover:text-[#0F2D4A] hover:bg-gray-100 transition-colors"
+              className="absolute top-1 right-1 p-1 rounded-full text-gray-300 hover:text-nc-text hover:bg-gray-100 transition-colors"
               title={`Qué pruebas ejecuta: ${e.label}`}
               aria-label={`Ver las pruebas y análisis de ${e.label}`}
             >
@@ -305,7 +305,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
               onClick={runAnalysis}
               disabled={running || !canRun}
               title={!canRun ? 'Sube al menos un documento DTE (.json)' : undefined}
-              className="flex items-center gap-2 px-4 py-2 bg-[#0F2D4A] text-white text-sm font-medium rounded-xl hover:bg-[#1a4a7a] disabled:opacity-60 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-medium rounded-xl hover:bg-nc-accent-hover disabled:opacity-60 transition-colors"
             >
               {running ? <><Loader2 className="w-4 h-4 animate-spin" /> {mhProgreso ? `Consultando a Hacienda… ${mhProgreso.hecho}/${mhProgreso.total}` : 'Analizando…'}</> : <><Play className="w-4 h-4" /> Ejecutar análisis</>}
             </button>
@@ -316,7 +316,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
       {engine && !isJsonEngine && (
         <div className="space-y-3">
           {!parsed ? (
-            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-xl py-6 cursor-pointer hover:border-[#0F2D4A]/40 hover:bg-gray-50 transition-colors">
+            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-xl py-6 cursor-pointer hover:border-nc-text/40 hover:bg-gray-50 transition-colors">
               <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleFileChange} disabled={uploading} />
               {uploading ? (
                 <>
@@ -378,7 +378,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
                             <button
                               onClick={() => uploadedFile && parseFile(uploadedFile, i)}
                               disabled={uploading}
-                              className="text-[#0F2D4A] font-semibold hover:underline disabled:opacity-40"
+                              className="text-nc-text font-semibold hover:underline disabled:opacity-40"
                             >
                               Usar esta fila
                             </button>
@@ -431,7 +431,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
                           onClick={() => setAnomalyColumns(prev => active ? prev.filter(x => x !== c) : [...prev, c])}
                           className={cn(
                             'px-2.5 py-1 rounded-full text-xs font-medium border transition-colors',
-                            active ? 'bg-[#0F2D4A] text-white border-[#0F2D4A]' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
+                            active ? 'bg-nc-accent text-white border-nc-text' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
                           )}
                         >
                           {c}
@@ -478,7 +478,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
               onClick={runAnalysis}
               disabled={running || !canRun}
               title={!canRun ? 'Sube un archivo y completa el mapeo requerido' : undefined}
-              className="flex items-center gap-2 px-4 py-2 bg-[#0F2D4A] text-white text-sm font-medium rounded-xl hover:bg-[#1a4a7a] disabled:opacity-60 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-medium rounded-xl hover:bg-nc-accent-hover disabled:opacity-60 transition-colors"
             >
               {running ? <><Loader2 className="w-4 h-4 animate-spin" /> Analizando…</> : <><Play className="w-4 h-4" /> Ejecutar análisis</>}
             </button>

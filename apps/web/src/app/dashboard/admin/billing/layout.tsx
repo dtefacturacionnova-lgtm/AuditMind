@@ -53,8 +53,8 @@ export default function BillingAdminLayout({ children }: { children: React.React
                   <Link
                     key={t.href} href={t.href} aria-current={active ? 'page' : undefined}
                     className={cn(
-                      '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2D4A]',
-                      active ? 'border-[#0F2D4A] text-[#0F2D4A]' : 'border-transparent text-gray-600 hover:text-gray-900',
+                      '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-nc-text',
+                      active ? 'border-nc-text text-nc-text' : 'border-transparent text-gray-600 hover:text-gray-900',
                     )}
                   >
                     {t.label}

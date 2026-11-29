@@ -105,7 +105,7 @@ export function RiskTraceDrawer({ auditId, anchor, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
       <div
-        className="h-full w-full max-w-2xl bg-[#F8FAFC] shadow-2xl overflow-y-auto"
+        className="h-full w-full max-w-2xl bg-nc-bg shadow-2xl overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 bg-white border-b border-gray-200">

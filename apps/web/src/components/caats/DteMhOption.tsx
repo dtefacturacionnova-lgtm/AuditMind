@@ -19,7 +19,7 @@ export function DteMhOption({ records, checked, onChange, disabled }: Props) {
   const bloqueada = excedeTope || documentos === 0;
 
   return (
-    <label className={`flex items-start gap-3 border rounded-xl px-3 py-2.5 ${bloqueada ? 'border-gray-200 bg-gray-50 opacity-70' : 'border-gray-200 hover:border-[#0F2D4A]/40 cursor-pointer'}`}>
+    <label className={`flex items-start gap-3 border rounded-xl px-3 py-2.5 ${bloqueada ? 'border-gray-200 bg-gray-50 opacity-70' : 'border-gray-200 hover:border-nc-text/40 cursor-pointer'}`}>
       <input
         type="checkbox"
         className="mt-0.5"

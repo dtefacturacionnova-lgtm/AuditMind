@@ -156,7 +156,7 @@ export default function NewAuditPage() {
     : null;
 
   return (
-    <div className="flex flex-col h-screen bg-[#F0F4F8]">
+    <div className="flex flex-col h-screen bg-nc-bg">
       <Header />
 
       <div className="flex-1 overflow-auto">
@@ -194,7 +194,7 @@ export default function NewAuditPage() {
                   value={form.title}
                   onChange={(e) => set('title', e.target.value)}
                   placeholder="Ej. Auditoría Financiera Q2 2026 — División Norte"
-                  className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 ${
+                  className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30 ${
                     errors.title ? 'border-red-300 bg-red-50' : 'border-gray-200'
                   }`}
                 />
@@ -209,7 +209,7 @@ export default function NewAuditPage() {
                   <select
                     value={form.type}
                     onChange={(e) => set('type', e.target.value)}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                   >
                     {AUDIT_TYPES.map((t) => (
                       <option key={t.value} value={t.value}>{t.label}</option>
@@ -224,7 +224,7 @@ export default function NewAuditPage() {
                   <select
                     value={form.auditableUnitId}
                     onChange={(e) => set('auditableUnitId', e.target.value)}
-                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 ${
+                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30 ${
                       errors.auditableUnitId ? 'border-red-300 bg-red-50' : 'border-gray-200'
                     }`}
                   >
@@ -249,7 +249,7 @@ export default function NewAuditPage() {
                   <select
                     value={form.subtype}
                     onChange={(e) => set('subtype', e.target.value)}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                   >
                     <option value="">— Sin sub-tipo —</option>
                     {AUDIT_SUBTYPES[form.type].map((s) => (
@@ -333,7 +333,7 @@ export default function NewAuditPage() {
                     type="date"
                     value={form.startDate}
                     onChange={(e) => set('startDate', e.target.value)}
-                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 ${
+                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30 ${
                       errors.startDate ? 'border-red-300 bg-red-50' : 'border-gray-200'
                     }`}
                   />
@@ -347,7 +347,7 @@ export default function NewAuditPage() {
                     type="date"
                     value={form.endDate}
                     onChange={(e) => set('endDate', e.target.value)}
-                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 ${
+                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30 ${
                       errors.endDate ? 'border-red-300 bg-red-50' : 'border-gray-200'
                     }`}
                   />
@@ -361,7 +361,7 @@ export default function NewAuditPage() {
                     value={form.plannedHours}
                     onChange={(e) => set('plannedHours', e.target.value)}
                     placeholder="Ej. 120"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                   />
                 </div>
               </div>
@@ -373,7 +373,7 @@ export default function NewAuditPage() {
                   onChange={(e) => set('scope', e.target.value)}
                   placeholder="Describe el alcance de la auditoría..."
                   rows={3}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                 />
               </div>
 
@@ -384,7 +384,7 @@ export default function NewAuditPage() {
                   onChange={(e) => set('objectives', e.target.value)}
                   placeholder="Define los objetivos de la auditoría..."
                   rows={3}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                 />
               </div>
 
@@ -393,7 +393,7 @@ export default function NewAuditPage() {
                   type="checkbox"
                   checked={form.isInvestigationMode}
                   onChange={(e) => set('isInvestigationMode', e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 text-[#0F2D4A]"
+                  className="w-4 h-4 rounded border-gray-300 text-nc-text"
                 />
                 <div>
                   <p className="text-sm font-medium text-gray-700">Modo Investigación</p>
@@ -409,7 +409,7 @@ export default function NewAuditPage() {
                   type="checkbox"
                   checked={form.enableMateriality}
                   onChange={(e) => set('enableMateriality', e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 text-[#0F2D4A]"
+                  className="w-4 h-4 rounded border-gray-300 text-nc-text"
                 />
                 <div>
                   <p className="text-sm font-semibold text-gray-800">Materialidad (NIA 320)</p>
@@ -430,7 +430,7 @@ export default function NewAuditPage() {
                         value={form.materialityBase}
                         onChange={(e) => set('materialityBase', e.target.value)}
                         placeholder="Ej. 5000000"
-                        className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 ${
+                        className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30 ${
                           errors.materialityBase ? 'border-red-300 bg-red-50' : 'border-gray-200'
                         }`}
                       />
@@ -445,7 +445,7 @@ export default function NewAuditPage() {
                         step={0.1}
                         value={form.materialityPercentage}
                         onChange={(e) => set('materialityPercentage', e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                       />
                     </div>
                   </div>
@@ -458,7 +458,7 @@ export default function NewAuditPage() {
                       value={form.materialityBaseDescription}
                       onChange={(e) => set('materialityBaseDescription', e.target.value)}
                       placeholder="Ej. Activos totales al 31/12/2025"
-                      className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 ${
+                      className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30 ${
                         errors.materialityBaseDescription ? 'border-red-300 bg-red-50' : 'border-gray-200'
                       }`}
                     />
@@ -492,7 +492,7 @@ export default function NewAuditPage() {
                   type="checkbox"
                   checked={form.enableRiskModel}
                   onChange={(e) => set('enableRiskModel', e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 text-[#0F2D4A]"
+                  className="w-4 h-4 rounded border-gray-300 text-nc-text"
                 />
                 <div>
                   <p className="text-sm font-semibold text-gray-800">Modelo de Riesgo (NIA 200)</p>
@@ -510,7 +510,7 @@ export default function NewAuditPage() {
                         min={0} max={1} step={0.05}
                         value={form.inherentRisk}
                         onChange={(e) => set('inherentRisk', e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                       />
                     </div>
                     <div>
@@ -520,7 +520,7 @@ export default function NewAuditPage() {
                         min={0} max={1} step={0.05}
                         value={form.controlRisk}
                         onChange={(e) => set('controlRisk', e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                       />
                     </div>
                   </div>
@@ -554,7 +554,7 @@ export default function NewAuditPage() {
               <button
                 type="submit"
                 disabled={createAudit.isPending}
-                className="px-6 py-2.5 bg-[#0F2D4A] text-white rounded-xl text-sm font-semibold hover:bg-[#1a3f5f] disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-6 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {createAudit.isPending ? (
                   <>

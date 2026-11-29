@@ -91,7 +91,7 @@ function useToggleActive() {
 // ─── Modals ───────────────────────────────────────────────────────────────────
 
 const INPUT_CLS =
-  'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]';
+  'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text';
 
 function ModalShell({
   title, subtitle, onClose, children,
@@ -209,7 +209,7 @@ function CreateOrgModal({
           <button
             type="submit"
             disabled={create.isPending || name.trim().length < 2}
-            className="flex items-center gap-1.5 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+            className="flex items-center gap-1.5 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
           >
             {create.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
             {create.isPending ? 'Creando…' : 'Crear organización'}
@@ -264,7 +264,7 @@ function InviteAdminModal({
           <button
             type="submit"
             disabled={invite.isPending || name.trim().length < 2 || !email.trim()}
-            className="flex items-center gap-1.5 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+            className="flex items-center gap-1.5 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
           >
             {invite.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
             {invite.isPending ? 'Enviando…' : 'Enviar invitación'}
@@ -348,7 +348,7 @@ Todos sus usuarios dejarán de poder usar Nova Criterio hasta que la reactives. 
               </div>
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] transition-colors"
+                className="flex items-center gap-2 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 Nueva organización
@@ -374,7 +374,7 @@ Todos sus usuarios dejarán de poder usar Nova Criterio hasta que la reactives. 
                   <AlertCircle className="h-10 w-10 text-red-400" />
                   <p className="text-sm font-medium text-gray-700">Error al cargar las organizaciones</p>
                   <p className="text-xs text-gray-500">{(error as Error)?.message}</p>
-                  <button onClick={() => refetch()} className="text-sm text-[#0F2D4A] underline">Reintentar</button>
+                  <button onClick={() => refetch()} className="text-sm text-nc-text underline">Reintentar</button>
                 </div>
               ) : isLoading ? (
                 <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
@@ -397,7 +397,7 @@ Todos sus usuarios dejarán de poder usar Nova Criterio hasta que la reactives. 
                         <tr key={org.id} className={org.active ? '' : 'bg-gray-50/60 text-gray-500'}>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2.5">
-                              <div className="p-1.5 bg-blue-50 rounded-lg"><Building2 className="h-4 w-4 text-[#0F2D4A]" /></div>
+                              <div className="p-1.5 bg-blue-50 rounded-lg"><Building2 className="h-4 w-4 text-nc-text" /></div>
                               <div>
                                 <p className="font-medium text-gray-900">{org.name}</p>
                                 <p className="text-[11px] text-gray-400">{org.slug} · creada {formatDate(org.createdAt)}</p>

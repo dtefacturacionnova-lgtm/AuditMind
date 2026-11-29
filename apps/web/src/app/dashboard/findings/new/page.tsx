@@ -167,7 +167,7 @@ function NewFindingForm() {
             {/* ── Paso 1: Auditoría y Severidad ─────────────────────────── */}
             <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
               <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#0F2D4A] text-white text-xs flex items-center justify-center font-bold">1</span>
+                <span className="w-6 h-6 rounded-full bg-nc-accent text-white text-xs flex items-center justify-center font-bold">1</span>
                 Contexto del hallazgo
               </h2>
 
@@ -184,7 +184,7 @@ function NewFindingForm() {
                       value={auditId}
                       onChange={e => setAuditId(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 bg-white"
+                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/30 bg-white"
                     >
                       <option value="">Selecciona una auditoría…</option>
                       {audits.map(a => (
@@ -300,7 +300,7 @@ function NewFindingForm() {
             {/* ── Paso 3: Campos del hallazgo ───────────────────────────── */}
             <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
               <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#0F2D4A] text-white text-xs flex items-center justify-center font-bold">3</span>
+                <span className="w-6 h-6 rounded-full bg-nc-accent text-white text-xs flex items-center justify-center font-bold">3</span>
                 Redacción del hallazgo
                 {hasGeneratedContent && (
                   <span className="ml-2 flex items-center gap-1 text-xs text-violet-600 font-normal bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full">
@@ -363,7 +363,7 @@ function NewFindingForm() {
                     placeholder="0.00"
                     step="0.01"
                     min="0"
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30"
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                   />
                 </FieldRow>
                 <div className="space-y-3 pt-6">
@@ -372,7 +372,7 @@ function NewFindingForm() {
                       type="checkbox"
                       checked={isMaterial}
                       onChange={e => setIsMaterial(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#0F2D4A] border-gray-300 focus:ring-[#0F2D4A]"
+                      className="w-4 h-4 rounded text-nc-text border-gray-300 focus:ring-nc-text"
                     />
                     <span className="text-sm text-gray-700">Es un hallazgo material</span>
                   </label>
@@ -381,7 +381,7 @@ function NewFindingForm() {
                       type="checkbox"
                       checked={isRecurring}
                       onChange={e => setIsRecurring(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#0F2D4A] border-gray-300 focus:ring-[#0F2D4A]"
+                      className="w-4 h-4 rounded text-nc-text border-gray-300 focus:ring-nc-text"
                     />
                     <span className="text-sm text-gray-700">Es un hallazgo recurrente</span>
                   </label>
@@ -401,7 +401,7 @@ function NewFindingForm() {
               <button
                 type="submit"
                 disabled={!canSubmit || createFinding.isPending}
-                className="flex items-center gap-2 px-6 py-2.5 bg-[#0F2D4A] text-white rounded-xl text-sm font-semibold hover:bg-[#1a3f5f] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                className="flex items-center gap-2 px-6 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
               >
                 {createFinding.isPending ? (
                   <>
@@ -430,7 +430,7 @@ function fieldClass(isAI: boolean) {
   return `w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
     isAI
       ? 'border-violet-300 bg-violet-50/40 focus:ring-violet-400/40 focus:border-violet-400'
-      : 'border-gray-200 bg-white focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]/40'
+      : 'border-gray-200 bg-white focus:ring-nc-text/20 focus:border-nc-text/40'
   }`;
 }
 

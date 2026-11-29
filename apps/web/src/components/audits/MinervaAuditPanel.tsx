@@ -294,7 +294,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
                 <div className={cn(
                   'max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed',
                   msg.role === 'user'
-                    ? 'bg-[#0F2D4A] text-white rounded-tr-sm'
+                    ? 'bg-nc-accent text-white rounded-tr-sm'
                     : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm shadow-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>

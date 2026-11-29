@@ -505,7 +505,7 @@ export function AtlasAnalysisModal({
       <div className="h-full w-full max-w-3xl bg-white shadow-2xl flex flex-col overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0 bg-[#0F2D4A]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0 bg-nc-accent">
           <div className="flex items-center gap-3">
             <div className="h-9 w-9 rounded-xl bg-violet-600/80 flex items-center justify-center text-white font-bold text-sm">
               A

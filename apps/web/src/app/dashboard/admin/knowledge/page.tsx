@@ -289,7 +289,7 @@ function UploadModal({
               </div>
               <button
                 onClick={onClose}
-                className="mt-2 px-5 py-2 bg-[#0F2D4A] text-white rounded-xl text-sm font-medium hover:bg-[#1a3f5f]"
+                className="mt-2 px-5 py-2 bg-nc-accent text-white rounded-xl text-sm font-medium hover:bg-nc-accent-hover"
               >
                 Cerrar
               </button>

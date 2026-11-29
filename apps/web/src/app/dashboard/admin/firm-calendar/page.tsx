@@ -33,7 +33,7 @@ function YearSelect({ year, onChange }: { year: number; onChange: (y: number) =>
       <select
         value={year}
         onChange={e => onChange(Number(e.target.value))}
-        className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] font-medium text-gray-700"
+        className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text font-medium text-gray-700"
       >
         {YEAR_OPTIONS.map(y => <option key={y} value={y}>{y}</option>)}
       </select>
@@ -74,7 +74,7 @@ function HolidayModal({
               type="date"
               value={date}
               onChange={e => setDate(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
             />
           </div>
           <div>
@@ -84,7 +84,7 @@ function HolidayModal({
               value={label}
               onChange={e => setLabel(e.target.value)}
               placeholder="Ej. Día de la Independencia"
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
             />
           </div>
           <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
@@ -92,7 +92,7 @@ function HolidayModal({
               type="checkbox"
               checked={recurring}
               onChange={e => setRecurring(e.target.checked)}
-              className="h-4 w-4 rounded border-gray-300 text-[#0F2D4A] focus:ring-[#0F2D4A]/20"
+              className="h-4 w-4 rounded border-gray-300 text-nc-text focus:ring-nc-text/20"
             />
             Se repite cada año (mismo mes/día)
           </label>
@@ -106,7 +106,7 @@ function HolidayModal({
           <button
             onClick={() => onSave({ date, label, recurring })}
             disabled={!date || !label.trim() || isPending}
-            className="px-4 py-2 text-sm rounded-lg bg-[#0F2D4A] text-white hover:bg-[#1a3f5f] disabled:opacity-50 flex items-center gap-2 transition-colors"
+            className="px-4 py-2 text-sm rounded-lg bg-nc-accent text-white hover:bg-nc-accent-hover disabled:opacity-50 flex items-center gap-2 transition-colors"
           >
             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {isPending ? 'Guardando…' : 'Guardar'}
@@ -139,7 +139,7 @@ function HolidaysTab({ year }: { year: number }) {
         </div>
         <button
           onClick={() => setModal({ mode: 'create' })}
-          className="flex items-center gap-2 px-4 py-2 bg-[#0F2D4A] text-white text-sm rounded-lg hover:bg-[#1a3f5f] transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm rounded-lg hover:bg-nc-accent-hover transition-colors"
         >
           <Plus className="w-4 h-4" /> Agregar festivo
         </button>
@@ -217,7 +217,7 @@ function CascadeRow({ label, value, unit, highlight }: { label: string; value: n
   return (
     <div className="flex items-center justify-between py-2">
       <span className={cn('text-sm', highlight ? 'font-semibold text-gray-900' : 'text-gray-600')}>{label}</span>
-      <span className={cn('text-sm font-mono', highlight ? 'font-bold text-[#0F2D4A]' : 'text-gray-800')}>
+      <span className={cn('text-sm font-mono', highlight ? 'font-bold text-nc-text' : 'text-gray-800')}>
         {value.toLocaleString('es', { maximumFractionDigits: 1 })} {unit}
       </span>
     </div>
@@ -270,7 +270,7 @@ function AvailabilityTab({ year }: { year: number }) {
   }
 
   const selectedUser = users.find(u => u.id === userId);
-  const numCls = 'w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]';
+  const numCls = 'w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text';
 
   return (
     <div>
@@ -289,7 +289,7 @@ function AvailabilityTab({ year }: { year: number }) {
             value={userId}
             onChange={e => setUserId(e.target.value)}
             disabled={loadingUsers}
-            className="w-full appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+            className="w-full appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
           >
             {loadingUsers && <option>Cargando…</option>}
             {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
@@ -354,7 +354,7 @@ function AvailabilityTab({ year }: { year: number }) {
             <button
               onClick={handleSave}
               disabled={!userId || upsert.isPending}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F2D4A] text-white text-sm font-medium rounded-lg hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-nc-accent text-white text-sm font-medium rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
             >
               {upsert.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               {upsert.isPending ? 'Guardando…' : 'Guardar disponibilidad'}
@@ -456,7 +456,7 @@ export default function FirmCalendarPage() {
               onClick={() => setTab('holidays')}
               className={cn(
                 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all',
-                tab === 'holidays' ? 'bg-white shadow text-[#0F2D4A]' : 'text-gray-600 hover:text-gray-900',
+                tab === 'holidays' ? 'bg-white shadow text-nc-text' : 'text-gray-600 hover:text-gray-900',
               )}
             >
               <CalendarDays className="w-4 h-4" />
@@ -466,7 +466,7 @@ export default function FirmCalendarPage() {
               onClick={() => setTab('availability')}
               className={cn(
                 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all',
-                tab === 'availability' ? 'bg-white shadow text-[#0F2D4A]' : 'text-gray-600 hover:text-gray-900',
+                tab === 'availability' ? 'bg-white shadow text-nc-text' : 'text-gray-600 hover:text-gray-900',
               )}
             >
               <Users className="w-4 h-4" />

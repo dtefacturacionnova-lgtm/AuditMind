@@ -198,7 +198,7 @@ export function Header({ title, breadcrumbs }: HeaderProps) {
 
       {/* Avatar */}
       {user && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F2D4A] text-xs font-bold text-white">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-nc-accent text-xs font-bold text-white">
           {user.name?.charAt(0).toUpperCase()}
         </div>
       )}

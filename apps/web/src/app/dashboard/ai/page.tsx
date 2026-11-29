@@ -210,7 +210,7 @@ export default function AIPage() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[#F0F4F8]">
+    <div className="flex flex-col h-screen bg-nc-bg">
       <Header />
 
       <div className="flex flex-1 overflow-hidden">
@@ -221,7 +221,7 @@ export default function AIPage() {
         )}>
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-              <Bot className="h-4 w-4 text-[#0F2D4A]" />
+              <Bot className="h-4 w-4 text-nc-text" />
               Agentes IA
             </h2>
             <button
@@ -239,7 +239,7 @@ export default function AIPage() {
                 className={cn(
                   'w-full text-left px-4 py-3 border-b border-gray-50 transition-colors',
                   selectedAgentId === agent.id
-                    ? 'bg-[#0F2D4A]/5 border-l-2 border-l-[#0F2D4A]'
+                    ? 'bg-nc-accent/5 border-l-2 border-l-[#0F2D4A]'
                     : 'hover:bg-gray-50',
                 )}
               >
@@ -311,7 +311,7 @@ export default function AIPage() {
                 <div className={cn(
                   'max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed',
                   msg.role === 'user'
-                    ? 'bg-[#0F2D4A] text-white rounded-tr-sm'
+                    ? 'bg-nc-accent text-white rounded-tr-sm'
                     : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm shadow-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -341,7 +341,7 @@ export default function AIPage() {
 
           {/* Input */}
           <div className="bg-white border-t border-gray-200 px-4 py-3">
-            <div className="flex items-end gap-2 bg-gray-50 rounded-2xl border border-gray-200 px-4 py-2 focus-within:border-[#0F2D4A] focus-within:ring-2 focus-within:ring-[#0F2D4A]/20 transition-all">
+            <div className="flex items-end gap-2 bg-gray-50 rounded-2xl border border-gray-200 px-4 py-2 focus-within:border-nc-text focus-within:ring-2 focus-within:ring-nc-text/20 transition-all">
               <textarea
                 ref={inputRef}
                 value={input}
@@ -360,7 +360,7 @@ export default function AIPage() {
               <button
                 onClick={sendMessage}
                 disabled={!input.trim() || loading}
-                className="p-2 rounded-xl bg-[#0F2D4A] text-white hover:bg-[#1a3f5f] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+                className="p-2 rounded-xl bg-nc-accent text-white hover:bg-nc-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
               >
                 <Send className="h-4 w-4" />
               </button>
@@ -473,7 +473,7 @@ function WelcomeScreen({ agent, onSuggestion }: {
           <button
             key={s}
             onClick={() => onSuggestion(s)}
-            className="w-full text-left px-4 py-3 bg-white border border-gray-200 rounded-xl hover:border-[#0F2D4A] hover:bg-blue-50/30 transition-colors text-sm text-gray-700"
+            className="w-full text-left px-4 py-3 bg-white border border-gray-200 rounded-xl hover:border-nc-text hover:bg-blue-50/30 transition-colors text-sm text-gray-700"
           >
             {s}
           </button>

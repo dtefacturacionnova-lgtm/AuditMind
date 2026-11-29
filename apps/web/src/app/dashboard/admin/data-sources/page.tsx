@@ -160,7 +160,7 @@ export default function DataSourcesPage() {
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-2 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] transition-colors"
+            className="flex items-center gap-2 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover transition-colors"
           >
             <Plus className="h-4 w-4" />
             Nueva conexión
@@ -176,7 +176,7 @@ export default function DataSourcesPage() {
               <div key={type} className="bg-white rounded-xl border border-gray-200 p-4">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 bg-blue-50 rounded-lg">
-                    <Icon className="h-5 w-5 text-[#0F2D4A]" />
+                    <Icon className="h-5 w-5 text-nc-text" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-800">{info.label}</p>
@@ -202,7 +202,7 @@ export default function DataSourcesPage() {
             </p>
             <button
               onClick={() => setShowCreate(true)}
-              className="mt-4 text-sm font-medium text-[#0F2D4A] hover:underline"
+              className="mt-4 text-sm font-medium text-nc-text hover:underline"
             >
               Crear primera conexión
             </button>
@@ -219,7 +219,7 @@ export default function DataSourcesPage() {
                 <div key={ds.id} className="bg-white rounded-xl border border-gray-200 p-5">
                   <div className="flex items-start gap-4">
                     <div className="p-2.5 bg-gray-50 rounded-lg flex-shrink-0">
-                      <TypeIcon className="h-5 w-5 text-[#0F2D4A]" />
+                      <TypeIcon className="h-5 w-5 text-nc-text" />
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -282,7 +282,7 @@ export default function DataSourcesPage() {
                         <button
                           onClick={() => handleImport(ds.id)}
                           disabled={importingId === ds.id || ds.status === 'INACTIVE'}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#0F2D4A] text-white rounded-lg hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-nc-accent text-white rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
                           title="Importar datos"
                         >
                           {importingId === ds.id
@@ -326,7 +326,7 @@ export default function DataSourcesPage() {
                   value={formName}
                   onChange={e => setFormName(e.target.value)}
                   placeholder="SAP Producción, QuickBooks Online..."
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                 />
               </div>
 
@@ -342,7 +342,7 @@ export default function DataSourcesPage() {
                         onClick={() => { setSelectedType(type); setFormConfig({}); }}
                         className={`flex items-center gap-2 p-3 rounded-lg border text-left transition-colors ${
                           selectedType === type
-                            ? 'border-[#0F2D4A] bg-[#0F2D4A]/5 text-[#0F2D4A]'
+                            ? 'border-nc-text bg-nc-accent/5 text-nc-text'
                             : 'border-gray-200 hover:border-gray-300 text-gray-700'
                         }`}
                       >
@@ -366,7 +366,7 @@ export default function DataSourcesPage() {
                         value={formConfig[field.key] ?? ''}
                         onChange={e => setFormConfig(prev => ({ ...prev, [field.key]: e.target.value }))}
                         placeholder={field.placeholder}
-                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A]"
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                       />
                     </div>
                   ))}
@@ -389,7 +389,7 @@ export default function DataSourcesPage() {
               <button
                 onClick={handleCreate}
                 disabled={!formName.trim() || createMutation.isPending}
-                className="flex items-center gap-2 px-4 py-2 bg-[#0F2D4A] text-white rounded-lg text-sm font-medium hover:bg-[#1a3f5f] disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
               >
                 {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}
                 Crear conexión

@@ -23,7 +23,7 @@ export default function ReportsPage() {
       <div className="flex-1 overflow-auto p-6 space-y-6">
 
         {/* Info banner */}
-        <div className="rounded-xl bg-[#0F2D4A] text-white p-5 flex items-start gap-4">
+        <div className="rounded-xl bg-nc-accent text-white p-5 flex items-start gap-4">
           <FileText className="w-8 h-8 text-blue-300 shrink-0 mt-0.5" />
           <div>
             <h2 className="text-base font-semibold">Informes de Auditoría</h2>
@@ -93,7 +93,7 @@ export default function ReportsPage() {
                     <Link
                       href={`/dashboard/reports/audit/${audit.id}?mode=final`}
                       target="_blank"
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-[#0F2D4A] text-white text-xs font-semibold rounded-xl hover:bg-[#1a4a7a] transition-colors"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-nc-accent text-white text-xs font-semibold rounded-xl hover:bg-nc-accent-hover transition-colors"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       Final

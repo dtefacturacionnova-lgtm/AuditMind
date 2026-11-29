@@ -25,8 +25,8 @@ export function ClientBillingNav() {
           <Link
             key={t.href} href={t.href} aria-current={active ? 'page' : undefined}
             className={cn(
-              '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2D4A]',
-              active ? 'border-[#0F2D4A] text-[#0F2D4A]' : 'border-transparent text-gray-600 hover:text-gray-900',
+              '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-nc-text',
+              active ? 'border-nc-text text-nc-text' : 'border-transparent text-gray-600 hover:text-gray-900',
             )}
           >
             {t.label}
@@ -56,7 +56,7 @@ export function AdminOnly({ children }: { children: React.ReactNode }) {
           </Callout>
           <Link
             href="/dashboard/billing"
-            className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A]"
+            className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text"
           >
             Volver a Mi plan
           </Link>

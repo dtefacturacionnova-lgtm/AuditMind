@@ -9,19 +9,19 @@ import { barWidth, meterLevel } from '@/lib/billing/consumption';
 /** Piezas de interfaz compartidas por las pantallas de planes y suscripciones. Mismo estilo que Organizaciones. */
 
 export const INPUT_CLS =
-  'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#0F2D4A] focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/30 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 aria-[invalid=true]:border-red-500';
+  'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-nc-text focus:outline-none focus:ring-2 focus:ring-nc-text/30 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 aria-[invalid=true]:border-red-500';
 
 export const BTN_PRIMARY =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F2D4A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1a3f5f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-nc-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-nc-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text disabled:cursor-not-allowed disabled:opacity-50';
 
 export const BTN_SECONDARY =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text disabled:cursor-not-allowed disabled:opacity-50';
 
 export const BTN_DANGER =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const BTN_SMALL =
-  'inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Card({ title, subtitle, children, className, action }: {
   title?: ReactNode; subtitle?: ReactNode; children: ReactNode; className?: string; action?: ReactNode;
@@ -120,7 +120,7 @@ export function Modal({ title, subtitle, onClose, children, size = 'md' }: {
       >
         <div className="mb-1 flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-bold text-gray-900">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2D4A]">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-nc-text">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -146,7 +146,7 @@ export function CheckRow({ checked, onChange, label, description, disabled, id }
     >
       <input
         id={id} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-400 text-[#0F2D4A] focus:ring-2 focus:ring-[#0F2D4A]/40"
+        className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-400 text-nc-text focus:ring-2 focus:ring-nc-text/40"
       />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-gray-900">{label}</span>

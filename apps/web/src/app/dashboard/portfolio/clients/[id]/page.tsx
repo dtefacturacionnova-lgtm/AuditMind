@@ -30,10 +30,10 @@ export default function ClientDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex items-center justify-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#0F2D4A]" />
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-nc-text" />
         </div>
       </div>
     );
@@ -41,12 +41,12 @@ export default function ClientDetailPage() {
 
   if (!client) {
     return (
-      <div className="flex flex-col h-screen bg-[#F0F4F8]">
+      <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
         <div className="flex-1 flex items-center justify-center flex-col gap-3">
           <AlertTriangle className="h-12 w-12 text-gray-400" />
           <p className="text-gray-600">Cliente no encontrado</p>
-          <Link href="/dashboard/portfolio" className="text-[#0F2D4A] font-medium hover:underline">
+          <Link href="/dashboard/portfolio" className="text-nc-text font-medium hover:underline">
             Volver a Cartera
           </Link>
         </div>
@@ -67,7 +67,7 @@ export default function ClientDetailPage() {
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-[#F0F4F8]">
+    <div className="flex flex-col h-screen bg-nc-bg">
       <Header />
 
       <div className="flex-1 overflow-auto">
@@ -132,7 +132,7 @@ export default function ClientDetailPage() {
                     onClick={() => setActiveTab(tab.key)}
                     className={`px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                       activeTab === tab.key
-                        ? 'text-[#0F2D4A] border-b-2 border-[#0F2D4A] bg-blue-50/30'
+                        ? 'text-nc-text border-b-2 border-nc-text bg-blue-50/30'
                         : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
                     }`}
                   >
@@ -140,7 +140,7 @@ export default function ClientDetailPage() {
                     {tab.label}
                     {tab.count !== undefined && tab.count > 0 && (
                       <span className={`px-1.5 py-0.5 rounded-full text-xs ${
-                        activeTab === tab.key ? 'bg-[#0F2D4A] text-white' : 'bg-gray-200 text-gray-600'
+                        activeTab === tab.key ? 'bg-nc-accent text-white' : 'bg-gray-200 text-gray-600'
                       }`}>
                         {tab.count}
                       </span>

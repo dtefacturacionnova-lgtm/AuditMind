@@ -55,7 +55,7 @@ export function PaymentInstructionsCard({ notify }: { notify: (kind: 'ok' | 'war
       action={
         <button
           type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="pi-panel" disabled={q.isLoading || q.isError}
-          className="inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text disabled:cursor-not-allowed disabled:opacity-50"
         >
           {open ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
           {open ? 'Ocultar' : 'Ver y editar'}

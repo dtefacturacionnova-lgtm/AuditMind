@@ -41,7 +41,7 @@ function LimitInput({ id, label, field, onChange, error, help, unit }: {
         <label className="flex items-center gap-1.5 text-sm text-gray-800">
           <input
             type="checkbox" checked={field.unlimited} onChange={(e) => onChange({ ...field, unlimited: e.target.checked })}
-            className="h-4 w-4 rounded border-gray-400 text-[#0F2D4A] focus:ring-2 focus:ring-[#0F2D4A]/40"
+            className="h-4 w-4 rounded border-gray-400 text-nc-text focus:ring-2 focus:ring-nc-text/40"
           />
           Sin tope
         </label>
@@ -202,7 +202,7 @@ function PlanEditor({ plan, settings, settingsFailed, subscribers }: {
                   <label
                     key={a}
                     className={cn(
-                      'cursor-pointer rounded-lg px-4 py-1.5 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-[#0F2D4A]',
+                      'cursor-pointer rounded-lg px-4 py-1.5 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-nc-text',
                       form.audience === a ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-700 hover:text-gray-900',
                     )}
                   >
@@ -247,7 +247,7 @@ function PlanEditor({ plan, settings, settingsFailed, subscribers }: {
                       <input
                         type="checkbox" checked={p.on}
                         onChange={(e) => patch({ prices: { ...form.prices, [m]: { ...p, on: e.target.checked } } })}
-                        className="h-4 w-4 rounded border-gray-400 text-[#0F2D4A] focus:ring-2 focus:ring-[#0F2D4A]/40"
+                        className="h-4 w-4 rounded border-gray-400 text-nc-text focus:ring-2 focus:ring-nc-text/40"
                       />
                       {LICENSE_LABEL[m]}
                       {p.existing && !p.on && <span className="text-xs font-normal text-gray-600">(desactivada)</span>}

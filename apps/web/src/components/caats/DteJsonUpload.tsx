@@ -74,7 +74,7 @@ export function DteJsonUpload({ onChange }: Props) {
     onChange(null);
   }
 
-  const picker = 'flex-1 flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded-xl py-5 cursor-pointer hover:border-[#0F2D4A]/40 hover:bg-gray-50 transition-colors';
+  const picker = 'flex-1 flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded-xl py-5 cursor-pointer hover:border-nc-text/40 hover:bg-gray-50 transition-colors';
 
   return (
     <div className="space-y-2">

@@ -1,0 +1,256 @@
+/*
+ * GENERADO por lib/brand/palette-bridge.ts (no editar a mano). Para regenerarlo: UPDATE_NC_BRIDGE=1 npx jest palette-bridge
+ *
+ * 1) Canales RGB de los tokens de la marca (claro, oscuro y oscuro según el sistema), para usarlos con opacidad: rgb(var(--nc-bg-rgb) / 0.5).
+ * 2) Dentro del marco del dashboard (.nc-shell / .nc-bridge): los nombres de color de Tailwind (gray, blue, red…) apuntan a esos tokens, los radios
+ *    pasan a 2 px y las sombras se aplanan. Fuera del marco no hay ninguna de estas variables y todo vale lo de siempre.
+ */
+:root, :root[data-theme='light'] {
+  --nc-bg-rgb: 246 243 236;
+  --nc-panel-rgb: 255 255 255;
+  --nc-line-rgb: 216 210 194;
+  --nc-line-strong-rgb: 201 195 178;
+  --nc-text-rgb: 11 14 20;
+  --nc-muted-rgb: 90 95 102;
+  --nc-accent-rgb: 138 106 31;
+  --nc-accent-hover-rgb: 122 92 22;
+  --nc-success-rgb: 31 122 88;
+  --nc-warning-rgb: 178 74 18;
+  --nc-danger-rgb: 184 41 46;
+  --nc-hover-rgb: 238 233 220;
+  --nc-pressed-rgb: 227 221 204;
+  --nc-on-accent-rgb: 255 255 255;
+  --nc-muted-soft-rgb: 140 143 148;
+  --nc-accent-t1-rgb: 246 243 237;
+  --nc-accent-t2-rgb: 237 233 221;
+  --nc-accent-t3-rgb: 222 213 192;
+  --nc-success-t1-rgb: 237 244 242;
+  --nc-success-t2-rgb: 221 235 230;
+  --nc-success-t3-rgb: 192 218 208;
+  --nc-warning-t1-rgb: 249 241 236;
+  --nc-warning-t2-rgb: 243 228 219;
+  --nc-warning-t3-rgb: 233 204 189;
+  --nc-danger-t1-rgb: 249 238 238;
+  --nc-danger-t2-rgb: 244 223 224;
+  --nc-danger-t3-rgb: 235 195 196;
+  --nc-success-ink-rgb: 15 36 34;
+  --nc-warning-ink-rgb: 44 26 20;
+  --nc-danger-ink-rgb: 46 19 25;
+}
+
+:root[data-theme='dark'] {
+  --nc-bg-rgb: 11 42 48;
+  --nc-panel-rgb: 16 56 66;
+  --nc-line-rgb: 30 74 85;
+  --nc-line-strong-rgb: 44 94 107;
+  --nc-text-rgb: 233 228 214;
+  --nc-muted-rgb: 147 170 173;
+  --nc-accent-rgb: 184 147 74;
+  --nc-accent-hover-rgb: 201 165 92;
+  --nc-success-rgb: 63 182 139;
+  --nc-warning-rgb: 240 112 42;
+  --nc-danger-rgb: 229 72 77;
+  --nc-hover-rgb: 21 65 77;
+  --nc-pressed-rgb: 27 75 88;
+  --nc-on-accent-rgb: 11 42 48;
+  --nc-muted-soft-rgb: 108 136 141;
+  --nc-accent-t1-rgb: 29 63 67;
+  --nc-accent-t2-rgb: 41 70 67;
+  --nc-accent-t3-rgb: 63 81 68;
+  --nc-success-t1-rgb: 20 66 72;
+  --nc-success-t2-rgb: 23 75 77;
+  --nc-success-t3-rgb: 29 91 86;
+  --nc-warning-t1-rgb: 34 60 64;
+  --nc-warning-t2-rgb: 50 64 62;
+  --nc-warning-t3-rgb: 79 72 59;
+  --nc-danger-t1-rgb: 33 57 67;
+  --nc-danger-t2-rgb: 48 58 68;
+  --nc-danger-t3-rgb: 76 60 69;
+  --nc-success-ink-rgb: 199 219 199;
+  --nc-warning-ink-rgb: 234 205 180;
+  --nc-danger-ink-rgb: 232 197 187;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --nc-bg-rgb: 11 42 48;
+    --nc-panel-rgb: 16 56 66;
+    --nc-line-rgb: 30 74 85;
+    --nc-line-strong-rgb: 44 94 107;
+    --nc-text-rgb: 233 228 214;
+    --nc-muted-rgb: 147 170 173;
+    --nc-accent-rgb: 184 147 74;
+    --nc-accent-hover-rgb: 201 165 92;
+    --nc-success-rgb: 63 182 139;
+    --nc-warning-rgb: 240 112 42;
+    --nc-danger-rgb: 229 72 77;
+    --nc-hover-rgb: 21 65 77;
+    --nc-pressed-rgb: 27 75 88;
+    --nc-on-accent-rgb: 11 42 48;
+    --nc-muted-soft-rgb: 108 136 141;
+    --nc-accent-t1-rgb: 29 63 67;
+    --nc-accent-t2-rgb: 41 70 67;
+    --nc-accent-t3-rgb: 63 81 68;
+    --nc-success-t1-rgb: 20 66 72;
+    --nc-success-t2-rgb: 23 75 77;
+    --nc-success-t3-rgb: 29 91 86;
+    --nc-warning-t1-rgb: 34 60 64;
+    --nc-warning-t2-rgb: 50 64 62;
+    --nc-warning-t3-rgb: 79 72 59;
+    --nc-danger-t1-rgb: 33 57 67;
+    --nc-danger-t2-rgb: 48 58 68;
+    --nc-danger-t3-rgb: 76 60 69;
+    --nc-success-ink-rgb: 199 219 199;
+    --nc-warning-ink-rgb: 234 205 180;
+    --nc-danger-ink-rgb: 232 197 187;
+  }
+}
+
+.nc-shell, .nc-bridge {
+  --lg-gray-50: var(--nc-bg-rgb);
+  --lg-gray-100: var(--nc-hover-rgb);
+  --lg-gray-200: var(--nc-line-rgb);
+  --lg-gray-300: var(--nc-line-strong-rgb);
+  --lg-gray-400: var(--nc-muted-soft-rgb);
+  --lg-gray-500: var(--nc-muted-rgb);
+  --lg-gray-600: var(--nc-muted-rgb);
+  --lg-gray-700: var(--nc-text-rgb);
+  --lg-gray-800: var(--nc-text-rgb);
+  --lg-gray-900: var(--nc-text-rgb);
+  --lg-gray-950: var(--nc-text-rgb);
+  --lg-slate-50: var(--nc-bg-rgb);
+  --lg-slate-100: var(--nc-hover-rgb);
+  --lg-slate-200: var(--nc-line-rgb);
+  --lg-slate-300: var(--nc-line-strong-rgb);
+  --lg-slate-400: var(--nc-muted-soft-rgb);
+  --lg-slate-500: var(--nc-muted-rgb);
+  --lg-slate-600: var(--nc-muted-rgb);
+  --lg-slate-700: var(--nc-text-rgb);
+  --lg-slate-800: var(--nc-text-rgb);
+  --lg-slate-900: var(--nc-text-rgb);
+  --lg-slate-950: var(--nc-text-rgb);
+  --lg-blue-50: var(--nc-accent-t1-rgb);
+  --lg-blue-100: var(--nc-accent-t2-rgb);
+  --lg-blue-200: var(--nc-accent-t3-rgb);
+  --lg-blue-300: var(--nc-accent-t3-rgb);
+  --lg-blue-400: var(--nc-accent-rgb);
+  --lg-blue-500: var(--nc-accent-rgb);
+  --lg-blue-600: var(--nc-accent-rgb);
+  --lg-blue-700: var(--nc-accent-hover-rgb);
+  --lg-blue-800: var(--nc-accent-hover-rgb);
+  --lg-blue-900: var(--nc-text-rgb);
+  --lg-blue-950: var(--nc-text-rgb);
+  --lg-emerald-50: var(--nc-success-t1-rgb);
+  --lg-emerald-100: var(--nc-success-t2-rgb);
+  --lg-emerald-200: var(--nc-success-t3-rgb);
+  --lg-emerald-300: var(--nc-success-t3-rgb);
+  --lg-emerald-400: var(--nc-success-rgb);
+  --lg-emerald-500: var(--nc-success-rgb);
+  --lg-emerald-600: var(--nc-success-rgb);
+  --lg-emerald-700: var(--nc-success-ink-rgb);
+  --lg-emerald-800: var(--nc-success-ink-rgb);
+  --lg-emerald-900: var(--nc-text-rgb);
+  --lg-emerald-950: var(--nc-text-rgb);
+  --lg-green-50: var(--nc-success-t1-rgb);
+  --lg-green-100: var(--nc-success-t2-rgb);
+  --lg-green-200: var(--nc-success-t3-rgb);
+  --lg-green-300: var(--nc-success-t3-rgb);
+  --lg-green-400: var(--nc-success-rgb);
+  --lg-green-500: var(--nc-success-rgb);
+  --lg-green-600: var(--nc-success-rgb);
+  --lg-green-700: var(--nc-success-ink-rgb);
+  --lg-green-800: var(--nc-success-ink-rgb);
+  --lg-green-900: var(--nc-text-rgb);
+  --lg-green-950: var(--nc-text-rgb);
+  --lg-red-50: var(--nc-danger-t1-rgb);
+  --lg-red-100: var(--nc-danger-t2-rgb);
+  --lg-red-200: var(--nc-danger-t3-rgb);
+  --lg-red-300: var(--nc-danger-t3-rgb);
+  --lg-red-400: var(--nc-danger-rgb);
+  --lg-red-500: var(--nc-danger-rgb);
+  --lg-red-600: var(--nc-danger-rgb);
+  --lg-red-700: var(--nc-danger-ink-rgb);
+  --lg-red-800: var(--nc-danger-ink-rgb);
+  --lg-red-900: var(--nc-text-rgb);
+  --lg-red-950: var(--nc-text-rgb);
+  --lg-rose-50: var(--nc-danger-t1-rgb);
+  --lg-rose-100: var(--nc-danger-t2-rgb);
+  --lg-rose-200: var(--nc-danger-t3-rgb);
+  --lg-rose-300: var(--nc-danger-t3-rgb);
+  --lg-rose-400: var(--nc-danger-rgb);
+  --lg-rose-500: var(--nc-danger-rgb);
+  --lg-rose-600: var(--nc-danger-rgb);
+  --lg-rose-700: var(--nc-danger-ink-rgb);
+  --lg-rose-800: var(--nc-danger-ink-rgb);
+  --lg-rose-900: var(--nc-text-rgb);
+  --lg-rose-950: var(--nc-text-rgb);
+  --lg-amber-50: var(--nc-warning-t1-rgb);
+  --lg-amber-100: var(--nc-warning-t2-rgb);
+  --lg-amber-200: var(--nc-warning-t3-rgb);
+  --lg-amber-300: var(--nc-warning-t3-rgb);
+  --lg-amber-400: var(--nc-warning-rgb);
+  --lg-amber-500: var(--nc-warning-rgb);
+  --lg-amber-600: var(--nc-warning-rgb);
+  --lg-amber-700: var(--nc-warning-ink-rgb);
+  --lg-amber-800: var(--nc-warning-ink-rgb);
+  --lg-amber-900: var(--nc-text-rgb);
+  --lg-amber-950: var(--nc-text-rgb);
+  --lg-yellow-50: var(--nc-warning-t1-rgb);
+  --lg-yellow-100: var(--nc-warning-t2-rgb);
+  --lg-yellow-200: var(--nc-warning-t3-rgb);
+  --lg-yellow-300: var(--nc-warning-t3-rgb);
+  --lg-yellow-400: var(--nc-warning-rgb);
+  --lg-yellow-500: var(--nc-warning-rgb);
+  --lg-yellow-600: var(--nc-warning-rgb);
+  --lg-yellow-700: var(--nc-warning-ink-rgb);
+  --lg-yellow-800: var(--nc-warning-ink-rgb);
+  --lg-yellow-900: var(--nc-text-rgb);
+  --lg-yellow-950: var(--nc-text-rgb);
+  --lg-orange-50: var(--nc-warning-t1-rgb);
+  --lg-orange-100: var(--nc-warning-t2-rgb);
+  --lg-orange-200: var(--nc-warning-t3-rgb);
+  --lg-orange-300: var(--nc-warning-t3-rgb);
+  --lg-orange-400: var(--nc-warning-rgb);
+  --lg-orange-500: var(--nc-warning-rgb);
+  --lg-orange-600: var(--nc-warning-rgb);
+  --lg-orange-700: var(--nc-warning-ink-rgb);
+  --lg-orange-800: var(--nc-warning-ink-rgb);
+  --lg-orange-900: var(--nc-text-rgb);
+  --lg-orange-950: var(--nc-text-rgb);
+  --lg-white: var(--nc-panel-rgb);
+  --lg-primary-50: var(--nc-accent-t1-rgb);
+  --lg-primary-100: var(--nc-accent-t2-rgb);
+  --lg-primary-200: var(--nc-accent-t3-rgb);
+  --lg-primary-300: var(--nc-accent-t3-rgb);
+  --lg-primary-400: var(--nc-accent-rgb);
+  --lg-primary-500: var(--nc-accent-rgb);
+  --lg-primary-600: var(--nc-accent-rgb);
+  --lg-primary-700: var(--nc-accent-hover-rgb);
+  --lg-primary-800: var(--nc-accent-hover-rgb);
+  --lg-primary-900: var(--nc-text-rgb);
+  --lg-primary-default: var(--nc-accent-rgb);
+  --lg-primary-light: var(--nc-accent-hover-rgb);
+  --nc-r-sm: 2px;
+  --nc-r: 2px;
+  --nc-r-md: 2px;
+  --nc-r-lg: 2px;
+  --nc-r-xl: 2px;
+  --nc-r-2xl: 2px;
+  --nc-r-3xl: 2px;
+  --nc-shadow-sm: none;
+  --nc-shadow: none;
+  --nc-shadow-md: none;
+  --nc-shadow-lg: 0 12px 28px rgb(0 0 0 / 0.18);
+  --nc-shadow-xl: 0 12px 28px rgb(0 0 0 / 0.18);
+  --nc-shadow-2xl: 0 16px 40px rgb(0 0 0 / 0.22);
+}
+
+/* Tipografía del diseño dentro del marco: títulos en Space Grotesk y cifras de tabla tabulares. */
+.nc-shell h1, .nc-shell h2, .nc-bridge h1, .nc-bridge h2 {
+  font-family: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.nc-shell table, .nc-bridge table {
+  font-variant-numeric: tabular-nums;
+}

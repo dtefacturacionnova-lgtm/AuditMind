@@ -172,8 +172,8 @@ function Toggle({
       type="button"
       onClick={onChange}
       aria-pressed={value}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2D4A]/40 ${
-        value ? 'bg-[#0F2D4A]' : 'bg-gray-200'
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-nc-text/40 ${
+        value ? 'bg-nc-accent' : 'bg-gray-200'
       }`}
     >
       <span
@@ -396,7 +396,7 @@ export default function SettingsPage() {
             <div className="space-y-5">
               {/* Avatar + name + email row */}
               <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0F2D4A] text-xl font-bold text-white select-none">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-nc-accent text-xl font-bold text-white select-none">
                   {(displayName || profile?.name || '?').charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">
@@ -424,7 +424,7 @@ export default function SettingsPage() {
                   value={displayName}
                   onChange={e => setDisplayName(e.target.value)}
                   placeholder="Tu nombre completo"
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] transition-colors"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text transition-colors"
                 />
               </div>
 
@@ -444,7 +444,7 @@ export default function SettingsPage() {
                   value={initials}
                   onChange={e => setInitials(e.target.value.toUpperCase().slice(0, 8))}
                   placeholder="Ej. JST"
-                  className="w-32 px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#0F2D4A]/20 focus:border-[#0F2D4A] transition-colors"
+                  className="w-32 px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text transition-colors"
                 />
                 <p className="text-xs text-gray-400">Se usan en vez de tu nombre completo en espacios reducidos, como &quot;Realizado por&quot; / &quot;Revisado por&quot; del Programa de Auditoría.</p>
               </div>
@@ -484,7 +484,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={handleSaveProfile}
                   disabled={isSavingProfile || !displayName.trim()}
-                  className="flex items-center gap-2 bg-[#0F2D4A] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#1a3f5f] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex items-center gap-2 bg-nc-accent text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {isSavingProfile ? (
                     <>
@@ -521,7 +521,7 @@ export default function SettingsPage() {
                       onClick={() => handleSelectPersonality(value)}
                       className={`flex items-center gap-4 w-full text-left px-4 py-3.5 rounded-xl border-2 transition-all ${
                         isSelected
-                          ? 'border-[#0F2D4A] bg-[#0F2D4A]/5'
+                          ? 'border-nc-text bg-nc-accent/5'
                           : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
                       }`}
                     >
@@ -529,7 +529,7 @@ export default function SettingsPage() {
                       <div
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
                           isSelected
-                            ? 'bg-[#0F2D4A] text-white'
+                            ? 'bg-nc-accent text-white'
                             : 'bg-gray-100 text-gray-500'
                         }`}
                       >
@@ -540,7 +540,7 @@ export default function SettingsPage() {
                       <div className="flex-1 min-w-0">
                         <p
                           className={`text-sm font-semibold ${
-                            isSelected ? 'text-[#0F2D4A]' : 'text-gray-800'
+                            isSelected ? 'text-nc-text' : 'text-gray-800'
                           }`}
                         >
                           {label}
@@ -554,7 +554,7 @@ export default function SettingsPage() {
                       <div
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                           isSelected
-                            ? 'border-[#0F2D4A] bg-[#0F2D4A]'
+                            ? 'border-nc-text bg-nc-accent'
                             : 'border-gray-300'
                         }`}
                       >
@@ -639,7 +639,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={handleResetPassword}
                     disabled={isSendingReset}
-                    className="flex items-center gap-2 text-sm font-medium text-[#0F2D4A] border border-[#0F2D4A]/30 px-3 py-1.5 rounded-lg hover:bg-[#0F2D4A]/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
+                    className="flex items-center gap-2 text-sm font-medium text-nc-text border border-nc-text/30 px-3 py-1.5 rounded-lg hover:bg-nc-accent/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
                   >
                     {isSendingReset ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

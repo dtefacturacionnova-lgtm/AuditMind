@@ -112,7 +112,7 @@ function ManagerPanel() {
             <div className="space-y-2">
               {data.teamWorkload.slice(0, 6).map((m: any) => (
                 <div key={m.id} className="flex items-center gap-3">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F2D4A] text-[10px] font-bold text-white">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-nc-accent text-[10px] font-bold text-white">
                     {m.name?.charAt(0)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -345,7 +345,7 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/dashboard/ai"
-            className="flex items-center gap-2 rounded-xl bg-[#0F2D4A] px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-[#1a4a7a] transition-colors"
+            className="flex items-center gap-2 rounded-xl bg-nc-accent px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-nc-accent-hover transition-colors"
           >
             <Bot className="h-4 w-4" />
             Consultar a Minerva IA
@@ -390,7 +390,7 @@ export default function DashboardPage() {
         {isManager && (
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="h-4 w-4 text-[#0F2D4A]" />
+              <BarChart3 className="h-4 w-4 text-nc-text" />
               <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Vista gerencial</h2>
             </div>
             <ManagerPanel />
@@ -400,7 +400,7 @@ export default function DashboardPage() {
         {isAuditor && (
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <Target className="h-4 w-4 text-[#0F2D4A]" />
+              <Target className="h-4 w-4 text-nc-text" />
               <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Mi trabajo</h2>
             </div>
             <AuditorPanel />
@@ -410,7 +410,7 @@ export default function DashboardPage() {
         {/* Sección universal: timeline + deadlines + findings */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* AI Stats */}
-          <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-[#0F2D4A] to-[#1a4a7a] p-5 text-white shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-nc-accent to-nc-accent-hover p-5 text-white shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Bot className="h-5 w-5 text-blue-300" />
               <span className="text-sm font-medium text-blue-100">Motor IA — Este mes</span>

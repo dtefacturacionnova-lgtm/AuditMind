@@ -176,3 +176,50 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
     for (const f of [['app', '(auth)', 'login', 'page.tsx'], ['app', 'auth', 'set-password', 'page.tsx']]) expect(read(...f)).toContain("from '@/components/brand/LedgerPage'");
   });
 });
+
+/**
+ * Fase 2: «puente de paleta». Las pantallas del dashboard conservan su código y sus nombres de color; dentro del marco resuelven a los de la marca.
+ */
+describe('puente de paleta en el dashboard (fase 2)', () => {
+  const layout = read('app', 'dashboard', 'layout.tsx');
+
+  it('todo el dashboard va dentro del contenedor del puente, incluidos la ayuda contextual y los avisos del plan', () => {
+    expect(layout).toContain('<div className="nc-bridge contents">');
+    const open = layout.indexOf('<div className="nc-bridge contents">');
+    const close = layout.indexOf('</ContextualHelpProvider>');
+    const closeBridge = layout.lastIndexOf('</div>', close); // el cierre del contenedor es el último </div> antes del proveedor
+    const inside = layout.slice(open, closeBridge);
+    for (const piece of ['<TopNav />', '<PlanBanner />', '<PlanGate>', '<ContextualHelpWidget />', '<BillingNoticeHost />']) expect(inside).toContain(piece);
+  });
+
+  it('el CSS del puente se importa y el ámbito lo define el marco, no la raíz (fuera del dashboard nada cambia)', () => {
+    const css = read('app', 'globals.css');
+    expect(css.startsWith("@import './nc-bridge.css';")).toBe(true);
+    const bridge = read('app', 'nc-bridge.css');
+    expect(bridge).toMatch(/^\.nc-shell, \.nc-bridge \{/m);
+    for (const publicPage of ['firmar', 'verificar', 'portal']) expect(read('app', publicPage, 'layout.tsx')).not.toContain('nc-bridge');
+  });
+
+  it('no queda ningún color hexadecimal suelto en las clases (salvo la barra lateral anterior, que se conserva intacta para poder volver atrás)', () => {
+    const { readdirSync, statSync } = require('fs') as typeof import('fs');
+    const HEX = /(?<![A-Za-z0-9:_-])(?:[a-z-]+:)*(?:bg|text|border|ring|outline|accent|from|to|via|fill|stroke|divide|placeholder)-\[#[0-9A-Fa-f]{3,8}\]/;
+    expect(HEX.test('className="x bg-[#0F2D4A] y"')).toBe(true); // control: la expresión reconoce un hexadecimal suelto
+    expect(HEX.test('className="bg-nc-accent focus:ring-nc-text/20"')).toBe(false);
+    const left: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) { walk(full); continue; }
+        if (!/\.tsx?$/.test(name) || /\.spec\.tsx?$/.test(name) || name === 'Sidebar.tsx') continue;
+        if (HEX.test(readFileSync(full, 'utf-8'))) left.push(full.slice(SRC.length + 1));
+      }
+    };
+    walk(join(SRC, 'app'));
+    walk(join(SRC, 'components'));
+    expect(left).toEqual([]);
+  });
+
+  it('la barra lateral anterior conserva su aspecto original (azul marino) por si hay que volver atrás', () => {
+    expect(read('components', 'layout', 'Sidebar.tsx')).toContain('bg-[#0F2D4A]');
+  });
+});

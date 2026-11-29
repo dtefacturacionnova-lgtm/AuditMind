@@ -95,7 +95,7 @@ export default function FindingsPage() {
           </p>
           <Link
             href="/dashboard/findings/new"
-            className="flex items-center gap-2 px-4 py-2 bg-[#0F2D4A] text-white rounded-lg text-sm font-medium hover:bg-[#1a3f5f] transition-colors shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
             Nuevo Hallazgo

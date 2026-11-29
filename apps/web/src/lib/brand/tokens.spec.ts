@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
-  NC_DARK, NC_FONT, NC_LIGHT, NC_PALETTES, NC_TOKEN_KEYS, NC_TYPE_SCALE, NcPalette, NcTokenKey, contrastRatio, ncCssVar, ncCssVarName, relativeLuminance,
+  NC_DARK, NC_FONT, NC_LIGHT, NC_PALETTES, NC_TOKEN_KEYS, NC_TYPE_SCALE, NcPalette, NcTokenKey, contrastRatio, ncCssVar, ncCssVarName, ncRgbVarName, relativeLuminance,
 } from './tokens';
 import { BRAND_NAME, BRAND_TAGLINE, NOVATECH_ISOTYPE, SYMBOL_CHEVRON, SYMBOL_RULES, logoMetrics } from './logo-geometry';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -114,14 +114,14 @@ describe('los mismos valores en TypeScript, CSS y Tailwind', () => {
     const nc = (tailwind.theme?.extend?.colors as Record<string, Record<string, string>>).nc;
     const kebab = (k: NcTokenKey) => ncCssVarName(k).replace(/^--nc-/, '');
     expect(Object.keys(nc).sort()).toEqual(NC_TOKEN_KEYS.map(kebab).sort());
-    for (const k of NC_TOKEN_KEYS) expect(nc[kebab(k)]).toBe(ncCssVar(k));
+    for (const k of NC_TOKEN_KEYS) expect(nc[kebab(k)]).toBe(`rgb(var(${ncRgbVarName(k)}) / <alpha-value>)`);
   });
-  it('Tailwind no redefine lo que ya usa la aplicación (primary, font-mono, radios por defecto)', () => {
+  it('Tailwind: font-sans y font-mono siguen sin redefinirse; primary, los colores de Tailwind y los radios pasan por el puente de paleta (palette-bridge.spec.ts)', () => {
     const ext = tailwind.theme?.extend as Record<string, Record<string, unknown>>;
     expect(ext.fontFamily).not.toHaveProperty('mono');
     expect(ext.fontFamily).not.toHaveProperty('serif');
-    expect(Object.keys(ext.borderRadius)).toEqual(['nc']);
-    expect((ext.colors.primary as Record<string, string>).DEFAULT).toBe('#0F2D4A');
+    expect(ext.borderRadius).toHaveProperty('nc', '2px');
+    expect(String((ext.colors.primary as Record<string, string>).DEFAULT)).toMatch(/^rgb\(var\(--lg-primary-default, 15 45 74\)/);
   });
   it('los nombres de variable salen del nombre del token', () => {
     expect(ncCssVarName('accentHover')).toBe('--nc-accent-hover');

@@ -109,7 +109,7 @@ export function DestructiveRestoreModal({
               )}
               <button
                 onClick={onClose}
-                className="w-full rounded-xl bg-[#0F2D4A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1a4a7a] transition-colors"
+                className="w-full rounded-xl bg-nc-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-nc-accent-hover transition-colors"
               >
                 Cerrar y ver el encargo actualizado
               </button>

@@ -73,7 +73,7 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
       <p className="text-xs font-semibold text-gray-700">{label}</p>
 
       {!parsed ? (
-        <label className="flex flex-col items-center justify-center gap-1.5 border border-dashed border-gray-300 rounded-lg py-4 cursor-pointer hover:border-[#0F2D4A]/40 hover:bg-white transition-colors">
+        <label className="flex flex-col items-center justify-center gap-1.5 border border-dashed border-gray-300 rounded-lg py-4 cursor-pointer hover:border-nc-text/40 hover:bg-white transition-colors">
           <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleFileChange} disabled={uploading} />
           {uploading ? (
             <>

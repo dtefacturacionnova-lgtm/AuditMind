@@ -220,7 +220,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
     <div className="flex flex-col h-full w-[320px] bg-white border-l border-gray-200 shadow-xl flex-shrink-0">
 
       {/* ── Header ── */}
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-[#0F2D4A]/5 to-white flex-shrink-0">
+      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-nc-accent/5 to-white flex-shrink-0">
         <div className={cn(
           'w-8 h-8 rounded-xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0',
           agent.agentColor,
@@ -314,7 +314,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
                 <div className={cn(
                   'max-w-[88%] rounded-xl px-3 py-2 text-[12px] leading-relaxed',
                   msg.role === 'user'
-                    ? 'bg-[#0F2D4A] text-white rounded-tr-sm'
+                    ? 'bg-nc-accent text-white rounded-tr-sm'
                     : 'bg-gray-50 border border-gray-200 text-gray-700 rounded-tl-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -355,7 +355,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
         )}
         <div className={cn(
           'flex items-end gap-1.5 bg-gray-50 rounded-xl border px-3 py-2 transition-all',
-          'focus-within:border-[#0F2D4A] focus-within:ring-1 focus-within:ring-[#0F2D4A]/20',
+          'focus-within:border-nc-text focus-within:ring-1 focus-within:ring-nc-text/20',
           'border-gray-200',
         )}>
           <textarea
@@ -381,7 +381,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
           <button
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || loading}
-            className="p-1.5 rounded-lg bg-[#0F2D4A] text-white hover:bg-[#1a3f5f] disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 transition-colors"
+            className="p-1.5 rounded-lg bg-nc-accent text-white hover:bg-nc-accent-hover disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 transition-colors"
           >
             <Send className="w-3.5 h-3.5" />
           </button>
@@ -418,8 +418,8 @@ export function PaperAgentButton({
       className={cn(
         'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
         active
-          ? 'bg-[#0F2D4A] text-white border-[#0F2D4A]'
-          : 'bg-white text-gray-600 border-gray-200 hover:border-[#0F2D4A] hover:text-[#0F2D4A]',
+          ? 'bg-nc-accent text-white border-nc-text'
+          : 'bg-white text-gray-600 border-gray-200 hover:border-nc-text hover:text-nc-text',
       )}
     >
       {/* Agent avatar dot */}

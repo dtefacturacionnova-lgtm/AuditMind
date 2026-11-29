@@ -12,6 +12,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <OrganizationProvider>
       <BillingProvider>
         <ContextualHelpProvider>
+          {/* nc-bridge: dentro de este contenedor los colores de Tailwind (gray, blue, red…) resuelven a los de la marca (puente de paleta, lib/brand/palette-bridge.ts).
+              Es `contents` para no afectar al diseño y envuelve también la ayuda contextual y los avisos del plan, que están fuera del marco. Quitarle la clase
+              devuelve todas las pantallas a su aspecto anterior. */}
+          <div className="nc-bridge contents">
           {/* Navegación: barra superior (rediseño Nova Criterio). La barra lateral anterior (Sidebar.tsx) sigue en el repositorio sin usarse:
               volver atrás es cambiar TopNav por Sidebar y la dirección de este contenedor a `flex-row`. */}
           <div className="nc-shell flex h-screen flex-col overflow-hidden bg-gray-50">
@@ -23,6 +27,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           <ContextualHelpWidget />
           <BillingNoticeHost />
+          </div>
         </ContextualHelpProvider>
       </BillingProvider>
     </OrganizationProvider>

@@ -36,13 +36,13 @@ export default function NotificationsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => { setUnreadOnly(false); setPage(1); }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${!unreadOnly ? 'bg-[#0F2D4A] text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${!unreadOnly ? 'bg-nc-accent text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}`}
             >
               Todas
             </button>
             <button
               onClick={() => { setUnreadOnly(true); setPage(1); }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${unreadOnly ? 'bg-[#0F2D4A] text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${unreadOnly ? 'bg-nc-accent text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}`}
             >
               No leídas {(data?.unreadCount ?? 0) > 0 && `(${data?.unreadCount})`}
             </button>

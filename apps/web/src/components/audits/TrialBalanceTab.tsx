@@ -72,7 +72,7 @@ function LinkToPaperModal({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b bg-[#0F2D4A]">
+        <div className="flex items-center justify-between px-5 py-4 border-b bg-nc-accent">
           <p className="text-sm font-semibold text-white">Vincular cuentas a papel de trabajo</p>
           <button onClick={onClose} className="text-white/60 hover:text-white"><X className="h-4 w-4" /></button>
         </div>
@@ -150,7 +150,7 @@ function LinkToPaperModal({
           <button
             onClick={handleLink}
             disabled={!paperId || selected.size === 0 || linkTb.isPending}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F2D4A] text-white text-sm font-medium disabled:opacity-50 hover:bg-[#1a4a7a]"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-nc-accent text-white text-sm font-medium disabled:opacity-50 hover:bg-nc-accent-hover"
           >
             {linkTb.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
             Vincular {selected.size > 0 ? `${selected.size} cuenta${selected.size > 1 ? 's' : ''}` : ''}
@@ -383,7 +383,7 @@ export function TrialBalanceTab({ auditId }: { auditId: string }) {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={uploading || importTb.isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F2D4A] text-white text-xs font-medium hover:bg-[#1a4a7a] disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nc-accent text-white text-xs font-medium hover:bg-nc-accent-hover disabled:opacity-50"
             >
               {(uploading || importTb.isPending) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               Subir CSV

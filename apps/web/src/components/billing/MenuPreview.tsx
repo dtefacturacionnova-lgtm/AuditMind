@@ -15,7 +15,7 @@ const ICONS: Record<string, ElementType> = {
 export function MenuPreview({ modules }: { modules: readonly string[] }) {
   const rows = menuPreview(modules);
   return (
-    <ul className="flex flex-col gap-0.5 rounded-xl bg-[#0F2D4A] p-3" aria-label="Vista previa del menú del cliente">
+    <ul className="flex flex-col gap-0.5 rounded-xl bg-nc-accent p-3" aria-label="Vista previa del menú del cliente">
       {rows.map((r) => {
         const Icon = ICONS[r.label] ?? LayoutDashboard;
         return (

@@ -545,7 +545,7 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
                   href={fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-lg bg-[#0F2D4A] px-4 py-2 text-sm font-medium text-white hover:bg-[#1a4a7a]"
+                  className="flex items-center gap-2 rounded-lg bg-nc-accent px-4 py-2 text-sm font-medium text-white hover:bg-nc-accent-hover"
                 >
                   <ExternalLink className="h-4 w-4" /> Abrir documento
                 </a>
@@ -1222,7 +1222,7 @@ export default function WpDetailPage() {
           {/* ── Paper header — encabezado estándar de auditoría ── */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             {/* Franja superior: auditoría + ruta */}
-            <div className="bg-[#0F2D4A] px-5 py-2.5 flex items-center justify-between gap-3">
+            <div className="bg-nc-accent px-5 py-2.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0 text-xs text-blue-200">
                 <FileText className="h-3.5 w-3.5 shrink-0 text-blue-300" />
                 <span className="font-semibold text-white truncate">{wp.audit?.title ?? '—'}</span>
@@ -1490,7 +1490,7 @@ export default function WpDetailPage() {
               {nextStatus && (
                 <button
                   onClick={() => handleStatusChange(nextStatus)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0F2D4A] text-white text-xs font-medium rounded-lg hover:bg-[#1a4a7a]"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-medium rounded-lg hover:bg-nc-accent-hover"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {STATUS_ACTIONS[wp.status] ?? 'Avanzar estado'}
@@ -1537,7 +1537,7 @@ export default function WpDetailPage() {
                     setAgentPanel(true);
                     setReviewAlert(false);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0F2D4A] rounded-lg hover:bg-[#1a4a7a] transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-nc-accent rounded-lg hover:bg-nc-accent-hover transition-colors"
                 >
                   <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white ${agentMeta.agentColor}`}>
                     {agentMeta.agentName.charAt(0)}

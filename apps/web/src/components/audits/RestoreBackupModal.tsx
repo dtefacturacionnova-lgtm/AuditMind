@@ -96,7 +96,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
 
               <Link
                 href={`/dashboard/audits/${resultado.audit.id}`}
-                className="flex items-center justify-center gap-1.5 w-full rounded-xl bg-[#0F2D4A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1a4a7a] transition-colors"
+                className="flex items-center justify-center gap-1.5 w-full rounded-xl bg-nc-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-nc-accent-hover transition-colors"
               >
                 Abrir &quot;{resultado.audit.title}&quot;
               </Link>
@@ -160,7 +160,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
               <button
                 onClick={handleRestaurar}
                 disabled={!file || restore.isPending}
-                className="flex items-center justify-center gap-1.5 w-full rounded-xl bg-[#0F2D4A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1a4a7a] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center justify-center gap-1.5 w-full rounded-xl bg-nc-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-nc-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {restore.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                 {restore.isPending ? 'Restaurando…' : 'Restaurar como encargo nuevo'}

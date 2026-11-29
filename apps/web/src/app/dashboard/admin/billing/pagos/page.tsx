@@ -147,8 +147,8 @@ export default function AdminPaymentsPage() {
                   <button
                     key={st} type="button" aria-pressed={on} onClick={() => set({ status: st })}
                     className={cn(
-                      'rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2D4A]',
-                      on ? 'border-[#0F2D4A] bg-[#0F2D4A] font-semibold text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50',
+                      'rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text',
+                      on ? 'border-nc-text bg-nc-accent font-semibold text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50',
                     )}
                   >
                     {st === 'ALL' ? 'Todos' : PAYMENT_STATUS_LABEL[st]} <span className="tabular-nums">{n}</span>

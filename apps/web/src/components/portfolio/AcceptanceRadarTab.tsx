@@ -513,7 +513,7 @@ export function AcceptanceRadarTab({ client }: { client: ClientDetail }) {
             onClick={() => setShowDecide(true)}
             disabled={!allEvaluated}
             title={!allEvaluated ? 'Evalúe las 5 dimensiones antes de decidir' : undefined}
-            className="px-4 py-2 bg-[#0F2D4A] text-white text-sm font-medium rounded-xl hover:bg-[#1a3f5f] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-nc-accent text-white text-sm font-medium rounded-xl hover:bg-nc-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Decidir aceptación
           </button>

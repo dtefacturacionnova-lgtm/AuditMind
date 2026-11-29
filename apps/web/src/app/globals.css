@@ -100,6 +100,17 @@
   min-height: calc(100vh - var(--nc-topbar-h));
 }
 
+/*
+ * Fila de total del diseño «Cuaderno contable» (lámina S3): regla de 1 px arriba y DOBLE RAYA de 3 px abajo, en el color de texto. Se aplica a la
+ * fila (<tr>) del pie de una tabla; funciona con `border-collapse: collapse` (el de Tailwind). Usa los tokens, así que sigue al tema.
+ */
+@layer components {
+  .nc-total {
+    border-top: 1px solid rgb(var(--nc-text-rgb));
+    border-bottom: 3px double rgb(var(--nc-text-rgb));
+  }
+}
+
 @layer utilities {
   .scrollbar-thin::-webkit-scrollbar {
     width: 4px;

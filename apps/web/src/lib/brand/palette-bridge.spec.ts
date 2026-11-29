@@ -1,10 +1,11 @@
 import colors from 'tailwindcss/colors';
+import defaultTheme from 'tailwindcss/defaultTheme';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import tailwind from '../../../tailwind.config';
 import {
   ACCENT, BRIDGED_PALETTES, BRIDGE_SCOPE, DANGER, NEUTRAL, NOT_BRIDGED, PRIMARY_MAP, SHADES, SUCCESS, WARNING, WHITE_TOKEN,
-  bridgeCss, bridgeRadius, bridgeShadows,
+  bridgeCss, bridgeMono, bridgeRadius, bridgeShadows,
 } from './palette-bridge';
 import { NC_DARK, NC_DERIVED_KEYS, NC_LIGHT, NC_TOKEN_KEYS, NcAnyKey, NcPalette, contrastRatio, deriveTokens, hexToChannels, blend, ncRgbVarName } from './tokens';
 
@@ -66,6 +67,15 @@ describe('fuera del marco del dashboard nada cambia', () => {
     expect(ext.boxShadow).toHaveProperty('card-hover');
     expect(Object.keys(bridgeRadius()).sort()).toEqual(['2xl', '3xl', 'DEFAULT', 'lg', 'md', 'sm', 'xl']);
     expect(Object.keys(bridgeShadows()).sort()).toEqual(['2xl', 'DEFAULT', 'lg', 'md', 'sm', 'xl']);
+  });
+  it('font-mono: fuera del marco la lista de siempre de Tailwind; dentro, JetBrains Mono con cifras tabulares', () => {
+    const orig = defaultTheme.fontFamily.mono as string[];
+    expect(bridgeMono()).toEqual([`var(--nc-font-mono, ${orig[0]})`, ...orig.slice(1)]);
+    expect(ext.fontFamily.mono).toEqual(bridgeMono());
+    const root = generated.slice(0, generated.indexOf(BRIDGE_SCOPE));
+    expect(root).not.toMatch(/--nc-font-mono/);
+    expect(generated).toContain("--nc-font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace;");
+    expect(generated).toMatch(/.nc-shell .font-mono, .nc-bridge .font-mono \{\s*font-variant-numeric: tabular-nums;/);
   });
   it('las variables del puente solo se definen dentro del marco, nunca en :root', () => {
     const root = generated.slice(0, generated.indexOf(BRIDGE_SCOPE));

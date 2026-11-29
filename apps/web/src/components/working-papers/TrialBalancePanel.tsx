@@ -409,7 +409,7 @@ export function TrialBalanceImporter({
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-gray-300 bg-gray-50">
+                <tr className="nc-total bg-gray-50">
                   <td colSpan={2} className="px-3 py-2 text-xs font-bold text-gray-600">
                     TOTAL — {rows.length} cuentas
                   </td>

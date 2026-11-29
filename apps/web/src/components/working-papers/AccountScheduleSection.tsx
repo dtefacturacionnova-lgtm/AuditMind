@@ -782,7 +782,7 @@ export function AccountScheduleSection({ paperId, rows, onChange, readOnly = fal
           {/* Totals row */}
           {rows.length > 0 && (
             <tfoot>
-              <tr className="bg-gray-50 border-t-2 border-gray-200 font-semibold">
+              <tr className="bg-gray-50 nc-total font-semibold">
                 <td colSpan={4} className="px-3 py-2 text-xs text-gray-600 text-right">
                   Totales
                 </td>

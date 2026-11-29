@@ -368,7 +368,7 @@ function AccountDetailTable({
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-gray-50 border-t-2 border-gray-200 font-semibold">
+              <tr className="bg-gray-50 nc-total font-semibold">
                 <td colSpan={2} className="px-3 py-2 text-xs text-gray-600 uppercase tracking-wide">Total</td>
                 <td className="px-3 py-2 text-right font-mono text-gray-400">{fmtNum(totalAnt)}</td>
                 <td className={`px-3 py-2 text-right font-mono ${totalVar >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>

@@ -38,10 +38,11 @@ describe('layout raíz', () => {
   it('fija el tema claro mientras el contenido de las pantallas use la paleta anterior', () => {
     expect(root).toContain('<html lang="es" data-theme="light"');
   });
-  it('precarga Space Grotesk (la usa el logo en cada pantalla) y no las que aún no se usan', () => {
+  it('precarga Space Grotesk (logo en cada pantalla) y JetBrains Mono (cifras del dashboard); Playfair solo sale en el eslogan y no se precarga', () => {
     expect(root).toMatch(/Space_Grotesk\(\{[^}]*display: 'swap' \}\)/);
     expect(root).not.toMatch(/Space_Grotesk\(\{[^}]*preload: false/);
-    expect(root).toMatch(/JetBrains_Mono\(\{[^}]*preload: false/);
+    expect(root).toMatch(/JetBrains_Mono\(\{[^}]*weight: \['400', '500', '600', '700'\][^}]*display: 'swap' \}\)/);
+    expect(root).not.toMatch(/JetBrains_Mono\(\{[^}]*preload: false/);
     expect(root).toMatch(/Playfair_Display\(\{[^}]*preload: false/);
   });
 });
@@ -221,5 +222,52 @@ describe('puente de paleta en el dashboard (fase 2)', () => {
 
   it('la barra lateral anterior conserva su aspecto original (azul marino) por si hay que volver atrás', () => {
     expect(read('components', 'layout', 'Sidebar.tsx')).toContain('bg-[#0F2D4A]');
+  });
+});
+
+describe('componentes propios del diseño (fase 2b)', () => {
+  const TOTAL_ROWS: Array<[string[], RegExp]> = [
+    [['app', 'dashboard', 'projects', 'page.tsx'], /<tfoot[^>]*>\s*<tr className="nc-total">/],
+    [['app', 'dashboard', 'timesheet', 'page.tsx'], /<tr className="bg-slate-50 nc-total">/],
+    [['components', 'working-papers', 'AccountScheduleSection.tsx'], /<tr className="bg-gray-50 nc-total font-semibold">/],
+    [['components', 'working-papers', 'LeadScheduleMasterView.tsx'], /<tr className="bg-gray-50 nc-total font-semibold">/],
+    [['components', 'working-papers', 'TrialBalancePanel.tsx'], /<tr className="nc-total bg-gray-50">/],
+  ];
+
+  it.each(TOTAL_ROWS)('la fila de total de %j lleva la doble raya', (file, pattern) => {
+    expect(read(...file)).toMatch(pattern);
+  });
+
+  it('la clase nc-total (regla arriba y doble raya abajo) está definida con los tokens', () => {
+    const css = read('app', 'globals.css');
+    expect(css).toMatch(/\.nc-total\s*\{[^}]*border-top:\s*1px solid rgb\(var\(--nc-text-rgb\)\)[^}]*border-bottom:\s*3px double rgb\(var\(--nc-text-rgb\)\)/);
+  });
+
+  it('la lista de auditorías usa las etiquetas del diseño y conserva los textos de estado y riesgo', () => {
+    const page = read('app', 'dashboard', 'audits', 'page.tsx');
+    expect(page).toContain("import { StatusTag, RiskTag } from '@/components/brand/NcTags'");
+    expect(page).toContain('<StatusTag tone={auditStatusTone(audit.status)} icon={StatusIcon}>');
+    expect(page).toContain('{st.label}');
+    expect(page).toContain('<RiskTag level={audit.riskLevel as string}>');
+    expect(page).toContain('{risk.label}');
+    // los textos de cada estado y nivel siguen siendo los mismos
+    for (const label of ['Planificación', 'En Progreso', 'En Revisión', 'Cerrada', 'Cancelada', 'Crítico', 'Alto', 'Medio', 'Bajo', 'Mínimo']) {
+      expect(page).toContain(`label: '${label}'`);
+    }
+  });
+
+  it('la lista de hallazgos usa barras de riesgo y etiqueta de estado, con la misma abreviatura y el mismo texto', () => {
+    const page = read('app', 'dashboard', 'findings', 'page.tsx');
+    expect(page).toContain('<RiskBars level={finding.severity} />');
+    expect(page).toContain('{sev.label.slice(0, 3).toUpperCase()}');
+    expect(page).toContain('<FindingStatusTag status={finding.status} label={st.label} />');
+    expect(page).toContain('↩ Recurrente');
+  });
+
+  it('las etiquetas son neutras (borde de línea, 2 px) y los tonos salen de los tokens de marca', () => {
+    const tags = read('components', 'brand', 'NcTags.tsx');
+    expect(tags).toContain('rounded-nc border border-nc-line');
+    expect(tags).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(tags).toContain('aria-hidden="true"');
   });
 });

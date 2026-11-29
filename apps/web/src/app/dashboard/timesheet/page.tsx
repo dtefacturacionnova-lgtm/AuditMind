@@ -334,7 +334,7 @@ export default function TimesheetPage() {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-slate-50 border-t border-gray-200">
+                  <tr className="bg-slate-50 nc-total">
                     <td className="px-4 py-2 text-xs font-semibold text-gray-600">Total del día</td>
                     {days.map(day => (
                       <td key={day} className={`px-1 py-2 text-center text-xs font-bold ${totals[day].total > MAX_DAILY_HOURS ? 'text-red-600' : 'text-gray-700'}`}>

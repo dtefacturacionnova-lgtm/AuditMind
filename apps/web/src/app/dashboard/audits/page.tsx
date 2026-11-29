@@ -16,6 +16,8 @@ import {
   getTypeLabel, getSubtypeLabel,
   TYPE_BADGE,
 } from '@/lib/audit-types';
+import { StatusTag, RiskTag } from '@/components/brand/NcTags';
+import { auditStatusTone } from '@/lib/brand/status-visual';
 import { AtlasAnalysisModal } from '@/components/audits/AtlasAnalysisModal';
 import { RestoreBackupModal } from '@/components/audits/RestoreBackupModal';
 
@@ -312,10 +314,9 @@ export default function AuditsPage() {
                       {/* Middle row: badges */}
                       <div className="flex items-center gap-2 flex-wrap mb-3">
                         {/* Status */}
-                        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${st.bg} ${st.text} ${st.border}`}>
-                          <StatusIcon className="h-3 w-3" />
+                        <StatusTag tone={auditStatusTone(audit.status)} icon={StatusIcon}>
                           {st.label}
-                        </span>
+                        </StatusTag>
 
                         {/* Type */}
                         <span className={`inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-full ${TYPE_BADGE[audit.type] ?? 'bg-gray-100 text-gray-600'}`}>
@@ -331,10 +332,9 @@ export default function AuditsPage() {
 
                         {/* Risk */}
                         {risk && (
-                          <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full ${risk.bg} ${risk.text}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${risk.dot}`} />
+                          <RiskTag level={audit.riskLevel as string}>
                             {risk.label}
-                          </span>
+                          </RiskTag>
                         )}
 
                         {/* Period */}

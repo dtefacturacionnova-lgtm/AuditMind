@@ -6,10 +6,10 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 // Fuentes de la identidad Nova Criterio (fase 0 del rediseño): solo se exponen como variables CSS; el cuerpo sigue en Inter como hasta hoy.
-// Space Grotesk la usa el logo en cada pantalla desde la fase 1 (se precarga). JetBrains Mono y Playfair siguen sin precarga mientras ninguna
-// pantalla las use (no se descargan hasta que una regla CSS las pida): activar `preload` cuando se estrenen.
+// Space Grotesk la usa el logo en cada pantalla desde la fase 1 y JetBrains Mono las cifras del dashboard desde la fase 2b (se precargan). Playfair solo
+// sale en el eslogan del acceso: sin precarga (no se descarga hasta que una regla CSS la pida).
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600'], variable: '--font-space-grotesk', display: 'swap' });
-const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'], variable: '--font-jetbrains-mono', display: 'swap', preload: false });
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-jetbrains-mono', display: 'swap' });
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic'], weight: ['400', '700'], variable: '--font-playfair', display: 'swap', preload: false });
 
 export const metadata: Metadata = {

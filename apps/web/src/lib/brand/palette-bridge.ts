@@ -91,11 +91,18 @@ export function bridgeShadows(): Record<string, string> {
   return out;
 }
 
+/** `font-mono` de Tailwind por variable: el valor por defecto es su lista de siempre; dentro del marco la primera fuente pasa a ser JetBrains Mono. */
+export function bridgeMono(): string[] {
+  const orig = (defaultTheme.fontFamily as Record<string, string[]>).mono;
+  return [`var(--nc-font-mono, ${orig[0]})`, ...orig.slice(1)];
+}
+
 /** Radio único del diseño y sombras: planas para tarjetas y mínimas para lo que flota (menús, diálogos). */
 const IN_SCOPE_SHAPE = [
   '--nc-r-sm: 2px', '--nc-r: 2px', '--nc-r-md: 2px', '--nc-r-lg: 2px', '--nc-r-xl: 2px', '--nc-r-2xl: 2px', '--nc-r-3xl: 2px',
   '--nc-shadow-sm: none', '--nc-shadow: none', '--nc-shadow-md: none',
   '--nc-shadow-lg: 0 12px 28px rgb(0 0 0 / 0.18)', '--nc-shadow-xl: 0 12px 28px rgb(0 0 0 / 0.18)', '--nc-shadow-2xl: 0 16px 40px rgb(0 0 0 / 0.22)',
+  "--nc-font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace",
 ];
 
 const rgbBlock = (p: NcPalette, indent: string) => {
@@ -143,13 +150,18 @@ ${BRIDGE_SCOPE} {
 ${scope.join('\n')}
 }
 
-/* Tipografía del diseño dentro del marco: títulos en Space Grotesk y cifras de tabla tabulares. */
+/* Tipografía del diseño dentro del marco: títulos en Space Grotesk, cifras tabulares y las cifras/referencias (font-mono) en JetBrains Mono. */
 .nc-shell h1, .nc-shell h2, .nc-bridge h1, .nc-bridge h2 {
   font-family: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 .nc-shell table, .nc-bridge table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cifras y referencias (font-mono) en JetBrains Mono, siempre tabulares. */
+.nc-shell .font-mono, .nc-bridge .font-mono {
   font-variant-numeric: tabular-nums;
 }
 `;

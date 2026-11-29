@@ -233,6 +233,20 @@ Seguimiento de observaciones por visita (F3), matriz de cobertura y diferencias 
 
 ---
 
+### 8.11 Paso 5 construido (2026-11-29): regresión de B-00 sin visitas y guía de uso
+**Guía para auditores:** `docs/guia-visitas-auditoria-financiera.md` (activar, cargar, estados, base de análisis, comparar, puente, permisos, preguntas frecuentes).
+
+**Regresión («un encargo sin visitas se comporta como hoy», §8.3 y §8.6):**
+- `apps/api/src/audits/visits/visits-regression.spec.ts` (sin base de datos; un «prisma» de mentira que anota cada escritura): listar, comparar, ver el puente y listar destinos en un encargo sin visitas **no escriben nada** (con control: activar sí escribe); un encargo interno no admite visitas; el importador de siempre (`AuditsService.importTrialBalance`) guarda exactamente los mismos campos, **sin `visitId` ni `asOfDate`**, con los mismos totales y cuadre. Mutación comprobada (agregar `visitId: null` al importador rompe la prueba).
+- `apps/web/src/lib/visits/paper-tabs.spec.ts`: la pestaña «Visitas» se agrega **solo** en B-00, con pestañas en el papel y con visitas admitidas; en cualquier otro caso las pestañas son idénticas a las de siempre. Para poder probarlo se extrajo la lógica de pestañas de `SmartPaperSections.tsx` a `lib/visits/paper-tabs.ts` (mismo comportamiento). 5 mutantes de 5 muertos.
+- Las 35 + 19 pruebas de integración con Postgres real (Docker) no se corrieron en esta sesión (Docker apagado); no cambió nada de lo que cubren.
+
+**Cosas halladas (sin cambiar, para decidir):**
+1. `AuditsService.importTrialBalance` (el importador de siempre) sigue decidiendo `isBalanced` con `Math.abs(débito − crédito) < 0.01` en flotantes: una diferencia de **un centavo** puede darse por cuadrada. La carga por visita ya usa centavos enteros. No se tocó para no cambiar el comportamiento previo; el arreglo es de una línea si el usuario lo aprueba.
+2. `listTrialBalances` y el barrido de Benford leen **todos** los `TrialBalance` del encargo, incluidos los ligados a una visita (no filtran `visitId`). Es coherente con el diseño (son balances reales del encargo), pero un encargo con visitas mostrará esas cargas también en esos listados.
+
+**Falta:** verificación visual click a click con sesión real (pestaña Visitas, carga con vista previa, base de análisis, comparación y puente).
+
 ## 9. Fuentes
 - IAASB, [ISA 330 — Respuestas del auditor a los riesgos valorados](https://ktkt.uel.edu.vn/Resources/Docs/SubDomain/ktkt/VanBan/ISA/ISA%20330.pdf) (pruebas en fecha intermedia y período restante).
 - FRC, [ISA (UK) 330](https://media.frc.org.uk/documents/ISA_UK_330_-_Revised_July_2017_Updated_May_2022_ooi6JjX.pdf).

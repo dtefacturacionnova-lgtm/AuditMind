@@ -30,9 +30,8 @@ import { FieldEvidencePanel } from './FieldEvidencePanel';
 import { TrialBalanceImporter, AccountClassifier, AccountSemaforo } from './TrialBalancePanel';
 import { VisitsPanel } from './VisitsPanel';
 import { useAuditVisits } from '@/hooks/useAuditVisits';
+import { VISITS_TAB, effectiveTab as pickEffectiveTab, paperTabs } from '@/lib/visits/paper-tabs';
 
-/** Nombre de la pestaña extra de B-00 (no es una sección del papel). */
-const VISITS_TAB = 'Visitas';
 import { MaterialidadPanel } from './MaterialidadPanel';
 import { SamplingExecutionPanel } from './SamplingExecutionPanel';
 import { RatioTrendChart, ConcentrationChart, VariationChart, AjeImpactChart, MaterialityBridgeChart } from './AnalyticsCharts';
@@ -1008,11 +1007,8 @@ export function SmartPaperSections({
   // by sortOrder). Papers without tabs render exactly as before — flat, no tab bar.
   const sectionTabs = Array.from(new Set(sorted.map(s => s.tab).filter((t): t is string => !!t)));
   // La pestaña «Visitas» no es una sección del papel: se agrega al final solo en B-00 cuando el tipo de encargo admite visitas.
-  const showVisitsTab = paperCode === 'PT-FIN-B00' && sectionTabs.length > 0 && visitsInfo?.supported === true;
-  const tabs = showVisitsTab ? [...sectionTabs, VISITS_TAB] : sectionTabs;
-  const effectiveTab = tabs.length > 1
-    ? (activeTab && tabs.includes(activeTab) ? activeTab : tabs[0])
-    : null;
+  const tabs = paperTabs({ paperCode, sectionTabs, visitsSupported: visitsInfo?.supported });
+  const effectiveTab = pickEffectiveTab(tabs, activeTab);
   const visibleSections = effectiveTab ? sorted.filter(s => s.tab === effectiveTab) : sorted;
   const tabRequiredCount = (t: string) => {
     const inTab = sorted.filter(s => s.tab === t && s.isRequired);

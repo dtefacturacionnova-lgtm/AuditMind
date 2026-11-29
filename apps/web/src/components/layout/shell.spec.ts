@@ -186,14 +186,6 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
     expect(s).toContain('Verificando acceso…');
   });
 
-  it('el favicon es el símbolo del logo (mismo dibujo) y se adapta al modo oscuro', () => {
-    const svg = readFileSync(join(SRC, 'app', 'icon.svg'), 'utf-8');
-    expect(svg).toContain('M3.5 11.5L9.5 5.5L15.5 11.5');
-    expect(svg).toContain('M3 16.5H21M3 21H21');
-    expect(svg).toContain('stroke-width="2.75"');
-    expect(svg).toContain('prefers-color-scheme: dark');
-  });
-
   it('el aspecto de las pantallas de acceso es una sola pieza compartida', () => {
     const ledger = read('components', 'brand', 'LedgerPage.tsx');
     for (const x of ['export function LedgerPage', 'export const ncInput', 'export const ncPrimary', 'export const ncLabel', 'export const ncTextButton']) expect(ledger).toContain(x);

@@ -15,19 +15,38 @@ const spaceGrotesk = localFont({ src: './fonts/SpaceGrotesk-latin-variable.woff2
 const jetbrainsMono = localFont({ src: './fonts/JetBrainsMono-latin-variable.woff2', weight: '100 800', style: 'normal', variable: '--font-jetbrains-mono', display: 'swap' });
 const playfair = localFont({ src: './fonts/PlayfairDisplay-Italic-latin-variable.woff2', weight: '400 900', style: 'italic', variable: '--font-playfair', display: 'swap', preload: false });
 
+/** Dirección pública de la aplicación: base de las direcciones absolutas de Open Graph. */
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://auditoria.ianovatechsystems.com';
+const SITE_TITLE = 'Nova Criterio — Intelligence Platform';
+const SITE_DESCRIPTION = 'Plataforma de auditoría inteligente';
+
 export const metadata: Metadata = {
-  title: 'Nova Criterio — Intelligence Platform',
-  description: 'Plataforma de auditoría inteligente',
-  // Al declarar `icons` aquí Next deja de agregar solos los archivos `icon.svg` y `apple-icon.png`, así que se listan también: primero el vectorial
-  // (se adapta a claro/oscuro), después los PNG de respaldo para los navegadores que no usan SVG.
+  metadataBase: new URL(APP_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  // Íconos oficiales de la marca (manual 1.0, p. 14): el vectorial primero y los PNG de respaldo para los navegadores que no usan SVG.
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/icons/icon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/icons/icon-16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/icons/icon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/brand/favicon-16.png', sizes: '16x16', type: 'image/png' },
     ],
-    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon-180.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'Nova Criterio',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: 'es_SV',
+    images: [{ url: '/og/nova-criterio-1200x630.png', width: 1200, height: 630, alt: 'Nova Criterio. Inteligencia con criterio. Auditoría con confianza.' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ['/og/nova-criterio-1200x630.png'],
   },
 };
 

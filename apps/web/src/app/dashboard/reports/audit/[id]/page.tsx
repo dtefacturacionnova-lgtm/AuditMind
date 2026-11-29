@@ -240,22 +240,22 @@ function ReportContent({ id }: { id: string }) {
   return (
     <div className="min-h-screen bg-white">
       {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
-      <div className="print:hidden sticky top-0 z-10 bg-nc-accent text-white px-6 py-3 flex items-center justify-between shadow gap-4">
+      <div className="print:hidden sticky top-0 z-10 bg-nc-text text-nc-bg px-6 py-3 flex items-center justify-between shadow gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold truncate">{audit.title}</p>
-          <p className="text-xs text-blue-300">
+          <p className="text-xs text-nc-line">
             {isPreliminary ? 'Borrador Preliminar' : 'Informe Final'} · {new Date(report.generatedAt).toLocaleString('es-CL')}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {/* Mode toggle */}
-          <div className="flex rounded-xl overflow-hidden border border-blue-400 text-xs font-semibold">
+          <div className="flex rounded-xl overflow-hidden border border-nc-line-strong text-xs font-semibold">
             <a href={modeLink('preliminary')}
-              className={`px-3 py-1.5 transition-colors ${isPreliminary ? 'bg-amber-500 text-white' : 'bg-transparent text-blue-200 hover:bg-blue-800'}`}>
+              className={`px-3 py-1.5 transition-colors ${isPreliminary ? 'bg-sem-amarillo text-sem-ink' : 'bg-transparent text-nc-line hover:bg-nc-muted'}`}>
               Preliminar
             </a>
             <a href={modeLink('final')}
-              className={`px-3 py-1.5 transition-colors ${!isPreliminary ? 'bg-emerald-600 text-white' : 'bg-transparent text-blue-200 hover:bg-blue-800'}`}>
+              className={`px-3 py-1.5 transition-colors ${!isPreliminary ? 'bg-sem-verde text-sem-ink' : 'bg-transparent text-nc-line hover:bg-nc-muted'}`}>
               Final
             </a>
           </div>
@@ -302,7 +302,7 @@ function ReportContent({ id }: { id: string }) {
               <p className="text-sm text-gray-500 mt-1">{audit.auditEntity.name} — {audit.auditEntity.category}</p>
             </div>
             <div className="text-right shrink-0 ml-8">
-              <span className="inline-block px-3 py-1 rounded-[3px] text-xs font-bold bg-nc-accent text-white uppercase">
+              <span className="inline-block px-3 py-1 rounded-[3px] text-xs font-bold border border-nc-line-strong bg-nc-panel text-nc-text uppercase">
                 {audit.type}
               </span>
               {audit.methodology && (

@@ -47,11 +47,12 @@ const RISK_CONFIG: Record<string, { label: string; bg: string; text: string; dot
 // ─── Status accent bar colors (left edge of card) ─────────────────────────────
 
 const STATUS_ACCENT: Record<string, string> = {
-  PLANNING:    'bg-blue-400',
-  IN_PROGRESS: 'bg-nc-accent',
-  REVIEW:      'bg-amber-400',
-  CLOSED:      'bg-emerald-500',
-  CANCELLED:   'bg-red-400',
+  // Franja lateral con los mismos tonos que la etiqueta de estado (semáforo): neutra, amarilla en revisión y gris al cerrar o cancelar. El ocre no decora.
+  PLANNING:    'bg-nc-line-strong',
+  IN_PROGRESS: 'bg-nc-text',
+  REVIEW:      'bg-sem-amarillo',
+  CLOSED:      'bg-sem-gris',
+  CANCELLED:   'bg-sem-gris',
 };
 
 // ─── Compute period progress percentage ───────────────────────────────────────
@@ -170,17 +171,18 @@ export default function AuditsPage() {
               { key: 'REVIEW',      count: kpiCounts.review,   label: 'En Revisión',  color: 'amber' },
               { key: 'CLOSED',      count: kpiCounts.closed,   label: 'Cerradas',     color: 'emerald' },
             ].map(kpi => {
+              // Chips neutros; solo el filtro activo lleva el acento (el ocre no decora: máximo dos usos por pantalla, aquí el botón principal y el filtro activo).
               const colorMap: Record<string, string> = {
-                indigo:  'bg-gray-50 text-gray-700 border-gray-200',
-                blue:    'bg-blue-50 text-blue-700 border-blue-200',
-                amber:   'bg-amber-50 text-amber-700 border-amber-200',
-                emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                indigo:  'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
+                blue:    'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
+                amber:   'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
+                emerald: 'bg-white text-gray-600 border-gray-200 hover:border-gray-300',
               };
               const activeMap: Record<string, string> = {
-                indigo:  'bg-nc-accent text-white border-gray-600',
-                blue:    'bg-blue-600 text-white border-blue-600',
-                amber:   'bg-amber-500 text-white border-amber-500',
-                emerald: 'bg-emerald-600 text-white border-emerald-600',
+                indigo:  'bg-nc-accent text-white border-nc-accent',
+                blue:    'bg-nc-accent text-white border-nc-accent',
+                amber:   'bg-nc-accent text-white border-nc-accent',
+                emerald: 'bg-nc-accent text-white border-nc-accent',
               };
               const isActive = status === kpi.key;
               return (
@@ -188,7 +190,7 @@ export default function AuditsPage() {
                   key={kpi.key}
                   onClick={() => { setStatus(isActive ? '' : kpi.key); setPage(1); }}
                   className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors shadow-sm ${
-                    isActive ? activeMap[kpi.color] : colorMap[kpi.color] + ' hover:opacity-80'
+                    isActive ? activeMap[kpi.color] : colorMap[kpi.color]
                   }`}
                 >
                   <span className="font-bold">{kpi.count}</span>

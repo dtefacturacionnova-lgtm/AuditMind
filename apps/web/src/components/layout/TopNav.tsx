@@ -228,7 +228,7 @@ export function TopNav() {
         {user && openId === 'user' && (
           <div className="absolute right-0 top-full z-50 max-h-[calc(100vh-56px)] w-[calc(100vw-16px)] max-w-[500px] overflow-y-auto border border-t-0 border-nc-line bg-nc-panel shadow-lg">
             <div className="border-b border-nc-line px-4 py-3">
-              <p className="truncate text-[11px] font-medium text-nc-accent">{user.organizationName ?? 'Mi Organización'}</p>
+              <p className="truncate text-[11px] font-medium text-nc-muted">{user.organizationName ?? 'Mi Organización'}</p>
               <p className="text-[10px] uppercase tracking-wide text-nc-muted">{user.role?.replace(/_/g, ' ')}</p>
               <p className="mt-1.5 truncate text-[13px] font-semibold text-nc-text">{user.name}</p>
               <p className="truncate text-[11px] text-nc-muted">{user.email}</p>

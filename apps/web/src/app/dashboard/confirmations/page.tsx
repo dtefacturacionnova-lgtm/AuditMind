@@ -125,10 +125,11 @@ function CreateConfirmationModal({ open, onClose, fixedAuditId }: {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 function ConfirmationsContent() {
   const router   = useRouter();
-  const auditId  = useSearchParams().get('auditId') ?? '';
+  const params   = useSearchParams();
+  const auditId  = params.get('auditId') ?? '';
   const [search,    setSearch]    = useState('');
   const [statusFilter, setStatus] = useState<ConfirmationStatus | ''>('');
-  const [showCreate, setCreate]   = useState(false);
+  const [showCreate, setCreate]   = useState(params.get('nueva') === '1'); // «Nueva confirmación» de la pestaña de la auditoría
 
   const { data: statsData } = useConfirmationStats();
   // Con `?auditId=` (botón «Ver en módulo de Confirmaciones» de la auditoría) se ven solo las confirmaciones de esa auditoría.

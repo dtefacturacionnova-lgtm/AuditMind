@@ -214,11 +214,12 @@ function CopyLinkButton({ id }: { id: string }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 function PbcContent() {
-  const auditId = useSearchParams().get('auditId') ?? '';
+  const params  = useSearchParams();
+  const auditId = params.get('auditId') ?? '';
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch]             = useState('');
   const [page, setPage]                 = useState(1);
-  const [showCreate, setShowCreate]     = useState(false);
+  const [showCreate, setShowCreate]     = useState(params.get('nueva') === '1'); // «Nueva solicitud» de la pestaña de la auditoría
 
   // Con `?auditId=` (botón «Ver en módulo PBC» de la auditoría) se ven solo las solicitudes de esa auditoría.
   const orgQuery   = usePbcRequestsForOrg({

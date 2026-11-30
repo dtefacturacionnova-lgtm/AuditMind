@@ -29,6 +29,7 @@ import { apiClient } from '@/lib/api-client';
 import { formatDate } from '@/lib/utils';
 import { MinervaAuditPanel } from '@/components/audits/MinervaAuditPanel';
 import { ExpedienteTab } from '@/components/audits/ExpedienteTab';
+import { PbcAuditTab, ConfirmationsAuditTab } from '@/components/audits/AuditRequestTabs';
 import { RollForwardModal }          from '@/components/audits/RollForwardModal';
 import { SignOffMatrix }              from '@/components/audits/SignOffMatrix';
 import { TrialBalanceTab }            from '@/components/audits/TrialBalanceTab';
@@ -354,24 +355,8 @@ export default function AuditDetailPage() {
               {activeTab === 'findings' && (
                 <FindingsTab auditId={id} />
               )}
-              {activeTab === 'pbc' && (
-                <EmptyTab
-                  icon={Upload}
-                  title="Portal de Clientes (PBC)"
-                  description="Las solicitudes PBC de esta auditoría aparecerán aquí."
-                  href={`/dashboard/pbc?auditId=${id}`}
-                  linkLabel="Ver en módulo PBC"
-                />
-              )}
-              {activeTab === 'confirmations' && (
-                <EmptyTab
-                  icon={BadgeCheck}
-                  title="Confirmaciones Externas"
-                  description="Las confirmaciones externas de esta auditoría aparecerán aquí."
-                  href={`/dashboard/confirmations?auditId=${id}`}
-                  linkLabel="Ver en módulo de Confirmaciones"
-                />
-              )}
+              {activeTab === 'pbc' && <PbcAuditTab auditId={id} />}
+              {activeTab === 'confirmations' && <ConfirmationsAuditTab auditId={id} />}
               {/* F6.2 Sign-off matrix */}
               {activeTab === 'signoff' && (
                 <SignOffMatrix auditId={id} />
@@ -1812,31 +1797,6 @@ function TimesheetTab({ auditId }: { auditId: string }) {
           </table>
         </div>
       )}
-    </div>
-  );
-}
-
-function EmptyTab({ icon: Icon, title, description, href, linkLabel }: {
-  icon: React.ElementType;
-  title: string;
-  description: string;
-  href: string;
-  linkLabel: string;
-}) {
-  return (
-    <div className="text-center py-12">
-      <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
-        <Icon className="h-7 w-7 text-gray-400" />
-      </div>
-      <h3 className="font-semibold text-gray-700 mb-1">{title}</h3>
-      <p className="text-sm text-gray-400 mb-4">{description}</p>
-      <Link
-        href={href}
-        className="inline-flex items-center gap-1.5 px-4 py-2 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover"
-      >
-        {linkLabel}
-        <ChevronRight className="h-4 w-4" />
-      </Link>
     </div>
   );
 }

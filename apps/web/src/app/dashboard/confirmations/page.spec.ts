@@ -6,7 +6,8 @@ const src = readFileSync(join(__dirname, 'page.tsx'), 'utf-8');
 
 describe('Confirmaciones: auditoría de la dirección', () => {
   it('lee ?auditId=, lo manda al formulario y filtra el listado por esa auditoría', () => {
-    expect(src).toContain("useSearchParams().get('auditId')");
+    expect(src).toContain('useSearchParams()');
+    expect(src).toContain("params.get('auditId')");
     expect(src).toContain('fixedAuditId={auditId || undefined}');
     expect(src).toContain('useConfirmationsForAudit(auditId)');
   });

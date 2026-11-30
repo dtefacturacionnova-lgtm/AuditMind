@@ -1133,7 +1133,7 @@ export class WorkingPapersService {
       title:    `${w.paperCode ?? w.code} — ${w.title}`,
       subtitle: `Papel de Trabajo · ${w.audit?.title ?? ''}`,
       body,
-      options:  { printPageNumbers: true, format: 'A4', footerNote },
+      options:  { printPageNumbers: true, format: 'Letter', footerNote },
     });
 
     const filename = `nova-auditech_papel_${(w.paperCode ?? w.code ?? id).replace(/[^\w-]/g, '_')}.pdf`;

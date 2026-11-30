@@ -89,11 +89,18 @@ describe('PDF con la identidad nueva', () => {
     expect(html).toMatch(/\.badge \{[^}]*border-radius: 3px/);
   });
 
-  it('conserva el contenido y el tamaño de página (A4: lo fijan las firmas selladas y los llamados)', () => {
+  it('conserva el contenido y sale en tamaño carta (decisión del usuario, 2026-11-30; las hojas de firma conservan A4 explícito)', () => {
     expect(html).toContain('<p>Cuerpo</p>');
     expect(html).toContain('Informe');
-    expect(html).toContain('@page { size: A4; }');
+    expect(html).toContain('@page { size: Letter; }');
     expect(html).not.toMatch(/0F2D4A|1a4a7a|linear-gradient/i);
+  });
+
+  it('la portada cabe en una página carta: su alto cabe en el área útil (279.4 mm - márgenes de 22 y 20 mm) y no deja una segunda página casi vacía', () => {
+    const cover = new PdfService().renderBrandedLayout({ title: 'Informe', body: '<p>x</p>', cover: true });
+    const h = Number(/\.pdf-cover \{\s*height: (\d+)mm;/.exec(cover)?.[1]);
+    expect(h).toBeGreaterThan(200);
+    expect(h).toBeLessThanOrEqual(279.4 - 22 - 20 - 3);
   });
 });
 

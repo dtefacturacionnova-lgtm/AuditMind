@@ -30,7 +30,7 @@ export class ReportsService {
       body,
       options:  {
         printPageNumbers: true,
-        format: 'A4',
+        format: 'Letter',
         cover: true, // portada con el logo oficial y el aviso de derechos completo
         footerNote: [data.code ?? data.id?.slice(0, 8), data.title].filter(Boolean).join(' — '),
       },
@@ -79,7 +79,7 @@ export class ReportsService {
       body,
       options:  {
         printPageNumbers: true,
-        format: 'A4',
+        format: 'Letter',
         footerNote: `${auditMeta.code} — ${auditMeta.title}`,
       },
     });

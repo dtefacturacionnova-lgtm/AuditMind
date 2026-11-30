@@ -27,7 +27,7 @@ function escFooter(s: string): string {
 }
 
 export interface PdfOptions {
-  /** "A4" por defecto */
+  /** "Letter" (carta) por defecto: el informe sale en tamaño carta (decisión del usuario, 2026-11-30); las hojas de firma conservan A4 explícito */
   format?:        'A4' | 'Letter' | 'Legal';
   /** Margenes en mm */
   margin?:        { top: string; right: string; bottom: string; left: string };
@@ -204,7 +204,7 @@ export class PdfService implements OnModuleDestroy {
         : '<div></div>';
 
       const pdfBuffer = await page.pdf({
-        format:           opts.format ?? 'A4',
+        format:           opts.format ?? 'Letter',
         landscape:        opts.landscape ?? false,
         printBackground:  true,
         margin:           opts.margin ?? { top: '22mm', right: '15mm', bottom: '20mm', left: '15mm' },
@@ -258,7 +258,7 @@ export class PdfService implements OnModuleDestroy {
   <title>${escFooter(opts.title)}</title>
   <style>
     /* Identidad Nova-AudiTech, dirección «Cuaderno contable» (lámina R1): papel claro, reglas finas, esquinas de ${BRAND_RADIUS_PX} px y cifras tabulares. Los valores salen de common/brand/brand.ts. */
-    @page { size: A4; }
+    @page { size: Letter; }
     * { box-sizing: border-box; }
     body {
       margin: 0; padding: 0;
@@ -267,7 +267,7 @@ export class PdfService implements OnModuleDestroy {
       background: ${BRAND.panel};
     }
     .pdf-cover {
-      height: 245mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
+      height: 230mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
       background: ${BRAND.bg}; padding: 18mm 15mm 10mm 15mm; border-bottom: 3px double ${BRAND.text};
     }
     .pdf-cover .logo { width: 120mm; }

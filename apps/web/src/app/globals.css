@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 /*
- * Identidad Nova Criterio (docs/rediseno-identidad-nova-criterio-plan.md, fase 0).
+ * Identidad Nova-AudiTech (docs/rediseno-identidad-nova-auditech-plan.md, fase 0).
  * Variables nuevas con prefijo --nc-: NADA las consume todavía, así que no cambian ninguna pantalla.
  * Valores = apps/web/src/lib/brand/tokens.ts (tokens.spec.ts comprueba que coinciden).
  * Selección de tema: atributo data-theme="light|dark" en <html>; sin atributo, el del sistema. El selector llega en la fase 1.
@@ -126,7 +126,7 @@
   }
 }
 
-/* Logo oficial: el componente dibuja las versiones «claro» y «oscuro»; el tema de la página muestra una (components/brand/NovaCriterioLogo). */
+/* Logo oficial: el componente dibuja las versiones «claro» y «oscuro»; el tema de la página muestra una (components/brand/NovaAudiTechLogo). */
 .nc-logo-dark { display: none !important; }
 :root[data-theme='dark'] .nc-logo-light { display: none !important; }
 :root[data-theme='dark'] .nc-logo-dark { display: block !important; }

@@ -1,8 +1,8 @@
-# Rediseño y aplicación de identidad de marca Nova Criterio — plan de trabajo
+# Rediseño y aplicación de identidad de marca Nova-AudiTech — plan de trabajo
 
-**Origen del diseño:** canvas de Claude Design «Nova Criterio» — https://claude.ai/artifact/XN57ZNCpbPeaExgqn4Dq4m (lámina S1 = tres direcciones, S2 = paleta/contraste/tipo, S3 = componentes, P1–P6 = pantallas, R1 = informe PDF, L7 = logo final).
+**Origen del diseño:** canvas de Claude Design «Nova-AudiTech» — https://claude.ai/artifact/XN57ZNCpbPeaExgqn4Dq4m (lámina S1 = tres direcciones, S2 = paleta/contraste/tipo, S3 = componentes, P1–P6 = pantallas, R1 = informe PDF, L7 = logo final).
 **Dirección elegida (2026-11-27, por el usuario):** **«Cuaderno contable»** — tabla con reglas finas, cifras tabulares, esquinas de 2 px, total con doble raya.
-**Relación con el renombre de texto:** el nombre «Nova Criterio» ya está en `main` (merge `92e24e1`, sin desplegar; ver `docs/consolidacion-ramas-2026-11-27.md`). Este plan es la fase pendiente de esa rama: **color, logo y rediseño visual**.
+**Relación con el renombre de texto:** el nombre «Nova-AudiTech» ya está en `main` (merge `92e24e1`, sin desplegar; ver `docs/consolidacion-ramas-2026-11-27.md`). Este plan es la fase pendiente de esa rama: **color, logo y rediseño visual**.
 
 ## Reglas del plan
 - Cada fase se puede desplegar sola y deja la aplicación usable. Mientras una pantalla no se migra, sigue con la paleta actual (azul `primary`); la antigua no se retira hasta la fase 4.
@@ -30,7 +30,7 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - Variables CSS `--nc-*` en `globals.css` para claro, oscuro y oscuro-según-el-sistema (`data-theme` en `<html>`; sin atributo, el del sistema).
 - Tailwind: colores `nc-*`, familias `font-nc-display|nc-mono|nc-tagline` y `rounded-nc`. **No** se redefine `primary`, `font-sans` ni `font-mono` (las usan decenas de pantallas).
 - `layout.tsx`: Space Grotesk, JetBrains Mono y Playfair Display como variables CSS con `preload: false`; el cuerpo sigue en Inter.
-- Componente `NovaCriterioLogo` (`symbol`, `wordmark`, `lockup`; tono de marca o de una tinta) y `NovaTechIsotype`.
+- Componente `NovaAudiTechLogo` (`symbol`, `wordmark`, `lockup`; tono de marca o de una tinta) y `NovaTechIsotype`.
 - **Pruebas** (`tokens.spec.ts`, 45): las cifras de contraste del diseño son ciertas; TypeScript, CSS y Tailwind dicen lo mismo; Tailwind no pisa lo existente; geometría del logo.
 - **Verificación:** el CSS compilado de toda la aplicación antes y después solo **añade** líneas (0 quitadas); barrido de 22 mutaciones sin sobrevivientes.
 
@@ -41,7 +41,7 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 - **Firma y verificación** (`/firmar`, `/verificar`): marco (`PublicShell`), pantalla de error (`PublicError`) y las piezas compartidas (`signature/ui.tsx`: tarjeta, avisos por tono, indicador de pasos, botones, campos, pantalla de estado) con la identidad nueva; y los pasos interiores (código, documento, firma, verificación, visor de PDF), solo con equivalencias de clases.
 - **Portal del auditado** (`/portal`): encabezado y pie con el logo, la pantalla del código y la página interior (solo equivalencias de clases).
 - **Acceso:** el «papel rayado» pasó a una pieza compartida (`components/brand/LedgerPage.tsx`, con las clases de campo y botón) que usan el acceso, **crear contraseña** (`/auth/set-password`) y verificar acceso (`/auth/callback`).
-- **Favicon** (`app/icon.svg`): el símbolo del logo, con modo claro y oscuro del navegador. Los títulos de pestaña ya decían «Nova Criterio».
+- **Favicon** (`app/icon.svg`): el símbolo del logo, con modo claro y oscuro del navegador. Los títulos de pestaña ya decían «Nova-AudiTech».
 - **Colores:** equivalencias fijas de la paleta anterior (azul, gris, verde, rojo, ámbar) a los tokens `nc-*`; esquinas de 2 px y sin sombras. Los textos sobre el acento usan `text-nc-on-accent` (sirve en claro y en oscuro).
 
 **Cómo se garantizó que no cambió la lógica:**
@@ -127,7 +127,7 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 ### Fase 4 — Cierre · Haiku (la limpieza de la paleta antigua: Sonnet)
 **Estado (2026-11-29): HECHA y DESPLEGADA (`a2ea549`).** Las fases 0–4 y el renombre están en producción desde el 2026-11-29 (el primer intento de build falló en `next/font` y dejó la web en 500 unos minutos; se relanzó: ver lección #50). Falta la revisión visual con sesión real.
 - **`primary` retirado:** la página de precios (`/precios`, apagada) pasó a los tokens `nc-*` y al puente (`nc-bridge`); se eliminó la paleta `primary` de `tailwind.config.ts` y del puente (`PRIMARY_MAP`, `bridgeColors()`/`bridgeCss()` sin argumentos); el CSS generado perdió 12 líneas. Una prueba (`shell.spec.ts`) impide volver a usar clases `*-primary` y otra comprueba que la paleta no existe.
-- **Guía de marca:** `docs/guia-de-marca-nova-criterio.md` (colores, tipos, cómo construir una pantalla, logo, correos/PDF, qué vigilan las pruebas). Los criterios de uso de una tinta vs color están marcados «por confirmar contra el canvas».
+- **Guía de marca:** `docs/guia-de-marca-nova-auditech.md` (colores, tipos, cómo construir una pantalla, logo, correos/PDF, qué vigilan las pruebas). Los criterios de uso de una tinta vs color están marcados «por confirmar contra el canvas».
 - **NO retirado (a propósito):** `Sidebar.tsx` (barra lateral anterior, sin usar; conserva su azul marino `#0F2D4A` y es el plan de vuelta atrás; `shell.spec.ts` lo protege), los hex en línea de gráficos/estilos (~127) y los nombres de color de Tailwind del código de las pantallas: siguen funcionando por el puente, que es la forma definitiva de migrarlos sin tocar cada pantalla. Retirarlos uno por uno cambia cientos de archivos sin cambio visible.
 - **Pruebas de contraste y regresión:** ya cubiertas por `tokens.spec`/`palette-bridge.spec` (WCAG, legibilidad, valores originales fuera del marco); no se agregaron nuevas más allá de las de `primary`.
 - **Sigue pendiente (decisiones del usuario):** tema oscuro y selector, razón social del pie, isotipo definitivo, tamaño carta, logo de una tinta en correo/PDF, fuentes en el Chromium del VPS, borrar `Sidebar.tsx`.
@@ -143,7 +143,7 @@ Sin cambio visible: nada consume todavía lo que se agrega.
 | 3 | **Razón social del pie:** «NOVATECH INTELLIGENT SYSTEMS, S.A. de C.V.» | Confirmar que es la correcta antes de publicarla | Fase 1 |
 | 4 | **Isotipo NovaTech:** las láminas N1/N2 son variantes; las pantallas usan la versión «círculo con N» | Confirmar cuál es la definitiva | Fase 1 |
 | 5 | **Desplegar el renombre de texto antes o junto con la fase 1** | Junto, para no mostrar el nombre nuevo con el estilo viejo | Antes de desplegar `main` |
-| 6 | Antes de ese despliegue: `EMAIL_FROM_NAME="Nova Criterio"` **entre comillas** en el `.env` del VPS | — | Despliegue |
+| 6 | Antes de ese despliegue: `EMAIL_FROM_NAME="Nova-AudiTech"` **entre comillas** en el `.env` del VPS | — | Despliegue |
 
 ## Riesgos y cosas a cuidar
 - **Error rojo en oscuro** (`#E5484D`) da 3.9:1: solo como ícono; el texto del error va en color principal (regla del diseño, verificada por las pruebas).

@@ -7,7 +7,7 @@ const read = (...p: string[]) => readFileSync(join(SRC, ...p), 'utf-8');
 
 describe('aviso de derechos (manual, p. 12)', () => {
   it('versión completa y corta, con el texto exacto del manual', () => {
-    expect(copyrightText('full', 2026)).toBe('© 2026 NovaTech Intelligent Systems, S.A. de C.V. · Nova Criterio es una marca de NovaTech · Todos los derechos reservados');
+    expect(copyrightText('full', 2026)).toBe('© 2026 NovaTech Intelligent Systems, S.A. de C.V. · Nova-AudiTech es una marca de NovaTech · Todos los derechos reservados');
     expect(copyrightText('short', 2026)).toBe('© 2026 NovaTech Intelligent Systems, S.A. de C.V. · Todos los derechos reservados');
   });
 
@@ -57,7 +57,7 @@ describe('dónde va el aviso', () => {
     for (const f of files) {
       const s = readFileSync(f, 'utf-8');
       expect(s).not.toMatch(/©\s*20\d\d/);
-      expect(s).not.toContain('Nova Criterio © ');
+      expect(s).not.toContain('Nova-AudiTech © ');
       expect(s).not.toMatch(/©\s*\{new Date/);
     }
   });

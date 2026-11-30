@@ -17,7 +17,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               Es `contents` para no afectar al diseño y envuelve también la ayuda contextual y los avisos del plan, que están fuera del marco. Quitarle la clase
               devuelve todas las pantallas a su aspecto anterior. */}
           <div className="nc-bridge contents">
-          {/* Navegación: barra superior (rediseño Nova Criterio). La barra lateral anterior (Sidebar.tsx) sigue en el repositorio sin usarse:
+          {/* Navegación: barra superior (rediseño Nova-AudiTech). La barra lateral anterior (Sidebar.tsx) sigue en el repositorio sin usarse:
               volver atrás es cambiar TopNav por Sidebar y la dirección de este contenedor a `flex-row`. */}
           <div className="nc-shell flex h-screen flex-col overflow-hidden bg-gray-50">
             <TopNav />

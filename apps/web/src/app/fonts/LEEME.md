@@ -1,6 +1,6 @@
-# Fuentes de Nova Criterio (alojadas en el repositorio)
+# Fuentes de Nova-AudiTech (alojadas en el repositorio)
 
-Se sirven con `next/font/local` desde `src/app/layout.tsx`. **No** se descargan de Google Fonts en el build: eso fallaba de forma intermitente y dejaba la web caída (ver la lección #50 de la memoria del proyecto y `docs/guia-de-marca-nova-criterio.md`).
+Se sirven con `next/font/local` desde `src/app/layout.tsx`. **No** se descargan de Google Fonts en el build: eso fallaba de forma intermitente y dejaba la web caída (ver la lección #50 de la memoria del proyecto y `docs/guia-de-marca-nova-auditech.md`).
 
 | Archivo | Familia | Ejes | Uso |
 |---|---|---|---|

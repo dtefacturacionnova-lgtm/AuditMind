@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PublicShell } from '@/components/signature/PublicShell';
 
 export const metadata: Metadata = {
-  title: 'Verificar documento firmado — Nova Criterio',
+  title: 'Verificar documento firmado — Nova-AudiTech',
   description: 'Comprueba la autenticidad de un documento firmado electrónicamente.',
   robots: { index: false, follow: false, nocache: true },
   referrer: 'no-referrer',

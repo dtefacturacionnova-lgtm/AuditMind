@@ -120,7 +120,7 @@ export function PaperHeader({ wp }: { wp: WorkingPaper }) {
             </div>
           )}
           <p className="text-[8px] font-bold text-center text-nc-text uppercase leading-tight tracking-wide">
-            {org?.name ?? 'Nova Criterio'}
+            {org?.name ?? 'Nova-AudiTech'}
           </p>
         </div>
 

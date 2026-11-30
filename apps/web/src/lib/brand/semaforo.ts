@@ -1,5 +1,5 @@
 /**
- * Semáforo y mapa de calor de Nova Criterio (manual de marca 1.0, p. 11). Es la ÚNICA escala de riesgo y de estado del producto: listas, cédulas, hallazgos,
+ * Semáforo y mapa de calor de Nova-AudiTech (manual de marca 1.0, p. 11). Es la ÚNICA escala de riesgo y de estado del producto: listas, cédulas, hallazgos,
  * informes y tableros la usan igual. Rojo, naranja, amarillo y verde son convenciones internacionales de riesgo, fraude y alerta; no decoran nada.
  *
  * Reglas del manual que este archivo hace cumplir:

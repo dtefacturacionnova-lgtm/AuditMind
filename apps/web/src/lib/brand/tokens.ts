@@ -1,8 +1,8 @@
 /**
- * Identidad de marca Nova Criterio — valores de diseño (fuente única en código).
+ * Identidad de marca Nova-AudiTech — valores de diseño (fuente única en código).
  *
- * Origen: canvas de Claude Design «Nova Criterio» (dirección «Cuaderno contable»), láminas S2 (paleta, contraste, tipo) y P1–P2 (pantallas).
- * Plan: docs/rediseno-identidad-nova-criterio-plan.md. Estos valores viven también como variables CSS `--nc-*` en `app/globals.css` y como colores
+ * Origen: canvas de Claude Design «Nova-AudiTech» (dirección «Cuaderno contable»), láminas S2 (paleta, contraste, tipo) y P1–P2 (pantallas).
+ * Plan: docs/rediseno-identidad-nova-auditech-plan.md. Estos valores viven también como variables CSS `--nc-*` en `app/globals.css` y como colores
  * `nc-*` en `tailwind.config.ts`; `tokens.spec.ts` comprueba que los tres coinciden y que el contraste es el que el diseño declara.
  *
  * Sirven donde CSS no llega: gráficos (recharts), correos HTML, PDF/DOCX y pruebas.

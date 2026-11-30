@@ -22,7 +22,7 @@ describe('íconos de la aplicación (logo oficial, manual 1.0)', () => {
     ['brand/icono-512.png', 512, 512],
     ['icons/icon-192.png', 192, 192],
     ['icons/icon-maskable-512.png', 512, 512],
-    ['og/nova-criterio-1200x630.png', 1200, 630],
+    ['og/nova-auditech-1200x630.png', 1200, 630],
     ['brand/email/horizontal-claro-email.png', 420, 50],
   ])('%s mide %i × %i', (file, w, h) => {
     expect(pngSize(file)).toEqual({ w, h });
@@ -47,7 +47,7 @@ describe('íconos de la aplicación (logo oficial, manual 1.0)', () => {
 
   it('el manifiesto apunta a íconos que existen, con uno maskable', () => {
     const m = manifest();
-    expect(m.name).toBe('Nova Criterio');
+    expect(m.name).toBe('Nova-AudiTech');
     const icons = m.icons ?? [];
     expect(icons.map((i) => i.purpose).sort()).toEqual(['any', 'any', 'maskable']);
     for (const i of icons) {
@@ -59,7 +59,7 @@ describe('íconos de la aplicación (logo oficial, manual 1.0)', () => {
 
   it('el layout declara los íconos oficiales y Open Graph con dirección pública absoluta', () => {
     const layout = read('src', 'app', 'layout.tsx');
-    for (const x of ["url: '/favicon.svg'", "url: '/favicon.ico'", "url: '/apple-touch-icon-180.png'", '/og/nova-criterio-1200x630.png', 'metadataBase', 'https://auditoria.ianovatechsystems.com']) {
+    for (const x of ["url: '/favicon.svg'", "url: '/favicon.ico'", "url: '/apple-touch-icon-180.png'", '/og/nova-auditech-1200x630.png', 'metadataBase', 'https://auditoria.ianovatechsystems.com']) {
       expect(layout).toContain(x);
     }
   });

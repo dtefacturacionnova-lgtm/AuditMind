@@ -1136,12 +1136,12 @@ export class WorkingPapersService {
       options:  { printPageNumbers: true, format: 'A4', footerNote },
     });
 
-    const filename = `novacriterio_papel_${(w.paperCode ?? w.code ?? id).replace(/[^\w-]/g, '_')}.pdf`;
+    const filename = `nova-auditech_papel_${(w.paperCode ?? w.code ?? id).replace(/[^\w-]/g, '_')}.pdf`;
     return { buffer, filename };
   }
 
   // ─── Firma digital del PDF del papel al momento del sign-off ─────────────────
-  // Sello de integridad interno (certificado autofirmado por Nova Criterio, ver
+  // Sello de integridad interno (certificado autofirmado por Nova-AudiTech, ver
   // SigningIdentityService) — NO bloquea el sign-off si Stirling-PDF no está
   // disponible: la metadata de aprobación (que ya existía antes de esto) es lo
   // esencial, la firma visual es un enriquecimiento sobre eso.
@@ -1163,7 +1163,7 @@ export class WorkingPapersService {
           reason:   level === 'prepare' ? 'Preparación de papel de trabajo'
                   : level === 'review'  ? 'Revisión de papel de trabajo'
                   :                       'Aprobación final de papel de trabajo',
-          location: 'Nova Criterio',
+          location: 'Nova-AudiTech',
           showSignature: true,
           showLogo: false,
         },

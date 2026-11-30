@@ -33,10 +33,10 @@ const config: Config = {
         // Semáforo de riesgo y estado (manual de marca p. 11): un solo valor en claro y en oscuro. `sem-ink` es la tinta oscura del texto sobre cualquier relleno.
         sem: { ...SEMAFORO, ink: SEMAFORO_INK },
         // Los colores de Tailwind que usan las pantallas (gray, blue, red… y white) pasan por el puente de paleta de la marca:
-        // fuera del marco del dashboard valen lo de siempre; dentro, los de Nova Criterio (src/app/nc-bridge.css, generado).
+        // fuera del marco del dashboard valen lo de siempre; dentro, los de Nova-AudiTech (src/app/nc-bridge.css, generado).
         ...bridgeColors(),
       },
-      // Identidad Nova Criterio (fase 0): claves nuevas con prefijo nc; font-sans no se redefine y font-mono pasa por el puente (valor de siempre fuera del marco).
+      // Identidad Nova-AudiTech (fase 0): claves nuevas con prefijo nc; font-sans no se redefine y font-mono pasa por el puente (valor de siempre fuera del marco).
       // Los colores nc-* salen de los canales --nc-*-rgb (src/app/nc-bridge.css), que cambian con el tema (claro/oscuro) y admiten opacidad: bg-nc-accent/10.
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],

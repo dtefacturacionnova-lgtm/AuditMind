@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
-import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 
 /** Marco común de las páginas públicas de firma y verificación: cabecera de marca, contenido y pie. Sin lógica. */
@@ -10,7 +10,7 @@ export function PublicShell({ subtitle, children }: { subtitle: string; children
       <header className="sticky top-0 z-10 border-b border-nc-line bg-nc-bg">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
           <div>
-            <NovaCriterioLogo shape="horizontal" height={20} />
+            <NovaAudiTechLogo shape="horizontal" height={20} />
             <p className="mt-1.5 text-[10px] text-nc-muted">{subtitle}</p>
           </div>
           <span className="ml-auto flex items-center gap-1.5 rounded-nc border border-nc-line bg-nc-panel px-2.5 py-1 text-xs font-medium text-nc-text">

@@ -219,7 +219,7 @@ export class WorkingPapersController {
       options:  { printPageNumbers: true, format: 'A4', cover: true, footerNote: `Control Interno — ${data.auditTitle}` },
     });
 
-    const filename = `novacriterio_control_interno_${auditId.slice(0, 8)}.pdf`;
+    const filename = `nova-auditech_control_interno_${auditId.slice(0, 8)}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', pdf.length);

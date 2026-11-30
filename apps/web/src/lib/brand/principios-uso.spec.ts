@@ -17,7 +17,7 @@ const files: string[] = [];
 const rel = (p: string) => p.slice(SRC.length + 1).replace(/\\/g, '/');
 
 describe('principios de interfaz', () => {
-  it('no hay coral (#FF5A36): es de NovaTech como empresa, no de Nova Criterio', () => {
+  it('no hay coral (#FF5A36): es de NovaTech como empresa, no de Nova-AudiTech', () => {
     expect(files.filter((f) => /FF5A36/i.test(readFileSync(f, 'utf-8'))).map(rel)).toEqual([]);
   });
 

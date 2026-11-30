@@ -8,13 +8,13 @@ import { useOrganization } from '@/contexts/OrganizationContext';
 import { useBilling } from '@/contexts/BillingContext';
 import { lockedHref } from '@/lib/billing/menu';
 import { cn } from '@/lib/utils';
-import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
 import { NAV_ITEMS, getVisibleNavItems, type NavItem } from './nav-config';
 import { TopNavEntry, buildTopNav, isActiveEntry, isActiveHref, navState, tabLinkState } from './top-nav-model';
 
 /**
- * Barra superior de la aplicación (rediseño Nova Criterio, fase 1; docs/rediseno-identidad-nova-criterio-plan.md).
+ * Barra superior de la aplicación (rediseño Nova-AudiTech, fase 1; docs/rediseno-identidad-nova-auditech-plan.md).
  *
  * SOLO CAMBIA DÓNDE Y CÓMO SE MUESTRAN LAS OPCIONES. Qué opciones hay y quién las ve lo decide el mismo menú (`nav-config.ts`) y el mismo filtro
  * (`getVisibleNavItems`: modalidad, rol, SUPER_ADMIN, plan) que usaba la barra lateral; los candados del plan, las insignias de fase y los textos de
@@ -200,8 +200,8 @@ export function TopNav() {
         {openId === 'mobile' ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
       </button>
 
-      <Link href="/dashboard" aria-label="Nova Criterio, ir al inicio" className={cn('flex items-center gap-2.5 text-nc-text', FOCUS)}>
-        <NovaCriterioLogo shape="horizontal" height={22} />
+      <Link href="/dashboard" aria-label="Nova-AudiTech, ir al inicio" className={cn('flex items-center gap-2.5 text-nc-text', FOCUS)}>
+        <NovaAudiTechLogo shape="horizontal" height={22} />
       </Link>
 
       {/* Pestañas (desde 1280 px) */}

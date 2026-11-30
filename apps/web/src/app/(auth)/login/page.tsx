@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import { createClient } from '../../../lib/supabase/client';
 import { markPasswordReset } from '@/lib/password-reset-flag';
 import { isUnknownUserError, magicLinkOptions } from '@/lib/magic-link';
-import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 import { LedgerPage as Ledger, ncFocus as FOCUS, ncInput as INPUT, ncLabel as LABEL, ncPrimary as PRIMARY, ncTextButton as TEXT_BUTTON } from '@/components/brand/LedgerPage';
 import { useRouter } from 'next/navigation';
 
 /*
- * Acceso. Rediseño Nova Criterio (fase 1, lámina P1 «Acceso»): SOLO CAMBIA EL ASPECTO. Los tres modos (contraseña, enlace mágico y recuperar
+ * Acceso. Rediseño Nova-AudiTech (fase 1, lámina P1 «Acceso»): SOLO CAMBIA EL ASPECTO. Los tres modos (contraseña, enlace mágico y recuperar
  * contraseña), sus validaciones, sus mensajes, el envío del correo y la navegación al entrar son exactamente los de antes.
  */
 
@@ -92,7 +92,7 @@ export default function LoginPage() {
   if (magicLinkSent) {
     return (
       <Ledger>
-        <div className="mb-10"><NovaCriterioLogo shape="lockup" width={320} /></div>
+        <div className="mb-10"><NovaAudiTechLogo shape="lockup" width={320} /></div>
         <div className="border border-nc-line bg-nc-bg p-6">
           <h2 className="mb-2 font-nc-display text-xl font-semibold text-nc-text">Revisa tu correo</h2>
           <p className="text-sm text-nc-muted">
@@ -113,7 +113,7 @@ export default function LoginPage() {
 
   return (
     <Ledger>
-      <div className="mb-10"><NovaCriterioLogo shape="lockup" width={320} /></div>
+      <div className="mb-10"><NovaAudiTechLogo shape="lockup" width={320} /></div>
 
       <div className="border border-nc-line bg-nc-bg p-6">
         <h1 className="mb-5 font-nc-display text-2xl font-semibold leading-tight text-nc-text">{tab === 'forgot' ? 'Recuperar contraseña' : 'Iniciar sesión'}</h1>

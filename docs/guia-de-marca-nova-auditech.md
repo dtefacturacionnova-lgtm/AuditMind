@@ -1,10 +1,10 @@
-# Guía de marca Nova Criterio — para quien programa o diseña en el proyecto
+# Guía de marca Nova-AudiTech — para quien programa o diseña en el proyecto
 
-Fuente de verdad: **Manual de marca 1.0** (29 nov. 2026), copia en `docs/brand/Manual-de-marca-Nova-Criterio.pdf` (y `docs/brand/LEEME.md`, que explica los archivos). Esta guía lo traduce al código. Dirección visual: **«Cuaderno contable»** (tabla con reglas finas, cifras tabulares, esquinas de 2 px, total con doble raya). Origen: canvas de Claude Design https://claude.ai/artifact/XN57ZNCpbPeaExgqn4Dq4m. Plan de la primera etapa: `docs/rediseno-identidad-nova-criterio-plan.md`.
+Fuente de verdad: **Manual de marca 1.0** (29 nov. 2026), copia en `docs/brand/Manual-de-marca-Nova-AudiTech.pdf` (y `docs/brand/LEEME.md`, que explica los archivos). Esta guía lo traduce al código. Dirección visual: **«Cuaderno contable»** (tabla con reglas finas, cifras tabulares, esquinas de 2 px, total con doble raya). Origen: canvas de Claude Design https://claude.ai/artifact/XN57ZNCpbPeaExgqn4Dq4m. Plan de la primera etapa: `docs/rediseno-identidad-nova-auditech-plan.md`.
 
 **Regla de oro:** la identidad es solo visual. Nunca se cambian, quitan, renombran ni reordenan las opciones de una pantalla ni su lógica (permisos, candados del plan, formularios, validaciones, textos de ayuda).
 
-**Dos marcas que no se mezclan:** *Nova Criterio* (el producto: ocre) y *NovaTech* (la empresa: coral #FF5A36, solo para la empresa). **Dentro de Nova Criterio el coral está prohibido.**
+**Dos marcas que no se mezclan:** *Nova-AudiTech* (el producto: ocre) y *NovaTech* (la empresa: coral #FF5A36, solo para la empresa). **Dentro de Nova-AudiTech el coral está prohibido.**
 
 ## 1. Colores
 
@@ -71,7 +71,7 @@ Escala (clases de Tailwind): título de pantalla `text-nc-title` 24/30; bloque `
 
 ## 4. Logo oficial
 
-Archivos en `apps/web/public/brand/` (tal como se entregaron; no se retocan ni se recolorean; **no uses filtros de CSS**). Componente: `components/brand/NovaCriterioLogo.tsx`; la elección del archivo y los mínimos, en `lib/brand/logo-files.ts`.
+Archivos en `apps/web/public/brand/` (tal como se entregaron; no se retocan ni se recolorean; **no uses filtros de CSS**). Componente: `components/brand/NovaAudiTechLogo.tsx`; la elección del archivo y los mínimos, en `lib/brand/logo-files.ts`.
 
 | Pieza | Cuándo | Mínimo |
 |---|---|---|
@@ -83,7 +83,7 @@ Archivos en `apps/web/public/brand/` (tal como se entregaron; no se retocan ni s
 - Si el tamaño no alcanza el mínimo, el componente baja solo a la pieza siguiente más simple (lockup → símbolo → ^); nunca reduce.
 - **Versión según el fondo:** `claro`, `oscuro`, `una-tinta-negro`, `una-tinta-blanco`. Por defecto el componente elige claro u oscuro según el tema. La versión `color` (con degradado) es **solo para web pública y presentaciones**, nunca dentro de la app ni de los informes (una prueba lo vigila).
 - **El logo no lleva «Sistema de auditoría» ni «por NovaTech»** y el eslogan no se recompone con CSS: viene dentro del SVG.
-- Favicon: `public/favicon.svg`, `favicon.ico`, `apple-touch-icon-180.png`, `brand/favicon-*.png` e `icono-512.png` (oficiales). El ícono de 192 px, el **maskable** (el ^ del favicon dentro de la zona segura), la imagen Open Graph (`og/nova-criterio-1200x630.png`) y el PNG del correo (`brand/email/horizontal-claro-email.png`) se generan desde los oficiales con `node scripts/generate-derived-brand-assets.mjs` (desde `apps/web`).
+- Favicon: `public/favicon.svg`, `favicon.ico`, `apple-touch-icon-180.png`, `brand/favicon-*.png` e `icono-512.png` (oficiales). El ícono de 192 px, el **maskable** (el ^ del favicon dentro de la zona segura), la imagen Open Graph (`og/nova-auditech-1200x630.png`) y el PNG del correo (`brand/email/horizontal-claro-email.png`) se generan desde los oficiales con `node scripts/generate-derived-brand-assets.mjs` (desde `apps/web`).
 - Open Graph: la dirección pública sale de `NEXT_PUBLIC_APP_URL` (por omisión `https://auditoria.ianovatechsystems.com`).
 - **Pendiente de la marca:** el vector original del logo y del isotipo de NovaTech (los SVG actuales están dibujados a partir de la imagen oficial; si se consiguen los originales, sustituyen a estos archivos).
 
@@ -91,7 +91,7 @@ Archivos en `apps/web/public/brand/` (tal como se entregaron; no se retocan ni s
 
 La firma de NovaTech **no va junto al logo**: va como aviso de derechos con el isotipo NT en una tinta delante (hueso o carbón; nunca coral). Componente web: `CopyrightNotice` (`lib/brand/copyright.ts` tiene los textos); API: `copyrightText` en `brand.ts`.
 
-- **Completa** — «© AÑO NovaTech Intelligent Systems, S.A. de C.V. · Nova Criterio es una marca de NovaTech · Todos los derechos reservados»: acceso, barra de pie de cada pantalla (desde 1280 px), portada y última página del informe.
+- **Completa** — «© AÑO NovaTech Intelligent Systems, S.A. de C.V. · Nova-AudiTech es una marca de NovaTech · Todos los derechos reservados»: acceso, barra de pie de cada pantalla (desde 1280 px), portada y última página del informe.
 - **Corta** — «© AÑO NovaTech Intelligent Systems, S.A. de C.V. · Todos los derechos reservados»: vista compacta (menos de 1280 px) y pie de cada página del informe.
 - El año sale siempre de la fecha actual. **No se usa ®** (no consta registro de marca). Tamaño: 10.5 px en pantalla y 10 px en informe.
 - El isotipo NT es el oficial (aro con la N): a 10 px se parece a un símbolo circular, pero es el isotipo, no un ®.

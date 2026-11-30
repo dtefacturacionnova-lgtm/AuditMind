@@ -108,7 +108,7 @@ export function VerifyDocument() {
                 <BadgeCheck className="mt-0.5 h-8 w-8 shrink-0 text-nc-success" aria-hidden="true" />
                 <div>
                   <h2 className="text-lg font-bold text-nc-text">Firma registrada y vigente</h2>
-                  <p className="text-sm text-nc-muted">Este documento fue firmado electrónicamente y su constancia existe en Nova Criterio.</p>
+                  <p className="text-sm text-nc-muted">Este documento fue firmado electrónicamente y su constancia existe en Nova-AudiTech.</p>
                 </div>
               </div>
             ) : (

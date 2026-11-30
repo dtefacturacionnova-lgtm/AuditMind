@@ -1,10 +1,10 @@
-import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 
 // Página PÚBLICA para el auditado externo: nunca debe indexarse ni enviar Referer
 // (los encabezados HTTP equivalentes se fijan en next.config.js).
 export const metadata = {
-  title: 'Portal del Auditado — Nova Criterio',
+  title: 'Portal del Auditado — Nova-AudiTech',
   description: 'Portal seguro para respuesta de solicitudes de auditoría',
   robots: { index: false, follow: false, nocache: true },
   referrer: 'no-referrer' as const,
@@ -18,7 +18,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         <header className="bg-nc-bg border-b border-nc-line sticky top-0 z-10">
           <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
             <div>
-              <NovaCriterioLogo shape="horizontal" height={20} />
+              <NovaAudiTechLogo shape="horizontal" height={20} />
               <p className="mt-1.5 text-[10px] text-nc-muted">Portal del Auditado</p>
             </div>
             <div className="ml-auto">

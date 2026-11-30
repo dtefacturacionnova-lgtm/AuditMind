@@ -177,7 +177,7 @@ export default function AuditDetailPage() {
     try {
       await apiClient.downloadFile(
         `/audits/${id}/backup`,
-        `NovaCriterio_Backup_${id.slice(0, 8)}.zip`,
+        `NovaAudiTech_Backup_${id.slice(0, 8)}.zip`,
       );
     } catch (err) {
       alert((err as Error).message || 'Error al descargar el backup');

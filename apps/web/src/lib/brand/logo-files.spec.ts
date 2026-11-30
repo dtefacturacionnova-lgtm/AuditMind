@@ -78,7 +78,7 @@ describe('uso del logo en el código', () => {
     for (const f of files) {
       const s = readFileSync(f, 'utf-8');
       expect(s).not.toMatch(/<img[^>]*\/brand\/[^>]*(filter|invert)/);
-      expect(s).not.toMatch(/NovaCriterioSymbol|logo-geometry/);
+      expect(s).not.toMatch(/NovaAudiTechSymbol|logo-geometry/);
     }
   });
 

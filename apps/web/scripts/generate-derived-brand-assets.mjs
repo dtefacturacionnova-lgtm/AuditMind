@@ -3,7 +3,7 @@
 // - public/icons/icon-192.png: el icono-512.png oficial reducido (para el manifiesto).
 // - public/icons/icon-maskable-512.png: el ^ del favicon oficial (mismo trazo y colores: #E9E4D6 sobre petróleo #0A2630), a pantalla completa y dentro de la
 //   zona segura de 80 % que exigen los iconos «maskable» (el sistema recorta el lienzo con la forma que quiera).
-// - public/og/nova-criterio-1200x630.png: imagen para compartir (Open Graph): el lockup oficial para fondos oscuros sobre petróleo.
+// - public/og/nova-auditech-1200x630.png: imagen para compartir (Open Graph): el lockup oficial para fondos oscuros sobre petróleo.
 // - public/brand/email/horizontal-claro-email.png: el horizontal oficial en PNG para los correos (no admiten SVG).
 import { createRequire } from 'module';
 import { mkdirSync, readFileSync } from 'fs';
@@ -38,11 +38,11 @@ const lockup = await sharp(out('brand/png/transparente/lockup-oscuro-transparent
 await sharp({ create: { width: 1200, height: 630, channels: 4, background: PETROLEO } })
   .composite([{ input: lockup, gravity: 'center' }])
   .png()
-  .toFile(out('og/nova-criterio-1200x630.png'));
+  .toFile(out('og/nova-auditech-1200x630.png'));
 
 // Logo para correos: los clientes de correo no admiten SVG. El horizontal oficial para fondo claro (1439 × 170), en PNG de 420 px de ancho con fondo
 // transparente (se muestra a 210 px: doble resolución para pantallas densas).
 mkdirSync(out('brand/email'), { recursive: true });
 await sharp(out('brand/horizontal-claro.svg'), { density: 300 }).resize({ width: 420 }).png().toFile(out('brand/email/horizontal-claro-email.png'));
 
-console.log('Listo: icon-192, icon-maskable-512, og/nova-criterio-1200x630 y brand/email/horizontal-claro-email.png.');
+console.log('Listo: icon-192, icon-maskable-512, og/nova-auditech-1200x630 y brand/email/horizontal-claro-email.png.');

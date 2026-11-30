@@ -144,7 +144,7 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
 
   it('el marco público conserva sus textos y el aviso de conexión segura', () => {
     const shell = read('components', 'signature', 'PublicShell.tsx');
-    for (const t of ['<NovaCriterioLogo', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
+    for (const t of ['<NovaAudiTechLogo', 'Conexión segura', 'Firma electrónica simple · Cada firma queda registrada con fecha, hora y huella del documento.', '{subtitle}']) {
       expect(shell).toContain(t);
     }
     const portal = read('app', 'portal', 'layout.tsx');

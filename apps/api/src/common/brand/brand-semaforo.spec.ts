@@ -91,7 +91,7 @@ describe('logo oficial en el correo', () => {
 
   it('usa el PNG del logo horizontal servido por la web (los correos no admiten SVG), con texto alternativo', () => {
     expect(html).toContain('src="https://auditoria.ianovatechsystems.com/brand/email/horizontal-claro-email.png"');
-    expect(html).toContain('alt="Nova AudiTech"'); // la imagen sigue siendo la del logo anterior hasta que llegue la identidad nueva
+    expect(html).toContain('alt="Nova-AudiTech"'); // la imagen sigue siendo la del logo anterior hasta que llegue la identidad nueva
     expect(html).not.toMatch(/Sistema de auditor[ií]a|por NovaTech/i);
   });
 });
@@ -100,8 +100,8 @@ describe('aviso de derechos y logo en el PDF', () => {
   it('los textos son idénticos a los de la web y no llevan ®', () => {
     const webCopy = web('src', 'lib', 'brand', 'copyright.ts');
     expect(webCopy).toContain("export const COPYRIGHT_OWNER = 'NovaTech Intelligent Systems, S.A. de C.V.'");
-    expect(webCopy).toContain('· Nova Criterio es una marca de NovaTech · Todos los derechos reservados');
-    expect(copyrightText('full', 2026)).toBe('© 2026 NovaTech Intelligent Systems, S.A. de C.V. · Nova Criterio es una marca de NovaTech · Todos los derechos reservados');
+    expect(webCopy).toContain('· Nova-AudiTech es una marca de NovaTech · Todos los derechos reservados');
+    expect(copyrightText('full', 2026)).toBe('© 2026 NovaTech Intelligent Systems, S.A. de C.V. · Nova-AudiTech es una marca de NovaTech · Todos los derechos reservados');
     expect(copyrightText('short', 2026)).toBe('© 2026 NovaTech Intelligent Systems, S.A. de C.V. · Todos los derechos reservados');
     expect(copyrightText('full')).toContain(`© ${new Date().getFullYear()} `);
     expect(copyrightText('full')).not.toContain('®');

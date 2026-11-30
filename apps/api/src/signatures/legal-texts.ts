@@ -8,7 +8,7 @@
  */
 
 export const CONSENT_VERSION = 'v1';
-export const PRIVACY_VERSION = 'v1';
+export const PRIVACY_VERSION = 'v2'; // v2 (2026-11-30): el producto pasa a llamarse Nova-AudiTech; v1 se conserva abajo, tal como lo vieron quienes firmaron antes
 
 const CONSENT_TEXT_V1 =
   'Declaro que los datos de identificación que ingresé son verdaderos, que leí el documento «{título}» ' +
@@ -16,6 +16,13 @@ const CONSENT_TEXT_V1 =
   'con el registro de la fecha y hora, la dirección IP, el navegador utilizado, la verificación de mi correo ' +
   'electrónico y la huella digital (SHA-256) del documento, sirva como constancia de mi firma.';
 
+const PRIVACY_NOTICE_V2 =
+  '{Organización} utiliza Nova-AudiTech para gestionar esta firma. Para dejar constancia se registran tu nombre, ' +
+  'cargo, correo electrónico, dirección IP, navegador, fecha y hora, y los archivos que adjuntes. Estos datos ' +
+  'se conservan junto con el documento como evidencia del trabajo de auditoría, durante el plazo de conservación ' +
+  'de {Organización}, y solo los consulta su equipo, conforme a la legislación aplicable de protección de datos personales.';
+
+/** Versión anterior del aviso (nombre «Nova Criterio»): ya no se muestra, queda como registro de lo que vieron las firmas hechas antes del 2026-11-30. */
 const PRIVACY_NOTICE_V1 =
   '{Organización} utiliza Nova Criterio para gestionar esta firma. Para dejar constancia se registran tu nombre, ' +
   'cargo, correo electrónico, dirección IP, navegador, fecha y hora, y los archivos que adjuntes. Estos datos ' +
@@ -34,5 +41,7 @@ function fill(template: string, vars: { title?: string; organization?: string })
 }
 
 export const renderConsentText = (title: string) => fill(CONSENT_TEXT_V1, { title });
-export const renderPrivacyNotice = (organization: string) => fill(PRIVACY_NOTICE_V1, { organization });
+export const renderPrivacyNotice = (organization: string) => fill(PRIVACY_NOTICE_V2, { organization });
+/** El aviso v1, para reconstruir lo que vio una firma anterior. */
+export const renderPrivacyNoticeV1 = (organization: string) => fill(PRIVACY_NOTICE_V1, { organization });
 export const renderDeclineNotice = (organization: string) => fill(DECLINE_NOTICE_V1, { organization });

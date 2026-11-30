@@ -192,7 +192,7 @@ export class PdfService implements OnModuleDestroy {
       const footerTemplate = opts.printPageNumbers
         ? `<div style="width: 100%; padding: 0 15mm; font-family: ${BRAND_FONT.body};">
              <div style="border-top: 1px solid ${BRAND.line}; padding-top: 2mm; display: flex; justify-content: space-between; align-items: center; font-size: 8px; color: ${BRAND.muted};">
-               <span>Nova Criterio &middot; Plataforma de Auditoría Inteligente${opts.footerNote ? ` &middot; ${escFooter(opts.footerNote)}` : ''}</span>
+               <span>Nova-AudiTech &middot; Plataforma de Auditoría Inteligente${opts.footerNote ? ` &middot; ${escFooter(opts.footerNote)}` : ''}</span>
                <span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
              </div>
              ${opts.hideLegalNotice ? '' : `<div style="padding-top: 1mm; font-size: 6.5px; color: ${BRAND.muted}; line-height: 1.3;">${escFooter(LEGAL_NOTICE)}</div>`}
@@ -224,7 +224,7 @@ export class PdfService implements OnModuleDestroy {
   }
 
   /**
-   * Helper que envuelve el body con el layout base Nova Criterio.
+   * Helper que envuelve el body con el layout base Nova-AudiTech.
    * Si pasas HTML completo, usa generateFromHtml directamente.
    */
   async generateBranded(opts: {
@@ -257,7 +257,7 @@ export class PdfService implements OnModuleDestroy {
   <meta charset="utf-8">
   <title>${escFooter(opts.title)}</title>
   <style>
-    /* Identidad Nova Criterio, dirección «Cuaderno contable» (lámina R1): papel claro, reglas finas, esquinas de ${BRAND_RADIUS_PX} px y cifras tabulares. Los valores salen de common/brand/brand.ts. */
+    /* Identidad Nova-AudiTech, dirección «Cuaderno contable» (lámina R1): papel claro, reglas finas, esquinas de ${BRAND_RADIUS_PX} px y cifras tabulares. Los valores salen de common/brand/brand.ts. */
     @page { size: A4; }
     * { box-sizing: border-box; }
     body {
@@ -364,7 +364,7 @@ export class PdfService implements OnModuleDestroy {
     <p class="copyright"><img src="${svgDataUri(NT_ISOTYPE_CLARO_SVG)}" alt="" /><span>${escFooter(copyrightText('full', now.getFullYear()))}</span></p>
   </section>` : ''}
   <header class="pdf-header">
-    <div class="brand">Nova Criterio · Plataforma de Auditoría Inteligente</div>
+    <div class="brand">Nova-AudiTech · Plataforma de Auditoría Inteligente</div>
     <div class="title">${escFooter(opts.title)}</div>
     ${opts.subtitle ? `<div class="subtitle">${escFooter(opts.subtitle)}</div>` : ''}
   </header>

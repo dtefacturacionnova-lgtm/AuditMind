@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
-import { NovaCriterioLogo } from '@/components/brand/NovaCriterioLogo';
+import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 import { LedgerPage, ncInput, ncLabel, ncPrimary } from '@/components/brand/LedgerPage';
 
@@ -90,7 +90,7 @@ export default function SetPasswordPage() {
 
   return (
     <LedgerPage>
-      <div className="mb-10"><NovaCriterioLogo shape="lockup" width={320} /></div>
+      <div className="mb-10"><NovaAudiTechLogo shape="lockup" width={320} /></div>
 
       <div className="border border-nc-line bg-nc-bg p-6">
         <h1 className="mb-1 font-nc-display text-2xl font-semibold leading-tight text-nc-text">Crea tu contraseña</h1>

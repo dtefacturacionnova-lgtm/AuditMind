@@ -1,9 +1,9 @@
 /**
- * Identidad de marca Nova Criterio para lo que sale del servidor: correos HTML y PDF (fase 3 del rediseño).
+ * Identidad de marca Nova-AudiTech para lo que sale del servidor: correos HTML y PDF (fase 3 del rediseño).
  *
  * La fuente de verdad es `apps/web/src/lib/brand/tokens.ts` (paleta CLARA: el papel y el correo son claros). Como la API es otra aplicación y no puede
  * importar el código de la web, los valores se repiten aquí y `brand.spec.ts` comprueba que siguen siendo idénticos a los de la web.
- * Plan: docs/rediseno-identidad-nova-criterio-plan.md (dirección «Cuaderno contable»).
+ * Plan: docs/rediseno-identidad-nova-auditech-plan.md (dirección «Cuaderno contable»).
  */
 
 export const BRAND = {
@@ -166,6 +166,6 @@ export const COPYRIGHT_OWNER = 'NovaTech Intelligent Systems, S.A. de C.V.';
 /** Idéntico al de la web (`apps/web/src/lib/brand/copyright.ts`): completa en portada y última página, corta en el pie de cada página. Sin ®; el año sale de la fecha. */
 export function copyrightText(variant: 'full' | 'short', year: number = new Date().getFullYear()): string {
   return variant === 'full'
-    ? `© ${year} ${COPYRIGHT_OWNER} · Nova Criterio es una marca de NovaTech · Todos los derechos reservados`
+    ? `© ${year} ${COPYRIGHT_OWNER} · Nova-AudiTech es una marca de NovaTech · Todos los derechos reservados`
     : `© ${year} ${COPYRIGHT_OWNER} · Todos los derechos reservados`;
 }

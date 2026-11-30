@@ -1,4 +1,4 @@
-# Nova Criterio Intelligence Platform
+# Nova-AudiTech
 
 > Plataforma de auditoría inteligente de clase mundial — Score 91/100
 

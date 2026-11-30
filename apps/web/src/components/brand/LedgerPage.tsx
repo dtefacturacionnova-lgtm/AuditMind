@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * Aspecto de las pantallas de acceso de Nova Criterio (lámina P1 «Acceso» del diseño): papel de cuaderno contable con reglas de 1 px cada
+ * Aspecto de las pantallas de acceso de Nova-AudiTech (lámina P1 «Acceso» del diseño): papel de cuaderno contable con reglas de 1 px cada
  * 40 px y, desde pantallas anchas, la doble raya vertical. Lo usan el acceso, la creación de contraseña y la verificación de acceso.
  * Solo presentación: ninguna lógica.
  */

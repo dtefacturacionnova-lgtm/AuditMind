@@ -1,6 +1,6 @@
-# Plan del modo oscuro de Nova Criterio
+# Plan del modo oscuro de Nova-AudiTech
 
-**Estado:** aprobado (2026-11-29). Fases 0 a 5 HECHAS (secciones 4 bis a 4 quinquies); **2026-11-29: el usuario decidió que el OSCURO sea el predeterminado** (reemplaza la decisión 1: quien nunca eligió ve oscuro; quien eligió claro o «sistema» lo conserva) y activar el interruptor `NEXT_PUBLIC_DARK_MODE=true` en el VPS. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-criterio.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
+**Estado:** aprobado (2026-11-29). Fases 0 a 5 HECHAS (secciones 4 bis a 4 quinquies); **2026-11-29: el usuario decidió que el OSCURO sea el predeterminado** (reemplaza la decisión 1: quien nunca eligió ve oscuro; quien eligió claro o «sistema» lo conserva) y activar el interruptor `NEXT_PUBLIC_DARK_MODE=true` en el VPS. Fuente del diseño: Manual de marca 1.0 (`docs/brand/`) y `docs/guia-de-marca-nova-auditech.md`. El manual pide «modo claro y modo oscuro en toda pantalla».
 **Regla de siempre:** solo presentación. No se cambian opciones, textos ni lógica. Cada fase termina con `tsc`, lint, jest y `next build` en verde, y con capturas.
 
 ## 1. Dónde estamos

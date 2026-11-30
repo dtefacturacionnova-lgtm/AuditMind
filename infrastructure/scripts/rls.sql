@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════
--- Nova Criterio — Row Level Security (RLS) Multi-Tenant
+-- Nova-AudiTech — Row Level Security (RLS) Multi-Tenant
 -- Columnas en camelCase (Prisma default, sin @@map en campos)
 -- ═══════════════════════════════════════════════════════════════════════
 

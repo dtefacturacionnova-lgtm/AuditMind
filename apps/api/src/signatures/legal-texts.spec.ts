@@ -1,4 +1,4 @@
-import { CONSENT_VERSION, PRIVACY_VERSION, renderConsentText, renderDeclineNotice, renderPrivacyNotice } from './legal-texts';
+import { CONSENT_VERSION, PRIVACY_VERSION, renderConsentText, renderDeclineNotice, renderPrivacyNotice, renderPrivacyNoticeV1 } from './legal-texts';
 import { getClientInfo } from './request-info.util';
 
 describe('textos legales', () => {
@@ -15,6 +15,12 @@ describe('textos legales', () => {
     expect(renderDeclineNotice('Org SA')).toContain('Org SA');
   });
 
+  it('el aviso de privacidad vigente (v2) nombra Nova-AudiTech; el v1 se conserva con el nombre de entonces y NO se muestra', () => {
+    expect(renderPrivacyNotice('Org SA')).toContain('Org SA utiliza Nova-AudiTech para gestionar esta firma');
+    expect(renderPrivacyNotice('Org SA')).not.toContain('Criterio');
+    expect(renderPrivacyNoticeV1('Org SA')).toContain('utiliza Nova Criterio para gestionar');
+  });
+
   it('los valores se insertan tal cual, como texto (el escapado lo hace quien los muestre)', () => {
     expect(renderConsentText('<b>x</b>')).toContain('«<b>x</b>»');
     expect(renderConsentText('$&')).toContain('«$&»'); // sin interpretar patrones especiales de replace
@@ -22,7 +28,7 @@ describe('textos legales', () => {
 
   it('las versiones están definidas', () => {
     expect(CONSENT_VERSION).toBe('v1');
-    expect(PRIVACY_VERSION).toBe('v1');
+    expect(PRIVACY_VERSION).toBe('v2');
   });
 });
 

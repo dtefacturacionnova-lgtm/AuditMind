@@ -11,7 +11,7 @@ export function PricingHeader({ demoHref }: { demoHref: string | null }) {
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/precios" className={`flex items-baseline gap-2 rounded ${FOCUS}`}>
-          <span className="text-lg font-bold tracking-tight text-nc-accent">Nova Criterio</span>
+          <span className="text-lg font-bold tracking-tight text-nc-accent">Nova-AudiTech</span>
           <span className="hidden text-[11px] font-medium uppercase tracking-widest text-slate-600 sm:inline">Intelligence Platform</span>
         </Link>
         <nav aria-label="Principal" className="flex items-center gap-1.5">

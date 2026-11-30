@@ -127,12 +127,12 @@ export class AiController {
   ) {
     const html = this.pdfService.renderBrandedLayout({
       title: `Análisis CAATs — ${body.label}`,
-      subtitle: 'Computer-Assisted Audit Techniques — generado con Nova Criterio Intelligence Platform',
+      subtitle: 'Computer-Assisted Audit Techniques — generado con Nova-AudiTech',
       body: renderCaatsPdfBody(type, body.result, body.label),
       cover: true, // portada con el logo oficial
     });
     const pdf = await this.pdfService.generateFromHtml(html, { printPageNumbers: true, footerNote: `Analytics CAATs — ${body.label}` });
-    const filename = `novacriterio_caats_${type}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const filename = `nova-auditech_caats_${type}_${new Date().toISOString().slice(0, 10)}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', pdf.length);

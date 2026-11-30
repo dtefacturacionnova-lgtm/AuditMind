@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { BRAND_NAME, BRAND_TAGLINE, LogoInk, LogoShape, logoSrc, resolveLogo } from '@/lib/brand/logo-files';
 
 /**
- * Logo oficial de Nova Criterio (manual de marca 1.0). Siempre se dibuja con el SVG entregado en `public/brand`: no se recolorea ni se recompone.
+ * Logo oficial de Nova-AudiTech (manual de marca 1.0). Siempre se dibuja con el SVG entregado en `public/brand`: no se recolorea ni se recompone.
  *
  * - `shape`: `lockup` (símbolo, nombre y eslogan escalonado), `simbolo` (símbolo completo, desde 56 px de alto), `horizontal` (^ y nombre; barras
  *   superiores) o `chevron` (solo el ^, menos de 56 px). Si el tamaño pedido no alcanza el mínimo, baja solo a la pieza siguiente más simple.
@@ -11,7 +11,7 @@ import { BRAND_NAME, BRAND_TAGLINE, LogoInk, LogoShape, logoSrc, resolveLogo } f
  * - El logo no lleva «Sistema de auditoría» ni «por NovaTech»: la firma de la empresa va en el aviso de derechos (`CopyrightNotice`).
  */
 
-export interface NovaCriterioLogoProps {
+export interface NovaAudiTechLogoProps {
   shape?: LogoShape;
   ink?: LogoInk | 'auto';
   /** Ancho en px (o alto, con `height`); se pide uno solo. */
@@ -23,7 +23,7 @@ export interface NovaCriterioLogoProps {
   style?: CSSProperties;
 }
 
-export function NovaCriterioLogo({ shape = 'horizontal', ink = 'auto', width, height, decorative = false, className, style }: NovaCriterioLogoProps) {
+export function NovaAudiTechLogo({ shape = 'horizontal', ink = 'auto', width, height, decorative = false, className, style }: NovaAudiTechLogoProps) {
   const size = resolveLogo(shape, width !== undefined ? { width } : { height: height ?? 32 });
   const alt = decorative ? '' : size.shape === 'lockup' ? `${BRAND_NAME}. ${BRAND_TAGLINE.join(' ')}` : BRAND_NAME;
   const img = (variant: LogoInk, extra?: string) => (

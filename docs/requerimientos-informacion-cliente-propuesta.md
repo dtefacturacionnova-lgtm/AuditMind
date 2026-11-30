@@ -8,7 +8,7 @@
 
 ## 1. Resumen
 
-**Qué tenemos.** Nova Criterio ya tiene dos canales con el cliente que funcionan:
+**Qué tenemos.** Nova-AudiTech ya tiene dos canales con el cliente que funcionan:
 
 - **Portal PBC** (`/portal`): el equipo crea una solicitud, el cliente entra con un enlace y un código de 6 dígitos al correo, conversa y entrega.
 - **Confirmaciones externas + firma por enlace** (`/firmar`): el confirmante verifica su correo, lee el documento, adjunta soportes y firma; el sistema deja constancia sellada.
@@ -39,7 +39,7 @@
 | Bitácora encadenada | `signatures/signature-event-chain.util.ts`, `signature-events.service.ts` | Cada evento enlaza con el hash del anterior: un cambio posterior se nota | **F3** |
 | Sellado de evidencia | `signature-sealing.service.ts`, `organization-seal.service.ts` | PDF final con hoja de evidencia, sello de la organización y sello de tiempo RFC 3161 | **F3**: constancia de entrega |
 | Recordatorios y vencimientos programados | `signatures/signature-scheduler.ts` | Crons por hora para vencer, recordar y purgar | **F1** |
-| Correo transaccional con la marca | `email/email.service.ts` | Envío con plantilla Nova Criterio | **F1** |
+| Correo transaccional con la marca | `email/email.service.ts` | Envío con plantilla Nova-AudiTech | **F1** |
 | Notificaciones en la app | modelo `Notification` | Campana por usuario, `entityType`/`entityId` | **F1** |
 | Vínculo con el papel de trabajo | modelo `PbcPaperLink` | Una solicitud puede cerrar un papel o una fila de matriz | **F3**: archivar en el expediente |
 | Aislamiento por organización | `assertInOrg`, RLS, URLs firmadas por interceptor | Regla del 2026-10-18 | Todo lo nuevo debe cumplirla |

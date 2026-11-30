@@ -1,5 +1,5 @@
 /**
- * Logo oficial de Nova Criterio (manual de marca 1.0, 29 nov. 2026; fuente: docs/brand/Manual-de-marca-Nova-Criterio.pdf).
+ * Logo oficial de Nova-AudiTech (manual de marca 1.0, 29 nov. 2026; fuente: docs/brand/Manual-de-marca-Nova-AudiTech.pdf).
  * Los archivos viven en `public/brand` tal como se entregaron: no se recolorean ni se retocan. Aquí solo se decide cuál se usa.
  * Aparte del componente para poder probarlo sin React.
  */
@@ -61,6 +61,6 @@ export function resolveLogo(shape: LogoShape, size: { width?: number; height?: n
   return { shape: current, width: Math.round(d.width * 100) / 100, height: Math.round(d.height * 100) / 100 };
 }
 
-export const BRAND_NAME = 'Nova Criterio';
+export const BRAND_NAME = 'Nova-AudiTech';
 /** El eslogan se usa solo dentro del SVG del lockup: no se recompone con CSS. Aquí queda como texto alternativo del logo completo. */
-export const BRAND_TAGLINE = ['Inteligencia con criterio.', 'Auditoría con confianza.'] as const;
+export const BRAND_TAGLINE = ['Auditoría Inteligente.', 'Resultados Verificables.'] as const;

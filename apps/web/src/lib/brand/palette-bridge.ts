@@ -5,7 +5,7 @@ import {
 } from './tokens';
 
 /**
- * «Puente de paleta» del rediseño Nova Criterio (fase 2; docs/rediseno-identidad-nova-criterio-plan.md).
+ * «Puente de paleta» del rediseño Nova-AudiTech (fase 2; docs/rediseno-identidad-nova-auditech-plan.md).
  *
  * Las pantallas del dashboard (unos 200 archivos) están escritas con los nombres de color de Tailwind (`bg-gray-50`, `text-blue-600`, `border-red-200`…).
  * En vez de reescribirlas una por una, esos nombres pasan a resolver, SOLO dentro del marco del dashboard (`.nc-shell` / `.nc-bridge`), a los colores de la

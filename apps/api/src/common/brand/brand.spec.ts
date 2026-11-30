@@ -58,7 +58,7 @@ describe('correo con la identidad nueva', () => {
   });
 
   it('conserva el contenido: título, texto, botón y el pie de aviso automático', () => {
-    expect(html).toContain('Nova AudiTech');
+    expect(html).toContain('Nova-AudiTech');
     expect(html).toContain('<h1');
     expect(html).toContain('Texto');
     expect(html).toContain('href="https://x.test/a"');

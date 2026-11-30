@@ -379,7 +379,8 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
               <p className="text-sm text-nc-muted mt-2 leading-relaxed">{request.description}</p>
             )}
           </div>
-          <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold border whitespace-nowrap ${st.bg} ${st.color}`}>
+          {/* nc-bridge solo aquí: PBC_STATUS_CONFIG usa nombres de Tailwind (amber-50…) y el puente los lleva al tema; el resto del portal ya usa tokens */}
+          <span className={`nc-bridge flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-semibold border whitespace-nowrap ${st.bg} ${st.color}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
             {st.label}
           </span>
@@ -444,7 +445,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
             <div className="py-12 text-center">
               <FileText className="w-10 h-10 text-nc-line-strong mx-auto mb-3" />
               <p className="text-sm text-nc-muted">No hay mensajes aún</p>
-              <p className="text-xs text-nc-line-strong mt-1">El equipo auditor te enviará instrucciones aquí</p>
+              <p className="text-xs text-nc-muted mt-1">El equipo auditor te enviará instrucciones aquí</p>
             </div>
           ) : (
             messages.map(msg => <MessageBubble key={msg.id} msg={msg} />)
@@ -480,7 +481,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                     }
                   }}
                   placeholder="Escribe tu mensaje... (Enter para enviar, Shift+Enter nueva línea)"
-                  className="w-full px-3 py-2.5 text-sm resize-none focus:outline-none"
+                  className="w-full px-3 py-2.5 text-sm resize-none focus:outline-none bg-nc-panel text-nc-text placeholder:text-nc-muted"
                 />
                 {/* File actions bar */}
                 <div className="flex items-center gap-1 px-3 py-1.5 border-t border-nc-line bg-nc-bg">
@@ -565,7 +566,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                   value={submitNotes}
                   onChange={e => setSubmitNotes(e.target.value)}
                   placeholder="Agrega comentarios adicionales sobre tu respuesta…"
-                  className="w-full border border-nc-line rounded-nc px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-accent"
+                  className="w-full border border-nc-line rounded-nc px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-accent bg-nc-panel text-nc-text placeholder:text-nc-muted"
                 />
               </div>
 

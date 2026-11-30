@@ -1,24 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Send, CheckCircle2, AlertCircle, Clock, Mail,
   Plus, Search, Filter, TrendingUp, FileCheck, XCircle,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import {
-  useConfirmationsForOrg, useConfirmationStats, useCreateConfirmation,
+  useConfirmationsForOrg, useConfirmationsForAudit, useConfirmationStats, useCreateConfirmation,
   CONFIRMATION_STATUS_CONFIG, CONFIRMATION_TYPE_CONFIG, formatAmount,
   ConfirmationStatus, ConfirmationType, CreateConfirmationData,
 } from '@/hooks/useConfirmations';
+import { useAudit, useAudits } from '@/hooks/useAudits';
 
 // ─── Create modal ─────────────────────────────────────────────────────────────
-function CreateConfirmationModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CreateConfirmationModal({ open, onClose, fixedAuditId }: {
+  open: boolean;
+  onClose: () => void;
+  /** Auditoría de la dirección (`?auditId=`): si viene, no se pregunta y se muestra su nombre. */
+  fixedAuditId?: string;
+}) {
   const [form, setForm] = useState<CreateConfirmationData>({
     auditId: '', type: 'BANK', respondentName: '', respondentEmail: '',
   });
   const create = useCreateConfirmation();
+  const fixedAudit = useAudit(fixedAuditId ?? '');
+  const audits = useAudits({ limit: 100 });
+  const auditId = fixedAuditId || form.auditId;
 
   if (!open) return null;
 
@@ -33,7 +43,7 @@ function CreateConfirmationModal({ open, onClose }: { open: boolean; onClose: ()
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await create.mutateAsync(form);
+      await create.mutateAsync({ ...form, auditId });
       onClose();
       setForm({ auditId: '', type: 'BANK', respondentName: '', respondentEmail: '' });
     } catch { /* shown below */ }
@@ -44,11 +54,22 @@ function CreateConfirmationModal({ open, onClose }: { open: boolean; onClose: ()
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 mx-4">
         <h2 className="text-base font-semibold text-gray-800 mb-4">Nueva confirmación externa</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {field('ID de Auditoría *',
-            <input required value={form.auditId}
-              onChange={e => setForm(p => ({ ...p, auditId: e.target.value }))}
-              placeholder="ej. audit-01" className={cls} />
-          )}
+          {fixedAuditId
+            ? field('Auditoría',
+                <p className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                  {fixedAudit.data?.title ?? (fixedAudit.isError ? 'No se pudo cargar la auditoría' : 'Cargando…')}
+                </p>
+              )
+            : field('Auditoría *',
+                <select required value={form.auditId}
+                  onChange={e => setForm(p => ({ ...p, auditId: e.target.value }))}
+                  className={cls + ' bg-white'}>
+                  <option value="">{audits.isLoading ? 'Cargando auditorías…' : 'Elige la auditoría'}</option>
+                  {(audits.data?.data ?? []).map(a => (
+                    <option key={a.id} value={a.id}>{a.title}</option>
+                  ))}
+                </select>
+              )}
           {field('Tipo *',
             <select value={form.type}
               onChange={e => setForm(p => ({ ...p, type: e.target.value as ConfirmationType }))}
@@ -90,7 +111,7 @@ function CreateConfirmationModal({ open, onClose }: { open: boolean; onClose: ()
               className="flex-1 py-2 border border-gray-200 text-sm font-medium rounded-xl text-gray-600 hover:bg-gray-50">
               Cancelar
             </button>
-            <button type="submit" disabled={create.isPending}
+            <button type="submit" disabled={create.isPending || !auditId}
               className="flex-1 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-60">
               {create.isPending ? 'Creando...' : 'Crear confirmación'}
             </button>
@@ -102,18 +123,25 @@ function CreateConfirmationModal({ open, onClose }: { open: boolean; onClose: ()
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
-export default function ConfirmationsPage() {
+function ConfirmationsContent() {
   const router   = useRouter();
+  const auditId  = useSearchParams().get('auditId') ?? '';
   const [search,    setSearch]    = useState('');
   const [statusFilter, setStatus] = useState<ConfirmationStatus | ''>('');
   const [showCreate, setCreate]   = useState(false);
 
   const { data: statsData } = useConfirmationStats();
-  const { data, isLoading } = useConfirmationsForOrg({
+  // Con `?auditId=` (botón «Ver en módulo de Confirmaciones» de la auditoría) se ven solo las confirmaciones de esa auditoría.
+  const orgQuery   = useConfirmationsForOrg({
     status: statusFilter || undefined,
   });
+  const auditQuery = useConfirmationsForAudit(auditId);
+  const audit      = useAudit(auditId);
+  const isLoading  = auditId ? auditQuery.isLoading : orgQuery.isLoading;
 
-  const confirmations = data?.data ?? [];
+  const confirmations = auditId
+    ? (auditQuery.data ?? []).filter(c => !statusFilter || c.status === statusFilter)
+    : orgQuery.data?.data ?? [];
   const stats = statsData;
 
   const filtered = confirmations.filter(c =>
@@ -137,6 +165,18 @@ export default function ConfirmationsPage() {
       <Header title="Confirmaciones Externas — NIA 505" />
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
+
+        {auditId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3">
+            <p className="text-sm text-gray-600">
+              Confirmaciones de la auditoría <span className="font-semibold text-gray-800">{audit.data?.title ?? '…'}</span>
+            </p>
+            <div className="flex items-center gap-4 text-sm">
+              <Link href={`/dashboard/audits/${auditId}`} className="text-blue-600 hover:underline">Volver a la auditoría</Link>
+              <Link href="/dashboard/confirmations" className="text-gray-500 hover:underline">Ver todas</Link>
+            </div>
+          </div>
+        )}
 
         {/* KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -274,7 +314,15 @@ export default function ConfirmationsPage() {
         </p>
       </div>
 
-      <CreateConfirmationModal open={showCreate} onClose={() => setCreate(false)} />
+      <CreateConfirmationModal open={showCreate} onClose={() => setCreate(false)} fixedAuditId={auditId || undefined} />
     </div>
+  );
+}
+
+export default function ConfirmationsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConfirmationsContent />
+    </Suspense>
   );
 }

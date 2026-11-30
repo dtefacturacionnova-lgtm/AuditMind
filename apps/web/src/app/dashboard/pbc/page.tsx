@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   Upload, Search, ChevronRight, Clock, CheckCircle2,
   XCircle, AlertTriangle, Plus, Send, Copy, Check,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import {
-  usePbcRequestsForOrg, useCreatePbcRequest, usePortalLink, PBC_STATUS_CONFIG,
+  usePbcRequestsForOrg, usePbcRequestsForAudit, useCreatePbcRequest, usePortalLink, PBC_STATUS_CONFIG,
   type PbcStatus, type CreatePbcData,
 } from '@/hooks/usePbc';
+import { useAudit, useAudits } from '@/hooks/useAudits';
 import { formatDate } from '@/lib/utils';
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
@@ -26,9 +28,12 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
 function CreatePbcModal({
   open,
   onClose,
+  fixedAuditId,
 }: {
   open: boolean;
   onClose: () => void;
+  /** Auditoría de la dirección (`?auditId=`): si viene, no se pregunta y se muestra su nombre. */
+  fixedAuditId?: string;
 }) {
   const [form, setForm] = useState<CreatePbcData>({
     auditId:          '',
@@ -39,13 +44,16 @@ function CreatePbcModal({
     dueDate:          '',
   });
   const create = useCreatePbcRequest();
+  const fixedAudit = useAudit(fixedAuditId ?? '');
+  const audits = useAudits({ limit: 100 });
+  const auditId = fixedAuditId || form.auditId;
 
   if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await create.mutateAsync(form);
+      await create.mutateAsync({ ...form, auditId });
       onClose();
       setForm({ auditId: '', title: '', description: '', assignedToEmail: '', assignedToName: '', dueDate: '' });
     } catch (err) {
@@ -67,15 +75,25 @@ function CreatePbcModal({
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 mx-4">
         <h2 className="text-base font-semibold text-gray-800 mb-4">Nueva solicitud PBC</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {field('ID de auditoría *',
-            <input
-              required
-              value={form.auditId}
-              onChange={e => setForm(p => ({ ...p, auditId: e.target.value }))}
-              placeholder="ej. clxxx..."
-              className={inputCls}
-            />
-          )}
+          {fixedAuditId
+            ? field('Auditoría',
+                <p className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                  {fixedAudit.data?.title ?? (fixedAudit.isError ? 'No se pudo cargar la auditoría' : 'Cargando…')}
+                </p>
+              )
+            : field('Auditoría *',
+                <select
+                  required
+                  value={form.auditId}
+                  onChange={e => setForm(p => ({ ...p, auditId: e.target.value }))}
+                  className={inputCls + ' bg-white'}
+                >
+                  <option value="">{audits.isLoading ? 'Cargando auditorías…' : 'Elige la auditoría'}</option>
+                  {(audits.data?.data ?? []).map(a => (
+                    <option key={a.id} value={a.id}>{a.title}</option>
+                  ))}
+                </select>
+              )}
           {field('Título de la solicitud *',
             <input
               required
@@ -136,7 +154,7 @@ function CreatePbcModal({
             </button>
             <button
               type="submit"
-              disabled={create.isPending}
+              disabled={create.isPending || !auditId}
               className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 flex items-center gap-2"
             >
               <Send className="w-3.5 h-3.5" />
@@ -195,20 +213,27 @@ function CopyLinkButton({ id }: { id: string }) {
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
-export default function PbcPage() {
+function PbcContent() {
+  const auditId = useSearchParams().get('auditId') ?? '';
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch]             = useState('');
   const [page, setPage]                 = useState(1);
   const [showCreate, setShowCreate]     = useState(false);
 
-  const { data, isLoading } = usePbcRequestsForOrg({
+  // Con `?auditId=` (botón «Ver en módulo PBC» de la auditoría) se ven solo las solicitudes de esa auditoría.
+  const orgQuery   = usePbcRequestsForOrg({
     status: statusFilter as PbcStatus || undefined,
     page,
     limit: 20,
   });
+  const auditQuery = usePbcRequestsForAudit(auditId);
+  const audit      = useAudit(auditId);
+  const isLoading  = auditId ? auditQuery.isLoading : orgQuery.isLoading;
 
-  const requests = data?.data ?? [];
-  const meta     = data?.meta;
+  const requests = auditId
+    ? (auditQuery.data ?? []).filter(r => !statusFilter || r.status === statusFilter)
+    : orgQuery.data?.data ?? [];
+  const meta     = auditId ? undefined : orgQuery.data?.meta;
 
   const filtered = search
     ? requests.filter(r =>
@@ -229,6 +254,18 @@ export default function PbcPage() {
       <Header title="Portal del Auditado (PBC)" />
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
+
+        {auditId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3">
+            <p className="text-sm text-gray-600">
+              Solicitudes de la auditoría <span className="font-semibold text-gray-800">{audit.data?.title ?? '…'}</span>
+            </p>
+            <div className="flex items-center gap-4 text-sm">
+              <Link href={`/dashboard/audits/${auditId}`} className="text-blue-600 hover:underline">Volver a la auditoría</Link>
+              <Link href="/dashboard/pbc" className="text-gray-500 hover:underline">Ver todas</Link>
+            </div>
+          </div>
+        )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -407,7 +444,15 @@ export default function PbcPage() {
 
       </div>
 
-      <CreatePbcModal open={showCreate} onClose={() => setShowCreate(false)} />
+      <CreatePbcModal open={showCreate} onClose={() => setShowCreate(false)} fixedAuditId={auditId || undefined} />
     </div>
+  );
+}
+
+export default function PbcPage() {
+  return (
+    <Suspense fallback={null}>
+      <PbcContent />
+    </Suspense>
   );
 }

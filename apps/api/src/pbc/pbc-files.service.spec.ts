@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ConflictException, GoneException, NotFoundException, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
+import JSZip from 'jszip';
 import { PBC_FILE_LIMITS, PENDING_FILE_TTL_MS, PbcFilesService, downloadName, pbcFolder } from './pbc-files.service';
+import { OFFICE_MIME } from './office-file.util';
 import { PbcService } from './pbc.service';
 
 /**
@@ -50,13 +52,15 @@ function build(over: { request?: Partial<any>; session?: Partial<any> | null } =
       return out;
     }),
   };
+  const clam: any = { scan: jest.fn(async () => ({ status: 'CLEAN' })) };
   const storage: any = {
+    upload: jest.fn(async (path: string) => { stored.add(path); }),
     remove: jest.fn(async (paths: string[]) => { paths.filter(Boolean).forEach((p) => { removed.push(p); stored.delete(p); }); }),
     download: jest.fn(async () => Buffer.from('%PDF-1.7 copia limpia')),
   };
-  const service = new PbcFilesService(prisma, attachments, storage);
+  const service = new PbcFilesService(prisma, attachments, storage, clam);
   const upload = (name = 'estados.pdf', bytes = 1000) => service.accept(request, 's1', { originalname: name, buffer: Buffer.alloc(bytes, 1) }, INFO);
-  return { service, prisma, attachments, storage, files, removed, stored, request, upload };
+  return { service, prisma, attachments, storage, clam, files, removed, stored, request, upload };
 }
 
 describe('PbcFilesService.accept', () => {
@@ -138,6 +142,89 @@ describe('PbcFilesService.accept', () => {
   });
 });
 
+const XLSX_MAIN = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
+async function xlsx(extra: Record<string, string> = {}): Promise<Buffer> {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<Types xmlns="x"><Override PartName="/xl/workbook.xml" ContentType="${XLSX_MAIN}"/></Types>`);
+  zip.file('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  zip.file('xl/workbook.xml', '<workbook/>');
+  for (const [n, d] of Object.entries(extra)) zip.file(n, d);
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+}
+
+describe('PbcFilesService · Excel y Word', () => {
+  it('un Excel normal se revisa, pasa el antivirus y se guarda TAL CUAL en un solo objeto (sin reconstruir): el entregable es el original', async () => {
+    const h = build();
+    const buf = await xlsx();
+    const row = await h.service.accept(h.request, 's1', { originalname: 'Balance 2026.xlsx', buffer: buf }, INFO);
+    expect(h.attachments.acceptStandalone).not.toHaveBeenCalled(); // no pasa por la cadena de PDF/imágenes
+    expect(h.clam.scan).toHaveBeenCalledWith(buf);
+    expect(h.storage.upload).toHaveBeenCalledTimes(1);
+    const [path, data, mime] = h.storage.upload.mock.calls[0];
+    expect(path).toMatch(/^pbc-requests\/aud1\/p1\/[0-9a-f-]{36}\.xlsx$/);
+    expect(Buffer.compare(data, buf)).toBe(0); // los mismos bytes
+    expect(mime).toBe(OFFICE_MIME.xlsx);
+    expect(h.files[0]).toMatchObject({ detectedType: 'xlsx', originalName: 'Balance 2026.xlsx', sizeBytes: buf.length, safePath: path, quarantinePath: path, scanStatus: 'CLEAN' });
+    expect(h.files[0].originalSha256).toBe(h.files[0].safeSha256);
+    expect(Object.keys(row)).not.toContain('safePath');
+  });
+
+  it('con macros, objetos incrustados, extensión que no coincide o formato antiguo se rechaza ANTES del antivirus y sin tocar Storage', async () => {
+    const cases: Array<[string, () => Promise<Buffer> | Buffer, RegExp]> = [
+      ['libro.xlsx', () => xlsx({ 'xl/vbaProject.bin': 'x' }), /macros, objetos incrustados/],
+      ['libro.xlsx', () => xlsx({ 'xl/embeddings/o.bin': 'x' }), /macros, objetos incrustados/],
+      ['libro.docx', () => xlsx(), /contenido es de Excel pero su extensión no es \.xlsx/],
+      ['viejo.xls', () => Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(100)]), /formato antiguo/],
+      ['macros.xlsm', () => xlsx(), /macros o plantillas/],
+      ['falso.xlsx', () => Buffer.from('esto no es un zip'), /no es un Excel/],
+    ];
+    for (const [name, make, re] of cases) {
+      const h = build();
+      await expect(h.service.accept(h.request, 's1', { originalname: name, buffer: await make() }, INFO)).rejects.toThrow(re);
+      expect(h.clam.scan).not.toHaveBeenCalled();
+      expect(h.storage.upload).not.toHaveBeenCalled();
+      expect(h.files).toHaveLength(0);
+    }
+  });
+
+  it('antivirus: infectado se rechaza y NO se guarda; si el antivirus falla se rechaza (falla cerrado, 503)', async () => {
+    const h = build();
+    h.clam.scan.mockResolvedValueOnce({ status: 'INFECTED', signature: 'Eicar' });
+    await expect(h.service.accept(h.request, 's1', { originalname: 'a.xlsx', buffer: await xlsx() }, INFO)).rejects.toThrow(/antivirus/);
+    h.clam.scan.mockResolvedValueOnce({ status: 'ERROR', error: 'caído' });
+    await expect(h.service.accept(h.request, 's1', { originalname: 'a.xlsx', buffer: await xlsx() }, INFO)).rejects.toMatchObject({ status: 503 });
+    expect(h.storage.upload).not.toHaveBeenCalled();
+    expect(h.files).toHaveLength(0);
+  });
+
+  it('si luego la sesión ya no vale, el Excel guardado se borra de Storage (una sola ruta, sin duplicados) y no queda fila', async () => {
+    const h = build({ session: null });
+    await expect(h.service.accept(h.request, 's1', { originalname: 'a.xlsx', buffer: await xlsx() }, INFO)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(h.files).toHaveLength(0);
+    expect(h.removed).toHaveLength(1); // original y entregable son el mismo objeto: se borra una vez
+    expect(h.stored.size).toBe(0);
+  });
+
+  it('la descarga de un Excel o Word entrega el archivo con su extensión y su tipo; la de un PDF/imagen, la copia limpia .pdf', async () => {
+    const h = build();
+    const office = await h.service.readSafeCopy({ id: 'f1', safePath: 'p/f1.xlsx', originalName: 'Balance 2026.xlsx', detectedType: 'xlsx' });
+    expect(office).toMatchObject({ name: 'Balance 2026.xlsx', contentType: OFFICE_MIME.xlsx });
+    const doc = await h.service.readSafeCopy({ id: 'f2', safePath: 'p/f2.docx', originalName: 'Carta.docx', detectedType: 'docx' });
+    expect(doc).toMatchObject({ name: 'Carta.docx', contentType: OFFICE_MIME.docx });
+    const pdf = await h.service.readSafeCopy({ id: 'f3', safePath: 'p/f3.pdf', originalName: 'foto.png', detectedType: 'png' });
+    expect(pdf).toMatchObject({ name: 'foto.pdf', contentType: 'application/pdf' });
+    const legacy = await h.service.readSafeCopy({ id: 'f4', safePath: 'p/f4.pdf', originalName: 'estados.pdf' }); // sin tipo: se trata como PDF
+    expect(legacy.contentType).toBe('application/pdf');
+  });
+
+  it('los topes de cantidad y tamaño también cuentan los Excel y Word', async () => {
+    const h = build();
+    for (let i = 0; i < PBC_FILE_LIMITS.maxFiles; i++) h.files.push({ id: `x${i}`, requestId: 'p1', sizeBytes: 10, createdAt: new Date() });
+    await expect(h.service.accept(h.request, 's1', { originalname: 'a.xlsx', buffer: await xlsx() }, INFO)).rejects.toThrow(/Máximo 20 archivos/);
+    expect(h.clam.scan).not.toHaveBeenCalled();
+  });
+});
+
 describe('PbcFilesService · pendientes, mensajes y entrega', () => {
   it('quitar: solo un archivo pendiente de ESA solicitud; el ya adjunto a un mensaje o a la entrega no se puede quitar', async () => {
     const h = build();
@@ -203,6 +290,9 @@ describe('PbcFilesService · descarga y limpieza', () => {
 
   it('downloadName y pbcFolder', () => {
     expect(downloadName('estados.png')).toBe('estados.pdf');
+    expect(downloadName('Balance.xlsx', 'xlsx')).toBe('Balance.xlsx');
+    expect(downloadName('Carta.DOCX', 'docx')).toBe('Carta.docx');
+    expect(downloadName('Balance.xlsx', 'png')).toBe('Balance.pdf');
     expect(downloadName('estados')).toBe('estados.pdf');
     expect(downloadName('.pdf')).toBe('archivo.pdf');
     expect(pbcFolder({ id: 'p1', auditId: 'aud1' })).toBe('pbc-requests/aud1/p1');

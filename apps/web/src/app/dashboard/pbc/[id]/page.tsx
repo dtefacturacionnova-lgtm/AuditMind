@@ -14,12 +14,13 @@ import {
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 import { apiClient } from '@/lib/api-client';
 import { formatBytes } from '@/lib/signature/helpers';
-import { filesOfMessage, receivedFileName } from '@/lib/portal/files';
+import { filesOfMessage, isOriginalDelivery, receivedFileName } from '@/lib/portal/files';
 import type { PbcFileInfo } from '@/hooks/usePbc';
 
 // ─── Archivo entregado por el auditado ────────────────────────────────────────
 /**
- * Descarga de la COPIA LIMPIA (PDF reconstruido): el original que mandó el cliente queda en cuarentena y no se sirve. La descarga pasa por la API con la
+ * Descarga de la COPIA LIMPIA (PDF reconstruido; el original que mandó el cliente queda en cuarentena y no se sirve) o, si es Excel o Word, del archivo
+ * original ya revisado (sin macros, objetos incrustados ni vínculos externos; ver apps/api/src/pbc/office-file.util.ts). La descarga pasa por la API con la
  * sesión del equipo; no hay enlaces públicos ni firmados.
  */
 function ReceivedFile({ file, light }: { file: PbcFileInfo; light?: boolean }) {
@@ -27,7 +28,7 @@ function ReceivedFile({ file, light }: { file: PbcFileInfo; light?: boolean }) {
   const download = async () => {
     setState('busy');
     try {
-      await apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`, receivedFileName(file.originalName));
+      await apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`, receivedFileName(file.originalName, file.detectedType));
       setState('idle');
     } catch {
       setState('error');
@@ -42,7 +43,7 @@ function ReceivedFile({ file, light }: { file: PbcFileInfo; light?: boolean }) {
         type="button"
         onClick={() => void download()}
         disabled={state === 'busy'}
-        title="Descargar la copia limpia (PDF) revisada con antivirus"
+        title={isOriginalDelivery(file.detectedType) ? 'Descargar el archivo original, revisado con antivirus y sin macros. Ábrelo en Vista protegida.' : 'Descargar la copia limpia (PDF) revisada con antivirus'}
         className="ml-auto shrink-0 inline-flex items-center gap-1 rounded px-1.5 py-0.5 underline-offset-2 hover:underline disabled:opacity-60"
       >
         <Download className="w-3 h-3" />

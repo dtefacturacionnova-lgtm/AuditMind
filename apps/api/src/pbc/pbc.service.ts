@@ -186,13 +186,13 @@ export class PbcService {
   }
 
   /**
-   * Descarga de un archivo que entregó el auditado: la COPIA LIMPIA (el original queda en cuarentena y no se sirve). Solo para el equipo autenticado
+   * Descarga de un archivo que entregó el auditado: la COPIA LIMPIA en PDF (el original queda en cuarentena y no se sirve) o, si es Excel o Word, el archivo revisado tal cual. Solo para el equipo autenticado
    * de la organización dueña y que pueda ver la auditoría (modo investigación). Otra organización recibe 404, no 403: no se revela que existe.
    */
   async downloadFile(fileId: string, user: AuthUser) {
     const file = await this.prisma.pbcFile.findFirst({
       where: { id: fileId, request: { organizationId: user.organizationId } },
-      select: { id: true, requestId: true, safePath: true, originalName: true },
+      select: { id: true, requestId: true, safePath: true, originalName: true, detectedType: true },
     });
     if (!file) throw new NotFoundException('Archivo no encontrado');
     await this.assertRequestVisible(file.requestId, user);

@@ -21,7 +21,9 @@ function mockService() {
     addMessage: fn('addMessage'), submit: fn('submit'), uploadFile: fn('uploadFile'), removeFile: fn('removeFile'),
     // lado del equipo (PbcService)
     getPortalLink: fn('getPortalLink'), regenerateToken: fn('regenerateToken'),
-    downloadFile: jest.fn(async (..._a: any[]) => ({ name: 'Estados de cuenta Ñ.pdf', data: Buffer.from('%PDF-1.7 prueba') })),
+    downloadFile: jest.fn(async (id: string, ..._a: any[]) => (id === 'x1'
+      ? { name: 'Balance 2026.xlsx', data: Buffer.from('PK-excel'), contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
+      : { name: 'Estados de cuenta Ñ.pdf', data: Buffer.from('%PDF-1.7 prueba'), contentType: 'application/pdf' })),
   };
 }
 
@@ -162,6 +164,12 @@ describe('Portal PBC público · token en cabecera, validación y límite por IP
     const disposition = res.headers.get('content-disposition') ?? '';
     expect(disposition).toBe("attachment; filename=\"Estados de cuenta _.pdf\"; filename*=UTF-8''Estados%20de%20cuenta%20%C3%91.pdf");
     expect(await res.text()).toBe('%PDF-1.7 prueba');
+
+    // Excel o Word revisado: se entrega tal cual, con su extensión y su tipo, siempre como adjunto
+    const xl = await call(`${base}/pbc/files/x1/download`, { headers: XFF });
+    expect(xl.status).toBe(200);
+    expect(xl.headers.get('content-type')).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(xl.headers.get('content-disposition')).toBe("attachment; filename=\"Balance 2026.xlsx\"; filename*=UTF-8''Balance%202026.xlsx");
   });
 
   it('las rutas del portal son públicas y las del equipo (copiar y regenerar enlace) NO', () => {

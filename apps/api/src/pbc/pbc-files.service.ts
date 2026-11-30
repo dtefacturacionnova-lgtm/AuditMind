@@ -1,8 +1,14 @@
-import { ConflictException, GoneException, Injectable, Logger, NotFoundException, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException, GoneException, Injectable, Logger, NotFoundException, ServiceUnavailableException, UnauthorizedException, UnprocessableEntityException,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PbcFile, PbcRequest, PbcRequestStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClientInfo } from '../signatures/request-info.util';
-import { ATTACHMENT_LIMITS, SignatureAttachmentsService } from '../signatures/signature-attachments.service';
+import { ClamAvService } from '../signatures/clamav.service';
+import { sha256Hex } from '../signatures/signature-crypto.util';
+import { ATTACHMENT_LIMITS, SignatureAttachmentsService, sanitizeFilename } from '../signatures/signature-attachments.service';
+import { OFFICE_MIME, inspectOffice, looksLikeOffice, type OfficeKind } from './office-file.util';
 import { SignatureStorageService } from '../signatures/signature-storage.service';
 
 /**
@@ -37,10 +43,16 @@ export function pbcFolder(r: Pick<PbcRequest, 'id' | 'auditId'>): string {
   return `pbc-requests/${r.auditId}/${r.id}`;
 }
 
-/** Nombre de descarga: el que puso el cliente, sin su extensión, y `.pdf` (lo que se entrega es la copia reconstruida). */
-export function downloadName(originalName: string): string {
+/** Tipos de archivo que se entregan TAL CUAL (revisados, sin reconstruir): Excel y Word. Todo lo demás se entrega como la copia limpia en PDF. */
+export const isOfficeType = (detectedType: string): detectedType is OfficeKind => detectedType === 'xlsx' || detectedType === 'docx';
+
+/**
+ * Nombre de descarga. PDF/JPG/PNG: el que puso el cliente, sin su extensión, y `.pdf` (lo que se entrega es la copia reconstruida). Excel y Word: el nombre
+ * original con su extensión (`.xlsx`/`.docx`), porque se entrega el archivo tal cual.
+ */
+export function downloadName(originalName: string, detectedType = 'pdf'): string {
   const base = originalName.replace(/\.[A-Za-z0-9]{1,5}$/, '') || 'archivo';
-  return `${base}.pdf`;
+  return `${base}.${isOfficeType(detectedType) ? detectedType : 'pdf'}`;
 }
 
 /**
@@ -56,6 +68,7 @@ export class PbcFilesService {
     private readonly prisma: PrismaService,
     private readonly attachments: SignatureAttachmentsService,
     private readonly storage: SignatureStorageService,
+    private readonly clam: ClamAvService,
   ) {}
 
   private static assertWithinLimits(existing: Array<{ sizeBytes: number }>, size: number): void {
@@ -69,13 +82,36 @@ export class PbcFilesService {
 
   /** Borrado de Storage de mejor esfuerzo: un fallo se registra y NUNCA tapa el error original ni deshace lo ya resuelto en la base. */
   private async safeRemove(paths: string[]): Promise<void> {
-    try { await this.storage.remove(paths); }
-    catch (err) { this.logger.warn(`No se pudieron borrar ${paths.length} archivo(s) de Storage: ${(err as Error).message}`); }
+    const unique = [...new Set(paths)]; // en un Excel o Word el original y el entregable son el mismo objeto
+    try { await this.storage.remove(unique); }
+    catch (err) { this.logger.warn(`No se pudieron borrar ${unique.length} archivo(s) de Storage: ${(err as Error).message}`); }
   }
 
   private async lockRequest(tx: Prisma.TransactionClient, id: string): Promise<PbcRequest> {
     await tx.$queryRaw`SELECT id FROM pbc_requests WHERE id = ${id} FOR UPDATE`;
     return tx.pbcRequest.findUniqueOrThrow({ where: { id } });
+  }
+
+  /**
+   * Excel (.xlsx) o Word (.docx): revisión estricta de su estructura (`inspectOffice`: sin macros, objetos incrustados, plantillas ni vínculos externos, sin
+   * bombas de compresión), antivirus que falla cerrado y, solo entonces, se guarda EL ORIGINAL (no se reconstruye: se perderían las fórmulas). Un solo objeto en
+   * Storage: el original y el entregable son el mismo. Devuelve la misma forma que la cadena de la firma.
+   */
+  private async acceptOffice(file: { originalname: string; buffer: Buffer }, folder: string) {
+    const size = file.buffer.length;
+    if (size === 0) throw new UnprocessableEntityException('El archivo está vacío.');
+    if (size > PBC_FILE_LIMITS.maxBytes) throw new UnprocessableEntityException('El archivo supera el límite de 10 MB.');
+    const { kind } = await inspectOffice(file.buffer, file.originalname); // lanza 422 con qué hacer; verifica cada entrada en flujo, sin bloquear el servidor
+
+    const scan = await this.clam.scan(file.buffer);
+    if (scan.status === 'INFECTED') throw new UnprocessableEntityException('El archivo fue rechazado por el antivirus.');
+    if (scan.status === 'ERROR') throw new ServiceUnavailableException('No se pudo verificar el archivo. Inténtalo más tarde.');
+
+    const id = randomUUID();
+    const path = `${folder}/${id}.${kind}`;
+    const sha = sha256Hex(file.buffer);
+    await this.storage.upload(path, file.buffer, OFFICE_MIME[kind], false);
+    return { id, name: sanitizeFilename(file.originalname), sizeBytes: size, originalSha256: sha, safePath: path, safeSha256: sha, quarantinePath: path, detectedType: kind };
   }
 
   /**
@@ -87,7 +123,10 @@ export class PbcFilesService {
       await this.prisma.pbcFile.findMany({ where: { requestId: req.id }, select: { sizeBytes: true } }), file.buffer.length,
     );
 
-    const accepted = await this.attachments.acceptStandalone(file, pbcFolder(req));
+    // Excel y Word se revisan y se guardan tal cual; PDF, JPG y PNG pasan por la cadena de la firma (antivirus + copia reconstruida).
+    const accepted = looksLikeOffice(file.buffer, file.originalname)
+      ? await this.acceptOffice(file, pbcFolder(req))
+      : await this.attachments.acceptStandalone(file, pbcFolder(req));
     try {
       return await this.prisma.$transaction(async (tx) => {
         const cur = await this.lockRequest(tx, req.id);
@@ -145,10 +184,18 @@ export class PbcFilesService {
     return r.count;
   }
 
-  /** La copia limpia del archivo, para la descarga del equipo. La ruta nunca sale de aquí: la entrega la hace el controlador. */
-  async readSafeCopy(file: Pick<PbcFile, 'id' | 'safePath' | 'originalName'>): Promise<{ name: string; data: Buffer }> {
+  /**
+   * El archivo entregable, para la descarga del equipo: la COPIA LIMPIA en PDF (PDF, JPG, PNG) o el Excel/Word revisado tal cual. La ruta nunca sale de aquí:
+   * la entrega la hace el controlador, siempre como adjunto.
+   */
+  async readSafeCopy(file: Pick<PbcFile, 'id' | 'safePath' | 'originalName'> & { detectedType?: string }): Promise<{ name: string; data: Buffer; contentType: string }> {
+    const type = file.detectedType ?? 'pdf';
     try {
-      return { name: downloadName(file.originalName), data: await this.storage.download(file.safePath) };
+      return {
+        name: downloadName(file.originalName, type),
+        data: await this.storage.download(file.safePath),
+        contentType: isOfficeType(type) ? OFFICE_MIME[type] : 'application/pdf',
+      };
     } catch (err) {
       this.logger.error(`No se pudo leer el archivo ${file.id}: ${(err as Error).message}`);
       throw new NotFoundException('No se pudo leer el archivo. Inténtalo de nuevo.');

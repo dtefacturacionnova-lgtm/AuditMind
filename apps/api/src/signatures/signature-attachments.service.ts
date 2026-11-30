@@ -80,7 +80,8 @@ const MIME: Record<DetectedType, string> = { pdf: 'application/pdf', jpeg: 'imag
 export function sanitizeFilename(name: string): string {
   const base = (name || 'archivo').normalize('NFC').split(/[\\/]/).pop() || 'archivo';
   // eslint-disable-next-line no-control-regex
-  return base.replace(/[\u0000-\u001f\u007f:*?"<>|]/g, '_').trim().slice(0, 200) || 'archivo';
+  // También fuera los caracteres de dirección (U+200E/F, U+202A–E, U+2066–9): invierten el texto y disfrazan la extensión («cartaXLSX.exe» mostrado como «carta.exe.xlsx»).
+  return base.replace(/[\u0000-\u001f\u007f:*?"<>|\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '_').trim().slice(0, 200) || 'archivo';
 }
 
 @Injectable()

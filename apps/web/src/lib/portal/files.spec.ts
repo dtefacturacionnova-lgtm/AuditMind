@@ -1,21 +1,32 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { MAX_PORTAL_FILE_BYTES, deliveredWithoutMessage, filesOfMessage, localFileProblem, pendingFiles, receivedFileName } from './files';
+import { MAX_PORTAL_FILE_BYTES, PORTAL_FILE_ACCEPT, deliveredWithoutMessage, filesOfMessage, isOriginalDelivery, localFileProblem, pendingFiles, receivedFileName } from './files';
 import { portalApi } from '../portal-api';
 import type { PbcFileInfo } from '@/hooks/usePbc';
 
 const f = (over: Partial<PbcFileInfo>): PbcFileInfo => ({ id: 'f1', originalName: 'a.pdf', sizeBytes: 10, messageId: null, submitted: false, createdAt: '2026-11-30T12:00:00Z', ...over });
 
 describe('archivos del portal: revisión previa en el navegador', () => {
-  it('solo PDF, JPG o PNG (sin importar mayúsculas), no vacíos y hasta 10 MB; lo demás da un mensaje con el nombre del archivo', () => {
-    for (const name of ['a.pdf', 'FOTO.JPG', 'x.jpeg', 'escaneo.PNG']) expect(localFileProblem({ name, size: 1000 })).toBeNull();
-    expect(localFileProblem({ name: 'libro.xlsx', size: 1000 })).toMatch(/«libro.xlsx»: solo se aceptan archivos PDF, JPG o PNG/);
-    expect(localFileProblem({ name: 'programa.exe', size: 1000 })).not.toBeNull();
+  it('PDF, JPG, PNG, Excel (.xlsx) y Word (.docx), sin importar mayúsculas, no vacíos y hasta 10 MB; lo demás da un mensaje con el nombre del archivo', () => {
+    for (const name of ['a.pdf', 'FOTO.JPG', 'x.jpeg', 'escaneo.PNG', 'Balance 2026.xlsx', 'CARTA.DOCX']) expect(localFileProblem({ name, size: 1000 })).toBeNull();
+    expect(localFileProblem({ name: 'programa.exe', size: 1000 })).toMatch(/solo se aceptan archivos PDF, JPG, PNG, Excel \(\.xlsx\) o Word \(\.docx\)/);
     expect(localFileProblem({ name: 'sin-extension', size: 1000 })).not.toBeNull();
     expect(localFileProblem({ name: 'a.pdf.exe', size: 1000 })).not.toBeNull();
+    expect(localFileProblem({ name: 'datos.csv', size: 1000 })).not.toBeNull();
     expect(localFileProblem({ name: 'vacio.pdf', size: 0 })).toMatch(/vacío/);
-    expect(localFileProblem({ name: 'grande.pdf', size: MAX_PORTAL_FILE_BYTES })).toBeNull();
-    expect(localFileProblem({ name: 'grande.pdf', size: MAX_PORTAL_FILE_BYTES + 1 })).toMatch(/10 MB/);
+    expect(localFileProblem({ name: 'grande.xlsx', size: MAX_PORTAL_FILE_BYTES })).toBeNull();
+    expect(localFileProblem({ name: 'grande.xlsx', size: MAX_PORTAL_FILE_BYTES + 1 })).toMatch(/10 MB/);
+  });
+
+  it('el formato antiguo (.xls, .doc) y los de macros o plantilla (.xlsm, .docm, .xltx…) dan un aviso que dice cómo arreglarlo, no un rechazo mudo', () => {
+    expect(localFileProblem({ name: 'viejo.xls', size: 1000 })).toMatch(/formato antiguo.*Guárdalo como .xlsx o .docx/);
+    expect(localFileProblem({ name: 'viejo.DOC', size: 1000 })).toMatch(/formato antiguo/);
+    for (const name of ['m.xlsm', 'm.xlsb', 'm.docm', 'p.xltx', 'p.dotx']) expect(localFileProblem({ name, size: 1000 })).toMatch(/macros o es una plantilla/);
+  });
+
+  it('el selector de archivos ofrece solo lo que se acepta', () => {
+    for (const ext of ['.pdf', '.jpg', '.png', '.xlsx', '.docx']) expect(PORTAL_FILE_ACCEPT).toContain(ext);
+    for (const ext of ['.xls,', '.doc,', '.xlsm', '.docm', '.csv', '.zip']) expect(PORTAL_FILE_ACCEPT).not.toContain(ext);
   });
 
   it('pendientes, de un mensaje y entregados sin mensaje se separan sin solaparse', () => {
@@ -33,7 +44,14 @@ describe('archivos del portal: revisión previa en el navegador', () => {
     expect(filesOfMessage(undefined, 'm1')).toEqual([]);
   });
 
-  it('el nombre de descarga es el del cliente con .pdf (se entrega la copia limpia)', () => {
+  it('el nombre de descarga: .pdf para la copia limpia de PDF/imágenes; Excel y Word conservan su extensión (se entregan tal cual)', () => {
+    expect(receivedFileName('Balance 2026.xlsx', 'xlsx')).toBe('Balance 2026.xlsx');
+    expect(receivedFileName('Carta.docx', 'docx')).toBe('Carta.docx');
+    expect(receivedFileName('foto.png', 'png')).toBe('foto.pdf');
+    expect(isOriginalDelivery('xlsx')).toBe(true);
+    expect(isOriginalDelivery('docx')).toBe(true);
+    expect(isOriginalDelivery('pdf')).toBe(false);
+    expect(isOriginalDelivery(undefined)).toBe(false);
     expect(receivedFileName('Estados de cuenta.png')).toBe('Estados de cuenta.pdf');
     expect(receivedFileName('libro')).toBe('libro.pdf');
     expect(receivedFileName('.pdf')).toBe('archivo.pdf');
@@ -102,6 +120,7 @@ describe('pantallas: el portal sube archivos de verdad y el equipo los descarga'
   it('el equipo descarga la copia limpia por la API autenticada y ve aparte los nombres de envíos anteriores', () => {
     const detail = read('app', 'dashboard', 'pbc', '[id]', 'page.tsx');
     expect(detail).toContain('apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`');
+    expect(detail).toContain('receivedFileName(file.originalName, file.detectedType)');
     expect(detail).toContain('el portal anterior no guardaba el archivo');
     expect(detail).toContain('filesOfMessage(request.files, msg.id)');
   });

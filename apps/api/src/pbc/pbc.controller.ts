@@ -64,17 +64,17 @@ export class PbcController {
     return this.service.findAllForAudit(auditId, user);
   }
 
-  /** Archivo entregado por el auditado (copia limpia, PDF). Binario con `attachment`: nunca se muestra dentro de la página. */
+  /** Archivo entregado por el auditado (copia limpia en PDF, o Excel/Word revisado). Binario con `attachment`: nunca se muestra dentro de la página. */
   @Get('files/:fileId/download')
   @ApiBearerAuth()
   @Roles(UserRole.AUDITOR)
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ summary: 'Descargar un archivo entregado por el auditado (copia limpia)' })
   async downloadFile(@Param('fileId') fileId: string, @CurrentUser() user: AuthUser) {
-    const { name, data } = await this.service.downloadFile(fileId, user);
+    const { name, data, contentType } = await this.service.downloadFile(fileId, user);
     const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, '_');
     return new StreamableFile(data, {
-      type: 'application/pdf',
+      type: contentType,
       disposition: `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
       length: data.length,
     });

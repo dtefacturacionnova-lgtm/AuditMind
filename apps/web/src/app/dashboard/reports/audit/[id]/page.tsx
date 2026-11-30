@@ -607,7 +607,7 @@ function ReportContent({ id }: { id: string }) {
       <style jsx global>{`
         @media print {
           body { background: white; }
-          @page { margin: 1.5cm; size: A4; }
+          @page { margin: 1.5cm; size: Letter; }
         }
       `}</style>
     </div>

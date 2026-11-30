@@ -426,7 +426,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
   <meta charset="UTF-8">
   <title>Índice de Papeles — ${audit?.title ?? ''}</title>
   <style>
-    @page { size: A4; margin: 12mm 10mm 12mm 10mm; }
+    @page { size: Letter; margin: 12mm 10mm 12mm 10mm; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: "Segoe UI", Arial, sans-serif; background: white; font-size: 11px; }
     @media screen { body { background: #f1f5f9; padding: 24px; } #report-wrap { max-width: 900px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,.1); overflow: hidden; } }

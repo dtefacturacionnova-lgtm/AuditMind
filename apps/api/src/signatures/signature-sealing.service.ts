@@ -146,7 +146,7 @@ export class SignatureSealingService {
       title: 'Hoja de evidencia de firma electrónica',
       subtitle: req.title,
       body: evidenceHtml,
-      options: { printPageNumbers: true, format: 'A4', footerNote: `Hoja de evidencia · ${req.verificationCode ?? ''}` },
+      options: { printPageNumbers: true, format: 'Letter', footerNote: `Hoja de evidencia · ${req.verificationCode ?? ''}` },
     });
 
     // 3. Fusionar, sellar (firma visible en la ÚLTIMA página = la hoja de evidencia) y sellar el tiempo.

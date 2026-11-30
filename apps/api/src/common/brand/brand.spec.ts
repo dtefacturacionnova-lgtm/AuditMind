@@ -89,7 +89,7 @@ describe('PDF con la identidad nueva', () => {
     expect(html).toMatch(/\.badge \{[^}]*border-radius: 3px/);
   });
 
-  it('conserva el contenido y sale en tamaño carta (decisión del usuario, 2026-11-30; las hojas de firma conservan A4 explícito)', () => {
+  it('conserva el contenido y sale en tamaño carta (decisión del usuario, 2026-11-30: en Latinoamérica se imprime en carta u oficio, nunca en A4)', () => {
     expect(html).toContain('<p>Cuerpo</p>');
     expect(html).toContain('Informe');
     expect(html).toContain('@page { size: Letter; }');
@@ -101,6 +101,31 @@ describe('PDF con la identidad nueva', () => {
     const h = Number(/\.pdf-cover \{\s*height: (\d+)mm;/.exec(cover)?.[1]);
     expect(h).toBeGreaterThan(200);
     expect(h).toBeLessThanOrEqual(279.4 - 22 - 20 - 3);
+  });
+});
+
+describe('papel: carta u oficio, nunca A4 (decisión del usuario, 2026-11-30)', () => {
+  it('el oficio (Legal, 8.5 × 14 in) también funciona: la página y la portada toman ese tamaño', () => {
+    const legal = new PdfService().renderBrandedLayout({ title: 'Informe', body: '<p>x</p>', cover: true, format: 'Legal' });
+    expect(legal).toContain('@page { size: Legal; }');
+    const h = Number(/\.pdf-cover \{\s*height: (\d+)mm;/.exec(legal)?.[1]);
+    expect(h).toBeGreaterThan(280);
+    expect(h).toBeLessThanOrEqual(355.6 - 22 - 20 - 3);
+  });
+
+  it('ningún código genera PDF ni hoja de impresión en A4 (las firmas selladas también salen en carta)', () => {
+    const roots = [SRC, join(SRC, '..', '..', 'web', 'src')];
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const n of readdirSync(dir)) {
+        const p = join(dir, n);
+        if (statSync(p).isDirectory()) { if (n !== 'node_modules') walk(p); continue; }
+        if (!/\.(ts|tsx)$/.test(n) || n === 'brand.spec.ts') continue;
+        if (/format: 'A4'|size: A4|'A4' \|/.test(readFileSync(p, 'utf-8'))) offenders.push(p.slice(p.indexOf('apps')));
+      }
+    };
+    roots.forEach(walk);
+    expect(offenders).toEqual([]);
   });
 });
 

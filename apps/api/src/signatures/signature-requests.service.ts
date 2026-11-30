@@ -138,7 +138,7 @@ export class SignatureRequestsService {
     try {
       let raw = await this.pdf.generateBranded({
         title: prepared.title, subtitle: prepared.subtitle, body: prepared.bodyHtml,
-        options: { printPageNumbers: true, format: 'A4' },
+        options: { printPageNumbers: true, format: 'Letter' },
       });
       if (prepared.appendPdfs?.length) {
         raw = await this.pdfTools.mergePdfs([

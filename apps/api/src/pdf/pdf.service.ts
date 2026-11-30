@@ -27,8 +27,8 @@ function escFooter(s: string): string {
 }
 
 export interface PdfOptions {
-  /** "Letter" (carta) por defecto: el informe sale en tamaño carta (decisión del usuario, 2026-11-30); las hojas de firma conservan A4 explícito */
-  format?:        'A4' | 'Letter' | 'Legal';
+  /** "Letter" (carta) por defecto, para TODO PDF: en Latinoamérica se imprime en carta u oficio, no en A4 (decisión del usuario, 2026-11-30). "Legal" es oficio de 8.5 × 14 in. */
+  format?:        'Letter' | 'Legal';
   /** Margenes en mm */
   margin?:        { top: string; right: string; bottom: string; left: string };
   /** Imprimir cabeceras y pies (footer con número de página) */
@@ -233,7 +233,7 @@ export class PdfService implements OnModuleDestroy {
     body:     string;
     options?: PdfOptions;
   }): Promise<Buffer> {
-    const html = this.renderBrandedLayout({ ...opts, cover: opts.options?.cover });
+    const html = this.renderBrandedLayout({ ...opts, cover: opts.options?.cover, format: opts.options?.format });
     return this.generateFromHtml(html, opts.options);
   }
 
@@ -244,8 +244,13 @@ export class PdfService implements OnModuleDestroy {
     subtitle?: string;
     body:     string;
     cover?:   boolean;
+    /** Tamaño de papel: carta (por defecto) u oficio. La portada ocupa una página completa de ese tamaño. */
+    format?:  'Letter' | 'Legal';
   }): string {
     const now = new Date();
+    const legal = opts.format === 'Legal';
+    // Alto de la portada = alto útil de la página (carta 279.4 mm / oficio 355.6 mm, menos márgenes de 22 y 20 mm) con holgura para no dejar una segunda página casi vacía.
+    const coverHeightMm = legal ? 306 : 230;
     // Etiquetas del semáforo (manual p. 11): relleno del color + texto en tinta oscura + ícono de barras; 3 px, sin píldora. El amarillo nunca es texto.
     const fill = (c: keyof typeof SEMAFORO) => `background: ${SEMAFORO[c]}; color: ${SEMAFORO_INK}; border: 0;`;
     const levelCss = (cls: string, level: keyof typeof RISK_LEVELS) =>
@@ -258,7 +263,7 @@ export class PdfService implements OnModuleDestroy {
   <title>${escFooter(opts.title)}</title>
   <style>
     /* Identidad Nova-AudiTech, dirección «Cuaderno contable» (lámina R1): papel claro, reglas finas, esquinas de ${BRAND_RADIUS_PX} px y cifras tabulares. Los valores salen de common/brand/brand.ts. */
-    @page { size: Letter; }
+    @page { size: ${legal ? 'Legal' : 'Letter'}; }
     * { box-sizing: border-box; }
     body {
       margin: 0; padding: 0;
@@ -267,7 +272,7 @@ export class PdfService implements OnModuleDestroy {
       background: ${BRAND.panel};
     }
     .pdf-cover {
-      height: 230mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
+      height: ${coverHeightMm}mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
       background: ${BRAND.bg}; padding: 18mm 15mm 10mm 15mm; border-bottom: 3px double ${BRAND.text};
     }
     .pdf-cover .logo { width: 120mm; }

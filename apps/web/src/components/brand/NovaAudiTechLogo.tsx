@@ -8,12 +8,14 @@ import { BRAND_NAME, BRAND_TAGLINE, LogoInk, LogoShape, logoSrc, resolveLogo } f
  *   superiores) o `chevron` (solo el ^, menos de 56 px). Si el tamaño pedido no alcanza el mínimo, baja solo a la pieza siguiente más simple.
  * - `ink`: por defecto `auto`, que elige la versión de claro u oscuro según el tema de la página. También `una-tinta-negro`, `una-tinta-blanco`
  *   (impresión en blanco y negro, sellos, fondos de color) y `color` (solo web pública y presentaciones).
+ *   `color-auto` (decisión del usuario, 2026-11-30): a todo color en el tema claro y la versión oscura en el tema oscuro; se usa en Acceso y en el menú
+ *   del usuario. El manual reserva el degradado para la web pública y las presentaciones: dentro de las pantallas con tablas y cifras sigue siendo `auto`.
  * - El logo no lleva «Sistema de auditoría» ni «por NovaTech»: la firma de la empresa va en el aviso de derechos (`CopyrightNotice`).
  */
 
 export interface NovaAudiTechLogoProps {
   shape?: LogoShape;
-  ink?: LogoInk | 'auto';
+  ink?: LogoInk | 'auto' | 'color-auto';
   /** Ancho en px (o alto, con `height`); se pide uno solo. */
   width?: number;
   height?: number;
@@ -38,10 +40,10 @@ export function NovaAudiTechLogo({ shape = 'horizontal', ink = 'auto', width, he
     />
   );
 
-  if (ink !== 'auto') return img(ink);
+  if (ink !== 'auto' && ink !== 'color-auto') return img(ink);
   return (
     <>
-      {img('claro', 'nc-logo-light')}
+      {img(ink === 'color-auto' ? 'color' : 'claro', 'nc-logo-light')}
       {img('oscuro', 'nc-logo-dark')}
     </>
   );

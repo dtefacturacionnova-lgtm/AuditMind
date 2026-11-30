@@ -165,7 +165,7 @@ export class EmailService {
                 <tr>
                   <td>
                     <!-- Logo oficial (versión horizontal para fondo claro). Los correos no admiten SVG: es un PNG derivado del oficial, servido por la web. -->
-                    <img src="${this.appUrl}/brand/email/horizontal-claro-email.png" width="210" height="25" alt="Nova-AudiTech" style="display: block; border: 0; height: 25px; width: 210px;">
+                    <img src="${this.appUrl}/brand/email/horizontal-claro-email.png" width="210" height="22" alt="Nova-AudiTech" style="display: block; border: 0; height: 22px; width: 210px;">
                   </td>
                   <td align="right" style="color: ${BRAND.accent}; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
                     Notificación

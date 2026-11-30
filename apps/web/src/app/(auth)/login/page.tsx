@@ -92,7 +92,7 @@ export default function LoginPage() {
   if (magicLinkSent) {
     return (
       <Ledger>
-        <div className="mb-10"><NovaAudiTechLogo shape="lockup" width={320} /></div>
+        <div className="mb-10"><div className="nc-logo-plate"><NovaAudiTechLogo shape="lockup" ink="color-auto" width={320} /></div></div>
         <div className="border border-nc-line bg-nc-bg p-6">
           <h2 className="mb-2 font-nc-display text-xl font-semibold text-nc-text">Revisa tu correo</h2>
           <p className="text-sm text-nc-muted">
@@ -113,7 +113,7 @@ export default function LoginPage() {
 
   return (
     <Ledger>
-      <div className="mb-10"><NovaAudiTechLogo shape="lockup" width={320} /></div>
+      <div className="mb-10"><div className="nc-logo-plate"><NovaAudiTechLogo shape="lockup" ink="color-auto" width={320} /></div></div>
 
       <div className="border border-nc-line bg-nc-bg p-6">
         <h1 className="mb-5 font-nc-display text-2xl font-semibold leading-tight text-nc-text">{tab === 'forgot' ? 'Recuperar contraseña' : 'Iniciar sesión'}</h1>

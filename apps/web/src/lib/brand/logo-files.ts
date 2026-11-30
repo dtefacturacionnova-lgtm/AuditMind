@@ -15,7 +15,7 @@ export const LOGO_SHAPES: readonly LogoShape[] = ['lockup', 'simbolo', 'horizont
 export const LOGO_ASPECT: Readonly<Record<LogoShape, number>> = {
   lockup: 1826 / 560,
   simbolo: 522 / 556,
-  horizontal: 1439 / 170,
+  horizontal: 1631 / 170,
   chevron: 464 / 294,
 };
 

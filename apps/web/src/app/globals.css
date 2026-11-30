@@ -127,6 +127,15 @@
 }
 
 /* Logo oficial: el componente dibuja las versiones «claro» y «oscuro»; el tema de la página muestra una (components/brand/NovaAudiTechLogo). */
+/* Logo a todo color (decisión del usuario, 2026-11-30): su ^ y su nombre son de color hueso, así que en el tema claro NO se ven sobre el fondo de la página.
+   Necesita su fondo propio, el petróleo del logo (#0A2630, manual de marca p. 5): una placa en Acceso (`nc-logo-plate`) y una banda arriba del menú del usuario
+   (`nc-logo-band`). En el tema oscuro se usa la versión oscura del logo directamente sobre el fondo de la página, sin placa. */
+.nc-logo-plate { display: inline-block; padding: 14px 16px; margin: 0 -16px; border-radius: 3px; background: #0A2630; }
+.nc-logo-band { background: #0A2630; }
+:root[data-theme='dark'] .nc-logo-plate, :root[data-theme='dark'] .nc-logo-band { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .nc-logo-plate, :root:not([data-theme='light']) .nc-logo-band { background: transparent; }
+}
 .nc-logo-dark { display: none !important; }
 :root[data-theme='dark'] .nc-logo-light { display: none !important; }
 :root[data-theme='dark'] .nc-logo-dark { display: block !important; }

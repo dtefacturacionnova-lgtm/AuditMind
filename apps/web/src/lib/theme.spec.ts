@@ -32,11 +32,11 @@ function runScript(stored: string | null | 'throws', systemDark: boolean) {
 }
 
 describe('elección de tema', () => {
-  it('quien nunca eligió ve el claro (decisión 1 del plan); lo desconocido también', () => {
-    expect(DEFAULT_THEME_CHOICE).toBe('light');
-    expect(parseThemeChoice(null)).toBe('light');
-    expect(parseThemeChoice('azul')).toBe('light');
-    expect(parseThemeChoice(undefined)).toBe('light');
+  it('quien nunca eligió ve el oscuro (decisión del usuario, 2026-11-29); lo desconocido también', () => {
+    expect(DEFAULT_THEME_CHOICE).toBe('dark');
+    expect(parseThemeChoice(null)).toBe('dark');
+    expect(parseThemeChoice('azul')).toBe('dark');
+    expect(parseThemeChoice(undefined)).toBe('dark');
     for (const c of THEME_CHOICES) expect(parseThemeChoice(c)).toBe(c);
   });
 
@@ -58,14 +58,16 @@ describe('elección de tema', () => {
     expect(isDarkModeEnabled('true')).toBe(true);
   });
 
-  it('la elección se guarda y se lee; sin almacenamiento o con almacenamiento roto vuelve al claro sin lanzar', () => {
+  it('la elección se guarda y se lee; sin almacenamiento o con almacenamiento roto vuelve al oscuro (el predeterminado) sin lanzar', () => {
     const mem: Record<string, string> = {};
     const storage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
     storeTheme('dark', storage);
     expect(mem[THEME_STORAGE_KEY]).toBe('dark');
     expect(readStoredTheme(storage)).toBe('dark');
-    expect(readStoredTheme(undefined)).toBe('light');
-    expect(readStoredTheme({ getItem: () => { throw new Error('bloqueado'); } })).toBe('light');
+    expect(readStoredTheme(undefined)).toBe('dark');
+    expect(readStoredTheme({ getItem: () => { throw new Error('bloqueado'); } })).toBe('dark');
+    storeTheme('light', storage);
+    expect(readStoredTheme(storage)).toBe('light'); // quien eligió el claro lo conserva
     expect(() => storeTheme('dark', { setItem: () => { throw new Error('cuota'); } })).not.toThrow();
   });
 });
@@ -77,8 +79,9 @@ describe('script de <head> (sin parpadeo)', () => {
     expect(() => new Function(script)).not.toThrow();
   });
 
-  it('sin elección guardada fija el claro; con «oscuro» el oscuro; con «claro» el claro aunque el sistema sea oscuro', () => {
-    expect(runScript(null, true)).toEqual({ theme: 'light', color: THEME_COLOR.light });
+  it('sin elección guardada fija el oscuro aunque el sistema sea claro; con «claro» el claro aunque el sistema sea oscuro', () => {
+    expect(runScript(null, true)).toEqual({ theme: 'dark', color: THEME_COLOR.dark });
+    expect(runScript(null, false)).toEqual({ theme: 'dark', color: THEME_COLOR.dark });
     expect(runScript('dark', false)).toEqual({ theme: 'dark', color: THEME_COLOR.dark });
     expect(runScript('light', true)).toEqual({ theme: 'light', color: THEME_COLOR.light });
   });
@@ -88,9 +91,9 @@ describe('script de <head> (sin parpadeo)', () => {
     expect(runScript('system', false)).toEqual({ theme: null, color: THEME_COLOR.light });
   });
 
-  it('un valor guardado inválido o un almacenamiento bloqueado dan el claro', () => {
-    expect(runScript('azul', true).theme).toBe('light');
-    expect(runScript('throws', true).theme).toBe('light');
+  it('un valor guardado inválido o un almacenamiento bloqueado dan el oscuro (el predeterminado)', () => {
+    expect(runScript('azul', false).theme).toBe('dark');
+    expect(runScript('throws', false).theme).toBe('dark');
   });
 
   it('da lo mismo que applyTheme para todas las combinaciones', () => {

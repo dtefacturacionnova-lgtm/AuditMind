@@ -7,14 +7,14 @@ import { NC_DARK, NC_LIGHT } from './brand/tokens';
  * - La elección vive en el navegador (`localStorage`). Sin cookie: un script en línea al inicio de `<head>` fija `data-theme` ANTES del primer pintado, así que no hay
  *   parpadeo y las páginas no pasan a ser dinámicas (una cookie obligaría a leerla en el servidor).
  * - «Según el sistema» = sin atributo `data-theme`: entonces mandan las reglas `@media (prefers-color-scheme: dark)` de `globals.css` y `nc-bridge.css`.
- * - Quien nunca eligió ve el tema CLARO (decisión 1 del plan); pasar a «sistema» por defecto queda para cuando pase una semana sin quejas.
+ * - Quien nunca eligió ve el tema OSCURO (decisión del usuario, 2026-11-29: reemplaza la decisión 1 del plan, que era el claro). Quien elige otro lo conserva.
  */
 export type ThemeChoice = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ['light', 'dark', 'system'];
 export const THEME_STORAGE_KEY = 'nc-theme';
-export const DEFAULT_THEME_CHOICE: ThemeChoice = 'light';
+export const DEFAULT_THEME_CHOICE: ThemeChoice = 'dark';
 export const THEME_LABELS: Readonly<Record<ThemeChoice, string>> = { light: 'Claro', dark: 'Oscuro', system: 'Según el sistema' };
 /** Color de la barra del navegador en móviles (`<meta name="theme-color">`): el fondo de cada tema. */
 export const THEME_COLOR: Readonly<Record<ResolvedTheme, string>> = { light: NC_LIGHT.bg, dark: NC_DARK.bg };

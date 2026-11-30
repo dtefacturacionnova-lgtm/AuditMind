@@ -91,7 +91,7 @@ describe('logo oficial en el correo', () => {
 
   it('usa el PNG del logo horizontal servido por la web (los correos no admiten SVG), con texto alternativo', () => {
     expect(html).toContain('src="https://auditoria.ianovatechsystems.com/brand/email/horizontal-claro-email.png"');
-    expect(html).toContain('alt="Nova Criterio"');
+    expect(html).toContain('alt="Nova AudiTech"'); // la imagen sigue siendo la del logo anterior hasta que llegue la identidad nueva
     expect(html).not.toMatch(/Sistema de auditor[ií]a|por NovaTech/i);
   });
 });

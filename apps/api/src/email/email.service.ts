@@ -5,7 +5,7 @@
  * - Si RESEND_API_KEY no está configurada → modo "no-op" (loguea pero no envía).
  *   Permite que dev funcione sin credenciales y prod sin downtime si Resend cae.
  * - Cualquier error de envío se captura y se loguea — NO interrumpe el flujo del caller.
- * - Templates HTML con estilo consistente Nova Criterio.
+ * - Templates HTML con estilo consistente Nova AudiTech.
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -59,7 +59,7 @@ export class EmailService {
 
   constructor(private readonly config: ConfigService) {
     const apiKey = this.config.get<string>('RESEND_API_KEY');
-    this.defaultFrom = this.config.get<string>('EMAIL_FROM', 'Nova Criterio <onboarding@resend.dev>');
+    this.defaultFrom = this.config.get<string>('EMAIL_FROM', 'Nova AudiTech <onboarding@resend.dev>');
     // WEB_URL no existe en el env de producción (solo APP_URL, que sí define ecosystem.config.cjs):
     // sin este fallback los links de los correos (CTA) saldrían como http://localhost:3000/...
     this.appUrl      = (this.config.get<string>('WEB_URL')
@@ -114,7 +114,7 @@ export class EmailService {
 
   // ─── Layout HTML ─────────────────────────────────────────────────────────
 
-  /** Default email layout — Nova Criterio branded */
+  /** Default email layout — Nova AudiTech branded */
   renderEmailLayout(opts: {
     heading?:    string;
     paragraphs?: string[];
@@ -124,7 +124,7 @@ export class EmailService {
   }): string {
     const heading = escHtml(opts.heading ?? '');
     const paragraphs = opts.paragraphs ?? [];
-    const footer = escHtml(opts.footer ?? 'Nova Criterio · Plataforma de Auditoría Inteligente');
+    const footer = escHtml(opts.footer ?? 'Nova AudiTech · Plataforma de Auditoría Inteligente');
 
     const ctaOk = !!opts.ctaLabel && !!opts.ctaUrl && /^https?:\/\//i.test(opts.ctaUrl);
     const ctaBlock = ctaOk ? `
@@ -165,7 +165,7 @@ export class EmailService {
                 <tr>
                   <td>
                     <!-- Logo oficial (versión horizontal para fondo claro). Los correos no admiten SVG: es un PNG derivado del oficial, servido por la web. -->
-                    <img src="${this.appUrl}/brand/email/horizontal-claro-email.png" width="210" height="25" alt="Nova Criterio" style="display: block; border: 0; height: 25px; width: 210px;">
+                    <img src="${this.appUrl}/brand/email/horizontal-claro-email.png" width="210" height="25" alt="Nova AudiTech" style="display: block; border: 0; height: 25px; width: 210px;">
                   </td>
                   <td align="right" style="color: ${BRAND.accent}; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
                     Notificación
@@ -386,7 +386,7 @@ export class EmailService {
   sendSignatureOtp(to: string, p: { orgName: string; code: string }) {
     return this.send({
       to,
-      subject: 'Tu código de verificación de Nova Criterio',
+      subject: 'Tu código de verificación de Nova AudiTech',
       body: {
         heading: 'Tu código de verificación',
         paragraphs: [
@@ -432,7 +432,7 @@ export class EmailService {
           ...(!signed && p.reason ? [`<strong>Motivo:</strong> ${escHtml(p.reason)}`] : []),
           ...(signed ? ['El documento se está sellando; en unos minutos tendrás la copia firmada disponible.'] : []),
         ],
-        ctaLabel: 'Ver en Nova Criterio',
+        ctaLabel: 'Ver en Nova AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
       },
     });
@@ -447,9 +447,9 @@ export class EmailService {
         heading: 'No se pudo sellar el documento firmado',
         paragraphs: [
           `La firma de «${escHtml(p.title)}» quedó registrada, pero no se pudo generar el PDF sellado después de varios intentos.`,
-          'Abre el documento en Nova Criterio y usa «Reintentar sellado». Si el problema persiste, avisa al administrador.',
+          'Abre el documento en Nova AudiTech y usa «Reintentar sellado». Si el problema persiste, avisa al administrador.',
         ],
-        ctaLabel: 'Abrir en Nova Criterio',
+        ctaLabel: 'Abrir en Nova AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
       },
     });
@@ -464,9 +464,9 @@ export class EmailService {
         heading: 'El documento no pudo verificarse',
         paragraphs: [
           `Alguien intentó firmar «${escHtml(p.title)}», pero la huella del PDF guardado no coincide con la que se calculó al enviarlo, así que la firma no se aceptó.`,
-          'Revisa el documento y la bitácora en Nova Criterio; revoca la solicitud y envía una nueva.',
+          'Revisa el documento y la bitácora en Nova AudiTech; revoca la solicitud y envía una nueva.',
         ],
-        ctaLabel: 'Abrir en Nova Criterio',
+        ctaLabel: 'Abrir en Nova AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
       },
     });
@@ -483,7 +483,7 @@ export class EmailService {
           `El enlace que enviaste a ${escHtml(p.signerEmail)} para firmar «${escHtml(p.title)}» recibió demasiados códigos de verificación incorrectos y quedó bloqueado.`,
           'Puede ser un error de la persona o un intento de adivinar el código. Confirma con ella antes de usar «Reenviar», que genera un enlace nuevo.',
         ],
-        ctaLabel: 'Abrir en Nova Criterio',
+        ctaLabel: 'Abrir en Nova AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
       },
     });
@@ -496,7 +496,7 @@ export class EmailService {
   sendPbcPortalOtp(to: string, p: { orgName: string; code: string }) {
     return this.send({
       to,
-      subject: 'Tu código para entrar al portal de solicitudes de Nova Criterio',
+      subject: 'Tu código para entrar al portal de solicitudes de Nova AudiTech',
       body: {
         heading: 'Tu código de verificación',
         paragraphs: [
@@ -519,7 +519,7 @@ export class EmailService {
           `El enlace que enviaste a ${escHtml(p.requestedToEmail)} para responder «${escHtml(p.title)}» recibió demasiados códigos de verificación incorrectos y quedó inservible.`,
           'Puede ser un error de la persona o un intento de adivinar el código. Confirma con ella antes de usar «Regenerar enlace», que crea un enlace nuevo.',
         ],
-        ctaLabel: 'Abrir en Nova Criterio',
+        ctaLabel: 'Abrir en Nova AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
       },
     });
@@ -529,11 +529,11 @@ export class EmailService {
   async sendTestEmail(to: string) {
     return this.send({
       to,
-      subject: '✅ Test de email Nova Criterio',
+      subject: '✅ Test de email Nova AudiTech',
       body: {
         heading: 'Tu configuración Resend funciona',
         paragraphs: [
-          'Este es un email de prueba enviado desde Nova Criterio.',
+          'Este es un email de prueba enviado desde Nova AudiTech.',
           `Si lo recibiste, tu integración con Resend está correctamente configurada.`,
         ],
       },

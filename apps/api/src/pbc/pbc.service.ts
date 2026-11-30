@@ -5,6 +5,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { AUDITOR_FILE_SELECT, PbcFilesService } from './pbc-files.service';
 import { CreatePbcRequestDto } from './dto/create-pbc-request.dto';
 import { AuthUser } from '../auth/jwt.strategy';
 import { PbcRequestStatus } from '@prisma/client';
@@ -57,6 +58,7 @@ export class PbcService {
     private prisma: PrismaService,
     private config: ConfigService,
     private email: EmailService,
+    private files: PbcFilesService,
   ) {}
 
   /** Genera un token nuevo y devuelve el token en claro (para el enlace) junto con lo único que se guarda de él. */
@@ -174,12 +176,27 @@ export class PbcService {
       include: {
         audit:    { select: { id: true, title: true, startDate: true, endDate: true } },
         messages: { orderBy: { createdAt: 'asc' } },
+        files:    { orderBy: { createdAt: 'asc' }, select: AUDITOR_FILE_SELECT }, // sin rutas de Storage: se descargan por `downloadFile`
       },
     });
     if (!request) throw new NotFoundException('Solicitud PBC no encontrada');
     if (request.organizationId !== user.organizationId) throw new ForbiddenException();
     await this.assertAuditVisible(request.auditId, user);
     return { ...withoutPortalSecrets(request), portalLock: portalLockOf(request) };
+  }
+
+  /**
+   * Descarga de un archivo que entregó el auditado: la COPIA LIMPIA (el original queda en cuarentena y no se sirve). Solo para el equipo autenticado
+   * de la organización dueña y que pueda ver la auditoría (modo investigación). Otra organización recibe 404, no 403: no se revela que existe.
+   */
+  async downloadFile(fileId: string, user: AuthUser) {
+    const file = await this.prisma.pbcFile.findFirst({
+      where: { id: fileId, request: { organizationId: user.organizationId } },
+      select: { id: true, requestId: true, safePath: true, originalName: true },
+    });
+    if (!file) throw new NotFoundException('Archivo no encontrado');
+    await this.assertRequestVisible(file.requestId, user);
+    return this.files.readSafeCopy(file);
   }
 
   async addAuditorMessage(

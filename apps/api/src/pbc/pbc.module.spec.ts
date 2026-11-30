@@ -3,18 +3,22 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { EmailService } from '../email/email.service';
+import { PdfService } from '../pdf/pdf.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PublicThrottlerGuard } from '../signatures/public-throttle';
 import { PbcController } from './pbc.controller';
 import { PbcModule } from './pbc.module';
 import { PbcPortalController } from './pbc-portal.controller';
 import { PbcService } from './pbc.service';
+import { PbcFilesService } from './pbc-files.service';
+import { PbcFilesScheduler } from './pbc-files.scheduler';
 
-// En la aplicación real estos dos vienen de módulos @Global (PrismaModule y EmailModule), igual que ConfigModule y ThrottlerModule.
+// En la aplicación real estos vienen de módulos @Global (PrismaModule, PdfModule y EmailModule), igual que ConfigModule y ThrottlerModule.
+// PdfService lo necesita SignaturesModule, que el portal importa para la cadena de defensa de archivos.
 @Global()
 @Module({
-  providers: [{ provide: PrismaService, useValue: {} }, { provide: EmailService, useValue: {} }],
-  exports: [PrismaService, EmailService],
+  providers: [{ provide: PrismaService, useValue: {} }, { provide: PdfService, useValue: {} }, { provide: EmailService, useValue: {} }],
+  exports: [PrismaService, PdfService, EmailService],
 })
 class FakeGlobalsModule {}
 
@@ -33,6 +37,8 @@ describe('PbcModule (inyección de dependencias)', () => {
     expect(moduleRef.get(PublicThrottlerGuard)).toBeInstanceOf(PublicThrottlerGuard);
     expect(moduleRef.get(PbcController)).toBeInstanceOf(PbcController);
     expect(moduleRef.get(PbcPortalController)).toBeInstanceOf(PbcPortalController);
+    expect(moduleRef.get(PbcFilesService)).toBeInstanceOf(PbcFilesService);
+    expect(moduleRef.get(PbcFilesScheduler)).toBeInstanceOf(PbcFilesScheduler);
     await moduleRef.close();
   });
 });

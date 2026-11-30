@@ -164,3 +164,11 @@ export function shouldUseCanvasViewer(nav: ViewerNavigator): boolean {
   // Un navegador que declara no tener visor de PDF incrustado.
   return nav.pdfViewerEnabled === false;
 }
+
+/**
+ * Nombre de una organización para ponerlo antes de un punto de frase: «Empresa Demo S.A.» + «.» daba «S.A..» (revisión visual, 2026-11-30).
+ * Quita UN punto final; la frase le pone el suyo, y «S.A.» sigue terminando en punto.
+ */
+export function beforeSentenceEnd(name: string): string {
+  return name.replace(/\.\s*$/, '');
+}

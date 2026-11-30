@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { PbcRequest, PbcRequestStatus, PbcPortalSession, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { PORTAL_FILE_SELECT, PbcFilesService } from './pbc-files.service';
 import { ClientInfo } from '../signatures/request-info.util';
 import {
   derivePortalOtpKey, generateOtp, generateToken, hashToken, hmacOtp, isWellFormedToken, maskEmail, verifyOtp,
@@ -36,6 +37,7 @@ export const PORTAL_SELECT = {
   id: true, title: true, description: true, status: true, dueDate: true,
   submittedAt: true, acceptedAt: true, rejectionReason: true,
   requestedToName: true, fileUrls: true, portalTokenExpiresAt: true,
+  files:    { orderBy: { createdAt: 'asc' as const }, select: PORTAL_FILE_SELECT }, // lo que el auditado ya subió (sin rutas ni huellas)
   audit:    { select: { title: true } },
   messages: {
     orderBy: { createdAt: 'asc' as const },
@@ -57,6 +59,7 @@ export class PbcPortalService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly email: EmailService,
+    private readonly files: PbcFilesService,
   ) {}
 
   // ═══ Resolución del enlace y la sesión ══════════════════════════════════════
@@ -90,9 +93,14 @@ export class PbcPortalService {
 
   /** Token + sesión válidos → la solicitud. Todas las rutas protegidas pasan por aquí. */
   private async authorize(token: unknown, sessionToken: unknown): Promise<PbcRequest> {
-    const r = await this.loadByToken(token);
-    await this.requireSession(r, sessionToken);
-    return r;
+    return (await this.authorizeWithSession(token, sessionToken)).request;
+  }
+
+  /** Igual, y además devuelve la sesión: la subida de archivos la vuelve a comprobar bajo el bloqueo de la solicitud. */
+  private async authorizeWithSession(token: unknown, sessionToken: unknown): Promise<{ request: PbcRequest; session: PbcPortalSession }> {
+    const request = await this.loadByToken(token);
+    const session = await this.requireSession(request, sessionToken);
+    return { request, session };
   }
 
   private async orgName(organizationId: string): Promise<string> {
@@ -260,47 +268,71 @@ export class PbcPortalService {
     return this.prisma.pbcRequest.findUniqueOrThrow({ where: { id: r.id }, select: PORTAL_SELECT });
   }
 
-  async addMessage(token: unknown, sessionToken: unknown, content: string, attachmentUrls?: string[]) {
+  /** Mensaje del auditado. `fileIds`: archivos que subió antes y siguen pendientes; pasan a colgar de este mensaje. */
+  async addMessage(token: unknown, sessionToken: unknown, content: string, fileIds?: string[]) {
     const r = await this.authorize(token, sessionToken);
     if (r.status === PbcRequestStatus.ACCEPTED) {
       throw new BadRequestException('Esta solicitud ya fue aceptada y no acepta más mensajes');
     }
-    return this.prisma.pbcMessage.create({
-      data: {
-        requestId:      r.id,
-        senderEmail:    r.requestedToEmail,
-        senderName:     r.requestedToName ?? 'Auditado',
-        isAuditor:      false,
-        content,
-        attachmentUrls: (attachmentUrls ?? []) as unknown as Prisma.InputJsonValue,
-      },
-    });
-  }
-
-  async submit(token: unknown, sessionToken: unknown, fileUrls?: string[], auditeeNotes?: string) {
-    const r = await this.authorize(token, sessionToken);
-    if (r.status === PbcRequestStatus.ACCEPTED) throw new BadRequestException('Esta solicitud ya fue aceptada');
-    if (r.status === PbcRequestStatus.SUBMITTED) throw new BadRequestException('La solicitud ya fue enviada anteriormente');
-
-    if (auditeeNotes) {
-      await this.prisma.pbcMessage.create({
+    return this.prisma.$transaction(async (tx) => {
+      // Se vuelve a comprobar bajo el bloqueo: el equipo pudo aceptar la solicitud entre la autorización y aquí.
+      const cur = await this.lockRow(tx, r.id);
+      if (cur.status === PbcRequestStatus.ACCEPTED) throw new BadRequestException('Esta solicitud ya fue aceptada y no acepta más mensajes');
+      const message = await tx.pbcMessage.create({
         data: {
           requestId:   r.id,
           senderEmail: r.requestedToEmail,
           senderName:  r.requestedToName ?? 'Auditado',
           isAuditor:   false,
-          content:     `📎 Respuesta enviada: ${auditeeNotes}`,
+          content,
         },
       });
-    }
-    return this.prisma.pbcRequest.update({
-      where: { id: r.id },
-      data: {
-        status:      PbcRequestStatus.SUBMITTED,
-        submittedAt: new Date(),
-        ...(fileUrls?.length && { fileUrls: fileUrls as unknown as Prisma.InputJsonValue }),
-      },
-      select: PORTAL_SELECT,
-    });
+      await this.files.attachToMessage(tx, r.id, fileIds, message.id);
+      return message;
+    }, TX_OPTIONS);
+  }
+
+  /** Entrega. Los archivos pendientes forman parte de ella (y cuelgan del mensaje de notas, si el auditado escribió alguna). */
+  async submit(token: unknown, sessionToken: unknown, auditeeNotes?: string) {
+    const r = await this.authorize(token, sessionToken);
+    if (r.status === PbcRequestStatus.ACCEPTED) throw new BadRequestException('Esta solicitud ya fue aceptada');
+    if (r.status === PbcRequestStatus.SUBMITTED) throw new BadRequestException('La solicitud ya fue enviada anteriormente');
+
+    return this.prisma.$transaction(async (tx) => {
+      const cur = await this.lockRow(tx, r.id);
+      if (cur.status === PbcRequestStatus.ACCEPTED || cur.status === PbcRequestStatus.SUBMITTED) {
+        throw new BadRequestException('La solicitud ya fue enviada anteriormente');
+      }
+      const notes = auditeeNotes
+        ? await tx.pbcMessage.create({
+            data: {
+              requestId:   r.id,
+              senderEmail: r.requestedToEmail,
+              senderName:  r.requestedToName ?? 'Auditado',
+              isAuditor:   false,
+              content:     `📎 Respuesta enviada: ${auditeeNotes}`,
+            },
+          })
+        : null;
+      await this.files.markSubmitted(tx, r.id, notes?.id ?? null);
+      return tx.pbcRequest.update({
+        where: { id: r.id },
+        data:  { status: PbcRequestStatus.SUBMITTED, submittedAt: new Date() },
+        select: PORTAL_SELECT,
+      });
+    }, TX_OPTIONS);
+  }
+
+  // ═══ Archivos ═══════════════════════════════════════════════════════════════
+  async uploadFile(token: unknown, sessionToken: unknown, file: { originalname: string; buffer: Buffer } | undefined, info: ClientInfo) {
+    const { request, session } = await this.authorizeWithSession(token, sessionToken);
+    if (!file) throw new BadRequestException('Falta el archivo.');
+    if (request.status === PbcRequestStatus.ACCEPTED) throw new BadRequestException('Esta solicitud ya fue aceptada y no recibe más archivos.');
+    return this.files.accept(request, session.id, file, info);
+  }
+
+  async removeFile(token: unknown, sessionToken: unknown, fileId: string) {
+    const r = await this.authorize(token, sessionToken);
+    return { removed: await this.files.removePending(r.id, fileId) };
   }
 }

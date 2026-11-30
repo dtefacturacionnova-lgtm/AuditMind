@@ -27,10 +27,10 @@ export interface OrphanReport {
 const CUID = /^c[a-z0-9]{20,30}$/;
 const ID_SEGMENT = /^[A-Za-z0-9_-]{8,64}$/;
 
-/** Dueño de una ruta. Añade a `ownerOfPath` la familia de la firma por enlace: `signature-requests/<encargo>/<solicitud>/…`. */
+/** Dueño de una ruta. Añade a `ownerOfPath` las familias de la firma por enlace (`signature-requests/<encargo>/<solicitud>/…`) y del portal PBC (`pbc-requests/<encargo>/<solicitud>/…`). */
 export function ownerOfStoredPath(path: string): { kind: OwnerKind; id: string } | null {
   const seg = path.split('/');
-  if (seg[0] === 'signature-requests') return seg.length >= 4 && ID_SEGMENT.test(seg[1]) ? { kind: 'audit', id: seg[1] } : null;
+  if (seg[0] === 'signature-requests' || seg[0] === 'pbc-requests') return seg.length >= 4 && ID_SEGMENT.test(seg[1]) ? { kind: 'audit', id: seg[1] } : null;
   return ownerOfPath(path);
 }
 

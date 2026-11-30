@@ -110,6 +110,10 @@ export class AuditDeleteService {
     const archivosFirma = await this.filesSvc.borrarPrefijo(`signature-requests/${auditId}`);
     resultadoArchivos.ok += archivosFirma.ok;
     resultadoArchivos.error += archivosFirma.error;
+    // Portal PBC: lo que entregó el auditado (copia limpia y original en cuarentena) vive bajo pbc-requests/<auditId>/.
+    const archivosPbc = await this.filesSvc.borrarPrefijo(`pbc-requests/${auditId}`);
+    resultadoArchivos.ok += archivosPbc.ok;
+    resultadoArchivos.error += archivosPbc.error;
 
     this.logger.log(
       `Encargo '${auditId}' ("${audit.title}") borrado COMPLETO por ${user.id}: ` +

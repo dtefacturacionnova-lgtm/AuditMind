@@ -18,6 +18,22 @@ export interface PbcMessage {
   createdAt: string;
 }
 
+/** Un archivo que el auditado entregó por el portal. Las huellas, el tipo y el correo solo los ve el equipo. */
+export interface PbcFileInfo {
+  id: string;
+  originalName: string;
+  sizeBytes: number;
+  /** El mensaje al que se adjuntó; null mientras está pendiente de enviar. */
+  messageId: string | null;
+  /** Forma parte de la entrega («Enviar respuesta»). */
+  submitted: boolean;
+  createdAt: string;
+  detectedType?: string;
+  originalSha256?: string;
+  safeSha256?: string;
+  uploadedByEmail?: string | null;
+}
+
 export interface PbcRequest {
   id: string;
   auditId: string;
@@ -37,6 +53,8 @@ export interface PbcRequest {
   updatedAt: string;
   audit?: { id: string; title: string; startDate?: string; endDate?: string };
   messages?: PbcMessage[];
+  /** Archivos reales entregados por el portal. `fileUrls` y `attachmentUrls` son solo nombres de antes de que el portal subiera archivos. */
+  files?: PbcFileInfo[];
   _count?: { messages: number };
 }
 
@@ -187,8 +205,9 @@ export function usePortalLink() {
 export function useAddPortalMessage(token: string | null, session: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ content, attachmentUrls }: { content: string; attachmentUrls?: string[] }) =>
-      portalApi.post(token as string, session as string, '/message', { content, attachmentUrls }),
+    // `fileIds`: archivos ya subidos con `useUploadPortalFile` y aún pendientes; pasan a colgar de este mensaje.
+    mutationFn: ({ content, fileIds }: { content: string; fileIds?: string[] }) =>
+      portalApi.post(token as string, session as string, '/message', { content, fileIds }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['portal'] });
     },
@@ -198,11 +217,28 @@ export function useAddPortalMessage(token: string | null, session: string | null
 export function useSubmitPortal(token: string | null, session: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ auditeeNotes, fileUrls }: { auditeeNotes?: string; fileUrls?: string[] }) =>
-      portalApi.post<PbcRequest>(token as string, session as string, '/submit', { auditeeNotes, fileUrls }),
+    // Los archivos pendientes forman parte de la entrega por sí solos: no se nombran aquí.
+    mutationFn: ({ auditeeNotes }: { auditeeNotes?: string }) =>
+      portalApi.post<PbcRequest>(token as string, session as string, '/submit', { auditeeNotes }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['portal'] });
     },
+  });
+}
+
+export function useUploadPortalFile(token: string | null, session: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => portalApi.uploadFile<PbcFileInfo>(token as string, session as string, file),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['portal'] }), // se espera a que la lista se actualice: el archivo no «parpadea»
+  });
+}
+
+export function useRemovePortalFile(token: string | null, session: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => portalApi.removeFile<{ removed: boolean }>(token as string, session as string, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['portal'] }), // se espera a que la lista se actualice: el archivo no «parpadea»
   });
 }
 

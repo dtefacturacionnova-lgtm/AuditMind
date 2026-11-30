@@ -7,7 +7,6 @@ import {
   ArrayMaxSize,
   MaxLength,
   MinLength,
-  Matches,
 } from 'class-validator';
 import { StrictBoolean } from '../../common/validators/strict-boolean.decorator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -45,14 +44,9 @@ export class CreatePbcRequestDto {
   isConfidential?: boolean;
 }
 
-/**
- * Los nombres o enlaces que escribe el auditado no pueden ser direcciones del almacenamiento interno: el equipo auditor
- * los vería después como enlaces firmados a archivos del bucket privado (revisión de seguridad F5b, 2026-10-19).
- */
-const NO_STORAGE_URL = /^(?![\s\S]*\/storage\/v1\/object\/)/;
-const NO_STORAGE_URL_MSG = 'Los adjuntos no pueden ser direcciones del almacenamiento interno de Nova Criterio.';
-
 // Lo que escribe el auditado en el portal PÚBLICO: se acota el tamaño de todo (sin login, cualquiera con el enlace puede enviar).
+// Los archivos ya NO viajan como nombres ni enlaces escritos a mano: se suben por `POST /pbc-portal/files` (tipo real, antivirus, copia limpia)
+// y aquí solo se nombran por su id (docs/requerimientos-informacion-cliente-propuesta.md, fase 0).
 export class AddPortalMessageDto {
   @ApiProperty({ maxLength: 5000 })
   @IsString()
@@ -60,14 +54,13 @@ export class AddPortalMessageDto {
   @MaxLength(5000)
   content: string;
 
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ type: [String], description: 'Ids de archivos ya subidos por el portal y aún sin enviar' })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(10)
+  @ArrayMaxSize(20)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
-  @Matches(NO_STORAGE_URL, { each: true, message: NO_STORAGE_URL_MSG })
-  attachmentUrls?: string[];
+  @MaxLength(64, { each: true })
+  fileIds?: string[];
 }
 
 export class SubmitPortalDto {
@@ -76,15 +69,6 @@ export class SubmitPortalDto {
   @IsString()
   @MaxLength(5000)
   auditeeNotes?: string;
-
-  @ApiPropertyOptional({ type: [String], description: 'Array of file names or URLs adjuntos' })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(10)
-  @IsString({ each: true })
-  @MaxLength(500, { each: true })
-  @Matches(NO_STORAGE_URL, { each: true, message: NO_STORAGE_URL_MSG })
-  fileUrls?: string[];
 }
 
 export class AddAuditorMessageDto {

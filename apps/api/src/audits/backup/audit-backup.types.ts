@@ -114,6 +114,9 @@ export const AUDIT_SCOPED_MODELS: AuditScopedModel[] = [
   // modelo específico y tiraba PrismaClientValidationError en cualquier
   // encargo con PbcRequest+PbcMessage reales (backup Y borrado completo).
   { model: 'pbcMessage',            filtro: { tipo: 'via_pbcId', pbcIdField: 'requestId' },          nivel: 2 },
+  // Archivos que el auditado entregó por el portal (2026-11-30): el respaldo lleva el REGISTRO (nombre, huellas, quién y cuándo); los PDF viven en Storage bajo
+  // pbc-requests/<auditId>/. DESPUÉS de pbcMessage: PbcFile.messageId apunta a él (SET NULL). Sin esto, restaurar un respaldo borraba el registro por cascada.
+  { model: 'pbcFile',               filtro: { tipo: 'via_pbcId', pbcIdField: 'requestId' },          nivel: 2 },
   { model: 'dataFlag',              filtro: { tipo: 'via_jobId' }, nivel: 2, tieneAuditIdPropio: true },
   { model: 'fieldEvidenceFinding',  filtro: { tipo: 'via_evidenceId' }, nivel: 2 }, // evidenceId → FieldEvidence
   { model: 'graphEntityMention',    filtro: { tipo: 'via_evidenceId' }, nivel: 2 }, // evidenceId → FieldEvidence — Grafo de Evidencia Fase 1

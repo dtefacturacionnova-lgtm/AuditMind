@@ -50,7 +50,8 @@ function makeService(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, audi
   const prisma = fakePrisma(audit);
   const config = { get: (k: string, d?: string) => env[k] ?? d } as any;
   const email = { portalUrl: (t: string) => `https://app.test/portal#${t}` } as any;
-  return { svc: new PbcService(prisma as any, config, email), prisma };
+  const files = { readSafeCopy: jest.fn() } as any;
+  return { svc: new PbcService(prisma as any, config, email, files), prisma, files };
 }
 const tokenOf = (url: string) => url.split('#')[1];
 const dto = { auditId: 'aud1', title: 'Estados de cuenta', assignedToEmail: 'a@b.com', dueDate: '2030-01-31' } as any;
@@ -201,7 +202,7 @@ describe('Portal PBC · el equipo auditor y su organización', () => {
   it('con otra ENCRYPTION_KEY la copia no se puede descifrar (la BD sola no revela el enlace)', async () => {
     const { svc, prisma } = makeService();
     await svc.create(dto, user);
-    const other = new PbcService(prisma as any, { get: (k: string, d?: string) => (k === 'ENCRYPTION_KEY' ? 'otra-clave' : d) } as any, { portalUrl: (t: string) => t } as any);
+    const other = new PbcService(prisma as any, { get: (k: string, d?: string) => (k === 'ENCRYPTION_KEY' ? 'otra-clave' : d) } as any, { portalUrl: (t: string) => t } as any, {} as any);
     await expect(other.getPortalLink(prisma.rows[0].id, user)).rejects.toBeInstanceOf(ConflictException);
   });
 });

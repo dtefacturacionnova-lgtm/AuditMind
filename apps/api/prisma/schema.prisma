@@ -2323,6 +2323,7 @@ model PbcRequest {
   paperLinks   PbcPaperLink[]
   portalSessions PbcPortalSession[]
   portalEvents   PbcPortalEvent[]
+  files          PbcFile[]
 
   @@index([auditId])
   @@index([organizationId])
@@ -2493,9 +2494,38 @@ model PbcMessage {
   createdAt      DateTime @default(now())
 
   request PbcRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  files   PbcFile[]
 
   @@index([requestId])
   @@map("pbc_messages")
+}
+
+// Archivos que el auditado entrega por el portal (docs/requerimientos-informacion-cliente-propuesta.md, fase 0). Misma cadena de defensa que los
+// adjuntos de la firma: tipo real por bytes, antivirus, copia reconstruida (CDR). Solo existen filas de archivos LIMPIOS. SQL: 2026-11-pbc-archivos.sql.
+model PbcFile {
+  id              String                  @id @default(cuid())
+  requestId       String
+  messageId       String? // el mensaje al que se adjuntó; null mientras está pendiente de enviar
+  originalName    String
+  detectedType    String
+  sizeBytes       Int
+  originalSha256  String
+  quarantinePath  String // el original, intacto: nunca se sirve
+  safePath        String // la copia limpia (PDF) que descarga el equipo
+  safeSha256      String
+  scanStatus      SignatureAttachmentScan @default(CLEAN)
+  submitted       Boolean                 @default(false) // forma parte de la entrega («Enviar respuesta»)
+  uploadedByEmail String?
+  ip              String?
+  userAgent       String?
+  createdAt       DateTime                @default(now())
+
+  request PbcRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  message PbcMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([requestId])
+  @@index([messageId])
+  @@map("pbc_files")
 }
 
 // ─── MÓDULO 07: HALLAZGOS Y RECOMENDACIONES ───────────────────────────────────

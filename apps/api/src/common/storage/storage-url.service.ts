@@ -68,6 +68,7 @@ export function ownerOfPath(path: string): PathOwner | null {
     return seg.length >= 4 && ID_SEGMENT.test(second) ? { kind: 'paper', id: second } : null;
   }
   if (first === 'signature-requests') return null; // tiene su propia regla (PDF sellado)
+  if (first === 'pbc-requests') return null; // los archivos del portal PBC salen SOLO por GET /pbc/files/:id/download (autenticado), nunca como enlace firmado
   return seg.length >= 2 && ID_SEGMENT.test(first) ? { kind: 'audit', id: first } : null;
 }
 

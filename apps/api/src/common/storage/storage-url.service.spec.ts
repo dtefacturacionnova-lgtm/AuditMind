@@ -53,6 +53,16 @@ describe('StorageUrlService: qué rutas firma el interceptor', () => {
     expect(out.accountRef).toEqual(paths.map(canonical)); // intactas: el navegador no obtiene enlace
   });
 
+  it('lo que entregó el auditado por el portal PBC NUNCA se firma aquí (solo por GET /pbc/files/:id/download, autenticado)', async () => {
+    const { svc } = build([]);
+    const paths = [
+      `pbc-requests/audit-1/${REQ}/${REQ}.pdf`,
+      `pbc-requests/audit-1/${REQ}/quarantine/${REQ}.png`,
+    ];
+    const out = await svc.signResponse({ accountRef: paths.map(canonical) }, ME);
+    expect(out.accountRef).toEqual(paths.map(canonical));
+  });
+
   it('el PDF sellado solo si la solicitud es de la organización de quien consulta', async () => {
     const { svc, findMany } = build([{ organizationId: ORG, signedPdfPath: SIGNED }]);
     expect((await svc.signResponse({ fileUrl: canonical(SIGNED) }, ME)).fileUrl).toBe(`FIRMADA:${SIGNED}`);

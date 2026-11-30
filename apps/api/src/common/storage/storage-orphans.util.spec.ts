@@ -21,6 +21,10 @@ describe('dueño de cada ruta del bucket', () => {
     expect(ownerOfStoredPath(`procedures/${PAPER}/cmproc000000000000000001a/a.pdf`)).toEqual({ kind: 'paper', id: PAPER });
     expect(ownerOfStoredPath(`procedures/steps/${STEP_GONE}/a.pdf`)).toEqual({ kind: 'step', id: STEP_GONE });
     expect(ownerOfStoredPath(`signature-requests/${AUDIT}/cmreq0000000000000000001a/signed.pdf`)).toEqual({ kind: 'audit', id: AUDIT });
+    // Portal PBC: lo que entregó el auditado vive bajo pbc-requests/<encargo>/<solicitud>/ y su dueño es el encargo (antes salía «sin clasificar»)
+    expect(ownerOfStoredPath(`pbc-requests/${AUDIT}/cmreq0000000000000000001a/cmfile000000000000000001a.pdf`)).toEqual({ kind: 'audit', id: AUDIT });
+    expect(ownerOfStoredPath(`pbc-requests/${AUDIT}/cmreq0000000000000000001a/quarantine/cmfile000000000000000001a.png`)).toEqual({ kind: 'audit', id: AUDIT });
+    expect(ownerOfStoredPath('pbc-requests/x.pdf')).toBeNull();
     expect(ownerOfStoredPath('suelto.pdf')).toBeNull();
   });
 });

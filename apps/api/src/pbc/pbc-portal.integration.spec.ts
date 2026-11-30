@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { PbcPortalService } from './pbc-portal.service';
 import { PbcService } from './pbc.service';
+import { PbcFilesService } from './pbc-files.service';
 import { generateToken, hashToken } from '../signatures/signature-crypto.util';
 
 /**
@@ -35,8 +36,10 @@ suite('portal PBC contra Postgres real', () => {
       sendPbcPortalLockedAlert: async () => ({ sent: true }),
       portalUrl: (t: string) => `https://app.test/portal#${t}`,
     };
-    portal = new PbcPortalService(prisma as any, config, email);
-    team = new PbcService(prisma as any, config, email);
+    // PbcFilesService real sobre la base real; la subida de archivos (Storage, antivirus) no se ejerce aquí, tiene su propio spec.
+    const files = new PbcFilesService(prisma as any, {} as any, {} as any);
+    portal = new PbcPortalService(prisma as any, config, email, files);
+    team = new PbcService(prisma as any, config, email, files);
   });
   afterAll(async () => { await prisma?.$disconnect(); });
   beforeEach(() => { codes.length = 0; emailsSent = 0; });
@@ -102,8 +105,8 @@ suite('portal PBC contra Postgres real', () => {
     await expect(portal.getRequest(token, generateToken())).rejects.toThrow(/Verifica tu correo/);
     const { sessionToken } = await portal.verifyOtp(token, codes[0], INFO);
     expect((await portal.getRequest(token, sessionToken) as any).title).toBe('Estados de cuenta');
-    await portal.addMessage(token, sessionToken, 'Adjunto los estados', ['estados.pdf']);
-    await portal.submit(token, sessionToken, ['estados.pdf'], 'listo');
+    await portal.addMessage(token, sessionToken, 'Adjunto los estados');
+    await portal.submit(token, sessionToken, 'listo');
     expect((await prisma.pbcRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe('SUBMITTED');
     expect(await prisma.pbcMessage.count({ where: { requestId: request.id, isAuditor: false } })).toBe(2);
   });

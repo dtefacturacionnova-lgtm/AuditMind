@@ -1,5 +1,5 @@
 import {
-  buildResponse, isFieldRequired, fileProblem, formatBytes, shouldUseCanvasViewer, formatDateTimeSv, formatVerificationInput, isCompleteVerificationCode,
+  beforeSentenceEnd, buildResponse, isFieldRequired, fileProblem, formatBytes, shouldUseCanvasViewer, formatDateTimeSv, formatVerificationInput, isCompleteVerificationCode,
   MAX_FILE_BYTES, MAX_FILES, parseAmount, sameHash, sha256Hex, validateSigner, verifyHashState,
 } from './helpers';
 import type { FormField } from './types';
@@ -181,5 +181,19 @@ describe('shouldUseCanvasViewer', () => {
   });
   it('un navegador que declara no tener visor incrustado: lector propio', () => {
     expect(shouldUseCanvasViewer(nav('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/127.0', { pdfViewerEnabled: false }))).toBe(true);
+  });
+});
+
+describe('beforeSentenceEnd', () => {
+  it.each([
+    ['Empresa Demo S.A.', 'Empresa Demo S.A'],   // la frase pone su punto: «Avisamos a Empresa Demo S.A.»
+    ['Pérez Cortez', 'Pérez Cortez'],
+    ['Acme Ltda. ', 'Acme Ltda'],
+    ['', ''],
+  ])('%j → %j', (entrada, esperado) => {
+    expect(beforeSentenceEnd(entrada)).toBe(esperado);
+  });
+  it('con la frase del aviso nunca queda un punto doble', () => {
+    for (const n of ['Empresa Demo S.A.', 'Pérez Cortez', 'FE & CE S.A. de C.V.']) expect(`Avisamos a ${beforeSentenceEnd(n)}.`).not.toContain('..');
   });
 });

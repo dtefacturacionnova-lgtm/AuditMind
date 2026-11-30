@@ -59,7 +59,7 @@ export class SignaturePublicController {
   }
 
   @Public() @Post('attachments') @HttpCode(201) @Throttle(PUBLIC_LIMITS.upload) @Header('Cache-Control', 'no-store')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1, fields: 0, parts: 2, fieldSize: 1024 } }))
   uploadAttachment(
     @Headers('x-signature-token') token: string,
     @Headers('x-signature-session') session: string,

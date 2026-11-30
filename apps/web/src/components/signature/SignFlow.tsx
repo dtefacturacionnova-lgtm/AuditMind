@@ -5,7 +5,7 @@ import { CheckCircle2, Clock, Copy, Download, FileSignature, Hourglass, LinkIcon
 import { captureFragmentToken } from '@/lib/fragment-token';
 import { SignatureApiError, signatureApi } from '@/lib/signature/api';
 import { classifyApiError, reducer, type CodePurpose, type Stage } from '@/lib/signature/flow';
-import { buildResponse, fileProblem, formatDateSv, formatDateTimeSv, validateSigner } from '@/lib/signature/helpers';
+import { beforeSentenceEnd, buildResponse, fileProblem, formatDateSv, formatDateTimeSv, validateSigner } from '@/lib/signature/helpers';
 import type { PublicAttachment } from '@/lib/signature/types';
 import { CodeStep } from './CodeStep';
 import { DocumentStep, emptyForm, type SignForm } from './DocumentStep';
@@ -429,7 +429,7 @@ function SignedScreen({ orgName, code, onDownload }: { orgName: string; code: st
         </div>
         <Heading>Tu firma quedó registrada</Heading>
         <p className="mx-auto max-w-md text-sm leading-relaxed text-nc-muted">
-          Avisamos a {orgName}. Guarda este código: sirve para comprobar la autenticidad del documento en cualquier momento.
+          Avisamos a {beforeSentenceEnd(orgName)}. Guarda este código: sirve para comprobar la autenticidad del documento en cualquier momento.
         </p>
         <div className="mx-auto mt-5 max-w-sm rounded-nc border-2 border-nc-text px-4 py-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-nc-muted">Código de verificación</p>

@@ -18,9 +18,10 @@ function mockService() {
   return {
     // lado del auditado (PbcPortalService)
     getCover: fn('getCover'), sendOtp: fn('sendOtp'), verifyOtp: fn('verifyOtp'), getRequest: fn('getRequest'),
-    addMessage: fn('addMessage'), submit: fn('submit'),
+    addMessage: fn('addMessage'), submit: fn('submit'), uploadFile: fn('uploadFile'), removeFile: fn('removeFile'),
     // lado del equipo (PbcService)
     getPortalLink: fn('getPortalLink'), regenerateToken: fn('regenerateToken'),
+    downloadFile: jest.fn(async (..._a: any[]) => ({ name: 'Estados de cuenta Ñ.pdf', data: Buffer.from('%PDF-1.7 prueba') })),
   };
 }
 
@@ -100,24 +101,73 @@ describe('Portal PBC público · token en cabecera, validación y límite por IP
 
   it('mensaje y envío: toman token y sesión de las cabeceras y validan el cuerpo (largo, tipos, campos de más)', async () => {
     const h = { 'x-portal-token': TOKEN, 'x-portal-session': SESSION, ...XFF };
-    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'Hola', attachmentUrls: ['a.pdf'] } })).status).toBe(201);
-    expect(svc.addMessage).toHaveBeenCalledWith(TOKEN, SESSION, 'Hola', ['a.pdf']);
+    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'Hola', fileIds: ['f1'] } })).status).toBe(201);
+    expect(svc.addMessage).toHaveBeenCalledWith(TOKEN, SESSION, 'Hola', ['f1']);
     expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: '' } })).status).toBe(400);
     expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'x'.repeat(5001) } })).status).toBe(400);
-    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'ok', attachmentUrls: new Array(11).fill('a') } })).status).toBe(400);
-    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'ok', attachmentUrls: ['x'.repeat(501)] } })).status).toBe(400);
+    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'ok', fileIds: new Array(21).fill('a') } })).status).toBe(400);
+    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'ok', fileIds: ['x'.repeat(65)] } })).status).toBe(400);
     expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'ok', organizationId: 'otra' } })).status).toBe(400);
     expect(svc.addMessage).toHaveBeenCalledTimes(1);
 
-    expect((await call(`${base}/pbc-portal/submit`, { method: 'POST', headers: h, body: { auditeeNotes: 'listo', fileUrls: ['f.pdf'] } })).status).toBe(201);
-    expect(svc.submit).toHaveBeenCalledWith(TOKEN, SESSION, ['f.pdf'], 'listo');
+    expect((await call(`${base}/pbc-portal/submit`, { method: 'POST', headers: h, body: { auditeeNotes: 'listo' } })).status).toBe(201);
+    expect(svc.submit).toHaveBeenCalledWith(TOKEN, SESSION, 'listo');
     expect((await call(`${base}/pbc-portal/submit`, { method: 'POST', headers: h, body: { auditeeNotes: 'x'.repeat(5001) } })).status).toBe(400);
+  });
+
+  it('ya no se aceptan nombres ni enlaces escritos a mano como adjuntos: attachmentUrls y fileUrls se rechazan (los archivos se suben y se nombran por id)', async () => {
+    const h = { 'x-portal-token': TOKEN, 'x-portal-session': SESSION, ...XFF };
+    expect((await call(`${base}/pbc-portal/message`, { method: 'POST', headers: h, body: { content: 'Hola', attachmentUrls: ['https://sitio.malo/x.pdf'] } })).status).toBe(400);
+    expect((await call(`${base}/pbc-portal/submit`, { method: 'POST', headers: h, body: { auditeeNotes: 'listo', fileUrls: ['libro.pdf'] } })).status).toBe(400);
+    expect(svc.addMessage).not.toHaveBeenCalled();
+    expect(svc.submit).not.toHaveBeenCalled();
+  });
+
+  it('subir un archivo: multipart con token y sesión en cabeceras, 201 sin caché; quitarlo pasa el id; un archivo mayor de 10 MB se rechaza antes de llegar al servicio', async () => {
+    const h = { 'x-portal-token': TOKEN, 'x-portal-session': SESSION, ...XFF };
+    const send = (bytes: number) => {
+      const form = new FormData();
+      form.append('file', new Blob([Buffer.alloc(bytes, 1)], { type: 'application/pdf' }), 'estados.pdf');
+      return fetch(`${base}/pbc-portal/files`, { method: 'POST', headers: h, body: form });
+    };
+    const ok = await send(1024);
+    expect(ok.status).toBe(201);
+    expect(ok.headers.get('cache-control')).toBe('no-store');
+    expect(svc.uploadFile).toHaveBeenCalledTimes(1);
+    const [token, session, file] = svc.uploadFile.mock.calls[0];
+    expect([token, session, file.originalname, file.buffer.length]).toEqual([TOKEN, SESSION, 'estados.pdf', 1024]);
+
+    // Un POST con campos de texto de más no llega al servicio (Multer los limita: no se llena la memoria antes de validar el enlace)
+    const withFields = new FormData();
+    withFields.append('file', new Blob([Buffer.alloc(10, 1)]), 'a.pdf');
+    withFields.append('extra', 'x');
+    expect((await fetch(`${base}/pbc-portal/files`, { method: 'POST', headers: h, body: withFields })).status).toBeGreaterThanOrEqual(400);
+    expect(svc.uploadFile).toHaveBeenCalledTimes(1);
+
+    expect((await send(11 * 1024 * 1024)).status).toBe(413);
+    expect(svc.uploadFile).toHaveBeenCalledTimes(1);
+
+    const del = await call(`${base}/pbc-portal/files/f1`, { method: 'DELETE', headers: h });
+    expect(del.status).toBe(200);
+    expect(del.headers.get('cache-control')).toBe('no-store');
+    expect(svc.removeFile).toHaveBeenCalledWith(TOKEN, SESSION, 'f1');
+  });
+
+  it('la descarga de un archivo entregado es del equipo (no pública), va como adjunto con el nombre protegido y no se cachea', async () => {
+    const res = await call(`${base}/pbc/files/f1/download`, { headers: XFF });
+    expect(res.status).toBe(200);
+    expect(svc.downloadFile).toHaveBeenCalledWith('f1', undefined); // sin usuario: los guards de la app real lo exigen
+    expect(res.headers.get('content-type')).toBe('application/pdf');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    const disposition = res.headers.get('content-disposition') ?? '';
+    expect(disposition).toBe("attachment; filename=\"Estados de cuenta _.pdf\"; filename*=UTF-8''Estados%20de%20cuenta%20%C3%91.pdf");
+    expect(await res.text()).toBe('%PDF-1.7 prueba');
   });
 
   it('las rutas del portal son públicas y las del equipo (copiar y regenerar enlace) NO', () => {
     const isPublic = (cls: any, method: string) => Reflect.getMetadata(IS_PUBLIC_KEY, cls.prototype[method]) === true;
-    for (const m of ['getCover', 'sendOtp', 'verifyOtp', 'getRequest', 'addMessage', 'submit']) expect(isPublic(PbcPortalController, m)).toBe(true);
-    for (const m of ['getPortalLink', 'regenerateToken', 'findOne', 'create']) expect(isPublic(PbcController, m)).toBe(false);
+    for (const m of ['getCover', 'sendOtp', 'verifyOtp', 'getRequest', 'addMessage', 'submit', 'uploadFile', 'removeFile']) expect(isPublic(PbcPortalController, m)).toBe(true);
+    for (const m of ['getPortalLink', 'regenerateToken', 'findOne', 'create', 'downloadFile']) expect(isPublic(PbcController, m)).toBe(false);
   });
 
   it('copiar y regenerar el enlace no se cachean', async () => {

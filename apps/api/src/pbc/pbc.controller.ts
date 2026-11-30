@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Body, Param, Query, ParseIntPipe, DefaultValuePipe, Header,
+  Controller, Get, Post, Patch, Body, Param, Query, ParseIntPipe, DefaultValuePipe, Header, StreamableFile,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { PbcService } from './pbc.service';
@@ -62,6 +62,22 @@ export class PbcController {
   @ApiOperation({ summary: 'Listar solicitudes PBC de una auditoría' })
   findAllForAudit(@Param('auditId') auditId: string, @CurrentUser() user: AuthUser) {
     return this.service.findAllForAudit(auditId, user);
+  }
+
+  /** Archivo entregado por el auditado (copia limpia, PDF). Binario con `attachment`: nunca se muestra dentro de la página. */
+  @Get('files/:fileId/download')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Descargar un archivo entregado por el auditado (copia limpia)' })
+  async downloadFile(@Param('fileId') fileId: string, @CurrentUser() user: AuthUser) {
+    const { name, data } = await this.service.downloadFile(fileId, user);
+    const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, '_');
+    return new StreamableFile(data, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      length: data.length,
+    });
   }
 
   @Get('stats/:auditId')

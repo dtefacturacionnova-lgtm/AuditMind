@@ -6,15 +6,36 @@ import {
   Send, Paperclip, X, CheckCircle2, Clock, AlertTriangle,
   FileText, Upload, ShieldCheck, Link as LinkIcon,
 } from 'lucide-react';
-import { usePortalRequest, useAddPortalMessage, useSubmitPortal, PBC_STATUS_CONFIG } from '@/hooks/usePbc';
+import {
+  usePortalRequest, useAddPortalMessage, useSubmitPortal, useUploadPortalFile, useRemovePortalFile, PBC_STATUS_CONFIG, type PbcFileInfo,
+} from '@/hooks/usePbc';
 import { captureFragmentToken, type FragmentToken } from '@/lib/fragment-token';
 import { PortalApiError, portalApi } from '@/lib/portal-api';
 import { classifyApiError, reducer as stageReducer, type PortalStage } from '@/lib/portal/flow';
+import { PORTAL_FILE_ACCEPT, PORTAL_FILE_RULE, deliveredWithoutMessage, filesOfMessage, localFileProblem, pendingFiles } from '@/lib/portal/files';
+import { formatBytes } from '@/lib/signature/helpers';
 import { PortalCodeStep } from '@/components/portal/PortalCodeStep';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 
 // ─── Message bubble ───────────────────────────────────────────────────────────
-function MessageBubble({ msg }: {
+/** Archivos entregados que cuelgan de un mensaje: nombre y tamaño. El auditado no necesita descargarlos (ya los tiene); el equipo sí, desde su panel. */
+function BubbleFiles({ files, tone }: { files: PbcFileInfo[]; tone: 'panel' | 'accent' }) {
+  if (files.length === 0) return null;
+  const text = tone === 'accent' ? 'text-nc-on-accent' : 'text-nc-muted';
+  return (
+    <div className={`mt-2 space-y-1 border-t pt-2 ${tone === 'accent' ? 'border-nc-accent' : 'border-nc-line'}`}>
+      {files.map((f) => (
+        <div key={f.id} className={`flex items-center gap-1.5 text-xs ${text}`}>
+          <Paperclip className="w-3 h-3 shrink-0" />
+          <span className="truncate">{f.originalName}</span>
+          <span className="shrink-0 opacity-80">· {formatBytes(f.sizeBytes)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MessageBubble({ msg, files }: {
   msg: {
     id: string;
     senderName: string;
@@ -23,6 +44,7 @@ function MessageBubble({ msg }: {
     attachmentUrls: string[];
     createdAt: string;
   };
+  files: PbcFileInfo[];
 }) {
   if (msg.isAuditor) {
     return (
@@ -34,6 +56,7 @@ function MessageBubble({ msg }: {
           <p className="text-[10px] text-nc-muted mb-1">Equipo auditor</p>
           <div className="bg-nc-panel border border-nc-line rounded-nc rounded-tl-sm px-4 py-2.5">
             <p className="text-sm text-nc-text leading-relaxed">{msg.content}</p>
+            <BubbleFiles files={files} tone="panel" />
             {Array.isArray(msg.attachmentUrls) && msg.attachmentUrls.length > 0 && (
               <div className="mt-2 space-y-1 border-t border-nc-line pt-2">
                 {(msg.attachmentUrls as string[]).map((url, i) => (
@@ -57,6 +80,7 @@ function MessageBubble({ msg }: {
         <p className="text-[10px] text-nc-muted mb-1 text-right">Tú</p>
         <div className="bg-nc-accent text-nc-on-accent rounded-nc rounded-tr-sm px-4 py-2.5">
           <p className="text-sm leading-relaxed">{msg.content}</p>
+          <BubbleFiles files={files} tone="accent" />
           {Array.isArray(msg.attachmentUrls) && msg.attachmentUrls.length > 0 && (
             <div className="mt-2 space-y-1 border-t border-nc-accent pt-2">
               {(msg.attachmentUrls as string[]).map((url, i) => (
@@ -78,14 +102,20 @@ function MessageBubble({ msg }: {
 }
 
 // ─── File tag ─────────────────────────────────────────────────────────────────
-function FileTag({ name, onRemove }: { name: string; onRemove: () => void }) {
+/** Un archivo del borrador: recibido (se puede quitar), subiéndose o con error. */
+function FileTag({ name, detail, state, onRemove }: { name: string; detail?: string; state: 'ready' | 'uploading' | 'error'; onRemove?: () => void }) {
+  const tone = state === 'error' ? 'border-nc-danger text-nc-danger' : 'border-nc-line-strong text-nc-accent';
   return (
-    <div className="flex items-center gap-1.5 bg-nc-hover border border-nc-line-strong text-nc-accent text-xs rounded-[3px] px-2.5 py-1">
-      <Paperclip className="w-3 h-3 shrink-0" />
+    <div className={`flex items-center gap-1.5 bg-nc-hover border text-xs rounded-[3px] px-2.5 py-1 ${tone}`} title={detail}>
+      {state === 'uploading' ? <span className="w-3 h-3 shrink-0 border-2 border-nc-accent border-t-transparent rounded-full animate-spin" aria-hidden /> : state === 'error' ? <AlertTriangle className="w-3 h-3 shrink-0" /> : <Paperclip className="w-3 h-3 shrink-0" />}
       <span className="max-w-[180px] truncate">{name}</span>
-      <button onClick={onRemove} className="hover:text-nc-danger transition-colors">
-        <X className="w-3 h-3" />
-      </button>
+      {state === 'uploading' && <span className="text-nc-muted">Revisando…</span>}
+      {state === 'ready' && detail && <span className="text-nc-muted">{detail}</span>}
+      {onRemove && state !== 'uploading' && (
+        <button type="button" onClick={onRemove} aria-label={`Quitar ${name}`} className="hover:text-nc-danger transition-colors">
+          <X className="w-3 h-3" />
+        </button>
+      )}
     </div>
   );
 }
@@ -139,8 +169,8 @@ export default function PortalPage() {
 }
 
 // ─── Borradores: viven POR ENCIMA de la parte protegida, para no perderse si la sesión vence ───────────────────────
-interface PortalDrafts { msgText: string; files: string[]; fileInput: string; showSubmit: boolean; submitNotes: string }
-const EMPTY_DRAFTS: PortalDrafts = { msgText: '', files: [], fileInput: '', showSubmit: false, submitNotes: '' };
+interface PortalDrafts { msgText: string; showSubmit: boolean; submitNotes: string }
+const EMPTY_DRAFTS: PortalDrafts = { msgText: '', showSubmit: false, submitNotes: '' };
 
 // ─── Puerta: el enlace solo abre la portada; el contenido exige el código que llega al correo registrado ─────────────
 /**
@@ -255,14 +285,16 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
   const { data: request, isLoading, error, refetch } = usePortalRequest(token, session);
   const addMessage = useAddPortalMessage(token, session);
   const submit     = useSubmitPortal(token, session);
+  const uploadFile = useUploadPortalFile(token, session);
+  const removeFile = useRemovePortalFile(token, session);
   const [sendError, setSendError] = useState<string | null>(null);
+  // Subidas en curso o fallidas (las ya recibidas vienen del servidor en `request.files`, así sobreviven a recargar la sesión).
+  const [uploads, setUploads] = useState<Array<{ key: string; name: string; error?: string }>>([]);
   const [terminal, setTerminal] = useState<'invalid' | 'expired' | null>(null);
 
   // Lo escrito vive en la puerta (por encima de esta parte): si la sesión vence no se pierde.
-  const { msgText, files, fileInput, showSubmit, submitNotes } = drafts;
+  const { msgText, showSubmit, submitNotes } = drafts;
   const setMsgText    = (v: string) => setDrafts({ msgText: v });
-  const setFiles      = (v: string[] | ((p: string[]) => string[])) => setDrafts({ files: typeof v === 'function' ? v(drafts.files) : v });
-  const setFileInput  = (v: string) => setDrafts({ fileInput: v });
   const setShowSubmit = (v: boolean) => setDrafts({ showSubmit: v });
   const setSubmitNotes = (v: string) => setDrafts({ submitNotes: v });
   const fileRef = useRef<HTMLInputElement>(null);
@@ -326,43 +358,72 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
   const isLocked = request.status === 'ACCEPTED' || request.status === 'REJECTED';
   const isOverdue = !isLocked && new Date(request.dueDate) < new Date();
 
+  const pending = pendingFiles(request.files);
+  const uploading = uploads.some((u) => !u.error);
+
   const handleSendMessage = async () => {
-    if (!msgText.trim() || addMessage.isPending) return;
+    if (!msgText.trim() || addMessage.isPending || uploading) return;
     setSendError(null);
     try {
-      await addMessage.mutateAsync({ content: msgText.trim(), attachmentUrls: files.length ? files : undefined });
+      await addMessage.mutateAsync({ content: msgText.trim(), fileIds: pending.length ? pending.map((f) => f.id) : undefined });
       setMsgText('');
-      setFiles([]);
     } catch (e) {
       setSendError(handleApiError(e, 'No se pudo enviar el mensaje.'));
     }
   };
 
-  const handleAddFile = () => {
-    if (!fileInput.trim()) return;
-    setFiles(f => [...f, fileInput.trim()]);
-    setFileInput('');
+  /** Sube los archivos elegidos de uno en uno (el servidor limita las subidas por minuto) y los deja pendientes hasta enviarlos. */
+  const handleLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const chosen = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    setSendError(null);
+    for (const file of chosen) {
+      const key = `${file.name}-${file.size}-${Date.now()}-${Math.random()}`;
+      const problem = localFileProblem(file);
+      if (problem) { setUploads((u) => [...u, { key, name: file.name, error: problem }]); continue; }
+      setUploads((u) => [...u, { key, name: file.name }]);
+      try {
+        await uploadFile.mutateAsync(file);
+        setUploads((u) => u.filter((x) => x.key !== key));
+      } catch (err) {
+        const message = handleApiError(err, 'No se pudo subir el archivo.');
+        if (message === null) return; // sesión vencida o enlace terminal: la pantalla ya cambió
+        setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: message } : x)));
+      }
+    }
   };
 
-  const handleLocalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files;
-    if (!f) return;
-    Array.from(f).forEach(file => setFiles(prev => [...prev, file.name]));
-    e.target.value = '';
+  const handleRemovePending = async (id: string) => {
+    setSendError(null);
+    try {
+      await removeFile.mutateAsync(id);
+    } catch (err) {
+      setSendError(handleApiError(err, 'No se pudo quitar el archivo.'));
+    }
   };
 
   const handleSubmit = async () => {
-    if (submit.isPending) return;
+    if (submit.isPending || uploading) return;
     setSendError(null);
     try {
-      await submit.mutateAsync({ auditeeNotes: submitNotes || undefined, fileUrls: files.length ? files : undefined });
+      await submit.mutateAsync({ auditeeNotes: submitNotes || undefined });
       setShowSubmit(false);
       setSubmitNotes('');
-      setFiles([]);
     } catch (e) {
       setSendError(handleApiError(e, 'No se pudo enviar la respuesta.'));
     }
   };
+
+  /** Etiquetas de lo pendiente y de lo que se está subiendo (o falló): se muestran igual en el mensaje y en la entrega. */
+  const draftFiles = (
+    <>
+      {pending.map((f) => <FileTag key={f.id} state="ready" name={f.originalName} detail={formatBytes(f.sizeBytes)} onRemove={() => void handleRemovePending(f.id)} />)}
+      {uploads.map((u) => (
+        <FileTag key={u.key} state={u.error ? 'error' : 'uploading'} name={u.name} detail={u.error} onRemove={u.error ? () => setUploads((x) => x.filter((y) => y.key !== u.key)) : undefined} />
+      ))}
+    </>
+  );
+  const hasDraftFiles = pending.length > 0 || uploads.length > 0;
 
   return (
     <div className="space-y-6">
@@ -448,7 +509,13 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
               <p className="text-xs text-nc-muted mt-1">El equipo auditor te enviará instrucciones aquí</p>
             </div>
           ) : (
-            messages.map(msg => <MessageBubble key={msg.id} msg={msg} />)
+            messages.map(msg => <MessageBubble key={msg.id} msg={msg} files={filesOfMessage(request.files, msg.id)} />)
+          )}
+          {deliveredWithoutMessage(request.files).length > 0 && (
+            <div className="text-xs text-nc-muted border border-nc-line rounded-nc px-3 py-2">
+              <p className="mb-1 font-medium text-nc-text">Archivos entregados con tu respuesta</p>
+              <BubbleFiles files={deliveredWithoutMessage(request.files)} tone="panel" />
+            </div>
           )}
           <div ref={messagesEndRef} />
         </div>
@@ -457,13 +524,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
         {!isLocked && (
           <div className="border-t border-nc-line p-4 space-y-3">
             {/* Files attached */}
-            {files.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {files.map((f, i) => (
-                  <FileTag key={i} name={f} onRemove={() => setFiles(prev => prev.filter((_, j) => j !== i))} />
-                ))}
-              </div>
-            )}
+            {hasDraftFiles && <div className="flex flex-wrap gap-2">{draftFiles}</div>}
 
             {sendError && <p role="alert" className="text-xs text-nc-danger bg-nc-panel rounded-nc px-3 py-2">{sendError}</p>}
 
@@ -493,20 +554,13 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                   >
                     <Paperclip className="w-4 h-4" />
                   </button>
-                  <input ref={fileRef} type="file" multiple className="hidden" onChange={handleLocalFile} />
-                  <input
-                    type="text"
-                    value={fileInput}
-                    onChange={e => setFileInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddFile(); }}}
-                    placeholder="o pega una URL de archivo y presiona Enter…"
-                    className="flex-1 text-xs bg-transparent focus:outline-none text-nc-muted placeholder:text-nc-muted"
-                  />
+                  <input ref={fileRef} type="file" multiple accept={PORTAL_FILE_ACCEPT} className="hidden" onChange={(e) => void handleLocalFile(e)} />
+                  <span className="flex-1 text-xs text-nc-muted">{PORTAL_FILE_RULE}</span>
                 </div>
               </div>
               <button
                 onClick={handleSendMessage}
-                disabled={!msgText.trim() || addMessage.isPending}
+                disabled={!msgText.trim() || addMessage.isPending || uploading}
                 className="p-3 bg-nc-accent text-nc-on-accent rounded-nc hover:bg-nc-accent-hover disabled:opacity-40 transition-colors shrink-0"
               >
                 <Send className="w-4 h-4" />
@@ -547,15 +601,9 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                 >
                   <Paperclip className="w-6 h-6 text-nc-line-strong mx-auto mb-2" />
                   <p className="text-xs text-nc-muted">Haz clic para adjuntar archivos</p>
-                  <p className="text-[10px] text-nc-muted mt-1">Los nombres de archivo quedarán registrados</p>
+                  <p className="text-[10px] text-nc-muted mt-1">{PORTAL_FILE_RULE}</p>
                 </div>
-                {files.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {files.map((f, i) => (
-                      <FileTag key={i} name={f} onRemove={() => setFiles(prev => prev.filter((_, j) => j !== i))} />
-                    ))}
-                  </div>
-                )}
+                {hasDraftFiles && <div className="mt-2 flex flex-wrap gap-2">{draftFiles}</div>}
               </div>
 
               {/* Notes */}
@@ -581,7 +629,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
                 </button>
                 <button
                   onClick={handleSubmit}
-                  disabled={submit.isPending}
+                  disabled={submit.isPending || uploading}
                   className="flex-1 py-2.5 bg-nc-accent text-nc-on-accent text-sm font-semibold rounded-nc hover:bg-nc-accent-hover disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />

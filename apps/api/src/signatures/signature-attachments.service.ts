@@ -106,6 +106,7 @@ export class SignatureAttachmentsService {
    */
   async acceptStandalone(file: { originalname: string; buffer: Buffer }, folder: string): Promise<{
     id: string; name: string; sizeBytes: number; originalSha256: string; safePath: string; safeSha256: string;
+    quarantinePath: string; detectedType: DetectedType;
   }> {
     const size = file.buffer.length;
     if (size === 0) throw new UnprocessableEntityException('El archivo está vacío.');
@@ -140,7 +141,7 @@ export class SignatureAttachmentsService {
       throw new UnprocessableEntityException('No se pudo procesar el archivo. Verifica que no esté dañado.');
     }
     await this.storage.upload(safePath, safe, 'application/pdf', false);
-    return { id, name, sizeBytes: size, originalSha256, safePath, safeSha256: sha256Hex(safe) };
+    return { id, name, sizeBytes: size, originalSha256, safePath, safeSha256: sha256Hex(safe), quarantinePath, detectedType: type };
   }
 
   /** CDR: PDF nuevo y limpio; una imagen se convierte primero a PDF. */

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Copy, Check, ChevronLeft, Send, RefreshCw, CheckCircle2,
-  XCircle, ExternalLink, Paperclip, Clock, User,
+  XCircle, ExternalLink, Paperclip, Clock, User, Download,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import {
@@ -12,9 +12,49 @@ import {
   PBC_STATUS_CONFIG,
 } from '@/hooks/usePbc';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { apiClient } from '@/lib/api-client';
+import { formatBytes } from '@/lib/signature/helpers';
+import { filesOfMessage, receivedFileName } from '@/lib/portal/files';
+import type { PbcFileInfo } from '@/hooks/usePbc';
+
+// ─── Archivo entregado por el auditado ────────────────────────────────────────
+/**
+ * Descarga de la COPIA LIMPIA (PDF reconstruido): el original que mandó el cliente queda en cuarentena y no se sirve. La descarga pasa por la API con la
+ * sesión del equipo; no hay enlaces públicos ni firmados.
+ */
+function ReceivedFile({ file, light }: { file: PbcFileInfo; light?: boolean }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const download = async () => {
+    setState('busy');
+    try {
+      await apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`, receivedFileName(file.originalName));
+      setState('idle');
+    } catch {
+      setState('error');
+    }
+  };
+  return (
+    <div className={`flex items-center gap-1.5 text-xs ${light ? 'text-nc-on-accent' : 'text-gray-600'}`}>
+      <Paperclip className="w-3 h-3 shrink-0" />
+      <span className="truncate">{file.originalName}</span>
+      <span className="shrink-0 opacity-80">· {formatBytes(file.sizeBytes)}</span>
+      <button
+        type="button"
+        onClick={() => void download()}
+        disabled={state === 'busy'}
+        title="Descargar la copia limpia (PDF) revisada con antivirus"
+        className="ml-auto shrink-0 inline-flex items-center gap-1 rounded px-1.5 py-0.5 underline-offset-2 hover:underline disabled:opacity-60"
+      >
+        <Download className="w-3 h-3" />
+        {state === 'busy' ? 'Descargando…' : state === 'error' ? 'Reintentar' : 'Descargar'}
+      </button>
+      {state === 'error' && <span role="alert" className="text-red-600">No se pudo descargar.</span>}
+    </div>
+  );
+}
 
 // ─── Chat message bubble ──────────────────────────────────────────────────────
-function MessageBubble({ msg }: {
+function MessageBubble({ msg, files }: {
   msg: {
     id: string;
     senderName: string;
@@ -24,6 +64,7 @@ function MessageBubble({ msg }: {
     attachmentUrls: string[];
     createdAt: string;
   };
+  files: PbcFileInfo[];
 }) {
   if (msg.isAuditor) {
     return (
@@ -31,6 +72,7 @@ function MessageBubble({ msg }: {
         <div className="max-w-[75%]">
           <div className="bg-blue-600 text-white rounded-2xl rounded-br-sm px-4 py-2.5 shadow-sm">
             <p className="text-sm leading-relaxed">{msg.content}</p>
+            {files.length > 0 && <div className="mt-2 space-y-1">{files.map((f) => <ReceivedFile key={f.id} file={f} light />)}</div>}
             {msg.attachmentUrls?.length > 0 && (
               <div className="mt-2 space-y-1">
                 {(msg.attachmentUrls as string[]).map((url, i) => (
@@ -55,6 +97,7 @@ function MessageBubble({ msg }: {
       <div className="max-w-[75%]">
         <div className="bg-white border border-gray-200 text-gray-800 rounded-2xl rounded-bl-sm px-4 py-2.5 shadow-sm">
           <p className="text-sm leading-relaxed">{msg.content}</p>
+          {files.length > 0 && <div className="mt-2 space-y-1">{files.map((f) => <ReceivedFile key={f.id} file={f} />)}</div>}
           {msg.attachmentUrls?.length > 0 && (
             <div className="mt-2 space-y-1">
               {(msg.attachmentUrls as string[]).map((url, i) => (
@@ -246,7 +289,7 @@ export default function PbcDetailPage() {
                     <p className="text-xs text-gray-300 mt-1">Escribe un mensaje al auditado</p>
                   </div>
                 ) : (
-                  messages.map(msg => <MessageBubble key={msg.id} msg={msg} />)
+                  messages.map(msg => <MessageBubble key={msg.id} msg={msg} files={filesOfMessage(request.files, msg.id)} />)
                 )}
                 <div ref={messagesEndRef} />
               </div>
@@ -421,18 +464,35 @@ export default function PbcDetailPage() {
               </div>
             )}
 
-            {/* File URLs */}
-            {Array.isArray(request.fileUrls) && (request.fileUrls as string[]).length > 0 && (
+            {/* Archivos recibidos: los reales (con descarga) y, aparte, los nombres de envíos anteriores */}
+            {((request.files ?? []).length > 0 || (Array.isArray(request.fileUrls) && (request.fileUrls as string[]).length > 0)) && (
               <div className="bg-white rounded-xl border border-gray-200 p-4">
                 <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">Archivos recibidos</p>
-                <ul className="space-y-1">
-                  {(request.fileUrls as string[]).map((url, i) => (
-                    <li key={i} className="flex items-center gap-2 text-xs text-gray-600">
-                      <Paperclip className="w-3 h-3 text-gray-400 shrink-0" />
-                      <span className="truncate">{url}</span>
-                    </li>
-                  ))}
-                </ul>
+                {(request.files ?? []).length > 0 && (
+                  <ul className="space-y-2">
+                    {(request.files ?? []).map((f) => (
+                      <li key={f.id}>
+                        <ReceivedFile file={f} />
+                        <p className="ml-4 mt-0.5 text-[10px] text-gray-400" title={`Huella SHA-256 del original: ${f.originalSha256 ?? ''}`}>
+                          {formatRelativeTime(f.createdAt)}{f.submitted ? ' · en la entrega' : ''}{f.originalSha256 ? ` · huella ${f.originalSha256.slice(0, 12)}…` : ''}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {Array.isArray(request.fileUrls) && (request.fileUrls as string[]).length > 0 && (
+                  <div className="mt-3 border-t border-gray-100 pt-2">
+                    <p className="text-[10px] text-gray-400 mb-1">Solo el nombre: el portal anterior no guardaba el archivo. Pídelo de nuevo al auditado.</p>
+                    <ul className="space-y-1">
+                      {(request.fileUrls as string[]).map((url, i) => (
+                        <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
+                          <Paperclip className="w-3 h-3 text-gray-300 shrink-0" />
+                          <span className="truncate">{url}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
 

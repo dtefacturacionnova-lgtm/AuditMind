@@ -34,7 +34,7 @@ export function PhotoAnnotator({ imageUrl, anotaciones, onChange }: Props) {
   const [editandoIdx, setEditandoIdx] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  function coordsDesdeEvento(e: React.MouseEvent): { x: number; y: number } {
+  function coordsDesdeEvento(e: React.PointerEvent): { x: number; y: number } {
     const rect = svgRef.current!.getBoundingClientRect();
     return {
       x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
@@ -42,7 +42,11 @@ export function PhotoAnnotator({ imageUrl, anotaciones, onChange }: Props) {
     };
   }
 
-  function handleMouseDown(e: React.MouseEvent) {
+  // Eventos de PUNTERO (ratón, dedo y lápiz): con eventos de ratón, el arrastre con el dedo no se registraba y en el celular —donde se captura en campo—
+  // solo funcionaba la nota de punto. `touch-action: none` (en el contenedor y en el SVG) evita que el arrastre desplace la página.
+  function handlePointerDown(e: React.PointerEvent<SVGSVGElement>) {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return; // un segundo dedo o el botón derecho no dibujan
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sin captura: el arrastre sigue mientras el puntero esté sobre la foto */ }
     const { x, y } = coordsDesdeEvento(e);
     if (herramienta === 'texto') {
       const nueva: AnotacionFoto = { tipo: 'texto', x, y, nota: '' };
@@ -53,14 +57,15 @@ export function PhotoAnnotator({ imageUrl, anotaciones, onChange }: Props) {
     setDibujando({ x, y, x2: x, y2: y });
   }
 
-  function handleMouseMove(e: React.MouseEvent) {
-    if (!dibujando) return;
+  function handlePointerMove(e: React.PointerEvent<SVGSVGElement>) {
+    if (!dibujando || !e.isPrimary) return;
     const { x, y } = coordsDesdeEvento(e);
     setDibujando(d => (d ? { ...d, x2: x, y2: y } : d));
   }
 
-  function handleMouseUp() {
-    if (!dibujando) return;
+  function handlePointerUp(e: React.PointerEvent<SVGSVGElement>) {
+    if (!dibujando || !e.isPrimary) return;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ya liberado */ }
     const { x, y, x2, y2 } = dibujando;
     let nueva: AnotacionFoto;
     if (herramienta === 'circulo') {
@@ -120,10 +125,11 @@ export function PhotoAnnotator({ imageUrl, anotaciones, onChange }: Props) {
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           className="absolute inset-0 w-full h-full cursor-crosshair"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={() => setDibujando(null)}
+          style={{ touchAction: 'none' }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => setDibujando(null)} // el sistema se quedó con el gesto (llamada, desplazamiento): se descarta el trazo, no se guarda a medias
         >
           <defs>
             <marker id="flecha-punta" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">

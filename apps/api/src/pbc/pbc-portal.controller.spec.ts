@@ -7,6 +7,8 @@ import { PublicThrottlerGuard } from '../signatures/public-throttle';
 import { PbcController } from './pbc.controller';
 import { PbcPortalController } from './pbc-portal.controller';
 import { PbcService } from './pbc.service';
+import { PbcItemsService } from './pbc-items.service';
+import { PbcExcelService } from './pbc-excel.service';
 import { PbcPortalService } from './pbc-portal.service';
 
 const TOKEN = 'T'.repeat(43);
@@ -32,7 +34,7 @@ async function startApp(limit = 1000) {
   const moduleRef = await Test.createTestingModule({
     imports: [ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit }])],
     controllers: [PbcPortalController, PbcController],
-    providers: [PublicThrottlerGuard, { provide: PbcService, useValue: svc }, { provide: PbcPortalService, useValue: svc }],
+    providers: [PublicThrottlerGuard, { provide: PbcService, useValue: svc }, { provide: PbcItemsService, useValue: {} }, { provide: PbcExcelService, useValue: {} }, { provide: PbcPortalService, useValue: svc }],
   }).compile();
   const app: INestApplication = moduleRef.createNestApplication();
   app.getHttpAdapter().getInstance().set('trust proxy', 'loopback'); // idéntico a main.ts

@@ -1,11 +1,11 @@
 import {
-  Injectable, NotFoundException, ForbiddenException,
-  ConflictException, ServiceUnavailableException,
+  BadRequestException, Injectable, NotFoundException, ForbiddenException,
+  ConflictException, ServiceUnavailableException, UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
-import { AUDITOR_FILE_SELECT, PbcFilesService } from './pbc-files.service';
+import { PbcFilesService } from './pbc-files.service';
 import { PbcNotifierService } from './pbc-notifier.service';
 import { CreatePbcRequestDto } from './dto/create-pbc-request.dto';
 import { AuthUser } from '../auth/jwt.strategy';
@@ -13,8 +13,16 @@ import { PbcRequestStatus } from '@prisma/client';
 import { decryptSecret, encryptSecret } from '../common/utils/signing-key.util';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { generateToken, hashToken } from '../signatures/signature-crypto.util';
-import { OTP_MAX_LOCKS } from '../signatures/otp-limits';
-import { daysLeft, overdueCutoff, reminderStageFor } from './pbc-reminders.util';
+import { overdueCutoff } from './pbc-reminders.util';
+import { PBC_EVENT, PbcEventsService } from './pbc-events.service';
+import { NewItemSpec, PbcItemsService, cleanOrThrow, teamActor, toItemView } from './pbc-items.service';
+import { PBC_TX_OPTIONS, lockPackage, recomputePackage } from './pbc-package-lock';
+import { PBC_MAX_ITEMS_PER_PACKAGE, PBC_TEXT_LIMITS } from './pbc-limits';
+import { AWAITING_CLIENT, PbcItemStatus, packageProgress } from './pbc-items.util';
+import { portalLockOf, withoutPortalSecrets } from './pbc-secrets.util';
+
+// Se siguen exportando desde aquí: otros módulos y pruebas los importan de `pbc.service`.
+export { portalLockOf, withoutPortalSecrets };
 
 /**
  * Vencimiento del enlace del portal público (decisión 2026-10-18): 30 días
@@ -28,32 +36,9 @@ function portalExpiry(dueDate: Date): Date {
 }
 
 /**
- * Campos que NUNCA salen de la API: el token del portal no se guarda en claro (sha256 para buscarlo + copia cifrada
- * para que el equipo pueda volver a copiar el enlace), ni el estado del código por correo (huella del código vigente,
- * intentos, ventanas y bloqueos). El detalle de la solicitud solo expone el resumen `portalLock`.
+ * Paquetes del portal PBC para el equipo (docs/requerimientos-f2-diseno.md). `PbcRequest` ES el paquete; sus ítems los maneja `PbcItemsService`. Todo cambio de
+ * estado pasa por `lockPackage` + `recomputePackage` (`pbc-package-lock.ts`): aquí nunca se escribe `status` a mano salvo el valor inicial al crear.
  */
-const PORTAL_SECRET_FIELDS = [
-  'portalTokenHash', 'portalTokenEncrypted',
-  'portalOtpHash', 'portalOtpExpiresAt', 'portalOtpAttempts', 'portalOtpFailuresHour', 'portalOtpWindowStart',
-  'portalOtpSentCount', 'portalOtpLastSentAt', 'portalLockedUntil', 'portalLockCount',
-] as const;
-type PortalSecretField = (typeof PORTAL_SECRET_FIELDS)[number];
-
-export function withoutPortalSecrets<T extends object>(row: T): Omit<T, PortalSecretField> {
-  const rest: Record<string, unknown> = { ...(row as Record<string, unknown>) };
-  for (const f of PORTAL_SECRET_FIELDS) delete rest[f];
-  return rest as Omit<T, PortalSecretField>;
-}
-
-/** Resumen del bloqueo del portal para el equipo: `null` si no hay; `permanent` cuando el enlace quedó inservible. */
-export function portalLockOf(
-  r: { portalLockCount: number; portalLockedUntil: Date | null }, now = new Date(),
-): { permanent: boolean; until: string | null } | null {
-  if (r.portalLockCount >= OTP_MAX_LOCKS) return { permanent: true, until: null };
-  if (r.portalLockedUntil && r.portalLockedUntil.getTime() > now.getTime()) return { permanent: false, until: r.portalLockedUntil.toISOString() };
-  return null;
-}
-
 @Injectable()
 export class PbcService {
   constructor(
@@ -62,6 +47,8 @@ export class PbcService {
     private email: EmailService,
     private files: PbcFilesService,
     private notifier: PbcNotifierService,
+    private items: PbcItemsService,
+    private events: PbcEventsService,
   ) {}
 
   /** Genera un token nuevo y devuelve el token en claro (para el enlace) junto con lo único que se guarda de él. */
@@ -97,40 +84,92 @@ export class PbcService {
     return request;
   }
 
+  /**
+   * Fila de un listado + avance. Un paquete de formato 0 que aún no tiene su ítem (nadie lo ha abierto desde que se desplegó F2) se cuenta como un ítem con el
+   * estado del paquete: así el listado no muestra «0 de 0» a una solicitud real.
+   */
+  private withProgress<
+    T extends { items: Array<{ status: PbcItemStatus; dueDate: Date }>; formatVersion: number; status: PbcItemStatus; dueDate: Date; reminderAnchor: Date | null },
+  >(row: T, now: Date) {
+    const { items, ...rest } = row;
+    const effective = items.length === 0 && row.formatVersion === 0 ? [{ status: row.status, dueDate: row.dueDate }] : items;
+    return {
+      ...withoutPortalSecrets(rest),
+      progress: packageProgress(effective, now),
+      nextDue: row.reminderAnchor ? row.reminderAnchor.toISOString() : null,
+    };
+  }
+
   // ─── Métodos autenticados (auditor) ──────────────────────────────────────────
 
+  /**
+   * Crea el PAQUETE (`formatVersion: 1`) con sus ítems, su evento de creación y el recálculo, todo en una transacción. Sin `items` ni `templateId` nace con UN
+   * ítem (título, descripción y fecha del paquete: lo que hacía el formulario); `items: []` explícito crea un paquete vacío; con `templateId` se copian
+   * primero los ítems de la plantilla de la organización (activa). El correo con el enlace sale DESPUÉS de confirmar y no rompe la creación.
+   */
   async create(dto: CreatePbcRequestDto, user: AuthUser) {
     await this.assertAuditVisible(dto.auditId, user);
+    const now = new Date();
+    const title = cleanOrThrow(dto.title, PBC_TEXT_LIMITS.title, 'El título', { required: true });
+    const description = cleanOrThrow(dto.description ?? '', PBC_TEXT_LIMITS.description, 'La descripción');
+    const dueDate = new Date(dto.dueDate);
+
+    const specs: NewItemSpec[] = [];
+    if (dto.templateId) specs.push(...await this.items.templateSpecs(user.organizationId, dto.templateId, dueDate, now));
+    if (dto.items) specs.push(...this.items.normalizeSpecs(dto.items, dueDate, 'MANUAL'));
+    if (!dto.templateId && dto.items === undefined) {
+      specs.push({ title, description, section: null, code: null, priority: 'MEDIUM', dueDate, origin: 'MANUAL' });
+    }
+    if (specs.length > PBC_MAX_ITEMS_PER_PACKAGE) {
+      throw new UnprocessableEntityException(`Un paquete admite hasta ${PBC_MAX_ITEMS_PER_PACKAGE} ítems (llegaron ${specs.length}).`);
+    }
 
     const { token, stored } = this.issueToken();
-    const created = await this.prisma.pbcRequest.create({
-      data: {
-        auditId:          dto.auditId,
-        organizationId:   user.organizationId,
-        title:            dto.title,
-        description:      dto.description ?? '',
-        requestedToEmail: dto.assignedToEmail,
-        requestedToName:  dto.assignedToName,
-        dueDate:          new Date(dto.dueDate),
-        ...stored,
-        portalTokenExpiresAt: portalExpiry(new Date(dto.dueDate)),
-        status:           PbcRequestStatus.PENDING,
-        createdById:      user.id,
-        // Avisos automáticos al auditado (respuestas y recordatorios): sí, salvo que el equipo los desmarque (fase F1).
-        clientNoticesEnabled: dto.clientNoticesEnabled ?? true,
-      },
-      include: {
-        audit: { select: { id: true, title: true } },
-      },
-    });
+    const { created, rows } = await this.prisma.$transaction(async (tx) => {
+      const pkg = await tx.pbcRequest.create({
+        data: {
+          auditId:          dto.auditId,
+          organizationId:   user.organizationId,
+          title,
+          description,
+          requestedToEmail: dto.assignedToEmail,
+          requestedToName:  dto.assignedToName,
+          dueDate,
+          ...stored,
+          portalTokenExpiresAt: portalExpiry(dueDate),
+          // El estado inicial se confirma con `recomputePackage` más abajo (un paquete vacío o con ítems pendientes es PENDING).
+          status:           PbcRequestStatus.PENDING,
+          createdById:      user.id,
+          // Avisos automáticos al auditado (respuestas y recordatorios): sí, salvo que el equipo los desmarque (fase F1).
+          clientNoticesEnabled: dto.clientNoticesEnabled ?? true,
+          // F2: todo paquete que crea este código es de formato 1 (nunca lo toca el relleno de los paquetes anteriores).
+          formatVersion:    1,
+        },
+      });
+      await this.events.record(tx, pkg.id, {
+        type: PBC_EVENT.PACKAGE_CREATED, actor: teamActor(user), detail: { items: specs.length, templateId: dto.templateId ?? null },
+      });
+      const inserted = await this.items.insertItems(tx, pkg, specs, user, 'MANUAL');
+      await recomputePackage(tx, pkg.id, now);
+      const fresh = await tx.pbcRequest.findUniqueOrThrow({ where: { id: pkg.id }, include: { audit: { select: { id: true, title: true } } } });
+      return { created: fresh, rows: inserted };
+    }, PBC_TX_OPTIONS);
+
     // Invitación con el enlace: solo si el equipo la pidió. No rompe la creación si el correo no sale: el equipo sigue pudiendo copiar el enlace.
     const inviteSent = dto.sendInvite ? await this.notifier.sendInvite(created, token, created.audit.title) : false;
-    return { ...withoutPortalSecrets(created), inviteSent };
+    return {
+      ...withoutPortalSecrets(created),
+      items: rows.map((r) => toItemView(r)),
+      progress: packageProgress(rows as Array<{ status: PbcItemStatus; dueDate: Date }>, now),
+      nextDue: created.reminderAnchor ? created.reminderAnchor.toISOString() : null,
+      inviteSent,
+    };
   }
 
   async findAllForAudit(auditId: string, user: AuthUser) {
     await this.assertAuditVisible(auditId, user);
 
+    const now = new Date();
     const rows = await this.prisma.pbcRequest.findMany({
       // organizationId además del auditId: el id de auditoría ya se validó arriba, esto es la segunda capa.
       where: { auditId, organizationId: user.organizationId },
@@ -140,9 +179,10 @@ export class PbcService {
           orderBy: { createdAt: 'desc' },
           take: 1,
         },
+        items: { select: { status: true, dueDate: true } },
       },
     });
-    return rows.map(withoutPortalSecrets);
+    return rows.map((r) => this.withProgress(r, now));
   }
 
   async findAllForOrg(
@@ -157,6 +197,7 @@ export class PbcService {
       ...(status && { status }),
     };
 
+    const now = new Date();
     const [data, total] = await Promise.all([
       this.prisma.pbcRequest.findMany({
         where,
@@ -166,30 +207,26 @@ export class PbcService {
         include: {
           audit:    { select: { id: true, title: true } },
           messages: { orderBy: { createdAt: 'desc' }, take: 1 },
+          items:    { select: { status: true, dueDate: true } },
         },
       }),
       this.prisma.pbcRequest.count({ where }),
     ]);
 
     return {
-      data: data.map(withoutPortalSecrets),
+      data: data.map((r) => this.withProgress(r, now)),
       meta: { total, page, totalPages: Math.ceil(total / limit) },
     };
   }
 
+  /** Detalle del paquete para el equipo (`PackageDetail`, §6.2): ítems, archivos por ítem y ronda, conversación y avance. */
   async findOneForAuditor(id: string, user: AuthUser) {
-    const request = await this.prisma.pbcRequest.findUnique({
-      where: { id },
-      include: {
-        audit:    { select: { id: true, title: true, startDate: true, endDate: true } },
-        messages: { orderBy: { createdAt: 'asc' } },
-        files:    { orderBy: { createdAt: 'asc' }, select: AUDITOR_FILE_SELECT }, // sin rutas de Storage: se descargan por `downloadFile`
-      },
-    });
+    const request = await this.prisma.pbcRequest.findUnique({ where: { id }, select: { id: true, organizationId: true, auditId: true } });
     if (!request) throw new NotFoundException('Solicitud PBC no encontrada');
     if (request.organizationId !== user.organizationId) throw new ForbiddenException();
     await this.assertAuditVisible(request.auditId, user);
-    return { ...withoutPortalSecrets(request), portalLock: portalLockOf(request) };
+    await this.items.ensureLegacyItems(id); // un paquete anterior a F2 que nadie había abierto recibe aquí su ítem
+    return this.items.loadDetail(id);
   }
 
   /**
@@ -206,6 +243,7 @@ export class PbcService {
     return this.files.readSafeCopy(file);
   }
 
+  /** Mensaje del equipo en la conversación GENERAL del paquete (el de un ítem va por `PbcItemsService.addItemMessage`). */
   async addAuditorMessage(
     id: string,
     user: AuthUser,
@@ -220,42 +258,49 @@ export class PbcService {
     if (request.audit.organizationId !== user.organizationId) throw new ForbiddenException();
     await this.assertAuditVisible(request.auditId, user);
 
-    const message = await this.prisma.pbcMessage.create({
-      data: {
-        requestId:      id,
-        senderEmail:    user.email,
-        senderName:     user.name,
-        isAuditor:      true,
-        content,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        attachmentUrls: (attachmentUrls ?? []) as any,
-      },
-    });
+    const message = await this.prisma.$transaction(async (tx) => {
+      await lockPackage(tx, id);
+      const m = await tx.pbcMessage.create({
+        data: {
+          requestId:      id,
+          senderEmail:    user.email,
+          senderName:     user.name,
+          isAuditor:      true,
+          content,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          attachmentUrls: (attachmentUrls ?? []) as any,
+        },
+      });
+      await this.events.record(tx, id, { type: PBC_EVENT.MESSAGE_SENT, actor: teamActor(user), detail: { scope: 'GENERAL' } });
+      return m;
+    }, PBC_TX_OPTIONS);
     await this.notifier.notifyClient(request, 'RESPONSE'); // «tienes una respuesta», sin el contenido; nunca rompe el envío
     return message;
   }
 
+  /**
+   * Estadísticas de una auditoría. F2: `byStatus` y `overdue` son de ÍTEMS (los estados incluyen NOT_APPLICABLE) y `packages.byStatus` cuenta paquetes. El
+   * `overdue` cuenta lo que espera al auditado y ya pasó su día límite, por día de El Salvador (corrige la nota «conocido y aceptado» de F1).
+   */
   async getStats(auditId: string, user: AuthUser) {
     await this.assertAuditVisible(auditId, user);
+    const itemWhere = { package: { auditId, organizationId: user.organizationId } };
 
-    const [stats, overdue] = await Promise.all([
-      this.prisma.pbcRequest.groupBy({
-        by: ['status'],
-        where: { auditId },
-        _count: { id: true },
+    const [byStatus, overdue, packages] = await Promise.all([
+      this.prisma.pbcItem.groupBy({ by: ['status'], where: itemWhere, _count: { id: true } }),
+      this.prisma.pbcItem.count({
+        where: { ...itemWhere, status: { in: [...AWAITING_CLIENT] }, dueDate: { lt: overdueCutoff(new Date()) } },
       }),
-      this.prisma.pbcRequest.count({
-        where: {
-          auditId,
-          dueDate: { lt: new Date() },
-          status:  { notIn: [PbcRequestStatus.ACCEPTED, PbcRequestStatus.REJECTED] },
-        },
-      }),
+      this.prisma.pbcRequest.groupBy({ by: ['status'], where: { auditId, organizationId: user.organizationId }, _count: { id: true } }),
     ]);
 
-    return { byStatus: stats, overdue };
+    return { byStatus, overdue, packages: { byStatus: packages } };
   }
 
+  /**
+   * Ruta vieja `PATCH :id/review` (compatibilidad): solo vale con UN ítem; traduce a la revisión del ítem. Con varios, 409 «revisa cada uno».
+   * Rechazar ahora exige motivo (antes las notas eran opcionales): el motivo es lo que ve el auditado.
+   */
   async review(
     id: string,
     status: PbcRequestStatus,
@@ -270,36 +315,9 @@ export class PbcService {
     if (request.audit.organizationId !== user.organizationId) throw new ForbiddenException();
     await this.assertAuditVisible(request.auditId, user);
 
-    if (notes) {
-      await this.prisma.pbcMessage.create({
-        data: {
-          requestId:   id,
-          senderEmail: user.email,
-          senderName:  user.name,
-          isAuditor:   true,
-          content:     notes,
-        },
-      });
-    }
-
-    const updated = await this.prisma.pbcRequest.update({
-      where: { id },
-      data: {
-        status,
-        ...(status === PbcRequestStatus.ACCEPTED && { acceptedAt: new Date() }),
-        ...(status === PbcRequestStatus.REJECTED  && notes && { rejectionReason: notes }),
-        // Rechazar REABRE la solicitud para que el auditado corrija y vuelva a entregar (decisión 2026-12-01). Los recordatorios siguen su fecha límite,
-        // pero sin repetir hoy una etapa que ya pasó: el correo del rechazo es el aviso de hoy.
-        ...(status === PbcRequestStatus.REJECTED && { reminderStage: reminderStageFor(daysLeft(request.dueDate, new Date())), reminderFailures: 0 }),
-      },
-      include: {
-        audit:    { select: { id: true, title: true } },
-        messages: { orderBy: { createdAt: 'asc' } },
-      },
-    });
-    // Al rechazar, el auditado debe enterarse (la solicitud queda abierta de su parte para corregir). Aceptar no genera aviso.
-    if (status === PbcRequestStatus.REJECTED) await this.notifier.notifyClient(request, 'REJECTED');
-    return withoutPortalSecrets(updated);
+    const decision = status === PbcRequestStatus.ACCEPTED ? 'ACCEPT' : status === PbcRequestStatus.REJECTED ? 'REJECT' : null;
+    if (!decision) throw new BadRequestException('Solo se puede aceptar o rechazar.');
+    return this.items.review(id, { decision, reason: notes }, user, { single: true });
   }
 
   /** Rota el enlace: el anterior deja de servir al instante. Devuelve el enlace nuevo UNA vez y su vencimiento. */
@@ -313,7 +331,9 @@ export class PbcService {
 
     const { token, stored } = this.issueToken();
     // Un enlace nuevo parte de cero: sin código vigente, sin contadores ni bloqueos, y las sesiones abiertas dejan de servir.
+    // Bajo el candado del paquete: el portal escribe esos mismos contadores bajo el mismo candado.
     const updated = await this.prisma.$transaction(async (tx) => {
+      await lockPackage(tx, id);
       const u = await tx.pbcRequest.update({
         where: { id },
         data: {
@@ -324,8 +344,9 @@ export class PbcService {
         select: { id: true, portalTokenExpiresAt: true },
       });
       await tx.pbcPortalSession.updateMany({ where: { requestId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await this.events.record(tx, id, { type: PBC_EVENT.LINK_REGENERATED, actor: teamActor(user) });
       return u;
-    });
+    }, PBC_TX_OPTIONS);
     return { id: updated.id, portalUrl: this.email.portalUrl(token), portalTokenExpiresAt: updated.portalTokenExpiresAt };
   }
 
@@ -354,23 +375,64 @@ export class PbcService {
     return { url: this.email.portalUrl(token), expiresAt: request.portalTokenExpiresAt };
   }
 
+  /**
+   * «Avisar al cliente»: reenvía por correo la invitación con el enlace vigente (misma plantilla y MISMO tope diario por organización que al crear). 409 si
+   * nada espera al auditado. Devuelve `sent: false` si el correo no salió o se alcanzó el tope.
+   */
+  async notifyClient(id: string, user: AuthUser): Promise<{ sent: boolean }> {
+    const pkg = await this.items.loadPackage(id, user);
+    await this.items.ensureLegacyItems(id);
+    const awaiting = await this.prisma.pbcItem.count({ where: { packageId: id, status: { in: [...AWAITING_CLIENT] } } });
+    if (awaiting === 0) throw new ConflictException('No hay requerimientos pendientes: no hay nada que avisar al cliente.');
+
+    const key = this.config.get<string>('ENCRYPTION_KEY', '');
+    if (!key) throw new ServiceUnavailableException('Falta la clave de cifrado del servidor (ENCRYPTION_KEY).');
+    if (!pkg.portalTokenEncrypted) {
+      throw new ConflictException('Esta solicitud no tiene un enlace guardado. Usa «Regenerar enlace» para crear uno nuevo.');
+    }
+    let token: string;
+    try {
+      token = decryptSecret(pkg.portalTokenEncrypted, key);
+    } catch {
+      throw new ConflictException('No se pudo recuperar el enlace. Usa «Regenerar enlace» para crear uno nuevo.');
+    }
+    const audit = await this.prisma.audit.findFirst({ where: { id: pkg.auditId, organizationId: user.organizationId }, select: { title: true } });
+    const sent = await this.notifier.sendInvite(pkg, token, audit?.title ?? pkg.title);
+    if (sent) {
+      await this.prisma.$transaction(async (tx) => {
+        await lockPackage(tx, id);
+        await this.events.record(tx, id, { type: PBC_EVENT.CLIENT_NOTIFIED, actor: teamActor(user), detail: { awaiting } });
+      }, PBC_TX_OPTIONS);
+    }
+    return { sent };
+  }
+
+  /** Bitácora del paquete (más reciente primero, máximo 500). `itemId` filtra por ítem: debe ser de este paquete (404 si no). */
+  async listEvents(id: string, itemId: string | undefined, user: AuthUser) {
+    await this.items.loadPackage(id, user);
+    if (itemId) {
+      const item = await this.prisma.pbcItem.findFirst({ where: { id: itemId, packageId: id }, select: { id: true } });
+      if (!item) throw new NotFoundException('Requerimiento no encontrado');
+    }
+    return this.events.list(id, itemId);
+  }
+
   /** ¿Los correos automáticos al auditado están encendidos en este servidor? La pantalla de nueva solicitud lo usa para no prometer lo que no sale. */
   getNoticesStatus() {
     return { clientNoticesEnabled: this.notifier.clientNoticesEnabled() };
   }
 
+  /**
+   * Botón manual «marcar vencidas»: mismo criterio que la tarea automática (`PbcItemsService.markOverdueDue`): solo ÍTEMS pendientes y por día de El
+   * Salvador; una entrega ya hecha espera la revisión del equipo y marcarla «vencida» le mandaría recordatorios a quien ya entregó. Limitado a la
+   * organización y, en modo investigación (2026-10-25), a lo que el usuario puede ver. `updated` = ítems que pasaron a OVERDUE.
+   */
   async markOverdue(user: AuthUser) {
-    const result = await this.prisma.pbcRequest.updateMany({
-      where: {
-        organizationId: user.organizationId,
-        audit: visibleAuditWhere(user), // modo investigación (2026-10-25): no se tocan las solicitudes de una investigación ajena
-        // Mismo criterio que la tarea automática (pbc-reminders.scheduler.ts): solo las PENDIENTES y por día de El Salvador. Una solicitud ya entregada
-        // espera la revisión del equipo; marcarla «vencida» le mandaría recordatorios a quien ya entregó.
-        dueDate: { lt: overdueCutoff(new Date()) },
-        status:  PbcRequestStatus.PENDING,
-      },
-      data: { status: PbcRequestStatus.OVERDUE },
+    const updated = await this.items.markOverdueDue(new Date(), {
+      scope: { package: { organizationId: user.organizationId, audit: visibleAuditWhere(user) } },
+      actor: teamActor(user),
+      maxBatches: 20,
     });
-    return { updated: result.count };
+    return { updated };
   }
 }

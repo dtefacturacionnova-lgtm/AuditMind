@@ -2,6 +2,7 @@
 import { GoneException, HttpException, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { MAX_PBC_OTP_EMAILS_PER_ORG_PER_DAY, PbcPortalService } from './pbc-portal.service';
 import { PbcService } from './pbc.service';
+import { PbcItemsService } from './pbc-items.service';
 import {
   deriveOtpKey, derivePortalOtpKey, generateToken, hashToken, hmacOtp,
 } from '../signatures/signature-crypto.util';
@@ -80,7 +81,9 @@ function build(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, emailOk = 
   const files: any = { attachToMessage: jest.fn(async () => 0), markSubmitted: jest.fn(async () => 0), accept: jest.fn(), removePending: jest.fn(async () => true) };
   const notifier: any = { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) };
   const portal = new PbcPortalService(prisma, config, email, files, notifier);
-  const team = new PbcService(prisma, config, email, files, notifier);
+  // Lado del equipo (F2): el servicio real de ítems sobre esta misma base falsa; la bitácora es un doble (su numeración la prueba pbc-events.service.spec.ts).
+  const teamEvents: any = { record: jest.fn(async () => undefined), recordMany: jest.fn(async () => undefined), list: jest.fn(async () => []) };
+  const team = new PbcService(prisma, config, email, files, notifier, new PbcItemsService(prisma, teamEvents, notifier), teamEvents);
 
   const addRequest = (over: Partial<any> = {}) => {
     const token = generateToken();
@@ -91,7 +94,7 @@ function build(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, emailOk = 
       portalTokenExpiresAt: new Date(Date.now() + 60 * DAY),
       portalOtpHash: null, portalOtpExpiresAt: null, portalOtpAttempts: 0, portalOtpFailuresHour: 0, portalOtpWindowStart: null,
       portalOtpSentCount: 0, portalOtpLastSentAt: null, portalLockedUntil: null, portalLockCount: 0,
-      audit: { title: 'Auditoría 2026' }, messages: [],
+      audit: { title: 'Auditoría 2026' }, messages: [], files: [], items: [], // `files` e `items`: lo que lee `loadDetail` del equipo
       ...over,
     };
     requests.push(r);

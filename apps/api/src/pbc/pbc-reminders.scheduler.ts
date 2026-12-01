@@ -3,16 +3,24 @@ import { Cron } from '@nestjs/schedule';
 import { PbcRequestStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PbcNotifierService } from './pbc-notifier.service';
-import { daysLeft, inSendWindow, LAST_REMINDER_STAGE, overdueCutoff, reminderStageFor } from './pbc-reminders.util';
+import { PbcItemsService } from './pbc-items.service';
+import { AWAITING_CLIENT } from './pbc-items.util';
+import { PBC_REMINDER_WINDOW } from './pbc-limits';
+import { daysLeft, inSendWindow, LAST_REMINDER_STAGE, reminderStageFor } from './pbc-reminders.util';
 
 /** Intentos por etapa cuando el correo FALLA (Resend caído, red…). Pasado el tope se da por perdido ese recordatorio: no se insiste cada hora. */
 export const MAX_REMINDER_ATTEMPTS = 3;
 const BATCH = 200;
 const MAX_BATCHES = 5;
 const DAY_MS = 24 * 3600 * 1000;
+/** Vueltas de 500 ítems de la tarea de vencidas por corrida (el mismo tope del botón manual). */
+const OVERDUE_MAX_BATCHES = 20;
+
+/** Paquetes que esperan al auditado: el estado se DERIVA de los ítems (`recomputePackage`), así que basta con mirar el del paquete. */
+const AWAITING_PACKAGE_STATUSES = [PbcRequestStatus.PENDING, PbcRequestStatus.OVERDUE, PbcRequestStatus.REJECTED];
 
 /**
- * Tareas programadas del portal PBC (fase F1): pasar a «vencida» las solicitudes sin entregar y mandar los recordatorios escalonados.
+ * Tareas programadas del portal PBC (fases F1 y F2): pasar a «vencido» los ítems sin entregar y mandar los recordatorios escalonados por PAQUETE.
  * Cada tarea tiene su guardia contra ejecuciones superpuestas (lección #35: un cron sin guardia corrompió datos reales).
  */
 @Injectable()
@@ -23,6 +31,7 @@ export class PbcRemindersScheduler {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifier: PbcNotifierService,
+    private readonly items: PbcItemsService,
   ) {}
 
   private async once<T>(name: string, fallback: T, fn: () => Promise<T>): Promise<T> {
@@ -34,23 +43,23 @@ export class PbcRemindersScheduler {
   }
 
   /**
-   * Solicitudes que siguen PENDIENTES después de su fecha límite pasan solas a «vencida». Solo las pendientes: una solicitud ya entregada
-   * espera la revisión del equipo, y eso no es atraso del auditado. Corre aunque los avisos por correo estén apagados (es un cambio de estado,
-   * no un mensaje).
+   * Los ÍTEMS que siguen PENDIENTES después de su fecha límite pasan solos a «vencido» y cada paquete afectado se recalcula (`PbcItemsService.markOverdueDue`,
+   * de a un paquete por transacción y bajo su candado: esta tarea ya no escribe el estado del paquete). Solo los pendientes: un ítem entregado espera la
+   * revisión del equipo, y eso no es atraso del auditado. Corre aunque los avisos por correo estén apagados (es un cambio de estado, no un mensaje).
    */
   @Cron('10 * * * *', { name: 'pbc-mark-overdue' })
   markOverdue() { return this.once('overdue', 0, () => this.markOverdueDue()); }
 
   async markOverdueDue(now = new Date()): Promise<number> {
-    const res = await this.prisma.pbcRequest.updateMany({
-      where: { status: PbcRequestStatus.PENDING, dueDate: { lt: overdueCutoff(now) } },
-      data: { status: PbcRequestStatus.OVERDUE },
-    });
-    if (res.count > 0) this.logger.log(`Solicitudes PBC pasadas a vencidas: ${res.count}`);
-    return res.count;
+    const count = await this.items.markOverdueDue(now, { maxBatches: OVERDUE_MAX_BATCHES });
+    if (count > 0) this.logger.log(`Requerimientos PBC pasados a vencidos: ${count}`);
+    return count;
   }
 
-  /** Recordatorios: 7, 3 y 0 días antes de la fecha límite y 3 días después. Solo en horario de oficina de El Salvador. */
+  /**
+   * Recordatorios POR PAQUETE: 7, 3 y 0 días antes de la fecha límite más próxima de lo que falta (`reminderAnchor`) y 3 días después. Solo en horario de
+   * oficina de El Salvador. Un paquete donde el auditado pulsó «Terminé» (`clientDoneAt`) queda en pausa hasta que el equipo rechace, reabra o agregue algo.
+   */
   @Cron('25 * * * *', { name: 'pbc-reminders' })
   reminders() { return this.once('reminders', 0, () => this.sendReminders()); }
 
@@ -63,19 +72,23 @@ export class PbcRemindersScheduler {
       const rows = await this.prisma.pbcRequest.findMany({
         where: {
           id: { gt: after },
-          // Pendientes y vencidas que nunca entregó (si ya entregó no es destinatario, aunque el estado quedara en «vencida» por otra vía), y las RECHAZADAS:
-          // el rechazo reabre la solicitud y el auditado debe corregirla.
-          OR: [
-            { status: { in: [PbcRequestStatus.PENDING, PbcRequestStatus.OVERDUE] }, submittedAt: null },
-            { status: PbcRequestStatus.REJECTED },
-          ],
+          // Estado derivado: hay algo que espera al auditado (pendiente, vencido o rechazado). Un paquete cuyo auditado ya entregó todo está SUBMITTED, y uno
+          // aceptado, ACCEPTED: no son destinatarios.
+          status: { in: AWAITING_PACKAGE_STATUSES },
+          // «Terminé este paquete» pausa los recordatorios (decisión D2) hasta que el equipo rechace, reabra o agregue algo (eso borra `clientDoneAt`).
+          clientDoneAt: null,
           clientNoticesEnabled: true,
           reminderStage: { lt: LAST_REMINDER_STAGE },
           portalTokenEncrypted: { not: null },
-          // No recordar de inmediato una solicitud recién creada: el equipo acaba de mandar el enlace.
-          createdAt: { lte: new Date(now.getTime() - DAY_MS) },
-          // Entre 8 días antes (la primera etapa es a los 7) y 60 días después. Acota la consulta y las filas viejas dejan de pesar.
-          dueDate: { gte: new Date(now.getTime() - 60 * DAY_MS), lte: new Date(now.getTime() + 8 * DAY_MS) },
+          // No recordar de inmediato un paquete recién creado: el equipo acaba de mandar el enlace.
+          createdAt: { lte: new Date(now.getTime() - PBC_REMINDER_WINDOW.minPackageAgeDays * DAY_MS) },
+          // Entre 8 días antes (la primera etapa es a los 7) y 60 días después de la fecha más próxima de lo que falta. Acota la consulta y las filas viejas
+          // dejan de pesar. `not: null` aparte porque `gte`/`lte` no excluyen los nulos en todas las bases.
+          reminderAnchor: {
+            not: null,
+            gte: new Date(now.getTime() - PBC_REMINDER_WINDOW.pastDays * DAY_MS),
+            lte: new Date(now.getTime() + PBC_REMINDER_WINDOW.futureDays * DAY_MS),
+          },
         },
         orderBy: { id: 'asc' },
         take: BATCH,
@@ -84,35 +97,50 @@ export class PbcRemindersScheduler {
       after = rows[rows.length - 1].id;
 
       for (const r of rows) {
-        const left = daysLeft(r.dueDate, now);
+        const anchor = r.reminderAnchor;
+        if (!anchor) continue;
+        const left = daysLeft(anchor, now);
         const stage = reminderStageFor(left);
         const prevStage = r.reminderStage;
         const prevAt = r.lastReminderAt;
         const prevFailures = r.reminderFailures;
         if (stage <= prevStage) continue;
-        // Se reclama la etapa ANTES de enviar, de forma condicional: si otra corrida la tomó, esta no repite el correo (lección #45).
+        // Se reclama la etapa ANTES de enviar, de forma condicional: si otra corrida la tomó, esta no repite el correo (lección #45). La condición incluye el
+        // ancla, el estado y «Terminé» leídos: si el equipo cambió el paquete entre la consulta y aquí (recalcular mueve el ancla y fija SU etapa de hoy), esta
+        // etapa —calculada con el ancla vieja— ya no vale y el reclamo no gana.
         const claim = await this.prisma.pbcRequest.updateMany({
-          where: { id: r.id, reminderStage: prevStage },
+          where: { id: r.id, reminderStage: prevStage, reminderAnchor: anchor, clientDoneAt: null, status: { in: AWAITING_PACKAGE_STATUSES } },
           data: { reminderStage: stage, lastReminderAt: now, reminderFailures: 0 },
         });
         if (claim.count === 0) continue;
-        const outcome = await this.notifier.sendReminder(r, left);
+        const outcome = await this.notifier.sendReminder(r, left, await this.pendingCount(r.id));
         if (outcome === 'SENT') { sent++; continue; }
-        // SKIPPED (sin enlace vigente, solicitud excluida): la etapa queda reclamada; reintentar no cambiaría nada.
+        // SKIPPED (sin enlace vigente, paquete excluido): la etapa queda reclamada; reintentar no cambiaría nada.
         if (outcome === 'SKIPPED') continue;
         // FAILED (el correo no salió): se devuelve la etapa para reintentar en la siguiente hora, hasta MAX_REMINDER_ATTEMPTS veces por etapa.
         const failures = prevFailures + 1;
         if (failures >= MAX_REMINDER_ATTEMPTS) {
-          this.logger.warn(`Recordatorio de la solicitud ${r.id} (etapa ${stage}) no salió tras ${failures} intentos: se da por perdido.`);
+          this.logger.warn(`Recordatorio del paquete ${r.id} (etapa ${stage}) no salió tras ${failures} intentos: se da por perdido.`);
           continue;
         }
+        // Solo si nadie tocó el paquete mientras tanto (el ancla sigue igual): si el equipo lo cambió, el recálculo ya fijó su propia etapa y no se pisa.
         await this.prisma.pbcRequest.updateMany({
-          where: { id: r.id, reminderStage: stage },
+          where: { id: r.id, reminderStage: stage, reminderAnchor: anchor },
           data: { reminderStage: prevStage, lastReminderAt: prevAt, reminderFailures: failures },
         });
       }
       if (rows.length < BATCH) break;
     }
     return sent;
+  }
+
+  /** Requerimientos que esperan al auditado, para el texto del correo. Si no se puede contar, el correo sale con el texto de siempre (sin número). */
+  private async pendingCount(packageId: string): Promise<number | undefined> {
+    try {
+      return await this.prisma.pbcItem.count({ where: { packageId, status: { in: [...AWAITING_CLIENT] } } });
+    } catch (err) {
+      this.logger.warn(`No se pudieron contar los requerimientos pendientes del paquete ${packageId}: ${(err as Error).message}`);
+      return undefined;
+    }
   }
 }

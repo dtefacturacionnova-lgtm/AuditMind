@@ -292,6 +292,12 @@
         "icon": "Library"
       },
       {
+        "label": "Plantillas de Requerimientos",
+        "href": "/dashboard/admin/pbc-templates",
+        "hint": "Las listas estándar de requerimientos de información que tu despacho pide a sus clientes.",
+        "icon": "ListChecks"
+      },
+      {
         "label": "Biblioteca por Papel",
         "href": "/dashboard/admin/paper-library",
         "hint": "Procedimientos con desarrollo modelo que cada papel sugiere sin gastar IA: los del sistema y los de tu organización.",

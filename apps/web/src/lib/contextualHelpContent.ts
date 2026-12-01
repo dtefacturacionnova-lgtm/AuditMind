@@ -17,6 +17,46 @@ export const SIGNATURE_HELP: HelpTopic = {
   ],
 };
 
+/** Cómo funciona el tablero de un requerimiento de información (paquete de ítems) del portal PBC. Describe lo que la pantalla hace hoy
+ *  (fase F2: docs/requerimientos-f2-diseno.md). Lo muestra el tablero (¿Cómo funciona?) y la ayuda contextual de la ruta. */
+export const PBC_BOARD_HELP: HelpTopic = {
+  title: 'Requerimientos de información',
+  body: [
+    'Un requerimiento agrupa todo lo que le pides a un cliente en una lista de ítems, con un solo enlace. El cliente entra con ese enlace y un código que llega a su correo, entrega cada ítem y puede avisar «Terminé este paquete».',
+    'Cada ítem tiene su estado: Pendiente, Entregado, Aceptado, Necesita ajustes, Vencido o No aplica. El estado del paquete se calcula solo a partir de los ítems; no se cambia a mano.',
+    'El avance cuenta como hecho solo lo aceptado («Aceptado 12 de 38»). Lo entregado y sin revisar aparece aparte como «Recibido». Los ítems «no aplica» salen del cálculo.',
+    'Revisas un ítem con Aceptar, Pedir ajustes (motivo obligatorio y nueva fecha opcional), No aplica o Reabrir (los dos con motivo). Para varios a la vez marca sus casillas: la acción es de todo o nada y, si alguno no la admite, se explica cuántos y no se cambia ninguno. Pedir ajustes en varios manda un solo correo.',
+    'Un ítem ya entregado no se reescribe: puedes cambiar su fecha y su prioridad, pero no su título, descripción, sección ni código. Solo se elimina un ítem que sigue sin entrega, sin archivos y sin mensajes.',
+    'Cada ítem tiene su conversación y sus archivos por entrega («Entrega 1», «Entrega 2 — tras ajustes»). Un archivo entregado nunca se reemplaza ni se borra. La descarga entrega la copia limpia en PDF, o el Excel o Word ya revisado.',
+    'Puedes agregar ítems uno a uno, desde una plantilla de tu despacho o importando un Excel (.xlsx de hasta 2 MB, sin macros; las fechas como dd/mm/aaaa). Antes de importar ves una vista previa con los errores de cada fila. «Exportar Excel» baja la lista con su estado.',
+    '«Avisar al cliente» reenvía el correo con el enlace y cuenta para el tope diario de correos de la organización. Ningún correo lleva el contenido ni los nombres de los ítems.',
+    'Todo lo que escribe el cliente (mensajes, notas, nombres de archivo) se muestra como texto: nunca se abre ni se sigue un enlace desde ahí.',
+  ],
+};
+
+/** Qué son las plantillas de requerimientos y cómo se cargan. Lo muestra la pantalla de administración y la ayuda de su ruta. */
+export const PBC_TEMPLATES_HELP: HelpTopic = {
+  title: 'Plantillas de requerimientos',
+  body: [
+    'Son las listas estándar de requerimientos de tu despacho para pedir información a un cliente (por ejemplo, la de una auditoría financiera). Nova-AudiTech no trae contenido: cada despacho carga las suyas.',
+    'Puedes crearlas en blanco y agregar filas, duplicar una existente o guardar como plantilla un requerimiento que ya armaste (botón «Guardar como plantilla» dentro del requerimiento). Para partir de un Excel, impórtalo primero a un requerimiento («Agregar requerimientos › Importar de Excel») y guárdalo como plantilla.',
+    'El tipo de auditoría y los subtipos dicen a cuáles sirve: vacío significa que sirve para cualquiera. Al aplicar una plantilla a un requerimiento, las que calzan con la auditoría salen primero.',
+    'El plazo (días) es relativo a la fecha general del requerimiento: negativo es antes, positivo después, vacío es la misma fecha general. Si el resultado queda antes de hoy, se usa hoy.',
+    'Aplicar una plantilla COPIA sus ítems: cambiarla, desactivarla o borrarla después no modifica los requerimientos que ya la usaron. Una plantilla desactivada no se ofrece al aplicar.',
+    'Cualquier auditor puede ver las plantillas; crearlas, editarlas, duplicarlas o borrarlas requiere ser Gerente de Auditoría o superior.',
+  ],
+};
+
+/** Ayuda de la lista de requerimientos de información (todas las solicitudes o las de una auditoría). */
+export const PBC_LIST_HELP: HelpTopic = {
+  title: 'Portal del Auditado (PBC)',
+  body: [
+    'Cada fila es un requerimiento de información (un paquete de ítems) enviado a un cliente. La barra y el «12/38» muestran cuántos ítems están aceptados de los que aplican; si hay ítems que esperan al cliente y ya pasó su fecha, aparecen como atrasados.',
+    '«Nueva solicitud» puede crear un solo pedido, copiar una plantilla de tu despacho, escribir una lista de ítems o dejar el requerimiento vacío para importar un Excel. Ábrelo para revisar ítem por ítem.',
+    'Marca «Enviar ahora al auditado el correo con el enlace» para que el cliente reciba la invitación; si no, copia el enlace desde el ícono de la fila. Los avisos y recordatorios automáticos dependen de que estén encendidos en el servidor.',
+  ],
+};
+
 /** Dos líneas para cerrar la ayuda de cada pantalla desde la que se envía algo a firma. */
 const SIGNATURE_BASICS = [
   'El firmante recibe un enlace, confirma su identidad con un código que llega a su correo y firma sin cuenta. El documento queda congelado al enviarlo y el enlace completo se muestra una sola vez.',
@@ -211,6 +251,10 @@ const ROUTE_HELP: RouteHelpEntry[] = [
     },
   },
   {
+    test: p => routeIs(p, '/dashboard/admin/pbc-templates'),
+    topic: PBC_TEMPLATES_HELP,
+  },
+  {
     test: p => routeIs(p, '/dashboard/admin/data-sources'),
     topic: {
       title: 'Conectores de Datos',
@@ -304,6 +348,15 @@ const ROUTE_HELP: RouteHelpEntry[] = [
         ...SIGNATURE_BASICS,
       ],
     },
+  },
+  {
+    // Tablero de un requerimiento de información: «/dashboard/pbc/<id>» (antes que la lista, que es la ruta exacta)
+    test: p => p.startsWith('/dashboard/pbc/'),
+    topic: PBC_BOARD_HELP,
+  },
+  {
+    test: p => p === '/dashboard/pbc',
+    topic: PBC_LIST_HELP,
   },
   {
     test: p => p.startsWith('/dashboard/universe'),

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import {
-  usePbcRequestsForOrg, usePbcRequestsForAudit, useCreatePbcRequest, usePortalLink, PBC_STATUS_CONFIG,
+  usePbcRequestsForOrg, usePbcRequestsForAudit, useCreatePbcRequest, usePbcNoticesStatus, usePortalLink, PBC_STATUS_CONFIG,
   type PbcStatus, type CreatePbcData,
 } from '@/hooks/usePbc';
 import { useAudit, useAudits } from '@/hooks/useAudits';
@@ -48,6 +48,7 @@ function CreatePbcModal({
   // Si el equipo pidió enviar la invitación, el resultado se muestra antes de cerrar: «no salió» no puede pasar desapercibido.
   const [inviteFailed, setInviteFailed] = useState(false);
   const create = useCreatePbcRequest();
+  const noticesStatus = usePbcNoticesStatus(open);
   const fixedAudit = useAudit(fixedAuditId ?? '');
   const audits = useAudits({ limit: 100 });
   const auditId = fixedAuditId || form.auditId;
@@ -188,6 +189,11 @@ function CreatePbcModal({
               />
               <span>Avisar al auditado por correo de respuestas y vencimientos<span className="block text-xs text-gray-500">Recordatorios 7, 3 y 0 días antes de la fecha límite y 3 días después, y aviso cuando el equipo responde o rechaza. Los correos no llevan el contenido: solo invitan a entrar al portal.</span></span>
             </label>
+            {noticesStatus.data?.clientNoticesEnabled === false && (
+              <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+                Estos avisos automáticos están apagados en el servidor: hoy no se envían. Esta casilla solo queda registrada para cuando se enciendan.
+              </p>
+            )}
           </div>
 
           {create.isError && (

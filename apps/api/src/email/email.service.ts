@@ -552,7 +552,7 @@ export class EmailService {
       body: {
         heading: rejected ? 'Tu entrega necesita ajustes' : 'Tienes una respuesta del equipo auditor',
         paragraphs: [
-          `<strong>${escHtml(p.orgName)}</strong> ${rejected ? 'revisó tu entrega de' : 'te respondió sobre'} «${escHtml(p.title)}».`,
+          `<strong>${escHtml(p.orgName)}</strong> ${rejected ? 'revisó «' + escHtml(p.title) + '» y no la aceptó todavía. Ábrela para ver el motivo; el equipo auditor te indicará cómo continuar' : 'te respondió sobre «' + escHtml(p.title) + '»'}.`,
           'Por seguridad, el detalle no viaja en el correo: ábrelo en el portal. Antes de verlo te pediremos un código de verificación que enviaremos a este mismo correo. El enlace es personal: no lo compartas.',
         ],
         ctaLabel: 'Abrir el portal',

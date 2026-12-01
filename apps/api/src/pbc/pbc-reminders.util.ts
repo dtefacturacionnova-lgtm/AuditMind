@@ -20,6 +20,17 @@ export function salvadorDay(now: Date): string {
 
 const dayNumber = (isoDay: string) => Math.floor(Date.parse(`${isoDay}T00:00:00Z`) / DAY_MS);
 
+/** Hora local (0–23) en El Salvador. */
+export function salvadorHour(now: Date): number {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(now));
+}
+
+/** Los correos a un tercero externo solo salen en horario de oficina de El Salvador (8:00 a 16:59): la etapa cambia a medianoche y nadie quiere el aviso a las 00:25. */
+export function inSendWindow(now: Date): boolean {
+  const h = salvadorHour(now);
+  return h >= 8 && h < 17;
+}
+
 /** Días que faltan para la fecha límite (0 = vence hoy; negativo = ya venció). */
 export function daysLeft(dueDate: Date, now: Date): number {
   return dayNumber(dueDate.toISOString().slice(0, 10)) - dayNumber(salvadorDay(now));

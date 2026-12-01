@@ -56,6 +56,14 @@ export class PbcController {
     return this.service.findAllForOrg(user, page, limit, status);
   }
 
+  @Get('notices-status')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Si los correos automáticos al auditado (respuestas y recordatorios) están encendidos en este servidor' })
+  getNoticesStatus() {
+    return this.service.getNoticesStatus();
+  }
+
   @Get('by-audit/:auditId')
   @ApiBearerAuth()
   @Roles(UserRole.AUDITOR)

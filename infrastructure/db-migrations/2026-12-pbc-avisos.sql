@@ -1,9 +1,12 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- Portal PBC: avisos y recordatorios (docs/requerimientos-informacion-cliente-propuesta.md, fase F1)
--- Tres columnas nuevas en pbc_requests:
+-- Seis columnas nuevas en pbc_requests:
 --   clientNoticesEnabled  si el auditado recibe por correo las respuestas del equipo y los recordatorios de vencimiento
 --   reminderStage         última etapa de recordatorio enviada (0 = ninguna, 1 = 7 días antes, 2 = 3 días antes, 3 = el día, 4 = 3 días después)
 --   lastReminderAt        cuándo salió el último
+--   reminderFailures      intentos fallidos de enviar la etapa en curso (el scheduler se rinde tras 3)
+--   lastClientNoticeAt    último aviso «respuesta/rechazo» al auditado (máximo uno cada 10 minutos por solicitud)
+--   inviteSentAt          cuándo salió la invitación con el enlace (tope diario por organización)
 -- SOLO "EXPANDIR": columnas con valor por defecto; el código desplegado hoy no las conoce y sigue funcionando, así que este SQL se aplica
 -- ANTES del código nuevo. No hay paso de "contraer". NO usar `prisma db push`.
 -- Reversa: 2026-12-pbc-avisos.REVERSA.sql (después de volver al código anterior).
@@ -24,7 +27,10 @@ BEGIN
     ALTER TABLE "pbc_requests"
       ADD COLUMN "clientNoticesEnabled" BOOLEAN      NOT NULL DEFAULT true,
       ADD COLUMN "reminderStage"        INTEGER      NOT NULL DEFAULT 0,
-      ADD COLUMN "lastReminderAt"       TIMESTAMP(3);
+      ADD COLUMN "lastReminderAt"       TIMESTAMP(3),
+      ADD COLUMN "reminderFailures"     INTEGER      NOT NULL DEFAULT 0,
+      ADD COLUMN "lastClientNoticeAt"   TIMESTAMP(3),
+      ADD COLUMN "inviteSentAt"         TIMESTAMP(3);
 
     -- Las filas que ya existían: se apagan y se adelanta la etapa. El día de hoy se mide en El Salvador, igual que la aplicación.
     UPDATE "pbc_requests"
@@ -37,8 +43,5 @@ BEGIN
           ELSE 0 END;
   END IF;
 END $$;
-
--- El scheduler busca por estado y etapa.
-CREATE INDEX IF NOT EXISTS "pbc_requests_reminders_idx" ON "pbc_requests"("dueDate") WHERE "status" IN ('PENDING','OVERDUE') AND "reminderStage" < 4;
 
 COMMIT;

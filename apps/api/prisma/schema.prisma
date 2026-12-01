@@ -2314,6 +2314,9 @@ model PbcRequest {
   clientNoticesEnabled  Boolean   @default(true)
   reminderStage         Int       @default(0)
   lastReminderAt        DateTime?
+  reminderFailures      Int       @default(0) // intentos fallidos de enviar la etapa en curso (tope en pbc-reminders.scheduler.ts)
+  lastClientNoticeAt    DateTime? // último aviso «respuesta/rechazo» al auditado: máximo uno cada 10 minutos
+  inviteSentAt          DateTime? // cuándo salió la invitación con el enlace (tope diario por organización)
   fileUrls         Json             @default("[]")
   rejectionReason  String?
   submittedAt      DateTime?

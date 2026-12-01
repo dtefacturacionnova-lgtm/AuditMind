@@ -1,4 +1,4 @@
-import { daysLeft, dueSentence, LAST_REMINDER_STAGE, overdueCutoff, reminderStageFor, salvadorDay } from './pbc-reminders.util';
+import { daysLeft, dueSentence, inSendWindow, LAST_REMINDER_STAGE, overdueCutoff, reminderStageFor, salvadorDay, salvadorHour } from './pbc-reminders.util';
 
 const due = (day: string) => new Date(`${day}T00:00:00.000Z`); // así se guarda la fecha límite que elige el equipo
 
@@ -47,5 +47,14 @@ describe('Recordatorios del portal PBC · calendario', () => {
     expect(dueSentence(0)).toBe('vence hoy');
     expect(dueSentence(-1)).toBe('venció ayer');
     expect(dueSentence(-3)).toBe('venció hace 3 días');
+  });
+
+  it('el horario de envío es de 8:00 a 16:59 hora de El Salvador (UTC-6)', () => {
+    expect(salvadorHour(new Date('2026-12-04T06:25:00Z'))).toBe(0);
+    expect(salvadorHour(new Date('2026-12-04T14:00:00Z'))).toBe(8);
+    expect(inSendWindow(new Date('2026-12-04T13:59:00Z'))).toBe(false);
+    expect(inSendWindow(new Date('2026-12-04T14:00:00Z'))).toBe(true);
+    expect(inSendWindow(new Date('2026-12-04T22:59:00Z'))).toBe(true);
+    expect(inSendWindow(new Date('2026-12-04T23:00:00Z'))).toBe(false);
   });
 });

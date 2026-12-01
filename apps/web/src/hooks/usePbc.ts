@@ -77,6 +77,16 @@ export interface CreatePbcData {
 }
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
+/** ¿Están encendidos en el servidor los correos automáticos al auditado? Si no, la pantalla de nueva solicitud no promete recordatorios que no saldrán. */
+export function usePbcNoticesStatus(enabled = true) {
+  return useQuery<{ clientNoticesEnabled: boolean }>({
+    queryKey: ['pbc', 'notices-status'],
+    queryFn: () => apiClient.get('/pbc/notices-status'),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+}
+
 export function usePbcRequestsForOrg(filters?: {
   status?: PbcStatus;
   page?: number;

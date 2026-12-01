@@ -265,3 +265,25 @@ describe('Portal PBC · avisos (fase F1)', () => {
     expect(notifier.notifyClient).not.toHaveBeenCalled();
   });
 });
+
+describe('Portal PBC · «marcar vencidas» manual y estado de los avisos', () => {
+  it('el botón manual usa el mismo criterio que la tarea automática: solo pendientes y por día de El Salvador', async () => {
+    const updateMany = jest.fn(async () => ({ count: 2 }));
+    const svc = new PbcService({ pbcRequest: { updateMany } } as any, { get: () => '' } as any, {} as any, {} as any, { clientNoticesEnabled: () => false } as any);
+    expect(await svc.markOverdue({ ...user, role: 'AUDIT_MANAGER' } as any)).toEqual({ updated: 2 });
+    const { where, data } = (updateMany.mock.calls[0] as any[])[0];
+    expect(where.status).toBe('PENDING'); // una solicitud ya entregada NO pasa a vencida (le llegarían recordatorios a quien ya entregó)
+    expect(where.dueDate.lt).toBeInstanceOf(Date);
+    expect(where.dueDate.lt.getUTCHours()).toBe(0); // inicio de un día: el corte es por fecha, no por hora UTC
+    expect(where.organizationId).toBe(ORG);
+    expect(data).toEqual({ status: 'OVERDUE' });
+  });
+
+  it('informa si los correos automáticos al auditado están encendidos en el servidor', () => {
+    const { svc, notifier } = makeService();
+    (notifier as any).clientNoticesEnabled = jest.fn(() => true);
+    expect(svc.getNoticesStatus()).toEqual({ clientNoticesEnabled: true });
+    (notifier as any).clientNoticesEnabled = jest.fn(() => false);
+    expect(svc.getNoticesStatus()).toEqual({ clientNoticesEnabled: false });
+  });
+});

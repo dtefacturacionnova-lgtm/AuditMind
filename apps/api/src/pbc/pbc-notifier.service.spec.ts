@@ -10,7 +10,8 @@ const baseRequest = (o: Partial<NoticeRequest> = {}): NoticeRequest => ({
   clientNoticesEnabled: true, portalTokenEncrypted: encryptSecret(TOKEN, KEY), portalTokenExpiresAt: new Date(Date.now() + 86400000), portalLockCount: 0, ...o,
 });
 
-function setup(env: Record<string, string> = { ENCRYPTION_KEY: KEY, PBC_CLIENT_NOTICES_ENABLED: 'true' }, opts: { lead?: string | null; recent?: number; emailThrows?: boolean } = {}) {
+function setup(env: Record<string, string> = { ENCRYPTION_KEY: KEY, PBC_CLIENT_NOTICES_ENABLED: 'true' }, opts: { lead?: string | null; recent?: number; emailThrows?: boolean; lastNoticeAt?: Date | null; invitesToday?: number; notificationThrows?: boolean; auditOrg?: string } = {}) {
+  const reqUpdates: any[] = [];
   const notifications: any[] = [];
   const users: Record<string, any> = {
     'u-creador': { id: 'u-creador', email: 'creador@firma.com', organizationId: 'org1', active: true },
@@ -19,7 +20,20 @@ function setup(env: Record<string, string> = { ENCRYPTION_KEY: KEY, PBC_CLIENT_N
     'u-otra': { id: 'u-otra', email: 'otra@otra.com', organizationId: 'org2', active: true },
   };
   const prisma: any = {
-    audit: { findFirst: async () => ({ leadAuditorId: opts.lead === undefined ? 'u-lider' : opts.lead }) },
+    // Respeta el filtro: la auditoría solo se encuentra dentro de su organización.
+    audit: { findFirst: async ({ where }: any) => (where.organizationId === (opts.auditOrg ?? 'org1') ? { leadAuditorId: opts.lead === undefined ? 'u-lider' : opts.lead } : null) },
+    pbcRequest: {
+      // Aplica el turno de 10 minutos como lo hace la base: solo gana quien encuentra lastClientNoticeAt vacío o anterior al corte.
+      updateMany: async ({ where, data }: any) => {
+        const last = opts.lastNoticeAt ?? null;
+        const cutoff = where.OR?.[1]?.lastClientNoticeAt?.lt as Date | undefined;
+        const free = last === null || (cutoff !== undefined && last < cutoff);
+        if (free) { opts.lastNoticeAt = data.lastClientNoticeAt; reqUpdates.push(data); }
+        return { count: free ? 1 : 0 };
+      },
+      count: async () => opts.invitesToday ?? 0,
+      update: async ({ data }: any) => { reqUpdates.push(data); return data; },
+    },
     user: {
       findMany: async ({ where }: any) => Object.values(users).filter((u) => where.id.in.includes(u.id) && u.organizationId === where.organizationId && u.active === where.active),
       findUnique: async ({ where }: any) => users[where.id] ?? null,
@@ -27,7 +41,7 @@ function setup(env: Record<string, string> = { ENCRYPTION_KEY: KEY, PBC_CLIENT_N
     organization: { findUnique: async () => ({ name: 'Firma Auditora' }) },
     notification: {
       count: async () => opts.recent ?? 0,
-      create: async ({ data }: any) => { notifications.push(data); return data; },
+      create: async ({ data }: any) => { if (opts.notificationThrows) throw new Error('BD caída'); notifications.push(data); return data; },
     },
   };
   const sendOk = { sent: true, emailId: 'e1', error: null as string | null };
@@ -39,7 +53,7 @@ function setup(env: Record<string, string> = { ENCRYPTION_KEY: KEY, PBC_CLIENT_N
     sendPbcInvite: jest.fn(async () => sendOk),
   };
   const config: any = { get: (k: string, d?: string) => env[k] ?? d };
-  return { svc: new PbcNotifierService(prisma, config, email), email, notifications };
+  return { svc: new PbcNotifierService(prisma, config, email), email, notifications, reqUpdates };
 }
 
 describe('Avisos PBC al equipo', () => {
@@ -91,6 +105,26 @@ describe('Avisos PBC al equipo', () => {
   });
 });
 
+describe('Avisos PBC · aislamiento y fallos', () => {
+  it('una auditoría de otra organización no aporta líder (el filtro por organización se aplica de verdad)', async () => {
+    const { svc, notifications } = setup(undefined, { auditOrg: 'org-ajena' });
+    await svc.notifyTeam(baseRequest(), 'MESSAGE');
+    expect(notifications.map((n) => n.userId)).toEqual(['u-creador']); // sin auditoría visible, solo el creador
+  });
+
+  it('un líder de otra organización no recibe nada aunque aparezca como líder', async () => {
+    const { svc, notifications, email } = setup(undefined, { lead: 'u-otra' });
+    await svc.notifyTeam(baseRequest(), 'SUBMITTED');
+    expect(notifications.map((n) => n.userId)).toEqual(['u-creador']);
+    expect(email.sendPbcTeamNotice.mock.calls.map((c: any[]) => c[0])).toEqual(['creador@firma.com']);
+  });
+
+  it('si falla la base al crear la campana, no lanza (no rompe la entrega del auditado)', async () => {
+    const { svc } = setup(undefined, { notificationThrows: true });
+    await expect(svc.notifyTeam(baseRequest(), 'SUBMITTED')).resolves.toBeUndefined();
+  });
+});
+
 describe('Avisos PBC al auditado', () => {
   it('manda «tienes una respuesta» con el enlace de la solicitud y sin contenido', async () => {
     const { svc, email } = setup();
@@ -132,10 +166,42 @@ describe('Avisos PBC al auditado', () => {
 
   it('el recordatorio dice cuándo vence y marca si ya venció', async () => {
     const { svc, email } = setup();
-    await svc.sendReminder(baseRequest(), 3);
+    expect(await svc.sendReminder(baseRequest(), 3)).toBe('SENT');
     await svc.sendReminder(baseRequest(), -3);
     expect(email.sendPbcReminder.mock.calls[0][1]).toMatchObject({ when: 'vence en 3 días', overdue: false });
     expect(email.sendPbcReminder.mock.calls[1][1]).toMatchObject({ when: 'venció hace 3 días', overdue: true });
+  });
+
+  it('distingue «no correspondía enviar» (SKIPPED) de «debía salir y falló» (FAILED)', async () => {
+    expect(await setup({ ENCRYPTION_KEY: KEY }).svc.sendReminder(baseRequest(), 3)).toBe('SKIPPED'); //                interruptor apagado
+    expect(await setup().svc.sendReminder(baseRequest({ clientNoticesEnabled: false }), 3)).toBe('SKIPPED'); //        solicitud excluida
+    expect(await setup().svc.sendReminder(baseRequest({ portalLockCount: 99 }), 3)).toBe('SKIPPED'); //                enlace muerto
+    expect(await setup(undefined, { emailThrows: true }).svc.sendReminder(baseRequest(), 3)).toBe('FAILED'); //        el correo falló
+  });
+
+  it('un segundo aviso de respuesta dentro de 10 minutos no manda otro correo; pasado ese tiempo, sí', async () => {
+    const a = setup();
+    expect(await a.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(true);
+    expect(await a.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(false);
+    expect(await a.svc.notifyClient(baseRequest(), 'REJECTED')).toBe(false); // el turno es por solicitud, no por tipo
+    expect(a.email.sendPbcClientNotice).toHaveBeenCalledTimes(1);
+    const b = setup(undefined, { lastNoticeAt: new Date(Date.now() - 11 * 60 * 1000) });
+    expect(await b.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(true);
+  });
+
+  it('no avisa «tienes una respuesta» sobre una solicitud ya aceptada (el portal no deja contestar)', async () => {
+    const { svc, email } = setup();
+    expect(await svc.notifyClient(baseRequest({ status: 'ACCEPTED' as any }), 'RESPONSE')).toBe(false);
+    expect(email.sendPbcClientNotice).not.toHaveBeenCalled();
+  });
+
+  it('la invitación tiene tope diario por organización y deja constancia de cuándo salió', async () => {
+    const ok = setup(undefined, { invitesToday: 49 });
+    expect(await ok.svc.sendInvite(baseRequest(), TOKEN, 'A')).toBe(true);
+    expect(ok.reqUpdates.some((u) => u.inviteSentAt instanceof Date)).toBe(true);
+    const capped = setup(undefined, { invitesToday: 50 });
+    expect(await capped.svc.sendInvite(baseRequest(), TOKEN, 'A')).toBe(false);
+    expect(capped.email.sendPbcInvite).not.toHaveBeenCalled();
   });
 
   it('la invitación explícita sale aunque el interruptor de avisos automáticos esté apagado', async () => {

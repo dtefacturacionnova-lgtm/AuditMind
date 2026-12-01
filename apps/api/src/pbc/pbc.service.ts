@@ -14,6 +14,7 @@ import { decryptSecret, encryptSecret } from '../common/utils/signing-key.util';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { generateToken, hashToken } from '../signatures/signature-crypto.util';
 import { OTP_MAX_LOCKS } from '../signatures/otp-limits';
+import { overdueCutoff } from './pbc-reminders.util';
 
 /**
  * Vencimiento del enlace del portal público (decisión 2026-10-18): 30 días
@@ -350,13 +351,20 @@ export class PbcService {
     return { url: this.email.portalUrl(token), expiresAt: request.portalTokenExpiresAt };
   }
 
+  /** ¿Los correos automáticos al auditado están encendidos en este servidor? La pantalla de nueva solicitud lo usa para no prometer lo que no sale. */
+  getNoticesStatus() {
+    return { clientNoticesEnabled: this.notifier.clientNoticesEnabled() };
+  }
+
   async markOverdue(user: AuthUser) {
     const result = await this.prisma.pbcRequest.updateMany({
       where: {
         organizationId: user.organizationId,
         audit: visibleAuditWhere(user), // modo investigación (2026-10-25): no se tocan las solicitudes de una investigación ajena
-        dueDate: { lt: new Date() },
-        status:  { in: [PbcRequestStatus.PENDING, PbcRequestStatus.SUBMITTED] },
+        // Mismo criterio que la tarea automática (pbc-reminders.scheduler.ts): solo las PENDIENTES y por día de El Salvador. Una solicitud ya entregada
+        // espera la revisión del equipo; marcarla «vencida» le mandaría recordatorios a quien ya entregó.
+        dueDate: { lt: overdueCutoff(new Date()) },
+        status:  PbcRequestStatus.PENDING,
       },
       data: { status: PbcRequestStatus.OVERDUE },
     });

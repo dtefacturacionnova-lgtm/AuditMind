@@ -9,7 +9,10 @@ import { dueSentence } from './pbc-reminders.util';
 
 /** Lo que este servicio necesita saber de una solicitud (el resto del registro no hace falta). */
 export type NoticeRequest = Pick<PbcRequest, 'id' | 'organizationId' | 'auditId' | 'title' | 'createdById' | 'requestedToEmail' | 'requestedToName' | 'clientNoticesEnabled'>
-  & Partial<Pick<PbcRequest, 'portalTokenEncrypted' | 'portalTokenExpiresAt' | 'portalLockCount'>>;
+  & Partial<Pick<PbcRequest, 'status' | 'portalTokenEncrypted' | 'portalTokenExpiresAt' | 'portalLockCount'>>;
+
+/** `SKIPPED`: no correspondía enviarlo (apagado, sin enlace vigente); `FAILED`: debía salir y no salió (vale reintentar). */
+export type SendOutcome = 'SENT' | 'SKIPPED' | 'FAILED';
 
 export type TeamNotice = 'MESSAGE' | 'SUBMITTED';
 export type ClientNotice = 'RESPONSE' | 'REJECTED';
@@ -29,6 +32,10 @@ const TEAM_COPY: Record<TeamNotice, { title: string; body: (r: NoticeRequest) =>
 
 /** Un correo al equipo por solicitud y tipo cada tanto: si el auditado manda cinco mensajes seguidos, la campana los muestra todos pero el correo avisa una vez. */
 const TEAM_EMAIL_COOLDOWN_MS = 10 * 60 * 1000;
+/** Igual para el auditado: cinco respuestas seguidas del equipo son un solo correo «tienes una respuesta». */
+const CLIENT_NOTICE_COOLDOWN_MS = 10 * 60 * 1000;
+/** Tope de invitaciones por correo que una organización puede mandar al crear solicitudes en 24 h (`sendInvite` sale desde el dominio de la plataforma a cualquier dirección). */
+export const MAX_PBC_INVITES_PER_ORG_PER_DAY = 50;
 
 /**
  * Avisos del portal PBC (fase F1). Dos reglas que valen para todo lo de aquí:
@@ -101,12 +108,23 @@ export class PbcNotifierService {
     return creator?.email ?? undefined;
   }
 
-  /** Aviso al auditado de que el equipo respondió o rechazó. Devuelve si salió un correo. */
+  /**
+   * Aviso al auditado de que el equipo respondió o rechazó. Devuelve si salió un correo. Máximo uno cada 10 minutos por solicitud (el segundo
+   * aviso seguido no aporta nada), y ninguno si la solicitud ya fue aceptada: el portal ya no deja contestar.
+   */
   async notifyClient(r: NoticeRequest, kind: ClientNotice): Promise<boolean> {
     try {
       if (!this.clientNoticesEnabled() || !r.clientNoticesEnabled) return false;
+      if (kind === 'RESPONSE' && r.status === 'ACCEPTED') return false;
       const url = this.linkOf(r);
       if (!url) return false;
+      // Se reclama el turno ANTES de enviar y de forma condicional: dos respuestas casi simultáneas mandan un solo correo.
+      const now = new Date();
+      const claim = await this.prisma.pbcRequest.updateMany({
+        where: { id: r.id, OR: [{ lastClientNoticeAt: null }, { lastClientNoticeAt: { lt: new Date(now.getTime() - CLIENT_NOTICE_COOLDOWN_MS) } }] },
+        data: { lastClientNoticeAt: now },
+      });
+      if (claim.count === 0) return false;
       const res = await this.email.sendPbcClientNotice(r.requestedToEmail, {
         orgName: await this.orgName(r.organizationId), title: r.title, kind, portalUrl: url, replyTo: await this.replyTo(r),
       });
@@ -117,28 +135,37 @@ export class PbcNotifierService {
     }
   }
 
-  /** Recordatorio de vencimiento. Devuelve si salió un correo (el recordatorio solo se da por enviado si salió). */
-  async sendReminder(r: NoticeRequest, left: number): Promise<boolean> {
+  /** Recordatorio de vencimiento. `SENT` solo si el correo salió; `FAILED` si debía salir y no salió (el scheduler reintenta unas veces). */
+  async sendReminder(r: NoticeRequest, left: number): Promise<SendOutcome> {
     try {
-      if (!this.clientNoticesEnabled() || !r.clientNoticesEnabled) return false;
+      if (!this.clientNoticesEnabled() || !r.clientNoticesEnabled) return 'SKIPPED';
       const url = this.linkOf(r);
-      if (!url) return false;
+      if (!url) return 'SKIPPED';
       const res = await this.email.sendPbcReminder(r.requestedToEmail, {
         orgName: await this.orgName(r.organizationId), title: r.title, when: dueSentence(left), overdue: left < 0, portalUrl: url, replyTo: await this.replyTo(r),
       });
-      return res.sent;
+      return res.sent ? 'SENT' : 'FAILED';
     } catch (err) {
       this.logger.warn(`No se pudo enviar el recordatorio de la solicitud ${r.id}: ${(err as Error).message}`);
-      return false;
+      return 'FAILED';
     }
   }
 
-  /** Invitación explícita (la pidió el equipo al crear la solicitud): no depende del interruptor de avisos automáticos. */
+  /**
+   * Invitación explícita (la pidió el equipo al crear la solicitud): no depende del interruptor de avisos automáticos, pero sí tiene un tope diario
+   * por organización: sin él, cualquier auditor podría usar el formulario para mandar correos a direcciones ajenas desde el dominio de la plataforma.
+   */
   async sendInvite(r: NoticeRequest, token: string, auditTitle: string): Promise<boolean> {
     try {
+      const sentToday = await this.prisma.pbcRequest.count({ where: { organizationId: r.organizationId, inviteSentAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } } });
+      if (sentToday >= MAX_PBC_INVITES_PER_ORG_PER_DAY) {
+        this.logger.warn(`Tope diario de invitaciones PBC alcanzado en la organización ${r.organizationId}`);
+        return false;
+      }
       const res = await this.email.sendPbcInvite(r.requestedToEmail, {
         auditeeName: r.requestedToName ?? 'equipo', auditTitle, requestCount: 1, portalUrl: this.email.portalUrl(token),
       });
+      if (res.sent) await this.prisma.pbcRequest.update({ where: { id: r.id }, data: { inviteSentAt: new Date() } });
       return res.sent;
     } catch (err) {
       this.logger.warn(`No se pudo enviar la invitación de la solicitud ${r.id}: ${(err as Error).message}`);

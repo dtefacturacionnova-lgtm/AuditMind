@@ -103,25 +103,36 @@ describe('cliente del portal: subir y quitar archivos', () => {
 describe('pantallas: el portal sube archivos de verdad y el equipo los descarga', () => {
   const read = (...p: string[]) => readFileSync(join(__dirname, '..', '..', ...p), 'utf-8');
 
-  it('el portal ya no guarda nombres escritos a mano: sin campo de URL, sube cada archivo, los envía por id y avisa la regla', () => {
+  it('el portal ya no guarda nombres escritos a mano: sin campo de URL, sube cada archivo a su requerimiento, los envía por id y avisa la regla', () => {
     const page = read('app', 'portal', 'page.tsx');
+    const queueHook = read('hooks', 'usePortalUploadQueue.ts');
+    const drop = read('components', 'portal', 'PortalFiles.tsx');
     expect(page).not.toContain('pega una URL');
     expect(page).not.toContain('handleAddFile');
     expect(page).not.toContain('Los nombres de archivo quedarán registrados');
     expect(page).not.toMatch(/file\.name\]\)/); // antes: setFiles(prev => [...prev, file.name])
-    expect(page).toContain('uploadFile.mutateAsync(file)');
-    expect(page).toContain('fileIds: pending.length ? pending.map((f) => f.id) : undefined');
+    // la cola sube cada archivo a su requerimiento (o a la conversación general) con la API, nunca un nombre escrito a mano
+    expect(queueHook).toContain('portalApi.uploadItemFile(token, s, e.itemId, e.file)');
+    expect(queueHook).toContain('portalApi.uploadFile(token, s, e.file)');
+    // los adjuntos de un mensaje general viajan por id
+    expect(page).toContain('fileIds: generalPending.length ? generalPending.map((f) => f.id) : undefined');
     expect(page).toContain('accept={PORTAL_FILE_ACCEPT}');
+    expect(drop).toContain('accept={PORTAL_FILE_ACCEPT}');
     expect(page).toContain('PORTAL_FILE_RULE');
-    // no se puede enviar mientras algo se está subiendo
-    expect(page).toContain('|| uploading');
+    expect(drop).toContain('PORTAL_FILE_RULE');
+    // no se puede enviar un mensaje general mientras algo se está subiendo; ni entregar un requerimiento con subidas en curso (deliverProblem)
+    expect(page).toContain('|| generalBusy');
+    expect(read('components', 'portal', 'PortalItemCard.tsx')).toContain('uploadingCount: uploading');
   });
 
   it('el equipo descarga la copia limpia por la API autenticada y ve aparte los nombres de envíos anteriores', () => {
+    // F2: el tablero del equipo reparte la pantalla en componentes (`components/pbc/`); la descarga vive en `ReceivedFile` y los adjuntos de cada mensaje en `ConversationPanel`.
     const detail = read('app', 'dashboard', 'pbc', '[id]', 'page.tsx');
-    expect(detail).toContain('apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`');
-    expect(detail).toContain('receivedFileName(file.originalName, file.detectedType)');
+    const received = read('components', 'pbc', 'ReceivedFile.tsx');
+    const thread = read('components', 'pbc', 'ConversationPanel.tsx');
+    expect(received).toContain('apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`');
+    expect(received).toContain('receivedFileName(file.originalName, file.detectedType)');
     expect(detail).toContain('el portal anterior no guardaba el archivo');
-    expect(detail).toContain('filesOfMessage(request.files, msg.id)');
+    expect(thread).toContain('filesOfMessage(files, m.id)');
   });
 });

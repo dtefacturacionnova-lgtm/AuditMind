@@ -235,12 +235,12 @@ export class EmailService {
   }) {
     return this.send({
       to,
-      subject: `📋 ${escHtml(params.auditTitle)}: ${params.requestCount} solicitud(es) de información`,
+      subject: `📋 ${params.auditTitle}: ${params.requestCount} solicitud(es) de información`,
       body: {
         heading: `Hola ${params.auditeeName}`,
         paragraphs: [
           `Tienes <strong>${params.requestCount} solicitud${params.requestCount > 1 ? 'es' : ''} de información</strong> pendiente${params.requestCount > 1 ? 's' : ''} en la auditoría <strong>${escHtml(params.auditTitle)}</strong>.`,
-          `Por favor accede al portal PBC para revisar las solicitudes y cargar los soportes correspondientes. El portal es seguro y no requiere registro adicional.`,
+          `Por favor accede al portal PBC para revisar las solicitudes y cargar los soportes correspondientes. El portal es seguro y no requiere registro adicional: antes de entrar te pediremos un código de verificación que enviaremos a este mismo correo.`,
         ],
         ctaLabel: 'Abrir portal',
         ctaUrl:   params.portalUrl,
@@ -521,6 +521,60 @@ export class EmailService {
         ],
         ctaLabel: 'Abrir en Nova-AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
+      },
+    });
+  }
+
+  /** Aviso al equipo: el auditado escribió o entregó en el portal PBC. Sin el contenido del mensaje ni nombres de archivos. */
+  sendPbcTeamNotice(to: string, p: { title: string; who: string; action: string; panelPath: string }) {
+    return this.send({
+      to,
+      subject: `Novedad en el portal PBC: «${p.title}»`,
+      body: {
+        heading: 'Hay novedad en una solicitud PBC',
+        paragraphs: [
+          `${escHtml(p.who)} ${escHtml(p.action)} la solicitud «${escHtml(p.title)}».`,
+          'Por seguridad, el detalle no viaja en el correo: ábrelo en Nova-AudiTech.',
+        ],
+        ctaLabel: 'Abrir la solicitud',
+        ctaUrl: this.panelUrl(p.panelPath),
+      },
+    });
+  }
+
+  /** Aviso al auditado: el equipo auditor respondió o rechazó. Solo dice que hay novedad; el contenido se ve dentro del portal, tras el código. */
+  sendPbcClientNotice(to: string, p: { orgName: string; title: string; kind: 'RESPONSE' | 'REJECTED'; portalUrl: string; replyTo?: string }) {
+    const rejected = p.kind === 'REJECTED';
+    return this.send({
+      to,
+      replyTo: p.replyTo,
+      subject: `${rejected ? 'Tu entrega necesita ajustes' : 'Tienes una respuesta'}: ${p.title}`,
+      body: {
+        heading: rejected ? 'Tu entrega necesita ajustes' : 'Tienes una respuesta del equipo auditor',
+        paragraphs: [
+          `<strong>${escHtml(p.orgName)}</strong> ${rejected ? 'revisó tu entrega de' : 'te respondió sobre'} «${escHtml(p.title)}».`,
+          'Por seguridad, el detalle no viaja en el correo: ábrelo en el portal. Antes de verlo te pediremos un código de verificación que enviaremos a este mismo correo. El enlace es personal: no lo compartas.',
+        ],
+        ctaLabel: 'Abrir el portal',
+        ctaUrl: p.portalUrl,
+      },
+    });
+  }
+
+  /** Recordatorio de vencimiento (7, 3 y 0 días antes y 3 después). Mismo enlace de la solicitud; no se rota el token. */
+  sendPbcReminder(to: string, p: { orgName: string; title: string; when: string; overdue: boolean; portalUrl: string; replyTo?: string }) {
+    return this.send({
+      to,
+      replyTo: p.replyTo,
+      subject: `${p.overdue ? 'Solicitud vencida' : 'Recordatorio'}: ${p.title}`,
+      body: {
+        heading: p.overdue ? 'Tienes una solicitud de información vencida' : 'Te recordamos una solicitud de información pendiente',
+        paragraphs: [
+          `<strong>${escHtml(p.orgName)}</strong> espera tu respuesta a «${escHtml(p.title)}», que <strong>${escHtml(p.when)}</strong>.`,
+          'Por seguridad, antes de entrar te pediremos un código de verificación que enviaremos a este mismo correo. El enlace es personal: no lo compartas. Si ya la entregaste, ignora este mensaje.',
+        ],
+        ctaLabel: 'Abrir el portal',
+        ctaUrl: p.portalUrl,
       },
     });
   }

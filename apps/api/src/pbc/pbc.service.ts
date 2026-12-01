@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AUDITOR_FILE_SELECT, PbcFilesService } from './pbc-files.service';
+import { PbcNotifierService } from './pbc-notifier.service';
 import { CreatePbcRequestDto } from './dto/create-pbc-request.dto';
 import { AuthUser } from '../auth/jwt.strategy';
 import { PbcRequestStatus } from '@prisma/client';
@@ -59,6 +60,7 @@ export class PbcService {
     private config: ConfigService,
     private email: EmailService,
     private files: PbcFilesService,
+    private notifier: PbcNotifierService,
   ) {}
 
   /** Genera un token nuevo y devuelve el token en claro (para el enlace) junto con lo único que se guarda de él. */
@@ -99,7 +101,7 @@ export class PbcService {
   async create(dto: CreatePbcRequestDto, user: AuthUser) {
     await this.assertAuditVisible(dto.auditId, user);
 
-    const { stored } = this.issueToken();
+    const { token, stored } = this.issueToken();
     const created = await this.prisma.pbcRequest.create({
       data: {
         auditId:          dto.auditId,
@@ -113,12 +115,16 @@ export class PbcService {
         portalTokenExpiresAt: portalExpiry(new Date(dto.dueDate)),
         status:           PbcRequestStatus.PENDING,
         createdById:      user.id,
+        // Avisos automáticos al auditado (respuestas y recordatorios): sí, salvo que el equipo los desmarque (fase F1).
+        clientNoticesEnabled: dto.clientNoticesEnabled ?? true,
       },
       include: {
         audit: { select: { id: true, title: true } },
       },
     });
-    return withoutPortalSecrets(created);
+    // Invitación con el enlace: solo si el equipo la pidió. No rompe la creación si el correo no sale: el equipo sigue pudiendo copiar el enlace.
+    const inviteSent = dto.sendInvite ? await this.notifier.sendInvite(created, token, created.audit.title) : false;
+    return { ...withoutPortalSecrets(created), inviteSent };
   }
 
   async findAllForAudit(auditId: string, user: AuthUser) {
@@ -213,7 +219,7 @@ export class PbcService {
     if (request.audit.organizationId !== user.organizationId) throw new ForbiddenException();
     await this.assertAuditVisible(request.auditId, user);
 
-    return this.prisma.pbcMessage.create({
+    const message = await this.prisma.pbcMessage.create({
       data: {
         requestId:      id,
         senderEmail:    user.email,
@@ -224,6 +230,8 @@ export class PbcService {
         attachmentUrls: (attachmentUrls ?? []) as any,
       },
     });
+    await this.notifier.notifyClient(request, 'RESPONSE'); // «tienes una respuesta», sin el contenido; nunca rompe el envío
+    return message;
   }
 
   async getStats(auditId: string, user: AuthUser) {
@@ -285,6 +293,8 @@ export class PbcService {
         messages: { orderBy: { createdAt: 'asc' } },
       },
     });
+    // Al rechazar, el auditado debe enterarse (la solicitud vuelve a estar pendiente de su parte). Aceptar no genera aviso.
+    if (status === PbcRequestStatus.REJECTED) await this.notifier.notifyClient(request, 'REJECTED');
     return withoutPortalSecrets(updated);
   }
 

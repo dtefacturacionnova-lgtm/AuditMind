@@ -42,7 +42,11 @@ function CreatePbcModal({
     assignedToEmail:  '',
     assignedToName:   '',
     dueDate:          '',
+    sendInvite:       false,
+    clientNoticesEnabled: true,
   });
+  // Si el equipo pidió enviar la invitación, el resultado se muestra antes de cerrar: «no salió» no puede pasar desapercibido.
+  const [inviteFailed, setInviteFailed] = useState(false);
   const create = useCreatePbcRequest();
   const fixedAudit = useAudit(fixedAuditId ?? '');
   const audits = useAudits({ limit: 100 });
@@ -53,9 +57,10 @@ function CreatePbcModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await create.mutateAsync({ ...form, auditId });
+      const created = await create.mutateAsync({ ...form, auditId });
+      setForm({ auditId: '', title: '', description: '', assignedToEmail: '', assignedToName: '', dueDate: '', sendInvite: false, clientNoticesEnabled: true });
+      if (form.sendInvite && !created.inviteSent) { setInviteFailed(true); return; }
       onClose();
-      setForm({ auditId: '', title: '', description: '', assignedToEmail: '', assignedToName: '', dueDate: '' });
     } catch (err) {
       // error shown inline
     }
@@ -69,6 +74,28 @@ function CreatePbcModal({
   );
 
   const inputCls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
+
+  if (inviteFailed) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 mx-4" role="alert">
+          <h2 className="text-base font-semibold text-gray-800 mb-2">La solicitud se creó, pero el correo no salió</h2>
+          <p className="text-sm text-gray-600 mb-4">
+            No se pudo enviar la invitación al auditado. La solicitud existe: copia el enlace desde el listado y envíaselo tú, o vuelve a intentarlo más tarde.
+          </p>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => { setInviteFailed(false); onClose(); }}
+              className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -141,6 +168,27 @@ function CreatePbcModal({
               className={inputCls}
             />
           )}
+
+          <div className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={!!form.sendInvite}
+                onChange={e => setForm(p => ({ ...p, sendInvite: e.target.checked }))}
+                className="mt-0.5"
+              />
+              <span>Enviar ahora al auditado el correo con el enlace del portal<span className="block text-xs text-gray-500">Si no, copia el enlace desde el listado y envíalo tú.</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={form.clientNoticesEnabled !== false}
+                onChange={e => setForm(p => ({ ...p, clientNoticesEnabled: e.target.checked }))}
+                className="mt-0.5"
+              />
+              <span>Avisar al auditado por correo de respuestas y vencimientos<span className="block text-xs text-gray-500">Recordatorios 7, 3 y 0 días antes de la fecha límite y 3 días después, y aviso cuando el equipo responde o rechaza. Los correos no llevan el contenido: solo invitan a entrar al portal.</span></span>
+            </label>
+          </div>
 
           {create.isError && (
             <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">

@@ -225,3 +225,35 @@ El tamaño es relativo (S ≈ 2–3 días de trabajo, M ≈ una semana, L ≈ do
 - No es una firma certificada ni cambia el alcance legal de la constancia (sigue siendo firma electrónica simple con evidencia).
 - No cambia lo que ve el equipo del dashboard fuera de esta sección; solo agrega.
 - No incluye mensajería en tiempo real (chat en vivo). El canal es asíncrono, como el correo con trazabilidad.
+
+---
+
+## 12. Fase F1 (avisos) — construida
+
+Estado: construida y probada con la BD simulada (2026-12-01). **No desplegada**: antes hay que aplicar `infrastructure/db-migrations/2026-12-pbc-avisos.sql`.
+
+**Qué hace**
+
+| Evento | Quién | Canal |
+|---|---|---|
+| El auditado escribe o entrega | Quien creó la solicitud y el auditor líder de la auditoría | Campana + correo (un correo por solicitud cada 10 min; la campana muestra todos) |
+| El equipo responde | El auditado | Correo «Tienes una respuesta» |
+| El equipo rechaza | El auditado | Correo «Tu entrega necesita ajustes» (aceptar no genera aviso) |
+| 7, 3 y 0 días antes de la fecha límite y 3 días después | El auditado | Correo de recordatorio |
+| Pendiente después de su fecha límite | — | Pasa sola a «Vencida» (cada hora) |
+| Crear la solicitud | El auditado, **solo si el equipo marca «Enviar ahora»** | Invitación con el enlace |
+
+Ningún correo lleva el contenido del mensaje ni nombres de archivos; todos remiten al portal (donde el auditado aún debe poner su código) o al panel. Un correo que falla nunca rompe la acción que lo dispara.
+
+**Decisiones que tomé y conviene que confirmes**
+
+1. **Interruptor `PBC_CLIENT_NOTICES_ENABLED` (apagado de fábrica).** Los correos al auditado son mensajes automáticos a un tercero externo: se encienden a propósito, como la firma. La campana, el correo al equipo y el paso a «Vencida» no dependen de él.
+2. **Las solicitudes que ya existen quedan con los avisos al auditado apagados** (`clientNoticesEnabled = false` en el SQL) y con la etapa de recordatorio adelantada. Así nadie recibe de golpe recordatorios de algo que se creó antes de que existieran. Las solicitudes nuevas nacen activadas y el formulario permite desmarcarlo.
+3. **«El gerente» = el auditor líder de la auditoría** (`leadAuditorId`): es el único responsable que el modelo guarda. Si prefieres que reciban también los gerentes de auditoría de la organización, es un cambio de una línea, pero cada entrega avisaría a varias personas.
+4. **Solo pasan solas a «Vencida» las pendientes.** Una solicitud ya entregada espera la revisión del equipo: eso no es atraso del auditado. (El botón manual «marcar vencidas» sigue marcando también las entregadas; no lo toqué.)
+5. **Los recordatorios solo salen si hay un enlace vigente** (no vencido ni bloqueado): un aviso con un enlace muerto confunde más que no avisar. Si el sistema estuvo caído, salta a la etapa que toca hoy en vez de mandar las atrasadas una tras otra. No se recuerda una solicitud con menos de 24 horas.
+6. **La fecha límite se mide en días de El Salvador**, no en UTC.
+
+**Cómo encenderlo (después del SQL y del despliegue):** poner `PBC_CLIENT_NOTICES_ENABLED=true` en `/home/deploy/auditmind/.env` y `pm2 reload auditmind-api --update-env`. Apagarlo: quitarlo o ponerlo en `false` y recargar.
+
+**Archivos:** `pbc/pbc-notifier.service.ts`, `pbc/pbc-reminders.scheduler.ts`, `pbc/pbc-reminders.util.ts`, tres plantillas nuevas en `email/email.service.ts`, `ecosystem.config.cjs`, formulario de `dashboard/pbc/page.tsx`.

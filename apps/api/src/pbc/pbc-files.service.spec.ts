@@ -332,7 +332,7 @@ describe('PbcService.downloadFile: solo el equipo de la organización dueña, co
       audit: { findFirst: async ({ where }: any) => (where.id === 'aud1' && where.organizationId === 'org1' ? audit : null) },
     };
     const files: any = { readSafeCopy: jest.fn(async (f: any) => ({ name: downloadName(f.originalName), data: Buffer.from('%PDF-') })) };
-    return { svc: new PbcService(prisma, { get: () => '' } as any, {} as any, files), files };
+    return { svc: new PbcService(prisma, { get: () => '' } as any, {} as any, files, { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) } as any), files };
   };
 
   it('entrega la copia limpia al usuario de la organización', async () => {

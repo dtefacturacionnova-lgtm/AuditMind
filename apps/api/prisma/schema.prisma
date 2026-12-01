@@ -2308,6 +2308,12 @@ model PbcRequest {
   portalOtpLastSentAt   DateTime?
   portalLockedUntil     DateTime?
   portalLockCount       Int       @default(0) // bloqueos desde la última vez que se generó el enlace
+  // Avisos automáticos al auditado (docs/requerimientos-informacion-cliente-propuesta.md, fase F1; SQL: 2026-12-pbc-avisos.sql).
+  // `clientNoticesEnabled`: false = no recibe respuestas ni recordatorios por correo (las solicitudes anteriores a F1 quedan en false).
+  // `reminderStage`: última etapa de recordatorio enviada (1 = 7 días antes, 2 = 3 días antes, 3 = el día, 4 = 3 días después).
+  clientNoticesEnabled  Boolean   @default(true)
+  reminderStage         Int       @default(0)
+  lastReminderAt        DateTime?
   fileUrls         Json             @default("[]")
   rejectionReason  String?
   submittedAt      DateTime?

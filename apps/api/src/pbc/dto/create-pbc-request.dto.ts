@@ -42,6 +42,16 @@ export class CreatePbcRequestDto {
   @IsOptional()
   @StrictBoolean()
   isConfidential?: boolean;
+
+  @ApiPropertyOptional({ default: false, description: 'Enviar ahora al auditado el correo con el enlace del portal' })
+  @IsOptional()
+  @StrictBoolean()
+  sendInvite?: boolean;
+
+  @ApiPropertyOptional({ default: true, description: 'El auditado recibe por correo las respuestas del equipo y los recordatorios de vencimiento' })
+  @IsOptional()
+  @StrictBoolean()
+  clientNoticesEnabled?: boolean;
 }
 
 // Lo que escribe el auditado en el portal PÚBLICO: se acota el tamaño de todo (sin login, cualquiera con el enlace puede enviar).

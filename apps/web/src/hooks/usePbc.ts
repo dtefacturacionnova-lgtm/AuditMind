@@ -70,6 +70,10 @@ export interface CreatePbcData {
   assignedToEmail: string;
   assignedToName?: string;
   dueDate: string;
+  /** Enviar ahora al auditado el correo con el enlace del portal. */
+  sendInvite?: boolean;
+  /** El auditado recibe por correo las respuestas del equipo y los recordatorios de vencimiento (por defecto sí). */
+  clientNoticesEnabled?: boolean;
 }
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
@@ -138,7 +142,7 @@ export function usePortalRequest(token: string | null, session: string | null) {
 export function useCreatePbcRequest() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreatePbcData) => apiClient.post<PbcRequest>('/pbc', data),
+    mutationFn: (data: CreatePbcData) => apiClient.post<PbcRequest & { inviteSent?: boolean }>('/pbc', data),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['pbc', 'org'] });
       qc.invalidateQueries({ queryKey: ['pbc', 'audit', res.auditId] });

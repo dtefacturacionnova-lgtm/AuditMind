@@ -26,7 +26,7 @@ function fakePrisma(audit: { isInvestigationMode: boolean; team: Array<{ userId:
     rows, messages, sessions,
     audit: { findFirst: async ({ where }: any) => (where.id === 'aud1' && where.organizationId === ORG ? { id: 'aud1', ...audit } : null) },
     pbcRequest: {
-      create: async ({ data }: any) => { const r = { id: `p${++n}`, createdAt: new Date(), updatedAt: new Date(), fileUrls: [], ...data, audit: { id: data.auditId, title: 'Auditoría' } }; rows.push(r); return { ...r }; },
+      create: async ({ data }: any) => { const r = { id: `p${++n}`, createdAt: new Date(), updatedAt: new Date(), fileUrls: [], ...data, audit: { id: data.auditId, title: 'Auditoría', organizationId: data.organizationId } }; rows.push(r); return { ...r }; },
       findUnique: async ({ where, select }: any) => { const r = rows.find((x) => (where.id ? x.id === where.id : x.portalTokenHash === where.portalTokenHash)); return r ? project(r, select) : null; },
       findFirst: async ({ where, select }: any) => { const r = rows.find((x) => match(x, where)); return r ? project(r, select) : null; },
       findMany: async ({ where }: any) => rows.filter((x) => match(x, where)).map((r) => ({ ...r, messages: [] })),
@@ -51,7 +51,8 @@ function makeService(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, audi
   const config = { get: (k: string, d?: string) => env[k] ?? d } as any;
   const email = { portalUrl: (t: string) => `https://app.test/portal#${t}` } as any;
   const files = { readSafeCopy: jest.fn() } as any;
-  return { svc: new PbcService(prisma as any, config, email, files), prisma, files };
+  const notifier = { notifyClient: jest.fn().mockResolvedValue(true), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(true) };
+  return { svc: new PbcService(prisma as any, config, email, files, notifier as any), prisma, files, notifier };
 }
 const tokenOf = (url: string) => url.split('#')[1];
 const dto = { auditId: 'aud1', title: 'Estados de cuenta', assignedToEmail: 'a@b.com', dueDate: '2030-01-31' } as any;
@@ -202,7 +203,65 @@ describe('Portal PBC · el equipo auditor y su organización', () => {
   it('con otra ENCRYPTION_KEY la copia no se puede descifrar (la BD sola no revela el enlace)', async () => {
     const { svc, prisma } = makeService();
     await svc.create(dto, user);
-    const other = new PbcService(prisma as any, { get: (k: string, d?: string) => (k === 'ENCRYPTION_KEY' ? 'otra-clave' : d) } as any, { portalUrl: (t: string) => t } as any, {} as any);
+    const other = new PbcService(prisma as any, { get: (k: string, d?: string) => (k === 'ENCRYPTION_KEY' ? 'otra-clave' : d) } as any, { portalUrl: (t: string) => t } as any, {} as any, { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) } as any);
     await expect(other.getPortalLink(prisma.rows[0].id, user)).rejects.toBeInstanceOf(ConflictException);
+  });
+});
+
+describe('Portal PBC · avisos (fase F1)', () => {
+  const auditor = { ...user, role: 'AUDIT_MANAGER' } as any;
+
+  it('crear sin pedirlo NO manda la invitación; con sendInvite sí, con el token del enlace y el título de la auditoría', async () => {
+    const a = makeService();
+    const r1: any = await a.svc.create(dto, user);
+    expect(a.notifier.sendInvite).not.toHaveBeenCalled();
+    expect(r1.inviteSent).toBe(false);
+
+    const b = makeService();
+    const r2: any = await b.svc.create({ ...dto, sendInvite: true }, user);
+    expect(b.notifier.sendInvite).toHaveBeenCalledTimes(1);
+    const [req, token, auditTitle] = b.notifier.sendInvite.mock.calls[0];
+    expect(req.requestedToEmail).toBe('a@b.com');
+    expect(token).toMatch(/\S{20,}/);
+    expect(auditTitle).toBeDefined();
+    expect(r2.inviteSent).toBe(true);
+    expect(JSON.stringify(r2)).not.toContain(token); // el token no sale en la respuesta
+  });
+
+  it('si el correo de la invitación no sale, la solicitud se crea igual y se informa inviteSent=false', async () => {
+    const { svc, notifier } = makeService();
+    notifier.sendInvite.mockResolvedValueOnce(false);
+    const r: any = await svc.create({ ...dto, sendInvite: true }, user);
+    expect(r.id).toBeDefined();
+    expect(r.inviteSent).toBe(false);
+  });
+
+  it('los avisos al auditado nacen activados salvo que el equipo los desmarque', async () => {
+    const { svc, prisma } = makeService();
+    await svc.create(dto, user);
+    await svc.create({ ...dto, clientNoticesEnabled: false }, user);
+    expect(prisma.rows.map((r: any) => r.clientNoticesEnabled)).toEqual([true, false]);
+  });
+
+  it('una respuesta del equipo avisa al auditado; el aviso no cambia lo que devuelve', async () => {
+    const { svc, prisma, notifier } = makeService();
+    const created: any = await svc.create(dto, user);
+    const msg = await svc.addAuditorMessage(created.id, auditor, 'Falta la página 3');
+    expect(msg).toMatchObject({ content: 'Falta la página 3', isAuditor: true });
+    expect(notifier.notifyClient).toHaveBeenCalledWith(expect.objectContaining({ id: created.id }), 'RESPONSE');
+    expect(prisma.messages).toHaveLength(1);
+  });
+
+  it('rechazar avisa al auditado (una sola vez, aunque haya nota); aceptar no avisa', async () => {
+    const { svc, notifier } = makeService();
+    const a: any = await svc.create(dto, user);
+    await svc.review(a.id, 'REJECTED' as any, 'Falta firma', auditor);
+    expect(notifier.notifyClient).toHaveBeenCalledTimes(1);
+    expect(notifier.notifyClient).toHaveBeenCalledWith(expect.objectContaining({ id: a.id }), 'REJECTED');
+
+    const b: any = await svc.create(dto, user);
+    notifier.notifyClient.mockClear();
+    await svc.review(b.id, 'ACCEPTED' as any, 'Todo en orden', auditor);
+    expect(notifier.notifyClient).not.toHaveBeenCalled();
   });
 });

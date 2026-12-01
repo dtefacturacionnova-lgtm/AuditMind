@@ -97,6 +97,10 @@ module.exports = {
         // y recargando (pm2 reload ... --update-env). Es el interruptor para abrir/cerrar la superficie pública.
         SIGNATURES_PUBLIC_ENABLED: e.SIGNATURES_PUBLIC_ENABLED,
         SIGNATURE_TSA_URLS:        e.SIGNATURE_TSA_URLS, // opcional; por defecto DigiCert y Sectigo
+        // Avisos automáticos al AUDITADO del portal PBC (respuestas del equipo, rechazos y recordatorios de vencimiento; docs/requerimientos-informacion-cliente-propuesta.md, fase F1).
+        // APAGADOS por defecto: son correos a un tercero externo. Se encienden poniendo PBC_CLIENT_NOTICES_ENABLED=true en /home/deploy/auditmind/.env
+        // y recargando el API (pm2 reload auditmind-api --update-env). La campana y el correo al EQUIPO, y el paso automático a «vencida», no dependen de esto.
+        PBC_CLIENT_NOTICES_ENABLED: e.PBC_CLIENT_NOTICES_ENABLED || '',
         // Página pública de precios (/precios): APAGADA por defecto (responde 404). Se publica poniendo PUBLIC_PRICING_ENABLED=true en
         // /home/deploy/auditmind/.env y recargando el API (pm2 reload auditmind-api --update-env). Los precios salen de los planes (editor del
         // superadmin) y los botones de contacto de la página usan SALES_CONTACT_EMAIL y/o SALES_CONTACT_WHATSAPP (con país, solo dígitos);

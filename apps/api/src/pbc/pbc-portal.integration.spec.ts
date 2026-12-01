@@ -38,8 +38,8 @@ suite('portal PBC contra Postgres real', () => {
     };
     // PbcFilesService real sobre la base real; la subida de archivos (Storage, antivirus) no se ejerce aquí, tiene su propio spec.
     const files = new PbcFilesService(prisma as any, {} as any, {} as any, {} as any);
-    portal = new PbcPortalService(prisma as any, config, email, files);
-    team = new PbcService(prisma as any, config, email, files);
+    portal = new PbcPortalService(prisma as any, config, email, files, { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) } as any);
+    team = new PbcService(prisma as any, config, email, files, { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) } as any);
   });
   afterAll(async () => { await prisma?.$disconnect(); });
   beforeEach(() => { codes.length = 0; emailsSent = 0; });

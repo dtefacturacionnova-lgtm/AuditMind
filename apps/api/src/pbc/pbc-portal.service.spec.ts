@@ -78,8 +78,9 @@ function build(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, emailOk = 
   const config: any = { get: (k: string, d?: string) => env[k] ?? d };
   // Los archivos tienen su propio spec (pbc-files.service.spec.ts): aquí solo se comprueba que el portal les pasa lo que corresponde.
   const files: any = { attachToMessage: jest.fn(async () => 0), markSubmitted: jest.fn(async () => 0), accept: jest.fn(), removePending: jest.fn(async () => true) };
-  const portal = new PbcPortalService(prisma, config, email, files);
-  const team = new PbcService(prisma, config, email, files);
+  const notifier: any = { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) };
+  const portal = new PbcPortalService(prisma, config, email, files, notifier);
+  const team = new PbcService(prisma, config, email, files, notifier);
 
   const addRequest = (over: Partial<any> = {}) => {
     const token = generateToken();
@@ -97,7 +98,7 @@ function build(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, emailOk = 
     return { r, token };
   };
   const wrongCode = () => { let c = '000000'; while (codes.at(-1) === c) c = '999999'; return c; };
-  return { prisma, portal, team, email, files, codes, requests, sessions, events, messages, calls, addRequest, wrongCode };
+  return { prisma, portal, team, email, files, notifier, codes, requests, sessions, events, messages, calls, addRequest, wrongCode };
 }
 
 /** Pide un código y acierta: devuelve la sesión. */
@@ -350,6 +351,26 @@ describe('Portal PBC · el enlace y la sesión', () => {
     await expect(h.portal.submit(token, s.sessionToken)).rejects.toThrow(/ya fue enviada/);
     r.status = 'ACCEPTED';
     await expect(h.portal.addMessage(token, s.sessionToken, 'otra')).rejects.toThrow(/ya fue aceptada/);
+  });
+
+  it('un mensaje y una entrega del auditado avisan al equipo (con la solicitud); un intento rechazado no avisa', async () => {
+    const h = build(); const { r, token } = h.addRequest();
+    const s = await login(h, token);
+    await h.portal.addMessage(token, s.sessionToken, 'Hola');
+    expect(h.notifier.notifyTeam).toHaveBeenLastCalledWith(expect.objectContaining({ id: r.id }), 'MESSAGE');
+    await h.portal.submit(token, s.sessionToken);
+    expect(h.notifier.notifyTeam).toHaveBeenLastCalledWith(expect.objectContaining({ id: r.id }), 'SUBMITTED');
+    expect(h.notifier.notifyTeam).toHaveBeenCalledTimes(2);
+    await expect(h.portal.submit(token, s.sessionToken)).rejects.toThrow(/ya fue enviada/);
+    expect(h.notifier.notifyTeam).toHaveBeenCalledTimes(2); // la entrega repetida no genera un segundo aviso
+  });
+
+  it('una solicitud ya aceptada rechaza el mensaje y no avisa al equipo', async () => {
+    const h = build(); const { r, token } = h.addRequest();
+    const s = await login(h, token);
+    r.status = 'ACCEPTED';
+    await expect(h.portal.addMessage(token, s.sessionToken, 'tarde')).rejects.toThrow(/ya fue aceptada/);
+    expect(h.notifier.notifyTeam).not.toHaveBeenCalled();
   });
 
   it('si el equipo acepta la solicitud justo entre la autorización y la escritura, el mensaje se rechaza y no se crea nada (se vuelve a comprobar bajo el bloqueo)', async () => {

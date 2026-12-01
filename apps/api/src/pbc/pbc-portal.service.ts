@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { PbcRequest, PbcRequestStatus, PbcPortalSession, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { PbcNotifierService } from './pbc-notifier.service';
 import { PORTAL_FILE_SELECT, PbcFilesService } from './pbc-files.service';
 import { ClientInfo } from '../signatures/request-info.util';
 import {
@@ -60,6 +61,7 @@ export class PbcPortalService {
     private readonly config: ConfigService,
     private readonly email: EmailService,
     private readonly files: PbcFilesService,
+    private readonly notifier: PbcNotifierService,
   ) {}
 
   // ═══ Resolución del enlace y la sesión ══════════════════════════════════════
@@ -274,7 +276,7 @@ export class PbcPortalService {
     if (r.status === PbcRequestStatus.ACCEPTED) {
       throw new BadRequestException('Esta solicitud ya fue aceptada y no acepta más mensajes');
     }
-    return this.prisma.$transaction(async (tx) => {
+    const message = await this.prisma.$transaction(async (tx) => {
       // Se vuelve a comprobar bajo el bloqueo: el equipo pudo aceptar la solicitud entre la autorización y aquí.
       const cur = await this.lockRow(tx, r.id);
       if (cur.status === PbcRequestStatus.ACCEPTED) throw new BadRequestException('Esta solicitud ya fue aceptada y no acepta más mensajes');
@@ -290,6 +292,8 @@ export class PbcPortalService {
       await this.files.attachToMessage(tx, r.id, fileIds, message.id);
       return message;
     }, TX_OPTIONS);
+    await this.notifier.notifyTeam(r, 'MESSAGE'); // campana + correo al equipo; nunca rompe la respuesta al auditado
+    return message;
   }
 
   /** Entrega. Los archivos pendientes forman parte de ella (y cuelgan del mensaje de notas, si el auditado escribió alguna). */
@@ -298,7 +302,7 @@ export class PbcPortalService {
     if (r.status === PbcRequestStatus.ACCEPTED) throw new BadRequestException('Esta solicitud ya fue aceptada');
     if (r.status === PbcRequestStatus.SUBMITTED) throw new BadRequestException('La solicitud ya fue enviada anteriormente');
 
-    return this.prisma.$transaction(async (tx) => {
+    const submitted = await this.prisma.$transaction(async (tx) => {
       const cur = await this.lockRow(tx, r.id);
       if (cur.status === PbcRequestStatus.ACCEPTED || cur.status === PbcRequestStatus.SUBMITTED) {
         throw new BadRequestException('La solicitud ya fue enviada anteriormente');
@@ -321,6 +325,8 @@ export class PbcPortalService {
         select: PORTAL_SELECT,
       });
     }, TX_OPTIONS);
+    await this.notifier.notifyTeam(r, 'SUBMITTED');
+    return submitted;
   }
 
   // ═══ Archivos ═══════════════════════════════════════════════════════════════

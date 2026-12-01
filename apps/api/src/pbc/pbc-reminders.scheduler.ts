@@ -63,9 +63,12 @@ export class PbcRemindersScheduler {
       const rows = await this.prisma.pbcRequest.findMany({
         where: {
           id: { gt: after },
-          status: { in: [PbcRequestStatus.PENDING, PbcRequestStatus.OVERDUE] },
-          // Quien ya entregó no es destinatario: aunque el estado quedara en «vencida» por otra vía.
-          submittedAt: null,
+          // Pendientes y vencidas que nunca entregó (si ya entregó no es destinatario, aunque el estado quedara en «vencida» por otra vía), y las RECHAZADAS:
+          // el rechazo reabre la solicitud y el auditado debe corregirla.
+          OR: [
+            { status: { in: [PbcRequestStatus.PENDING, PbcRequestStatus.OVERDUE] }, submittedAt: null },
+            { status: PbcRequestStatus.REJECTED },
+          ],
           clientNoticesEnabled: true,
           reminderStage: { lt: LAST_REMINDER_STAGE },
           portalTokenEncrypted: { not: null },

@@ -232,7 +232,7 @@ export default function PbcDetailPage() {
 
   const st = PBC_STATUS_CONFIG[request.status];
   const messages = request.messages ?? [];
-  const isOverdue = request.status !== 'ACCEPTED' && request.status !== 'REJECTED' && new Date(request.dueDate) < new Date();
+  const isOverdue = request.status !== 'ACCEPTED' && new Date(request.dueDate) < new Date();
   const canReview = request.status === 'SUBMITTED';
 
   return (
@@ -261,7 +261,7 @@ export default function PbcDetailPage() {
               <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-start gap-2">
                 <XCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm text-red-700 font-medium">Solicitud rechazada</p>
+                  <p className="text-sm text-red-700 font-medium">Solicitud rechazada — esperando la corrección del auditado</p>
                   {request.rejectionReason && (
                     <p className="text-xs text-red-600 mt-0.5">{request.rejectionReason}</p>
                   )}

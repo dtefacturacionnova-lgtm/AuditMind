@@ -365,6 +365,17 @@ describe('Portal PBC · el enlace y la sesión', () => {
     expect(h.notifier.notifyTeam).toHaveBeenCalledTimes(2); // la entrega repetida no genera un segundo aviso
   });
 
+  it('una solicitud RECHAZADA queda abierta: el auditado puede escribir, corregir y volver a entregar (y el equipo recibe el aviso)', async () => {
+    const h = build(); const { r, token } = h.addRequest({ status: 'REJECTED', rejectionReason: 'Falta firma', submittedAt: new Date(Date.now() - DAY) });
+    const s = await login(h, token);
+    await h.portal.addMessage(token, s.sessionToken, 'Adjunto la versión corregida', ['file2']);
+    expect(h.notifier.notifyTeam).toHaveBeenLastCalledWith(expect.objectContaining({ id: r.id }), 'MESSAGE');
+    await h.portal.submit(token, s.sessionToken, 'Corregido');
+    expect(r.status).toBe('SUBMITTED'); // vuelve a la cola de revisión del equipo
+    expect(r.submittedAt.getTime()).toBeGreaterThan(Date.now() - 60000); // fecha de la NUEVA entrega
+    expect(h.notifier.notifyTeam).toHaveBeenLastCalledWith(expect.objectContaining({ id: r.id }), 'SUBMITTED');
+  });
+
   it('una solicitud ya aceptada rechaza el mensaje y no avisa al equipo', async () => {
     const h = build(); const { r, token } = h.addRequest();
     const s = await login(h, token);

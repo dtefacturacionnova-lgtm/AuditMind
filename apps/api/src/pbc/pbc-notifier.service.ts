@@ -109,8 +109,9 @@ export class PbcNotifierService {
   }
 
   /**
-   * Aviso al auditado de que el equipo respondió o rechazó. Devuelve si salió un correo. Máximo uno cada 10 minutos por solicitud (el segundo
-   * aviso seguido no aporta nada), y ninguno si la solicitud ya fue aceptada: el portal ya no deja contestar.
+   * Aviso al auditado de que el equipo respondió o rechazó. Devuelve si salió un correo. Las RESPUESTAS salen como máximo una cada 10 minutos por
+   * solicitud (la segunda seguida no aporta nada) y ninguna si ya fue aceptada (el portal ya no deja contestar). El RECHAZO nunca se frena: es la
+   * orden de corregir, y una respuesta enviada minutos antes no debe tragárselo.
    */
   async notifyClient(r: NoticeRequest, kind: ClientNotice): Promise<boolean> {
     try {
@@ -121,7 +122,9 @@ export class PbcNotifierService {
       // Se reclama el turno ANTES de enviar y de forma condicional: dos respuestas casi simultáneas mandan un solo correo.
       const now = new Date();
       const claim = await this.prisma.pbcRequest.updateMany({
-        where: { id: r.id, OR: [{ lastClientNoticeAt: null }, { lastClientNoticeAt: { lt: new Date(now.getTime() - CLIENT_NOTICE_COOLDOWN_MS) } }] },
+        where: kind === 'REJECTED'
+          ? { id: r.id }
+          : { id: r.id, OR: [{ lastClientNoticeAt: null }, { lastClientNoticeAt: { lt: new Date(now.getTime() - CLIENT_NOTICE_COOLDOWN_MS) } }] },
         data: { lastClientNoticeAt: now },
       });
       if (claim.count === 0) return false;

@@ -27,7 +27,7 @@ function setup(env: Record<string, string> = { ENCRYPTION_KEY: KEY, PBC_CLIENT_N
       updateMany: async ({ where, data }: any) => {
         const last = opts.lastNoticeAt ?? null;
         const cutoff = where.OR?.[1]?.lastClientNoticeAt?.lt as Date | undefined;
-        const free = last === null || (cutoff !== undefined && last < cutoff);
+        const free = !where.OR || last === null || (cutoff !== undefined && last < cutoff); // sin OR = sin turno (el rechazo)
         if (free) { opts.lastNoticeAt = data.lastClientNoticeAt; reqUpdates.push(data); }
         return { count: free ? 1 : 0 };
       },
@@ -183,8 +183,13 @@ describe('Avisos PBC al auditado', () => {
     const a = setup();
     expect(await a.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(true);
     expect(await a.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(false);
-    expect(await a.svc.notifyClient(baseRequest(), 'REJECTED')).toBe(false); // el turno es por solicitud, no por tipo
     expect(a.email.sendPbcClientNotice).toHaveBeenCalledTimes(1);
+    // El RECHAZO no se frena: es la orden de corregir y una respuesta enviada minutos antes no debe tragárselo.
+    expect(await a.svc.notifyClient(baseRequest(), 'REJECTED')).toBe(true);
+    expect(a.email.sendPbcClientNotice).toHaveBeenCalledTimes(2);
+    expect(a.email.sendPbcClientNotice.mock.calls[1][1]).toMatchObject({ kind: 'REJECTED' });
+    // Y tras el rechazo, una respuesta inmediata vuelve a esperar sus 10 minutos.
+    expect(await a.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(false);
     const b = setup(undefined, { lastNoticeAt: new Date(Date.now() - 11 * 60 * 1000) });
     expect(await b.svc.notifyClient(baseRequest(), 'RESPONSE')).toBe(true);
   });

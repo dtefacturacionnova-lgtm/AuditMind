@@ -23,7 +23,7 @@ function setup(rows: Row[], opts: { enabled?: boolean; outcome?: 'SENT' | 'SKIPP
       findMany: async ({ where, take, orderBy }: any) => {
         expect(orderBy).toEqual({ id: 'asc' });
         return rows
-          .filter((r) => r.id > where.id.gt && where.status.in.includes(r.status) && r.submittedAt === where.submittedAt
+          .filter((r) => r.id > where.id.gt && where.OR.some((c: any) => (c.status.in ? c.status.in.includes(r.status) : c.status === r.status) && (c.submittedAt === undefined || r.submittedAt === c.submittedAt))
             && r.clientNoticesEnabled === where.clientNoticesEnabled && r.reminderStage < where.reminderStage.lt
             && r.portalTokenEncrypted !== null && r.createdAt <= where.createdAt.lte && r.dueDate >= where.dueDate.gte && r.dueDate <= where.dueDate.lte)
           .sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, take).map((r) => ({ ...r })); // copias, como Prisma
@@ -91,14 +91,14 @@ describe('Scheduler PBC · recordatorios', () => {
     expect(global.notifier.sendReminder).not.toHaveBeenCalled();
   });
 
-  it('solo recuerda solicitudes pendientes o vencidas, y nunca a quien ya entregó (aunque el estado quedara «vencida»)', async () => {
+  it('recuerda pendientes, vencidas y RECHAZADAS (el rechazo reabre la solicitud), y nunca a quien ya entregó ni a una aceptada', async () => {
     const { sched, sent } = setup([
-      row({ id: 'sub', status: 'SUBMITTED' }), row({ id: 'acc', status: 'ACCEPTED' }), row({ id: 'rej', status: 'REJECTED' }),
+      row({ id: 'sub', status: 'SUBMITTED' }), row({ id: 'acc', status: 'ACCEPTED' }), row({ id: 'rej', status: 'REJECTED', submittedAt: hoursAgo(30) }),
       row({ id: 'entregada-vencida', status: 'OVERDUE', dueDate: day('2026-11-28'), submittedAt: hoursAgo(10) }),
       row({ id: 'pen' }), row({ id: 'ven', status: 'OVERDUE', dueDate: day('2026-11-28') }),
     ]);
     await sched.sendReminders(NOW);
-    expect(sent.map((s) => s.id).sort()).toEqual(['pen', 'ven']);
+    expect(sent.map((s) => s.id).sort()).toEqual(['pen', 'rej', 'ven']);
   });
 
   it('si el correo falla devuelve la etapa y reintenta; a los 3 intentos fallidos se rinde y no insiste cada hora', async () => {

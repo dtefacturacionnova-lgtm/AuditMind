@@ -355,7 +355,8 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
 
   const st       = PBC_STATUS_CONFIG[request.status];
   const messages = request.messages ?? [];
-  const isLocked = request.status === 'ACCEPTED' || request.status === 'REJECTED';
+  // Solo la solicitud ACEPTADA queda cerrada: una rechazada se reabre para que el auditado corrija y vuelva a enviar.
+  const isLocked = request.status === 'ACCEPTED';
   const isOverdue = !isLocked && new Date(request.dueDate) < new Date();
 
   const pending = pendingFiles(request.files);
@@ -484,11 +485,11 @@ function PortalContent({ token, session, onSessionExpired, drafts, setDrafts }: 
         <div className="bg-nc-panel border border-nc-danger rounded-nc p-5 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-nc-danger shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold text-nc-danger">Solicitud rechazada — se requiere corrección</p>
+            <p className="text-sm font-semibold text-nc-danger">Tu respuesta no fue aceptada — se requiere corrección</p>
             {request.rejectionReason && (
               <p className="text-xs text-nc-danger mt-0.5">{request.rejectionReason}</p>
             )}
-            <p className="text-xs text-nc-danger mt-1">Contacta al equipo auditor para más instrucciones.</p>
+            <p className="text-xs text-nc-danger mt-1">Corrige lo indicado, adjunta lo que falte y vuelve a enviar tu respuesta formal más abajo. Si tienes dudas, escríbele al equipo en la conversación.</p>
           </div>
         </div>
       )}

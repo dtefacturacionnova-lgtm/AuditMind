@@ -264,6 +264,18 @@ describe('Portal PBC · avisos (fase F1)', () => {
     await svc.review(b.id, 'ACCEPTED' as any, 'Todo en orden', auditor);
     expect(notifier.notifyClient).not.toHaveBeenCalled();
   });
+
+  it('rechazar REABRE la solicitud sin repetir hoy una etapa de recordatorio que ya pasó', async () => {
+    const { svc, prisma } = makeService();
+    const in2days = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10); // faltan ~2 días: ya toca la etapa 2 («3 días antes»)
+    const a: any = await svc.create({ ...dto, dueDate: in2days }, user);
+    await svc.review(a.id, 'REJECTED' as any, 'Falta firma', auditor);
+    const row = prisma.rows.find((r: any) => r.id === a.id);
+    expect(row.status).toBe('REJECTED');
+    expect(row.rejectionReason).toBe('Falta firma');
+    expect(row.reminderStage).toBe(2); // hoy ya salió el correo del rechazo; los recordatorios siguen con las etapas que vengan
+    expect(row.reminderFailures).toBe(0);
+  });
 });
 
 describe('Portal PBC · «marcar vencidas» manual y estado de los avisos', () => {

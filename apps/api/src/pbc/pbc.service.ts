@@ -14,7 +14,7 @@ import { decryptSecret, encryptSecret } from '../common/utils/signing-key.util';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { generateToken, hashToken } from '../signatures/signature-crypto.util';
 import { OTP_MAX_LOCKS } from '../signatures/otp-limits';
-import { overdueCutoff } from './pbc-reminders.util';
+import { daysLeft, overdueCutoff, reminderStageFor } from './pbc-reminders.util';
 
 /**
  * Vencimiento del enlace del portal público (decisión 2026-10-18): 30 días
@@ -288,13 +288,16 @@ export class PbcService {
         status,
         ...(status === PbcRequestStatus.ACCEPTED && { acceptedAt: new Date() }),
         ...(status === PbcRequestStatus.REJECTED  && notes && { rejectionReason: notes }),
+        // Rechazar REABRE la solicitud para que el auditado corrija y vuelva a entregar (decisión 2026-12-01). Los recordatorios siguen su fecha límite,
+        // pero sin repetir hoy una etapa que ya pasó: el correo del rechazo es el aviso de hoy.
+        ...(status === PbcRequestStatus.REJECTED && { reminderStage: reminderStageFor(daysLeft(request.dueDate, new Date())), reminderFailures: 0 }),
       },
       include: {
         audit:    { select: { id: true, title: true } },
         messages: { orderBy: { createdAt: 'asc' } },
       },
     });
-    // Al rechazar, el auditado debe enterarse (la solicitud vuelve a estar pendiente de su parte). Aceptar no genera aviso.
+    // Al rechazar, el auditado debe enterarse (la solicitud queda abierta de su parte para corregir). Aceptar no genera aviso.
     if (status === PbcRequestStatus.REJECTED) await this.notifier.notifyClient(request, 'REJECTED');
     return withoutPortalSecrets(updated);
   }

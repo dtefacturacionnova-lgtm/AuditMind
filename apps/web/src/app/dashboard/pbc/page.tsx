@@ -415,7 +415,7 @@ function PbcContent() {
               <div className="divide-y divide-gray-100">
                 {filtered.map(req => {
                   const st = PBC_STATUS_CONFIG[req.status];
-                  const isOverdue = req.status !== 'ACCEPTED' && req.status !== 'REJECTED' && new Date(req.dueDate) < new Date();
+                  const isOverdue = req.status !== 'ACCEPTED' && new Date(req.dueDate) < new Date();
                   return (
                     <div key={req.id} className="grid grid-cols-12 gap-4 px-4 py-3.5 items-center hover:bg-gray-50 transition-colors group">
 

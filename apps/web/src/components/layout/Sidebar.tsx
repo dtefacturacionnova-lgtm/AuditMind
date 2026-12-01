@@ -111,7 +111,6 @@ export function Sidebar() {
         </div>
         <div>
           <p className="text-sm font-bold text-white leading-tight">Nova-AudiTech</p>
-          <p className="text-[10px] text-slate-400">Intelligence Platform</p>
         </div>
       </div>
 

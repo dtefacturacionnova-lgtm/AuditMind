@@ -158,3 +158,28 @@ describe('plantillas de correo de Supabase Auth (documento para pegar en el pane
     for (const name of ['Invite user', 'Reset password', 'Confirm signup', 'Magic link']) expect(doc).toContain(`## ${name}`);
   });
 });
+
+describe('sin descriptores junto al nombre (decisión del usuario, 2026-12-01)', () => {
+  it('ni el encabezado y el pie del PDF, ni el pie del correo, ni la web dicen «Plataforma de Auditoría Inteligente» o «Intelligence Platform» junto a Nova-AudiTech', () => {
+    const roots = [SRC, join(SRC, '..', '..', 'web', 'src')];
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const n of readdirSync(dir)) {
+        const p = join(dir, n);
+        if (statSync(p).isDirectory()) { if (n !== 'node_modules') walk(p); continue; }
+        if (!/\.(ts|tsx)$/.test(n) || n === 'brand.spec.ts') continue;
+        if (/Plataforma de Auditoría Inteligente|Intelligence Platform/.test(readFileSync(p, 'utf-8'))) offenders.push(p.slice(p.indexOf('apps')));
+      }
+    };
+    roots.forEach(walk);
+    expect(offenders).toEqual([]);
+  });
+
+  it('el PDF lleva solo «Nova-AudiTech» en el encabezado y en el pie; el correo, solo el nombre en su pie', () => {
+    const html = new PdfService().renderBrandedLayout({ title: 'Informe', body: '<p>x</p>' });
+    expect(html).toContain('<div class="brand">Nova-AudiTech</div>');
+    const email = new EmailService({ get: (k: string, d?: string) => d } as never).renderEmailLayout({ heading: 'Hola', paragraphs: ['Texto'] });
+    expect(email).toContain('Nova-AudiTech');
+    expect(email).not.toMatch(/Plataforma de Auditoría/);
+  });
+});

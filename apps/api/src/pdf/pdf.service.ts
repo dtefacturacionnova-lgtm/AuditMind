@@ -193,7 +193,7 @@ export class PdfService implements OnModuleDestroy {
       const footerTemplate = opts.printPageNumbers
         ? `<div style="width: 100%; padding: 0 15mm; font-family: ${BRAND_FONT.body};">
              <div style="border-top: 1px solid ${BRAND.line}; padding-top: 2mm; display: flex; justify-content: space-between; align-items: center; font-size: 8px; color: ${BRAND.muted};">
-               <span>Nova-AudiTech &middot; Plataforma de Auditoría Inteligente${opts.footerNote ? ` &middot; ${escFooter(opts.footerNote)}` : ''}</span>
+               <span>Nova-AudiTech${opts.footerNote ? ` &middot; ${escFooter(opts.footerNote)}` : ''}</span>
                <span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
              </div>
              ${opts.hideLegalNotice ? '' : `<div style="padding-top: 1mm; font-size: 6.5px; color: ${BRAND.muted}; line-height: 1.3;">${escFooter(LEGAL_NOTICE)}</div>`}
@@ -372,7 +372,7 @@ export class PdfService implements OnModuleDestroy {
     <p class="copyright"><img src="${svgDataUri(NT_ISOTYPE_CLARO_SVG)}" alt="" /><span>${escFooter(copyrightText('full', now.getFullYear()))}</span></p>
   </section>` : ''}
   <header class="pdf-header">
-    <div class="brand">Nova-AudiTech · Plataforma de Auditoría Inteligente</div>
+    <div class="brand">Nova-AudiTech</div>
     <div class="title">${escFooter(opts.title)}</div>
     ${opts.subtitle ? `<div class="subtitle">${escFooter(opts.subtitle)}</div>` : ''}
   </header>

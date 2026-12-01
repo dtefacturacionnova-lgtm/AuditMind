@@ -124,7 +124,7 @@ export class EmailService {
   }): string {
     const heading = escHtml(opts.heading ?? '');
     const paragraphs = opts.paragraphs ?? [];
-    const footer = escHtml(opts.footer ?? 'Nova-AudiTech · Plataforma de Auditoría Inteligente');
+    const footer = escHtml(opts.footer ?? 'Nova-AudiTech');
 
     const ctaOk = !!opts.ctaLabel && !!opts.ctaUrl && /^https?:\/\//i.test(opts.ctaUrl);
     const ctaBlock = ctaOk ? `

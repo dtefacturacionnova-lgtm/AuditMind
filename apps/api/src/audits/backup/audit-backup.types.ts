@@ -106,6 +106,10 @@ export const AUDIT_SCOPED_MODELS: AuditScopedModel[] = [
   { model: 'workingPaperVersion',   filtro: { tipo: 'via_paperId', paperIdField: 'paperId' },        nivel: 2 },
   { model: 'workingPaperComment',   filtro: { tipo: 'via_paperId', paperIdField: 'paperId' },        nivel: 2 },
   { model: 'tickMarkEntry',         filtro: { tipo: 'via_paperId', paperIdField: 'paperId' },        nivel: 2 },
+  // Portal PBC, fase F2 «Paquetes e ítems» (docs/requerimientos-f2-diseno.md §2.1). PbcRequest es el PAQUETE; PbcItem cuelga de él por `packageId`.
+  // `pbcItem` va ANTES de pbcMessage/pbcFile/pbcPackageEvent: los tres remapean `itemId` y el ítem tiene que estar ya en el idMap. Al borrar (orden
+  // inverso) eventos, archivos y mensajes caen antes que los ítems — la FK compuesta (itemId, requestId) de archivos y mensajes es NO ACTION.
+  { model: 'pbcItem',               filtro: { tipo: 'via_pbcId', pbcIdField: 'packageId' },          nivel: 2 },
   { model: 'pbcPaperLink',          filtro: { tipo: 'via_pbcId', pbcIdField: 'pbcId' },              nivel: 2 }, // también referencia paperId — ambos deben existir ya
   { model: 'trialBalancePaperLink', filtro: { tipo: 'via_trialBalanceId' },                          nivel: 2 }, // también referencia paperId
   // PbcMessage.requestId (NO 'pbcId' — nombre de campo distinto al resto de
@@ -117,6 +121,8 @@ export const AUDIT_SCOPED_MODELS: AuditScopedModel[] = [
   // Archivos que el auditado entregó por el portal (2026-11-30): el respaldo lleva el REGISTRO (nombre, huellas, quién y cuándo); los PDF viven en Storage bajo
   // pbc-requests/<auditId>/. DESPUÉS de pbcMessage: PbcFile.messageId apunta a él (SET NULL). Sin esto, restaurar un respaldo borraba el registro por cascada.
   { model: 'pbcFile',               filtro: { tipo: 'via_pbcId', pbcIdField: 'requestId' },          nivel: 2 },
+  // Bitácora del paquete (F2, sin cadena de hash): última de las cuatro del portal PBC; remapea packageId e itemId.
+  { model: 'pbcPackageEvent',       filtro: { tipo: 'via_pbcId', pbcIdField: 'packageId' },          nivel: 2 },
   { model: 'dataFlag',              filtro: { tipo: 'via_jobId' }, nivel: 2, tieneAuditIdPropio: true },
   { model: 'fieldEvidenceFinding',  filtro: { tipo: 'via_evidenceId' }, nivel: 2 }, // evidenceId → FieldEvidence
   { model: 'graphEntityMention',    filtro: { tipo: 'via_evidenceId' }, nivel: 2 }, // evidenceId → FieldEvidence — Grafo de Evidencia Fase 1
@@ -171,6 +177,24 @@ export function construirWhereParaModelo(
       return ids.fieldEvidence.length === 0 ? null : { evidenceId: { in: ids.fieldEvidence } };
   }
 }
+
+/**
+ * Cómo se reconstruye un respaldo: `COMO_NUEVO` crea un encargo nuevo MIENTRAS EL ORIGINAL SIGUE EXISTIENDO; `SOBRE_EXISTENTE` es la restauración
+ * destructiva (BKP-12), que borra primero lo del mismo encargo. Solo cambia lo que no puede o no debe duplicarse (ver `SECRETOS_PORTAL_PBC`).
+ */
+export type ModoRestauracion = 'COMO_NUEVO' | 'SOBRE_EXISTENTE';
+
+/**
+ * Columnas de `pbc_requests` que son del ENLACE y del ACCESO del auditado, no del contenido del paquete: la huella (única) y el token cifrado del
+ * enlace, su vencimiento, y todo el estado del código por correo y del bloqueo. Al «restaurar como nuevo» se omiten (la base pone null / 0).
+ * El respaldo SÍ las exporta (decisión P2 de F2, ver docs/requerimientos-f2-diseno.md §9.1): la restauración sobre el mismo encargo debe devolver el
+ * enlace tal como estaba, y los respaldos ya generados las traen de todos modos, así que quitarlas SOLO al exportar no bastaría.
+ */
+export const SECRETOS_PORTAL_PBC = [
+  'portalTokenHash', 'portalTokenEncrypted', 'portalTokenExpiresAt',
+  'portalOtpHash', 'portalOtpExpiresAt', 'portalOtpAttempts', 'portalOtpFailuresHour', 'portalOtpWindowStart', 'portalOtpSentCount', 'portalOtpLastSentAt',
+  'portalLockedUntil', 'portalLockCount',
+] as const;
 
 /** Familias de IDs vacías, listas para llenarse nivel a nivel — mismo shape en export y en borrado previo a restauración destructiva. */
 export function nuevasFamiliasDeIds(): Record<string, string[]> {

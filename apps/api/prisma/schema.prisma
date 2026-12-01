@@ -437,6 +437,7 @@ model Organization {
   riskRegisters          RiskRegister[]
   timeEntries            TimeEntry[]
   pbcRequests            PbcRequest[]
+  pbcTemplates           PbcTemplate[]
   findings               Finding[]
   templates              Template[]
   knowledgeDocuments     KnowledgeDocument[]
@@ -2317,6 +2318,12 @@ model PbcRequest {
   reminderFailures      Int       @default(0) // intentos fallidos de enviar la etapa en curso (tope en pbc-reminders.scheduler.ts)
   lastClientNoticeAt    DateTime? // último aviso «respuesta/rechazo» al auditado: máximo uno cada 10 minutos
   inviteSentAt          DateTime? // cuándo salió la invitación con el enlace (tope diario por organización)
+  // Fase F2 «Paquetes e ítems» (docs/requerimientos-f2-diseno.md; SQL: 2026-12-pbc-paquetes.sql): esta fila es el PAQUETE; `status` se DERIVA de sus ítems.
+  formatVersion      Int       @default(0) // 0 = creado antes de F2 (tiene un ítem LEGACY); 1 = creado por F2
+  clientDoneAt       DateTime? // el auditado pulsó «Terminé este paquete»
+  reminderAnchor     DateTime? // fecha a la que se refiere reminderStage
+  lastRejectNoticeAt DateTime? // último correo «necesita ajustes» (1 cada 10 min por paquete)
+  eventSeq           Int       @default(0) // último seq de PbcPackageEvent
   fileUrls         Json             @default("[]")
   rejectionReason  String?
   submittedAt      DateTime?
@@ -2333,11 +2340,132 @@ model PbcRequest {
   portalSessions PbcPortalSession[]
   portalEvents   PbcPortalEvent[]
   files          PbcFile[]
+  items          PbcItem[]
+  events         PbcPackageEvent[]
 
   @@index([auditId])
   @@index([organizationId])
   @@index([status, dueDate])
   @@map("pbc_requests")
+}
+
+// ─── F2 «Paquetes e ítems» del portal PBC (docs/requerimientos-f2-diseno.md §4.2; SQL: 2026-12-pbc-paquetes.sql) ───
+// Las claves foráneas COMPUESTAS de archivos y mensajes (itemId, requestId) → (id, packageId) existen solo en la base (Prisma ve una relación simple
+// itemId → id): la base impone más de lo que Prisma sabe. Nunca correr `prisma db push`.
+enum PbcItemStatus {
+  PENDING // espera al auditado
+  SUBMITTED // entregado, espera revisión del equipo
+  ACCEPTED
+  REJECTED // el equipo pidió ajustes: vuelve a esperar al auditado
+  OVERDUE // pendiente después de su fecha límite (día de El Salvador)
+  NOT_APPLICABLE // el equipo lo dio por no aplicable, con motivo
+}
+
+enum PbcItemPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+model PbcItem {
+  id                  String          @id @default(cuid())
+  packageId           String
+  position            Int             @default(0)
+  code                String?         @db.VarChar(20)
+  section             String?         @db.VarChar(120)
+  title               String          @db.VarChar(300)
+  description         String          @default("")
+  priority            PbcItemPriority @default(MEDIUM)
+  dueDate             DateTime
+  status              PbcItemStatus   @default(PENDING)
+  origin              String          @default("MANUAL") @db.VarChar(10) // MANUAL | TEMPLATE | IMPORT | LEGACY
+  templateItemId      String?
+  submittedAt         DateTime?
+  submittedByEmail    String?
+  acceptedAt          DateTime?
+  reviewedAt          DateTime?
+  reviewedById        String?
+  rejectionReason     String?
+  rejectionCount      Int             @default(0)
+  notApplicableReason String?
+  createdById         String
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  package      PbcRequest       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  templateItem PbcTemplateItem? @relation(fields: [templateItemId], references: [id], onDelete: SetNull)
+  files        PbcFile[]
+  messages     PbcMessage[]
+  events       PbcPackageEvent[]
+
+  @@unique([id, packageId])
+  @@index([packageId, position])
+  @@index([status, dueDate])
+  @@index([templateItemId])
+  @@map("pbc_items")
+}
+
+// Bitácora del paquete (sin cadena de hash en F2; F3 le agrega prevHash/hash).
+model PbcPackageEvent {
+  id          String   @id @default(cuid())
+  packageId   String
+  seq         Int
+  itemId      String?
+  type        String   @db.VarChar(40)
+  actorKind   String   @db.VarChar(10) // TEAM | CLIENT | SYSTEM
+  actorUserId String?
+  actorEmail  String?
+  ip          String?
+  userAgent   String?
+  detail      Json?
+  at          DateTime @default(now())
+
+  package PbcRequest @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  item    PbcItem?   @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@unique([packageId, seq])
+  @@index([itemId])
+  @@map("pbc_package_events")
+}
+
+model PbcTemplate {
+  id             String      @id @default(cuid())
+  organizationId String
+  name           String      @db.VarChar(150)
+  description    String?
+  auditTypes     AuditType[] @default([])
+  subtypes       String[]    @default([])
+  active         Boolean     @default(true)
+  createdById    String
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        PbcTemplateItem[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("pbc_templates")
+}
+
+model PbcTemplateItem {
+  id            String          @id @default(cuid())
+  templateId    String
+  position      Int             @default(0)
+  code          String?         @db.VarChar(20)
+  section       String?         @db.VarChar(120)
+  title         String          @db.VarChar(300)
+  description   String          @default("")
+  priority      PbcItemPriority @default(MEDIUM)
+  dueOffsetDays Int?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  template PbcTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  items    PbcItem[]
+
+  @@index([templateId, position])
+  @@map("pbc_template_items")
 }
 
 // Sesión corta del auditado tras verificar el código (30 min, sin extensión). Solo la huella del token de sesión.
@@ -2500,12 +2628,15 @@ model PbcMessage {
   isAuditor      Boolean  @default(false)
   content        String
   attachmentUrls Json     @default("[]")
+  itemId         String? // F2: null = conversación general del paquete
   createdAt      DateTime @default(now())
 
   request PbcRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  item    PbcItem?   @relation(fields: [itemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   files   PbcFile[]
 
   @@index([requestId])
+  @@index([itemId])
   @@map("pbc_messages")
 }
 
@@ -2515,6 +2646,8 @@ model PbcFile {
   id              String                  @id @default(cuid())
   requestId       String
   messageId       String? // el mensaje al que se adjuntó; null mientras está pendiente de enviar
+  itemId          String? // F2: null = adjunto de la conversación general
+  round           Int                     @default(0) // F2: ronda de entrega del ítem (= rejectionCount al subirlo)
   originalName    String
   detectedType    String
   sizeBytes       Int
@@ -2531,9 +2664,11 @@ model PbcFile {
 
   request PbcRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
   message PbcMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  item    PbcItem?    @relation(fields: [itemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([requestId])
   @@index([messageId])
+  @@index([itemId])
   @@map("pbc_files")
 }
 

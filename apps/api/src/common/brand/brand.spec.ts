@@ -144,7 +144,7 @@ describe('no quedan restos de la paleta anterior en los generadores de correo y 
 });
 
 describe('plantillas de correo de Supabase Auth (documento para pegar en el panel)', () => {
-  const doc = readFileSync(join(SRC, '..', '..', '..', 'docs', 'plantillas-correo-supabase-nova-criterio.md'), 'utf-8');
+  const doc = readFileSync(join(SRC, '..', '..', '..', 'docs', 'plantillas-correo-supabase-nova-auditech.md'), 'utf-8');
 
   it('solo usan colores de la marca y conservan la variable del enlace de Supabase en cada plantilla', () => {
     const allowed = new Set(Object.values(BRAND).map((c) => c.toUpperCase()));

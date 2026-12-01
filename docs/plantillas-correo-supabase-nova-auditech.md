@@ -15,7 +15,7 @@ La variable `{{ .ConfirmationURL }}` es de Supabase: no cambiarla. **No cambia n
 | Confirm signup | Confirma tu correo en Nova-AudiTech |
 | Magic link | Tu enlace de acceso a Nova-AudiTech |
 
-El **remitente** de estos cuatro correos (el nombre que se ve en «De») NO está en estas plantillas: se configura en Supabase → Authentication → SMTP Settings → «Sender name»; ahí conviene poner **Nova-AudiTech**. El de los correos de la API (códigos del portal, firma, recordatorios) sale de `EMAIL_FROM` en el `.env` del servidor y hoy sigue siendo `"Nova AudiTech <notificaciones@auditoria.ianovatechsystems.com>"` (sin guion; se dejó así a pedido del usuario el 2026-11-30).
+El **remitente** de estos cuatro correos (el nombre que se ve en «De») NO está en estas plantillas: se configura en Supabase → Authentication → SMTP Settings → «Sender name»; ahí conviene poner **Nova-AudiTech**. El de los correos de la API (códigos del portal, firma, recordatorios) sale de `EMAIL_FROM` en el `.env` del servidor y desde 2026-12-01 es `"Nova-AudiTech <notificaciones@auditoria.ianovatechsystems.com>"` (con guion, igual que el de Supabase).
 
 ## Invite user (invitación)
 

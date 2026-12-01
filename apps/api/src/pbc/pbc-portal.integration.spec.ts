@@ -39,10 +39,10 @@ suite('portal PBC contra Postgres real', () => {
       portalUrl: (t: string) => `https://app.test/portal#${t}`,
     };
     // PbcFilesService real sobre la base real; la subida de archivos (Storage, antivirus) no se ejerce aquí, tiene su propio spec.
-    const files = new PbcFilesService(prisma as any, {} as any, {} as any, {} as any);
-    portal = new PbcPortalService(prisma as any, config, email, files, { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) } as any);
-    const notifier: any = { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) };
     const events = new PbcEventsService(prisma as any);
+    const files = new PbcFilesService(prisma as any, {} as any, {} as any, {} as any, events);
+    portal = new PbcPortalService(prisma as any, config, email, files, { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) } as any, events);
+    const notifier: any = { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) };
     team = new PbcService(prisma as any, config, email, files, notifier, new PbcItemsService(prisma as any, events, notifier), events);
   });
   afterAll(async () => { await prisma?.$disconnect(); });
@@ -110,7 +110,7 @@ suite('portal PBC contra Postgres real', () => {
     const { sessionToken } = await portal.verifyOtp(token, codes[0], INFO);
     expect((await portal.getRequest(token, sessionToken) as any).title).toBe('Estados de cuenta');
     await portal.addMessage(token, sessionToken, 'Adjunto los estados');
-    await portal.submit(token, sessionToken, 'listo');
+    await portal.submit(token, sessionToken, 'listo'); // paquete creado sin `formatVersion` (= 0): el autocurado le crea su ítem único y se entrega ese
     expect((await prisma.pbcRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe('SUBMITTED');
     expect(await prisma.pbcMessage.count({ where: { requestId: request.id, isAuditor: false } })).toBe(2);
   });

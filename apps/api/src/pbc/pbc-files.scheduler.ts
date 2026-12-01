@@ -3,8 +3,9 @@ import { Cron } from '@nestjs/schedule';
 import { PbcFilesService } from './pbc-files.service';
 
 /**
- * Limpieza de los archivos del portal PBC que el auditado subió y nunca envió (ni con un mensaje ni con la entrega): a las 24 h se descartan,
- * en la base y en Storage. Con guardia contra ejecuciones superpuestas (lección #35).
+ * Limpieza de los archivos del portal PBC que el auditado subió y nunca envió (ni con un mensaje ni con la entrega), en la base y en Storage:
+ * los de la conversación general a las 24 h y los de un requerimiento a los 7 días (`PBC_STALE_PENDING_FILE_TTL_MS`; F2 §5.5, decisión D11).
+ * Con guardia contra ejecuciones superpuestas (lección #35).
  */
 @Injectable()
 export class PbcFilesScheduler {

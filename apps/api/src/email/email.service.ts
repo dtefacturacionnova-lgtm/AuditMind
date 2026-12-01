@@ -160,14 +160,14 @@ export class EmailService {
                style="background-color: ${BRAND.panel}; border: 1px solid ${BRAND.line}; border-radius: ${BRAND_RADIUS_PX}px; overflow: hidden;">
           <!-- Header -->
           <tr>
-            <td style="background-color: ${BRAND.panel}; padding: 22px 32px 16px 32px; border-bottom: 3px double ${BRAND.text};">
+            <td style="background-color: #0A2630; padding: 22px 32px 16px 32px; border-bottom: 3px double ${BRAND.text};">
               <table cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
                   <td>
-                    <!-- Logo oficial (versión horizontal para fondo claro). Los correos no admiten SVG: es un PNG derivado del oficial, servido por la web. -->
-                    <img src="${this.appUrl}/brand/email/horizontal-claro-email.png" width="210" height="22" alt="Nova-AudiTech" style="display: block; border: 0; height: 22px; width: 210px;">
+                    <!-- Logo oficial a todo color. Su texto es hueso, así que va sobre la banda petróleo #0A2630 del manual (igual que en la web en tema claro). Los correos no admiten SVG: es un PNG derivado del oficial, servido por la web. -->
+                    <img src="${this.appUrl}/brand/email/horizontal-color-email.png" width="210" height="22" alt="Nova-AudiTech" style="display: block; border: 0; height: 22px; width: 210px;">
                   </td>
-                  <td align="right" style="color: ${BRAND.accent}; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
+                  <td align="right" style="color: #D9B860; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
                     Notificación
                   </td>
                 </tr>

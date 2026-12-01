@@ -23,7 +23,7 @@ describe('íconos de la aplicación (logo oficial, manual 1.0)', () => {
     ['icons/icon-192.png', 192, 192],
     ['icons/icon-maskable-512.png', 512, 512],
     ['og/nova-auditech-1200x630.png', 1200, 630],
-    ['brand/email/horizontal-claro-email.png', 420, 44],
+    ['brand/email/horizontal-color-email.png', 420, 44],
   ])('%s mide %i × %i', (file, w, h) => {
     expect(pngSize(file)).toEqual({ w, h });
   });

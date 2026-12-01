@@ -13,6 +13,7 @@ import {
   BRAND, BRAND_FONT, BRAND_RADIUS_PX, RISK_LEVELS, RISK_BAR_PATHS, SEMAFORO, SEMAFORO_INK, SEM_ORDER, copyrightText,
 } from '../common/brand/brand';
 import { LOCKUP_CLARO_SVG, NT_ISOTYPE_CLARO_SVG } from '../common/brand/brand-assets';
+import { PAPER_IN, PaperFormat, coverHeightMm, pageSizeCss } from './paper';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Browser = any;
@@ -27,8 +28,8 @@ function escFooter(s: string): string {
 }
 
 export interface PdfOptions {
-  /** "Letter" (carta) por defecto, para TODO PDF: en Latinoamérica se imprime en carta u oficio, no en A4 (decisión del usuario, 2026-11-30). "Legal" es oficio de 8.5 × 14 in. */
-  format?:        'Letter' | 'Legal';
+  /** "Letter" (carta, 8.5 × 11 in) por defecto, para TODO PDF; "Oficio" mide 8.5 × 13 in. En Latinoamérica se imprime en carta u oficio, no en A4 (decisión del usuario, 2026-11-30). Ver pdf/paper.ts. */
+  format?:        PaperFormat;
   /** Margenes en mm */
   margin?:        { top: string; right: string; bottom: string; left: string };
   /** Imprimir cabeceras y pies (footer con número de página) */
@@ -203,8 +204,10 @@ export class PdfService implements OnModuleDestroy {
            </div>`
         : '<div></div>';
 
+      const paper = PAPER_IN[opts.format ?? 'Letter'];
       const pdfBuffer = await page.pdf({
-        format:           opts.format ?? 'Letter',
+        width:            `${paper.width}in`,
+        height:           `${paper.height}in`,
         landscape:        opts.landscape ?? false,
         printBackground:  true,
         margin:           opts.margin ?? { top: '22mm', right: '15mm', bottom: '20mm', left: '15mm' },
@@ -245,12 +248,12 @@ export class PdfService implements OnModuleDestroy {
     body:     string;
     cover?:   boolean;
     /** Tamaño de papel: carta (por defecto) u oficio. La portada ocupa una página completa de ese tamaño. */
-    format?:  'Letter' | 'Legal';
+    format?:  PaperFormat;
   }): string {
     const now = new Date();
-    const legal = opts.format === 'Legal';
-    // Alto de la portada = alto útil de la página (carta 279.4 mm / oficio 355.6 mm, menos márgenes de 22 y 20 mm) con holgura para no dejar una segunda página casi vacía.
-    const coverHeightMm = legal ? 306 : 230;
+    const format = opts.format ?? 'Letter';
+    // Alto de la portada = alto útil de la página (carta 11 in / oficio 13 in, menos márgenes de 22 y 20 mm) con holgura para no dejar una segunda página casi vacía.
+    const coverHeight = coverHeightMm(format);
     // Etiquetas del semáforo (manual p. 11): relleno del color + texto en tinta oscura + ícono de barras; 3 px, sin píldora. El amarillo nunca es texto.
     const fill = (c: keyof typeof SEMAFORO) => `background: ${SEMAFORO[c]}; color: ${SEMAFORO_INK}; border: 0;`;
     const levelCss = (cls: string, level: keyof typeof RISK_LEVELS) =>
@@ -263,7 +266,7 @@ export class PdfService implements OnModuleDestroy {
   <title>${escFooter(opts.title)}</title>
   <style>
     /* Identidad Nova-AudiTech, dirección «Cuaderno contable» (lámina R1): papel claro, reglas finas, esquinas de ${BRAND_RADIUS_PX} px y cifras tabulares. Los valores salen de common/brand/brand.ts. */
-    @page { size: ${legal ? 'Legal' : 'Letter'}; }
+    @page { size: ${pageSizeCss(format)}; }
     * { box-sizing: border-box; }
     body {
       margin: 0; padding: 0;
@@ -272,7 +275,7 @@ export class PdfService implements OnModuleDestroy {
       background: ${BRAND.panel};
     }
     .pdf-cover {
-      height: ${coverHeightMm}mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
+      height: ${coverHeight}mm; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
       background: ${BRAND.bg}; padding: 18mm 15mm 10mm 15mm; border-bottom: 3px double ${BRAND.text};
     }
     .pdf-cover .logo { width: 120mm; }

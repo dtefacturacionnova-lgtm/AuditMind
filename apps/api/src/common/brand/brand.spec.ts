@@ -105,12 +105,12 @@ describe('PDF con la identidad nueva', () => {
 });
 
 describe('papel: carta u oficio, nunca A4 (decisión del usuario, 2026-11-30)', () => {
-  it('el oficio (Legal, 8.5 × 14 in) también funciona: la página y la portada toman ese tamaño', () => {
-    const legal = new PdfService().renderBrandedLayout({ title: 'Informe', body: '<p>x</p>', cover: true, format: 'Legal' });
-    expect(legal).toContain('@page { size: Legal; }');
-    const h = Number(/\.pdf-cover \{\s*height: (\d+)mm;/.exec(legal)?.[1]);
-    expect(h).toBeGreaterThan(280);
-    expect(h).toBeLessThanOrEqual(355.6 - 22 - 20 - 3);
+  it('el oficio (8.5 × 13 in) también funciona: la página y la portada toman ese tamaño', () => {
+    const oficio = new PdfService().renderBrandedLayout({ title: 'Informe', body: '<p>x</p>', cover: true, format: 'Oficio' });
+    expect(oficio).toContain('@page { size: 8.5in 13in; }');
+    const h = Number(/\.pdf-cover \{\s*height: (\d+)mm;/.exec(oficio)?.[1]);
+    expect(h).toBeGreaterThan(260);
+    expect(h).toBeLessThanOrEqual(13 * 25.4 - 22 - 20 - 3);
   });
 
   it('ningún código genera PDF ni hoja de impresión en A4 (las firmas selladas también salen en carta)', () => {

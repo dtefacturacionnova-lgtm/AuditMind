@@ -4,6 +4,8 @@ import { use, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuditReport, type ReportFinding } from '@/hooks/useReports';
 import { formatDate } from '@/lib/utils';
+import { printPageSize, withPaper } from '@/lib/paper';
+import { usePaper } from '@/hooks/usePaper';
 import { Printer, ChevronDown, ChevronRight } from 'lucide-react';
 import { RISK_LEVELS, SEMAFORO, SEMAFORO_INK, riskLevelFromKey } from '@/lib/brand/semaforo';
 
@@ -218,6 +220,7 @@ function FindingBlock({ finding, index, isPreliminary }: {
 function ReportContent({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const isPreliminary = searchParams.get('mode') === 'preliminary';
+  const { paper } = usePaper();
   const { data: report, isLoading, error } = useAuditReport(id);
 
   if (isLoading) return (
@@ -263,7 +266,7 @@ function ReportContent({ id }: { id: string }) {
             onClick={() => {
               import('@/lib/api-client').then(m =>
                 m.apiClient.downloadFile(
-                  `/reports/audit/${id}/pdf`,
+                  withPaper(`/reports/audit/${id}/pdf`),
                   `nova-auditech_informe_${id.slice(0, 8)}.pdf`,
                 ).catch(e => alert((e as Error).message))
               );
@@ -607,7 +610,7 @@ function ReportContent({ id }: { id: string }) {
       <style jsx global>{`
         @media print {
           body { background: white; }
-          @page { margin: 1.5cm; size: Letter; }
+          @page { margin: 1.5cm; size: ${printPageSize(paper)}; }
         }
       `}</style>
     </div>

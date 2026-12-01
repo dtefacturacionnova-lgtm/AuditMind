@@ -10,6 +10,7 @@ import { lockedHref } from '@/lib/billing/menu';
 import { cn } from '@/lib/utils';
 import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
+import { PaperSelector } from '@/components/layout/PaperSelector';
 import { NAV_ITEMS, getVisibleNavItems, type NavItem } from './nav-config';
 import { TopNavEntry, buildTopNav, isActiveEntry, isActiveHref, navState, tabLinkState } from './top-nav-model';
 
@@ -246,6 +247,7 @@ export function TopNav() {
               </div>
             )}
             <ThemeSelector />
+            <PaperSelector />
             <div className="border-t border-nc-line py-1.5">
               <button
                 type="button"

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { AuditStatus } from '@prisma/client';
 import { PdfService } from '../pdf/pdf.service';
+import type { PaperFormat } from '../pdf/paper';
 import { renderAuditReportBody, renderFindingBody } from '../pdf/pdf-templates';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 
@@ -14,7 +15,7 @@ export class ReportsService {
   ) {}
 
   // ─── PDF — Audit report ─────────────────────────────────────────────────────
-  async generateAuditPdf(auditId: string, user: AuthUser): Promise<Buffer> {
+  async generateAuditPdf(auditId: string, user: AuthUser, paper: PaperFormat = 'Letter'): Promise<Buffer> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const data: any = await this.getAuditReport(auditId, user);
 
@@ -30,14 +31,14 @@ export class ReportsService {
       body,
       options:  {
         printPageNumbers: true,
-        format: 'Letter',
+        format: paper,
         cover: true, // portada con el logo oficial y el aviso de derechos completo
         footerNote: [data.code ?? data.id?.slice(0, 8), data.title].filter(Boolean).join(' — '),
       },
     });
   }
 
-  async generateFindingPdf(findingId: string, user: AuthUser): Promise<Buffer> {
+  async generateFindingPdf(findingId: string, user: AuthUser, paper: PaperFormat = 'Letter'): Promise<Buffer> {
     const finding = await this.prisma.finding.findFirst({
       where:   { id: findingId, organizationId: user.organizationId },
       include: { audit: { select: { id: true, title: true, ...INVESTIGATION_SELECT } } },
@@ -79,7 +80,7 @@ export class ReportsService {
       body,
       options:  {
         printPageNumbers: true,
-        format: 'Letter',
+        format: paper,
         footerNote: `${auditMeta.code} — ${auditMeta.title}`,
       },
     });

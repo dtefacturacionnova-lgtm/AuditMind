@@ -41,6 +41,7 @@ import { VersionHistoryPanel }      from '@/components/working-papers/VersionHis
 import { PaperHeader }              from '@/components/working-papers/PaperHeader';
 import type { AiDraftConfig } from '@/components/working-papers/SectionField';
 import { apiClient }            from '@/lib/api-client';
+import { withPaper }            from '@/lib/paper';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 import type { WorkingPaper, TickMarkEntry } from '@/hooks/useWorkingPapers';
 import { useSignOff, usePbcLinks, useLinkPbc, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
@@ -1035,7 +1036,7 @@ export default function WpDetailPage() {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token ?? '';
       const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
-      const res = await fetch(`${base}/working-papers/${params.id}/pdf`, {
+      const res = await fetch(`${base}${withPaper(`/working-papers/${params.id}/pdf`)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('No se pudo generar el PDF del papel');

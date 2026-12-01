@@ -17,6 +17,7 @@ import { removeStoragePrefixes } from '../common/storage/storage-prefix.util';
 import { PAPER_CATALOGUE, ALLOWED_CODES_BY_AUDIT_TYPE } from './paper-catalogue';
 import { PaperVersionsService } from './paper-versions.service';
 import { PdfService } from '../pdf/pdf.service';
+import type { PaperFormat } from '../pdf/paper';
 import { renderWorkingPaperBody } from '../pdf/pdf-templates';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { PdfToolsService } from '../pdf-tools/pdf-tools.service';
@@ -1036,7 +1037,7 @@ export class WorkingPapersService {
   // Extraído del endpoint GET :id/pdf (antes vivía inline en el controller) para
   // poder generar el mismo PDF también desde signOff() al momento de firmar —
   // ver eslint-disable-next-line comments heredados del código original.
-  async generatePaperPdf(id: string, user: AuthUser): Promise<{ buffer: Buffer; filename: string }> {
+  async generatePaperPdf(id: string, user: AuthUser, paper: PaperFormat = 'Letter'): Promise<{ buffer: Buffer; filename: string }> {
     const wp = await this.findOne(id, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const w = wp as any;
@@ -1133,7 +1134,7 @@ export class WorkingPapersService {
       title:    `${w.paperCode ?? w.code} — ${w.title}`,
       subtitle: `Papel de Trabajo · ${w.audit?.title ?? ''}`,
       body,
-      options:  { printPageNumbers: true, format: 'Letter', footerNote },
+      options:  { printPageNumbers: true, format: paper, footerNote },
     });
 
     const filename = `nova-auditech_papel_${(w.paperCode ?? w.code ?? id).replace(/[^\w-]/g, '_')}.pdf`;

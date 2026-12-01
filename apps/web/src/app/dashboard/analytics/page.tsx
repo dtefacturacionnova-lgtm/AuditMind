@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
+import { withPaper } from '@/lib/paper';
 import {
   BarChart3, Play, Loader2, AlertCircle, CheckCircle2,
   TrendingUp, Search, Database, FileSpreadsheet, Cpu,
@@ -883,7 +884,7 @@ export default function AnalyticsPage() {
     setExporting('pdf');
     try {
       const filename = `nova-auditech_caats_${selected.id}_${new Date().toISOString().slice(0, 10)}.pdf`;
-      await apiClient.postDownload(`/ai/analytics/${selected.id}/pdf`, { result, label: selected.label }, filename);
+      await apiClient.postDownload(withPaper(`/ai/analytics/${selected.id}/pdf`), { result, label: selected.label }, filename);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo generar el PDF');
     } finally {

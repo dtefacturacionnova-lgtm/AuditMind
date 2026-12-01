@@ -11,6 +11,7 @@ import {
 } from '@/hooks/useControlInterno';
 import { RiskTraceDrawer } from './RiskTraceDrawer';
 import { apiClient } from '@/lib/api-client';
+import { withPaper } from '@/lib/paper';
 
 const STAGE_ICON: Record<ControlInternoStageKey, React.ElementType> = {
   IDENTIFICACION: Target, RMM: GitBranch, CONTROL: ShieldCheck, PRUEBA: ClipboardCheck,
@@ -72,7 +73,7 @@ export function ControlInternoTab({ auditId }: { auditId: string }) {
     setDownloading(true);
     try {
       await apiClient.downloadFile(
-        `/working-papers/control-interno-report/${auditId}/pdf`,
+        withPaper(`/working-papers/control-interno-report/${auditId}/pdf`),
         `NovaAudiTech_Control_Interno_${auditId.slice(0, 8)}.pdf`,
       );
     } catch (err) {

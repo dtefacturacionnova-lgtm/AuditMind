@@ -76,6 +76,7 @@ import { PaperVersionsService } from './paper-versions.service';
 import { RiskTraceService } from './risk-trace.service';
 import { AiService } from '../ai/ai.service';
 import { PdfService } from '../pdf/pdf.service';
+import { parsePaper } from '../pdf/paper';
 import { renderIntegratedReportBody } from '../pdf/control-interno-pdf';
 import type { Response } from 'express';
 import { Res, UploadedFile, UseInterceptors, NotFoundException, BadRequestException } from '@nestjs/common';
@@ -209,6 +210,7 @@ export class WorkingPapersController {
     @Param('auditId') auditId: string,
     @CurrentUser() user: AuthUser,
     @Res() res: Response,
+    @Query('papel') papel?: string,
   ) {
     const data = await this.riskTrace.getIntegratedReportData(auditId, user);
     const body = renderIntegratedReportBody(data);
@@ -216,7 +218,7 @@ export class WorkingPapersController {
       title:    'Reporte Integrado de Control Interno',
       subtitle: data.entityName,
       body,
-      options:  { printPageNumbers: true, format: 'Letter', cover: true, footerNote: `Control Interno — ${data.auditTitle}` },
+      options:  { printPageNumbers: true, format: parsePaper(papel), cover: true, footerNote: `Control Interno — ${data.auditTitle}` },
     });
 
     const filename = `nova-auditech_control_interno_${auditId.slice(0, 8)}.pdf`;
@@ -803,8 +805,9 @@ export class WorkingPapersController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
     @Res() res: Response,
+    @Query('papel') papel?: string,
   ) {
-    const { buffer, filename } = await this.service.generatePaperPdf(id, user);
+    const { buffer, filename } = await this.service.generatePaperPdf(id, user, parsePaper(papel));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', buffer.length);

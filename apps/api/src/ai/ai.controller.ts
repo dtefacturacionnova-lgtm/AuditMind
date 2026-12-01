@@ -18,6 +18,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Roles } from '../common/decorators/roles.decorator';
+import { parsePaper } from '../pdf/paper';
 import { UserRole } from '@prisma/client';
 import { assertPublicHttpUrl } from '../common/utils/ssrf.util';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -124,14 +125,17 @@ export class AiController {
     @Param('type') type: string,
     @Body() body: { result: Record<string, unknown>; label: string },
     @Res() res: Response,
+    @Query('papel') papel?: string,
   ) {
+    const paper = parsePaper(papel);
     const html = this.pdfService.renderBrandedLayout({
       title: `Análisis CAATs — ${body.label}`,
       subtitle: 'Computer-Assisted Audit Techniques — generado con Nova-AudiTech',
       body: renderCaatsPdfBody(type, body.result, body.label),
       cover: true, // portada con el logo oficial
+      format: paper,
     });
-    const pdf = await this.pdfService.generateFromHtml(html, { printPageNumbers: true, footerNote: `Analytics CAATs — ${body.label}` });
+    const pdf = await this.pdfService.generateFromHtml(html, { printPageNumbers: true, format: paper, footerNote: `Analytics CAATs — ${body.label}` });
     const filename = `nova-auditech_caats_${type}_${new Date().toISOString().slice(0, 10)}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

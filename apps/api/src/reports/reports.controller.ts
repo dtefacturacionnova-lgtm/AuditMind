@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import { parsePaper } from '../pdf/paper';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ReportsService } from './reports.service';
@@ -35,8 +36,9 @@ export class ReportsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
     @Res() res: Response,
+    @Query('papel') papel?: string,
   ) {
-    const pdf = await this.service.generateAuditPdf(id, user);
+    const pdf = await this.service.generateAuditPdf(id, user, parsePaper(papel));
     const filename = `nova-auditech_informe_${id.slice(0, 8)}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -51,8 +53,9 @@ export class ReportsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
     @Res() res: Response,
+    @Query('papel') papel?: string,
   ) {
-    const pdf = await this.service.generateFindingPdf(id, user);
+    const pdf = await this.service.generateFindingPdf(id, user, parsePaper(papel));
     const filename = `nova-auditech_hallazgo_${id.slice(0, 8)}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

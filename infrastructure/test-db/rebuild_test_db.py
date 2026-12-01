@@ -37,9 +37,31 @@ ENUMS = ["FeeType", "FeeSource", "FeeProgressMethod", "ScheduleItemKind", "Sched
          "AuditVisitKind", "AuditVisitStatus"]
 MIGRATIONS = ["2026-10-cobros-3a.sql", "2026-10-cobros-3a-fix1.sql", "2026-10-cobros-3d.sql", "2026-10-cobros-3d-fix1.sql",
               "2026-10-cobros-4.sql", "2026-10-pbc-portal-otp.sql", "2026-11-suscripciones-1-nucleo.sql",
-              "2026-11-suscripciones-2-medicion-pagos.sql", "2026-11-suscripciones-3-descargas.sql", "2026-11-visitas-1-saldos.sql"]
+              "2026-11-suscripciones-2-medicion-pagos.sql", "2026-11-suscripciones-3-descargas.sql", "2026-11-visitas-1-saldos.sql",
+              # Portal PBC: F0 (tabla pbc_files), F1 (6 columnas de avisos en pbc_requests) y F2 (paquetes e ítems, con FK compuestas).
+              "2026-11-pbc-archivos.sql", "2026-12-pbc-avisos.sql", "2026-12-pbc-paquetes.sql"]
+
+# Portal PBC: la tabla pbc_files la crea 2026-11-pbc-archivos.sql (y F2 le agrega itemId/round).
+MODELS += ["PbcFile"]
+# F2 (2026-12-pbc-paquetes.sql). Se recortan TODOS o NINGUNO: antes de que el paso P2 los agregue a schema.prisma no existen y el SQL los
+# crea igual; si existe solo una parte, el esquema está a medias y se aborta (no se adivina).
+MODELS_F2 = ["PbcItem", "PbcPackageEvent", "PbcTemplate", "PbcTemplateItem"]
+ENUMS_F2 = ["PbcItemStatus", "PbcItemPriority"]
+# Columnas que las migraciones SQL agregan a modelos que SÍ se quedan: se quitan del esquema base para que el SQL las cree tal cual
+# (tipos, valores por defecto, índices y FK compuestas), como se hizo con las de visitas en TrialBalance.
+PBC_REQUEST_F1 = ["clientNoticesEnabled", "reminderStage", "lastReminderAt", "reminderFailures", "lastClientNoticeAt", "inviteSentAt"]
+PBC_REQUEST_F2 = ["formatVersion", "clientDoneAt", "reminderAnchor", "lastRejectNoticeAt", "eventSeq"]
 
 src = open(os.path.join(API, "prisma", "schema.prisma"), encoding="utf-8").read().replace("\r\n", "\n")
+_f2_presentes = [m for m in MODELS_F2 if re.search(r"^model " + m + r" \{", src, flags=re.M)] + \
+                [e for e in ENUMS_F2 if re.search(r"^enum " + e + r" \{", src, flags=re.M)]
+assert len(_f2_presentes) in (0, len(MODELS_F2) + len(ENUMS_F2)), ("schema.prisma tiene F2 a medias", _f2_presentes)
+F2_EN_PRISMA = len(_f2_presentes) > 0
+print("modelos de F2 en schema.prisma:", "sí (se recortan)" if F2_EN_PRISMA else "no (aún sin el paso P2; el SQL los crea igual)")
+if F2_EN_PRISMA:
+    MODELS += MODELS_F2
+    ENUMS += ENUMS_F2
+
 for name in MODELS:
     src, n = re.subn(r"(?:///[^\n]*\n)*model " + name + r" \{.*?\n\}\n", "", src, flags=re.S)
     assert n == 1, ("modelo", name, n)
@@ -58,6 +80,31 @@ def _sin_visitas(m):
 src, n = re.subn(r"(model TrialBalance \{.*?\n\}\n)", _sin_visitas, src, count=1, flags=re.S)
 _tb = re.search(r"model TrialBalance \{.*?\n\}\n", src, flags=re.S).group(0)
 assert n == 1 and "visitId" not in _tb and "asOfDate" not in _tb, "no se pudieron quitar las columnas de visitas de TrialBalance"
+
+
+# Portal PBC: las columnas de F1 (y de F2, si ya están) en PbcRequest y el itemId de F2 en PbcMessage (con su índice) las crean las
+# migraciones 2026-12-pbc-avisos.sql y 2026-12-pbc-paquetes.sql. Las relaciones a modelos recortados ya se quitaron arriba.
+def _quitar_campos(modelo, campos, extra_lineas=()):
+    def _f(m):
+        cuerpo = m.group(1)
+        for c in campos:
+            cuerpo, k = re.subn(r"^[ \t]+" + c + r"\b[^\n]*\n", "", cuerpo, flags=re.M)
+            assert k == 1, ("campo", modelo, c, k)
+        for patron in extra_lineas:
+            cuerpo, k = re.subn(patron, "", cuerpo, flags=re.M)
+            assert k == 1, ("línea", modelo, patron, k)
+        return cuerpo
+    global src
+    src, k = re.subn(r"(model " + modelo + r" \{.*?\n\}\n)", _f, src, count=1, flags=re.S)
+    assert k == 1, ("modelo", modelo)
+
+
+_quitar_campos("PbcRequest", PBC_REQUEST_F1 + (PBC_REQUEST_F2 if F2_EN_PRISMA else []))
+if F2_EN_PRISMA:
+    _quitar_campos("PbcMessage", ["itemId"], [r"^[ \t]*@@index\(\[itemId\]\)[^\n]*\n"])
+_pr = re.search(r"model PbcRequest \{.*?\n\}\n", src, flags=re.S).group(0)
+assert not any(re.search(r"^[ \t]+" + c + r"\b", _pr, flags=re.M) for c in PBC_REQUEST_F1 + PBC_REQUEST_F2), "quedaron columnas de F1/F2 en PbcRequest"
+assert "itemId" not in re.search(r"model PbcMessage \{.*?\n\}\n", src, flags=re.S).group(0), "quedó itemId en PbcMessage"
 trimmed = os.path.join(TMP, "auditmind_schema_trimmed.prisma")
 open(trimmed, "w", encoding="utf-8").write(src)
 

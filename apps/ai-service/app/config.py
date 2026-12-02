@@ -79,7 +79,7 @@ class Settings(BaseSettings):
     STIRLING_PDF_URL: str = ""
 
     # Internal API key — used by NestJS to call FastAPI (replaces JWT re-verification)
-    INTERNAL_API_KEY: str = "auditmind-internal-2026-xK9mP3qR"
+    INTERNAL_API_KEY: str = ""  # SIN valor por defecto: vacío = toda ruta interna responde 401 (falla cerrado). Debe definirse en el .env
 
     # JWT — actualmente no se usa (auth via INTERNAL_API_KEY entre NestJS y ai-service)
     # Se mantiene para compatibilidad futura con verificación directa de tokens Supabase.

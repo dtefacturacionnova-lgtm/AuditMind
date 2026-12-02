@@ -317,7 +317,11 @@ class RutaChat(Base):
         from fastapi.testclient import TestClient
         import main
         self.cliente = TestClient(main.app, raise_server_exceptions=False)
-        self.cabeceras = {"x-internal-key": lr.settings.INTERNAL_API_KEY}
+        # La clave interna ya NO tiene valor por defecto en el código (revisión de privacidad 2026-12-02): la prueba define la suya.
+        _parche = patch.object(lr.settings, "INTERNAL_API_KEY", "clave-interna-solo-para-pruebas")
+        _parche.start()
+        self.addCleanup(_parche.stop)
+        self.cabeceras = {"x-internal-key": "clave-interna-solo-para-pruebas"}
         self.cuerpo_chat = {"agent_type": "MINERVA", "messages": [{"role": "user", "content": "Hola"}], "use_rag": False, "max_tokens": 50}
 
     def test_responde_200_con_el_texto_y_el_modelo_de_openrouter(self):

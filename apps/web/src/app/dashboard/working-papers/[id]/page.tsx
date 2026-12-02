@@ -519,8 +519,11 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
     ? `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(fileUrl)}`
     : null;
 
-  // State for inline Office viewer toggle
+  // State for inline Office viewer toggle.
+  // Privacidad: el visor entrega a Microsoft un enlace firmado al archivo del cliente (Microsoft descarga el documento completo), así que
+  // NO se carga hasta que la persona lo confirme en esta misma página (`askOfficeConsent`). La confirmación vale solo para esta vista del papel.
   const [showOfficeViewer, setShowOfficeViewer] = useState(false);
+  const [askOfficeConsent, setAskOfficeConsent] = useState(false);
 
   return (
     <div className="space-y-4 p-6 max-w-4xl">
@@ -565,7 +568,11 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
               {/* Office Online — toggle inline viewer */}
               {officeViewerUrl && (
                 <button
-                  onClick={() => setShowOfficeViewer(v => !v)}
+                  onClick={() => {
+                    // Ocultar es inmediato; mostrar pide confirmación antes de entregar el archivo a Microsoft.
+                    if (showOfficeViewer) { setShowOfficeViewer(false); return; }
+                    setAskOfficeConsent(v => !v);
+                  }}
                   className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium border transition-colors ${
                     showOfficeViewer
                       ? 'bg-orange-600 text-white border-orange-600 hover:bg-orange-700'
@@ -642,6 +649,34 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
             title={wp.originalFilename ?? wp.title}
             className="h-[750px] w-full rounded-xl border border-slate-100"
           />
+        </div>
+      )}
+
+      {/* Office — confirmación antes de entregar el archivo a Microsoft */}
+      {isOffice && officeViewerUrl && !showOfficeViewer && askOfficeConsent && (
+        <div role="alertdialog" aria-labelledby="office-consent-title" aria-describedby="office-consent-desc" className="rounded-xl border border-amber-300 bg-amber-50 px-5 py-4">
+          <p id="office-consent-title" className="text-sm font-semibold text-amber-900">Esta vista previa la procesa Microsoft</p>
+          <p id="office-consent-desc" className="mt-1 text-xs leading-relaxed text-amber-800">
+            Para mostrarte este documento, Nova-AudiTech entrega a Microsoft (Office Online) un enlace temporal al archivo, válido unas 2 horas, y
+            Microsoft descarga el documento completo para dibujarlo. Si contiene información confidencial del cliente, usa <strong>Abrir documento</strong>,
+            que no lo envía a ningún tercero.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => { setShowOfficeViewer(true); setAskOfficeConsent(false); }}
+              className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
+            >
+              Entiendo, mostrar vista previa
+            </button>
+            <button
+              type="button"
+              onClick={() => setAskOfficeConsent(false)}
+              className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            >
+              Cancelar
+            </button>
+          </div>
         </div>
       )}
 

@@ -236,11 +236,16 @@ export class PdfToolsController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PDF_TOOLS_MAX_SIZE } }))
   async timestampPdf(
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { tsaUrl?: string },
+    @Body() body: { tsaUrl?: unknown },
     @Res() res: Response,
   ) {
     if (!file) throw new BadRequestException('No se subió ningún archivo');
-    const timestamped = await this.pdfToolsService.timestampPdf(file.buffer, file.originalname, body?.tsaUrl);
+    // La autoridad de sello de tiempo la fija el servidor. Antes este campo llegaba tal cual a Stirling-PDF, que contactaba CUALQUIER dirección que
+    // mandara un usuario con sesión (servidores internos incluidos: SSRF); la pantalla nunca lo ofreció (pdf-tools-config.ts: `fields: []`).
+    if (body?.tsaUrl !== undefined && body.tsaUrl !== null && body.tsaUrl !== '') {
+      throw new BadRequestException('El sello de tiempo usa la autoridad configurada en el servidor: no se acepta indicar otra (tsaUrl).');
+    }
+    const timestamped = await this.pdfToolsService.timestampPdf(file.buffer, file.originalname);
     const filename = file.originalname.replace(/\.pdf$/i, '') + '_timestamp.pdf';
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

@@ -68,7 +68,8 @@ EMAIL_FROM=noreply@ianovatechsystems.com
 EMAIL_FROM_NAME="Nova-AudiTech"
 
 # ── Internos ───────────────────────────────────────────────────────────────
-AI_SERVICE_INTERNAL_KEY=auditmind-internal-2026-xK9mP3qR
+# Clave entre la API y el servicio de IA: este script la genera sola (openssl rand -hex 24). NO escribir aquí un valor fijo ni compartirlo.
+AI_SERVICE_INTERNAL_KEY=
 
 # ── URLs públicas (VPS) ────────────────────────────────────────────────────
 NEXT_PUBLIC_API_URL=https://auditoria.ianovatechsystems.com/api/v1
@@ -77,6 +78,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_APP_ENV=production
 NEXT_PUBLIC_PORTAL_URL=https://auditoria.ianovatechsystems.com/portal
 ENVTEMPLATE
+  # Clave interna API <-> servicio de IA: aleatoria por instalación (sin valor por defecto en el código; revisión de privacidad 2026-12-02).
+  sed -i "s|^AI_SERVICE_INTERNAL_KEY=.*|AI_SERVICE_INTERNAL_KEY=$(openssl rand -hex 24)|" "$ENV_FILE"
   chown deploy:deploy "$ENV_FILE"
   chmod 600 "$ENV_FILE"
   echo "   IMPORTANTE: Rellena $ENV_FILE antes de correr deploy.sh"

@@ -13,6 +13,7 @@ import { assertPublicHttpUrl } from '../common/utils/ssrf.util';
 import { assertInOrg } from '../common/utils/tenant.util';
 import { assertAuditVisible, hiddenInvestigationIds } from '../common/utils/investigation-scope.util';
 
+import { readInternalServiceKey } from '../common/utils/internal-service-key.util';
 /** Campos de `config` que son credenciales: se guardan, pero NUNCA vuelven al
  *  navegador (auditoría de seguridad 2026-10-18). */
 const SECRET_KEYS = ['password', 'api_key', 'bearer_token', 'secret', 'client_secret', 'token'];
@@ -62,7 +63,7 @@ export class DataSourcesService {
     private config: ConfigService,
   ) {
     this.aiServiceUrl = this.config.get<string>('AI_SERVICE_URL', 'http://localhost:3003');
-    this.internalKey  = this.config.get<string>('AI_SERVICE_INTERNAL_KEY', 'auditmind-internal-2026-xK9mP3qR');
+    this.internalKey  = readInternalServiceKey(this.config, this.logger, 'DataSourcesService');
   }
 
   // ─── CRUD ─────────────────────────────────────────────────────────────────

@@ -17,6 +17,9 @@ from app.services.rag_pipeline import _ensure_pgvector_tables
 async def lifespan(app: FastAPI):
     print(f"🚀 Nova-AudiTech AI Service — LLM primario: {'OpenRouter (' + settings.OPENROUTER_MODEL_STANDARD + ')' if settings.OPENROUTER_API_KEY else 'Gemini (OPENROUTER_API_KEY sin configurar)'}")
     print(f"   Embeddings: {settings.EMBEDDING_MODEL} ({settings.EMBEDDING_DIMENSIONS} dims)")
+    if not settings.INTERNAL_API_KEY:
+        # Sin valor por defecto (revisión de privacidad 2026-12-02): vacía, TODA ruta interna responde 401 hasta que se defina INTERNAL_API_KEY.
+        print("   ❌ INTERNAL_API_KEY no está configurada: el servicio rechazará todas las peticiones internas (401). Defínela en el .env.")
     # Migra el esquema de pgvector al arrancar (idempotente — ADD COLUMN IF NOT
     # EXISTS) en vez de esperar a la primera ingesta, para que /rag/documents y
     # otras lecturas funcionen aunque nadie haya ingerido nada todavía hoy.

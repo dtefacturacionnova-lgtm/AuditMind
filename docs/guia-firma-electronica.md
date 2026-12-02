@@ -266,7 +266,13 @@ La organización que se lo envió usa Nova-AudiTech para recoger firmas electró
 
 ### Qué se guarda
 
-Para dejar constancia se registran su nombre, cargo, correo, dirección IP, navegador, fecha y hora, y los archivos que adjunte. Se conservan junto con el documento como evidencia del trabajo de auditoría y solo los consulta el equipo de la organización que se lo envió.
+Para dejar constancia se registran su nombre y cargo, su correo, las respuestas del formulario (si lo hay), los archivos que adjunte, la fecha y hora, la dirección IP y el navegador, la verificación de su correo y la huella digital (SHA-256) del documento. El código de verificación se guarda solo como huella y se borra al usarlo o vencer. Si decide no firmar, se guarda su decisión y el motivo.
+
+Es una firma electrónica **simple** respaldada por esa evidencia; no es una firma electrónica certificada. Intervienen terceros: el servicio de correo (Resend) recibe su correo y el contenido de los mensajes, y un servicio de sello de tiempo (DigiCert o Sectigo) recibe una huella del PDF firmado, no el documento. El equipo de la organización que le envió el documento puede consultar estos datos.
+
+**Cuánto tiempo se guardan: hoy no hay un plazo definido ni un borrado automático de la evidencia de firma.** Las solicitudes, la bitácora y los PDF sellados se quedan en el sistema; solo se borran el código de verificación (al usarlo o vencer), las sesiones vencidas y los adjuntos que no se llegaron a enviar. Lo único con plazo es la **descarga** de la copia firmada por el firmante (30 días): eso no borra nada. El plazo de conservación y el procedimiento para atender solicitudes sobre los datos están pendientes de definición con el abogado (`docs/privacidad-firma-pendientes-abogado.md`). Por eso el aviso que ve el firmante **no promete ningún plazo**.
+
+Para consultar o corregir sus datos, o plantear una solicitud sobre ellos, la persona firmante responde al **correo de invitación** (o al recordatorio): la respuesta llega a quien envió el documento. El correo del código de verificación no lleva esa dirección de respuesta.
 
 ---
 
@@ -289,7 +295,7 @@ Para **apagarla**, el mismo procedimiento con `false`. La copia del `.env` anter
 - **Correo (Resend):** el remitente es `notificaciones@auditoria.ianovatechsystems.com`. Responder al correo escribe a quien envió la solicitud.
 - **ClamAV** (`127.0.0.1:3310`): revisa los adjuntos de las confirmaciones. Si no responde, el adjunto se rechaza con «No se pudo verificar el archivo» (falla cerrado).
 - **Stirling-PDF:** reconstruye los adjuntos y sella el PDF. Hay que recrear su contenedor al desplegar cambios de sus límites.
-- **Sellos de tiempo:** DigiCert y Sectigo, en ese orden. Si ambas fallan, el PDF queda sellado por la organización y el sello de tiempo se reintenta solo.
+- **Sellos de tiempo:** en producción (desde 2026-12-02) `SIGNATURE_TSA_URLS=https://timestamp.sectigo.com,http://timestamp.digicert.com`: Sectigo por HTTPS primero y DigiCert, que solo ofrece HTTP, de respaldo. Stirling solo acepta las autoridades de su lista; Sectigo por HTTPS está en `security.timestamp.customTsaUrls` de `infrastructure/stirling-pdf/data/configs/settings.yml` del servidor (en una instalación nueva hay que agregarlo, o el valor por defecto del código, ambas por HTTP, es el que sirve). La telemetría de Stirling está apagada en ese mismo archivo. La autoridad recibe solo una huella SHA-256 del PDF sellado por la organización, no el documento ni su nombre; la API entrega el PDF a Stirling-PDF (en el mismo servidor) y Stirling consulta a la autoridad. Si ambas fallan, el PDF queda sellado por la organización y el sello de tiempo se reintenta solo.
 
 ### Pruebas pendientes
 
@@ -304,4 +310,10 @@ El dominio tiene `p=none` en `_dmarc`. Conviene agregar un buzón de reportes (`
 
 ### Pendiente de revisión legal
 
-Los textos de consentimiento, privacidad y aviso de rechazo son constantes versionadas (`apps/api/src/signatures/legal-texts.ts`). Se recomienda una revisión legal. Cambiarlos no rompe las firmas anteriores, porque cada firma guarda la versión y el texto literal que se mostró.
+Los textos de consentimiento, privacidad y aviso de rechazo son constantes versionadas (`apps/api/src/signatures/legal-texts.ts`). La revisión legal sigue pendiente: la lista de puntos para el abogado está en `docs/privacidad-firma-pendientes-abogado.md`.
+
+Cómo queda registrado lo que vio cada firmante:
+
+- **Consentimiento:** cada firma guarda la versión **y** el texto literal (`consentVersion`, `consentText`).
+- **Aviso de privacidad:** la firma **no guarda ni la versión ni el texto**. Hasta la v2 no quedó ningún registro de qué versión vio cada firmante; solo se puede inferir por la fecha de la firma (v1 hasta 2026-11-30; v2 desde entonces hasta que se ponga en marcha la v3). Desde la **v3**, la versión se anota en el detalle del evento `SIGNED` de la bitácora encadenada (`privacyVersion`) de las firmas **nuevas**. A las firmas anteriores no se les agrega nada: hacerlo rompería su cadena de verificación.
+- **Las v1 y v2 prometían un «plazo de conservación» que el sistema no tiene.** La v3 quita esa promesa. Al 2026-12-02 solo existen 2 firmas, ambas de prueba (organización «Empresa Demo S.A.», bajo el aviso v1), así que no hay firmantes reales a quienes rectificar; si los hubiera, qué hacer con ellos lo decide el abogado.

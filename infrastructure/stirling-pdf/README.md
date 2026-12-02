@@ -33,3 +33,11 @@ curl -m 5 http://<IP-PUBLICA-VPS>:8090/
   `rag_pipeline.py`, antes de caer a Gemini vision).
 - Español (`spa`) ya viene preinstalado en la imagen oficial — no hace falta
   montar `tessdata` a mano salvo que se necesite otro idioma.
+- **Configuración que vive solo en el servidor** (`data/configs/settings.yml`, en un volumen: sobrevive a recrear el
+  contenedor, pero NO está en el repositorio; al instalar en otro servidor hay que repetirla):
+  - `security.timestamp.customTsaUrls: ['https://timestamp.sectigo.com']`: Stirling solo acepta autoridades de sello
+    de tiempo de su lista (presets `http://…`, `defaultTsaUrl` y esta). Sin esto, `SIGNATURE_TSA_URLS` con la URL
+    `https://` de Sectigo se rechaza con «TSA URL is not in the allowed list». Desde 2026-12-02.
+  - `system.enableAnalytics`, `enablePosthog` y `enableScarf` en `false` (telemetría apagada; antes estaban en `null`).
+  - Después de editar el archivo: `docker restart auditmind-stirling-pdf` (tarda ~80 s en quedar `healthy`).
+  - Ver `docs/privacidad-firma-pendientes-abogado.md` §D.

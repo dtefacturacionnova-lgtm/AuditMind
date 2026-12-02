@@ -82,6 +82,52 @@ describe('bitácora encadenada', () => {
     expect(v.brokenAtSeq).toBe(3); // el evento 3 apunta al hash viejo del 2
   });
 
+  // Aviso de privacidad v3: el evento SIGNED de las firmas NUEVAS lleva `privacyVersion` en su detalle. Las firmas ya hechas no lo tienen.
+  describe('privacyVersion en el detalle del evento SIGNED', () => {
+    const signedDetailOld = { signedName: 'Ana', signedRole: 'Gerente', consentVersion: 'v1', attachments: 0, documentSha256: 'ab'.repeat(32) };
+    const signedDetailNew = { ...signedDetailOld, privacyVersion: 'v3' };
+    const build = (detail: Record<string, unknown>) => {
+      const created = buildNextEvent('reqP', null, { type: 'CREATED', at: T0, ip: null, userAgent: null, actorId: 'u1', detail: { x: 1 } });
+      const signed = buildNextEvent('reqP', created, { type: 'SIGNED', at: new Date(T0.getTime() + 1000), ip: '203.0.113.7', userAgent: 'UA', actorId: null, detail });
+      return [created, signed];
+    };
+
+    it('una cadena SIN privacyVersion (firma anterior) sigue verificando igual: no se tocó nada', () => {
+      const ev = build(signedDetailOld);
+      expect(verifyChain('reqP', ev)).toEqual({ ok: true, headHash: ev[1].hash });
+    });
+
+    it('una cadena CON privacyVersion verifica', () => {
+      const ev = build(signedDetailNew);
+      expect(verifyChain('reqP', ev).ok).toBe(true);
+    });
+
+    it('una firma anterior y una nueva conviven en la misma base: cada cadena verifica por separado y las cabezas difieren', () => {
+      const a = build(signedDetailOld);
+      const b = build(signedDetailNew);
+      expect(verifyChain('reqP', a).ok).toBe(true);
+      expect(verifyChain('reqP', b).ok).toBe(true);
+      expect(a[1].hash).not.toEqual(b[1].hash);
+    });
+
+    it('agregar privacyVersion a posteriori a un evento viejo SÍ rompe su cadena (nadie reescribe lo firmado, ni siquiera nosotros)', () => {
+      const ev = build(signedDetailOld);
+      ev[1] = { ...ev[1], detail: signedDetailNew };
+      const v = verifyChain('reqP', ev);
+      expect(v.ok).toBe(false);
+      expect(v.brokenAtSeq).toBe(2);
+    });
+
+    it('cambiar o borrar privacyVersion de un evento nuevo se detecta', () => {
+      const changed = build(signedDetailNew);
+      changed[1] = { ...changed[1], detail: { ...signedDetailNew, privacyVersion: 'v2' } };
+      expect(verifyChain('reqP', changed).ok).toBe(false);
+      const removed = build(signedDetailNew);
+      removed[1] = { ...removed[1], detail: signedDetailOld };
+      expect(verifyChain('reqP', removed).ok).toBe(false);
+    });
+  });
+
   it('una cadena de otra solicitud no verifica contra esta', () => {
     expect(verifyChain('req2', chain('req1', 3)).ok).toBe(false);
   });

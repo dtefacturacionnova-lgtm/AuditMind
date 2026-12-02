@@ -175,7 +175,7 @@ export function DocumentStep(p: Props) {
                 <input type="checkbox" checked={form.consent} onChange={(e) => set({ consent: e.target.checked })} className="mt-0.5 h-4 w-4 accent-nc-accent" />
                 <span>He leído la declaración y la acepto. <span className="sr-only">(obligatorio para firmar)</span></span>
               </label>
-              <p className="mt-3 text-xs leading-relaxed text-nc-muted">{doc.privacyNotice}</p>
+              <p className="mt-3 whitespace-pre-line text-xs leading-relaxed text-nc-muted">{doc.privacyNotice}</p>
 
               {p.submitError && <div className="mt-4"><Alert tone="red">{p.submitError}</Alert></div>}
               {Object.keys(p.fieldErrors).length > 0 && !p.submitError && (

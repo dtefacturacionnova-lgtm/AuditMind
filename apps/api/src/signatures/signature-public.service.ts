@@ -18,7 +18,7 @@ import { SignatureSealingService } from './signature-sealing.service';
 import { SignatureAttachmentsService } from './signature-attachments.service';
 import { SignatureStorageService } from './signature-storage.service';
 import { OrganizationSealService } from './organization-seal.service';
-import { CONSENT_VERSION, renderConsentText, renderDeclineNotice, renderPrivacyNotice } from './legal-texts';
+import { CONSENT_VERSION, PRIVACY_VERSION, renderConsentText, renderDeclineNotice, renderPrivacyNotice } from './legal-texts';
 import { publicDocumentView, publicRequestView, publicVerifyView } from './signature-views';
 
 // ─── Parámetros de seguridad (docs/firma-externa-por-enlace.md §6) ───────────
@@ -378,7 +378,9 @@ export class SignaturePublicService {
       const submitted = await this.attachments.markSubmitted(tx, r0.id);
       await this.events.append(tx, r0.id, {
         type: 'SIGNED', ip: info.ip, userAgent: info.userAgent,
-        detail: { signedName, signedRole, consentVersion: CONSENT_VERSION, attachments: submitted, documentSha256: r0.documentSha256 },
+        // privacyVersion: desde v3 queda constancia de qué aviso vio quien firmó (antes no se registraba). Las firmas anteriores
+        // no lo tienen; sus eventos no se tocan, así que su cadena sigue verificando.
+        detail: { signedName, signedRole, consentVersion: CONSENT_VERSION, privacyVersion: PRIVACY_VERSION, attachments: submitted, documentSha256: r0.documentSha256 },
       });
       const updated = await tx.signatureRequest.findUniqueOrThrow({ where: { id: r0.id } });
       await adapter.onSigned?.(tx, { request: updated, signedName, signedRole, response, at: signedAt });

@@ -756,15 +756,21 @@ Todas las plantillas van con `escHtml`. `replyTo` = correo del creador de la sol
 
 ## 15. Textos legales (constantes versionadas)
 
-Están en `apps/api/src/signatures/legal-texts.ts`. Cada firma guarda la versión **y** el texto literal mostrado. Revisión legal recomendada, no bloqueante.
+Están en `apps/api/src/signatures/legal-texts.ts`. Revisión legal pendiente: `docs/privacidad-firma-pendientes-abogado.md`.
+
+> **Corrección (2026-12-02).** Este apartado decía que cada firma guarda la versión y el texto literal de **todos** los textos. Solo es cierto para el **consentimiento** (`consentVersion`, `consentText`). El **aviso de privacidad no se guarda por firmante**: hasta la v2 no quedó registro de qué versión vio cada uno (solo se infiere por fecha). Desde la v3 la versión se anota en el detalle del evento `SIGNED` (`privacyVersion`) de las firmas nuevas, sin cambio de esquema.
 
 **`CONSENT_TEXT` v1:**
 
 > Declaro que los datos de identificación que ingresé son verdaderos, que leí el documento «{título}» y que lo firmo electrónicamente por mi propia voluntad. Acepto que esta firma electrónica simple, junto con el registro de la fecha y hora, la dirección IP, el navegador utilizado, la verificación de mi correo electrónico y la huella digital (SHA-256) del documento, sirva como constancia de mi firma.
 
-**`PRIVACY_NOTICE` v1:**
+**`PRIVACY_NOTICE` v3 (vigente):** el texto exacto está en `legal-texts.ts` (`PRIVACY_NOTICE_V3`). Resumen de lo que dice: quién usa la plataforma; qué se registra (incluidos IP, navegador y la huella del documento); que el código de verificación se guarda solo como huella; que es una firma electrónica **simple**, no certificada; qué terceros intervienen (Resend recibe el correo y el contenido de los mensajes; un servicio de sello de tiempo recibe un identificador digital —huella— del PDF firmado); que los datos se alojan en servicios de la plataforma y el equipo de la organización puede consultarlos; y a quién escribir (respondiendo al correo de invitación, que lleva Reply-To hacia quien envió el documento). **No promete** plazo de conservación ni de eliminación, ni confidencialidad absoluta, ni que no se compartan con terceros.
 
-> {Organización} utiliza Nova-AudiTech para gestionar esta firma. Para dejar constancia se registran tu nombre, cargo, correo electrónico, dirección IP, navegador, fecha y hora, y los archivos que adjuntes. Estos datos se conservan junto con el documento como evidencia del trabajo de auditoría, durante el plazo de conservación de {Organización}, y solo los consulta su equipo, conforme a la legislación aplicable de protección de datos personales.
+**`PRIVACY_NOTICE` v2 y v1 (ya no se muestran, se conservan como registro).** Ambos decían, además de lo anterior:
+
+> {Organización} utiliza Nova-AudiTech (v1: Nova Criterio) para gestionar esta firma. Para dejar constancia se registran tu nombre, cargo, correo electrónico, dirección IP, navegador, fecha y hora, y los archivos que adjuntes. Estos datos se conservan junto con el documento como evidencia del trabajo de auditoría, durante el plazo de conservación de {Organización}, y solo los consulta su equipo, conforme a la legislación aplicable de protección de datos personales.
+
+Esa promesa de un «plazo de conservación» **no se cumple**: el sistema no tiene política de retención ni eliminación (§16). Por eso la v3 la quita.
 
 **`DECLINE_NOTICE` v1:**
 
@@ -779,7 +785,7 @@ Están en `apps/api/src/signatures/legal-texts.ts`. Cada firma guarda la versió
   - en la API, ningún `logger` imprime cabeceras ni cuerpos de los endpoints públicos;
   - el `ExceptionsHandler` no imprime cabeceras.
 - **IP y navegador** se guardan en la solicitud, en el evento y en la hoja de evidencia. El navegador se trunca a 500 caracteres.
-- **Retención:** las solicitudes firmadas o rechazadas se conservan con el encargo (mismo ciclo que el papel de trabajo y su `retentionUntil`). Lo vencido o revocado se conserva como bitácora. Purgas:
+- **Retención: NO hay política de retención ni de eliminación de la evidencia de firma** (corrección 2026-12-02; este punto decía «mismo ciclo que el papel de trabajo y su `retentionUntil`», y no existe ese vínculo en el código). `retentionUntil` solo se calcula (7 años) al cerrar un papel de trabajo (`working-papers.service.ts`) y se muestra en pantalla; ningún proceso borra nada con él, y las solicitudes de firma no lo usan. Las solicitudes, la bitácora y los PDF sellados **no se borran nunca**, salvo en cascada si se elimina el encargo o la organización (y no se verificó que los archivos de Storage se borren con ellos). Lo vencido o revocado se conserva como bitácora. El plazo y el procedimiento de eliminación están pendientes del abogado (`docs/privacidad-firma-pendientes-abogado.md`). Lo único con plazo es la descarga de la copia firmada por el firmante: 30 días (`SIGNED_DOWNLOAD_DAYS`), que no borra nada. Purgas:
   - las sesiones vencidas, cada día;
   - los adjuntos no enviados, al cerrarse la solicitud;
   - los códigos (`otpHash`) se borran al verificarse o vencer.
@@ -789,7 +795,7 @@ Están en `apps/api/src/signatures/legal-texts.ts`. Cada firma guarda la versió
 ## 17. Configuración y despliegue
 
 **Variables nuevas** (en `ecosystem.config.cjs` → `auditmind-api`), todas con valor por defecto y sin secretos nuevos:
-- `SIGNATURE_TSA_URLS` = `http://timestamp.digicert.com,http://timestamp.sectigo.com`
+- `SIGNATURE_TSA_URLS` = `http://timestamp.digicert.com,http://timestamp.sectigo.com` por defecto en el código. **En producción desde 2026-12-02:** `https://timestamp.sectigo.com,http://timestamp.digicert.com` (DigiCert no ofrece HTTPS; Sectigo por HTTPS exige agregarlo a `security.timestamp.customTsaUrls` de Stirling). La autoridad recibe solo una huella SHA-256 (ver `docs/privacidad-firma-pendientes-abogado.md` §B y §D).
 - `CLAMAV_HOST` = `127.0.0.1`, `CLAMAV_PORT` = `3310`
 - `APP_URL`, que ya existe y se usa para los enlaces.
 - `ENCRYPTION_KEY` ya existe (sello de organización y HMAC de los códigos). **Verificar en F1 que esté definida en producción; si falta, detener y consultar.**

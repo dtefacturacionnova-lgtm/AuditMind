@@ -2,7 +2,7 @@
 import { buildHarness, INFO, makePdf, useClock, user } from './testing/harness';
 import { deriveSealMacKey, hashToken, macSealedHash, sha256Hex } from './signature-crypto.util';
 import { verifyChain } from './signature-event-chain.util';
-import { CONSENT_VERSION, renderConsentText } from './legal-texts';
+import { CONSENT_VERSION, PRIVACY_VERSION, renderConsentText } from './legal-texts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -45,6 +45,9 @@ describe('Firma pública · firmar', () => {
     const chain = await h.events.listChain(id);
     expect(verifyChain(id, chain).ok).toBe(true);
     expect(chain.at(-1)).toMatchObject({ type: 'SIGNED', ip: INFO.ip });
+    // desde el aviso v3 la bitácora deja constancia de la versión del aviso de privacidad que vio quien firmó (la cadena sigue íntegra, arriba)
+    expect((chain.at(-1)!.detail as Record<string, unknown>)).toMatchObject({ consentVersion: CONSENT_VERSION, privacyVersion: PRIVACY_VERSION });
+    expect(PRIVACY_VERSION).toBe('v3');
     // efecto en el documento de origen + aviso al equipo + sellado en segundo plano
     expect(h.adapter.calls.signed).toHaveLength(1);
     expect(h.adapter.calls.signed[0]).toMatchObject({ signedName: 'Juan Pérez', response: { agrees: true } });

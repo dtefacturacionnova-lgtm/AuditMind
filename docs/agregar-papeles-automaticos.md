@@ -417,7 +417,7 @@ Casos donde la Vía B tendría más valor por tipo de plantilla:
 - **Generador Anexo 12 SDF** desde la Cédula de Diferencias (D-03)
 - **Importador F11/F07/F14 XML** desde el portal SDF
 
-### AML/PLD — LCDA + NRP-36
+### AML/PLD — Ley Especial PLD/FT/FP (Decreto 426/2025) + NRP-36
 - **Cruce automático contra OFAC/ONU/UE** lista de sanciones (API)
 - **Detector de patrones de smurfing** (depósitos fraccionados < umbral CT)
 - **Score automático de PEPs** desde fuentes públicas

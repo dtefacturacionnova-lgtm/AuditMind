@@ -12,7 +12,9 @@ import { CreateAuditTemplateDto, UpdateAuditTemplateDto } from './dto/audit-temp
 import { PAPER_TEMPLATES } from '../working-papers/paper-templates';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { visibleAuditWhere } from '../common/utils/investigation-scope.util';
-import { EXTERNAL_FINANCIAL_TEMPLATE_CODE } from './system-template-codes';
+import {
+  AML_PLD_LEGACY_TEMPLATE_NAMES, AML_PLD_TEMPLATE_CODE, AML_PLD_TEMPLATE_NAME, EXTERNAL_FINANCIAL_TEMPLATE_CODE,
+} from './system-template-codes';
 
 // ─── PaperDef mirrors audit-index.service interface ──────────────────────────
 
@@ -59,11 +61,34 @@ interface SystemTemplateSeed {
   name: string;
   /** Identificador estable (`AuditTemplate.code`): solo las plantillas que el código referencia lo llevan. */
   code?: string;
+  /** Nombres anteriores de la plantilla: el reseed también reconoce por ellos a la que ya existe y la renombra, en vez de crear un duplicado. */
+  legacyNames?: readonly string[];
   description: string;
   auditTypes: AuditType[];
   sections: SectionDef[];
   papers: PaperDef[];
   links?: PaperLinkDef[];
+}
+
+/**
+ * Qué fila ya existente corresponde a una plantilla sembrada. Orden: `code` estable → nombre actual → nombres anteriores (alias).
+ * Antes se emparejaba solo por nombre exacto y renombrar una plantilla creaba un duplicado en cada organización.
+ */
+export function findSystemTemplateMatch<T extends { name: string; code: string | null }>(
+  existing: readonly T[],
+  seed: { name: string; code?: string; legacyNames?: readonly string[] },
+): T | undefined {
+  if (seed.code) {
+    const byCode = existing.find((e) => e.code === seed.code);
+    if (byCode) return byCode;
+  }
+  const byName = existing.find((e) => e.name === seed.name);
+  if (byName) return byName;
+  for (const legacy of seed.legacyNames ?? []) {
+    const byLegacy = existing.find((e) => e.name === legacy);
+    if (byLegacy) return byLegacy;
+  }
+  return undefined;
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -269,7 +294,7 @@ export class AuditTemplatesService {
   // ─── Reseed system templates ───────────────────────────────────────────────
   /**
    * Updates existing system templates with the current seed definitions.
-   * Matches by name — preserves ID (no audit references break).
+   * Matches by stable `code`, then by name, then by previous names (`legacyNames`) — preserves ID (no audit references break).
    * Creates any missing ones.
    */
   async reseedSystemTemplates(user: AuthUser): Promise<{ updated: number; created: number }> {
@@ -283,11 +308,14 @@ export class AuditTemplatesService {
     let created = 0;
 
     for (const seed of seeds) {
-      const match = existing.find((e) => e.name === seed.name);
+      const match = findSystemTemplateMatch(existing, seed);
       if (match) {
         await this.prisma.auditTemplate.update({
           where: { id: match.id },
           data: {
+            // El nombre se actualiza: si la plantilla se renombró en el catálogo (alias en `legacyNames`), la fila existente toma el nombre nuevo
+            // conservando su id, así las auditorías ya creadas no se rompen y no queda un duplicado.
+            name:        seed.name,
             description: seed.description,
             auditTypes:  seed.auditTypes as any,
             papers:      seed.papers     as any,
@@ -1320,18 +1348,20 @@ export class AuditTemplatesService {
       },
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 6. Auditoría AML/Prevención LD (LCDA/NRP-36) — 24 papeles
+      // 6. Auditoría AML/Prevención de LD/FT/FP — 27 papeles
       //    Secciones: A · B (B-DDC · B-PEPS · B-MON · B-ROS · B-OFC · B-CAP · B-PROD)
       //              C · D
-      //    NOTA (2026-08-26): "name" se mantiene sin cambiar a propósito — es la
-      //    clave de emparejamiento de reseedSystemTemplates() (matchea por nombre
-      //    exacto); renombrarlo crearía un duplicado en la BD en vez de actualizar
-      //    el existente. La ley sustantiva SÍ cambió — ver "description" abajo y
-      //    [[fixes_and_lessons]] si se reabre esto: la vieja "LCDA" (Decreto
-      //    498/1998) fue derogada por la Ley Especial PLD/FT/FP (Decreto 426/2025).
+      //    NOTA (2026-12-02): la plantilla se llamaba «Auditoría AML/Prevención LD (LCDA/NRP-36)». La vieja "LCDA" (Decreto 498/1998) fue
+      //    derogada por la Ley Especial PLD/FT/FP (Decreto 426/2025), así que el nombre visible se cambió. Como reseedSystemTemplates()
+      //    emparejaba por nombre exacto, renombrar a secas habría creado un duplicado en la BD en vez de actualizar el existente: por eso
+      //    ahora lleva `code` estable (AML_PLD_TEMPLATE_CODE) y `legacyNames` con el nombre anterior. NO quitar `legacyNames` mientras alguna
+      //    organización siga con el nombre viejo. SQL de una sola vez para las organizaciones existentes:
+      //    infrastructure/db-migrations/2026-12-aml-plantilla-renombre.sql. Ver [[fixes_and_lessons]] si se reabre esto.
       // ═══════════════════════════════════════════════════════════════════════
       {
-        name: 'Auditoría AML/Prevención LD (LCDA/NRP-36)',
+        name: AML_PLD_TEMPLATE_NAME,
+        code: AML_PLD_TEMPLATE_CODE,
+        legacyNames: AML_PLD_LEGACY_TEMPLATE_NAMES,
         description:
           'Índice completo para Auditoría de Prevención de Lavado de Dinero y Activos ' +
           'según la Ley Especial para la Prevención, Control y Sanción del Lavado de Activos, ' +
@@ -1371,7 +1401,7 @@ export class AuditTemplatesService {
             type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
             paperCode: 'PT-AML-RISK' },
           { code: 'A-04', indexSection: 'A',
-            title:    'Evaluación de Controles PLD — 3 Líneas de Defensa (NRP-36 Art. 21-30)',
+            title:    'Evaluación de Controles PLD — 3 Líneas de Defensa (NRP-36)',
             type:     WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.SMART,
             paperCode: 'PT-A3' },
           { code: 'A-05', indexSection: 'A',
@@ -1384,7 +1414,7 @@ export class AuditTemplatesService {
             paperCode: 'PT-PROG' },
           // ── B-DDC — Debida Diligencia (2 papeles) ───────────────────────
           { code: 'B-DDC-01', indexSection: 'B-DDC',
-            title:  'Prueba de DDC/KYC — Debida Diligencia Simplificada y Estándar (NRP-36 Art. 15)',
+            title:  'Prueba de DDC/KYC — Debida Diligencia Simplificada y Estándar (NRP-36)',
             type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.STANDARD },
           { code: 'B-DDC-02', indexSection: 'B-DDC',
             title:    'Prueba de EDD — Debida Diligencia Reforzada (PEPs / Alto Riesgo / Corresponsales)',
@@ -1403,7 +1433,7 @@ export class AuditTemplatesService {
             title:  'Revisión de Transacciones Inusuales y Sistema de Monitoreo Automatizado',
             type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.STANDARD },
           { code: 'B-MON-02', indexSection: 'B-MON',
-            title:    'Análisis de Umbrales, Alertas y Efectividad del Monitoreo (NRP-36 Art. 35)',
+            title:    'Análisis de Umbrales, Alertas y Efectividad del Monitoreo (NRP-36)',
             type:     WorkingPaperType.DATA_ANALYSIS, wpKind: WpKind.SMART,
             paperCode: 'PT-B4' },
           // ── B-ROS — Reportes Sospechosos (2 papeles) ────────────────────
@@ -1419,11 +1449,11 @@ export class AuditTemplatesService {
             title:  'Evaluación del Oficial de Cumplimiento — Perfil e Idoneidad (Ley PLD/FT/FP Art. 20, Decreto 426/2025)',
             type:   WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
           { code: 'B-OFC-02', indexSection: 'B-OFC',
-            title:  'Revisión de Estructura del Área de Cumplimiento y Comité ALD (NRP-36 Art. 21)',
+            title:  'Revisión de Estructura del Área de Cumplimiento y Comité ALD (NRP-36)',
             type:   WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
           // ── B-CAP — Capacitación (2 papeles) ────────────────────────────
           { code: 'B-CAP-01', indexSection: 'B-CAP',
-            title:  'Revisión del Programa Anual de Capacitación ALD (NRP-36 Art. 45)',
+            title:  'Revisión del Programa Anual de Capacitación ALD (NRP-36)',
             type:   WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
           { code: 'B-CAP-02', indexSection: 'B-CAP',
             title:    'Evaluación de Resultados de Capacitación y Cultura ALD Organizacional',
@@ -1440,7 +1470,7 @@ export class AuditTemplatesService {
             paperCode: 'PT-AML-RISK' },
           // ── C — Cumplimiento Normativo (2 papeles) ───────────────────────
           { code: 'C-01', indexSection: 'C',
-            title:    'Checklist NRP-36 / Instructivo UIF V3 — Cumplimiento Integral Arts. 1-80',
+            title:    'Checklist NRP-36 / Instructivo UIF V3 — Cumplimiento Integral',
             type:     WorkingPaperType.NORMATIVE_ANALYSIS, wpKind: WpKind.SMART,
             paperCode: 'PT-AML-RISK' },
           { code: 'C-02', indexSection: 'C',

@@ -783,7 +783,7 @@ const INDEX_AML: PaperDef[] = [
   },
   {
     code: 'B-01', indexSection: 'B',
-    title:    'Prueba de DDC/KYC — Debida Diligencia de Clientes (NRP-36 Art. 15)',
+    title:    'Prueba de DDC/KYC — Debida Diligencia de Clientes (NRP-36)',
     type:     WorkingPaperType.SUBSTANTIVE_TEST,
     wpKind:   WpKind.STANDARD,
   },

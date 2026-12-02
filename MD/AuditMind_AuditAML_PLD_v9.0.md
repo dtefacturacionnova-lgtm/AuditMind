@@ -5,6 +5,27 @@
 > **Versión:** 9.0 | **Fecha:** Mayo 2026  
 > **Clasificación:** Documento Normativo Interno
 
+> ⚠️ **AVISO DE VIGENCIA (actualizado el 2 de diciembre de 2026) — documento histórico.**
+> Esta guía se redactó en mayo de 2026 con la **Ley Contra el Lavado de Dinero y de Activos (LCDA, Decreto Legislativo 498/1998)** como ley rectora. Esa ley **fue derogada** por la **Ley Especial para la Prevención, Control y Sanción del Lavado de Activos, Financiamiento del Terrorismo y Financiamiento de la Proliferación de Armas de Destrucción Masiva (Decreto Legislativo 426/2025)**, aprobada el 7 de octubre de 2025 y **publicada el 9 de octubre de 2025 (D.O. N.° 190, Tomo N.° 449)**. Su Art. 62 la hace entrar en vigencia «ocho días después de su publicación» (es decir, el 17 de octubre de 2025, fecha calculada a partir de ese artículo) y su Art. 61 deroga la LCDA.
+> Por eso, en el cuerpo de este documento **todas las referencias a «LCDA» y a sus artículos son históricas y no deben usarse como norma vigente**. Tampoco se verificaron contra la ley nueva los artículos de la NRP-36 que se citan; no los tome como referencia sin confirmarlos.
+> Lo que sí está al día en el producto: la plantilla de sistema se llama ahora **«Auditoría AML/Prevención de LD/FT/FP»** (sus títulos ya no citan artículos), y el especialista THEMIS y la base de consulta `AML_SV` parten de la ley vigente. Esta guía no se reescribió porque exige decidir, artículo por artículo, la equivalencia con la ley nueva.
+>
+> ### Citas de la LCDA comprobadas contra su texto (2 de diciembre de 2026)
+> Se contrastaron todas las citas de artículos de la LCDA que aparecen en esta guía con el texto del Decreto 498 (PDF de la Asamblea Legislativa, con las reformas hasta el D.L. 104 de septiembre de 2015). Resultado:
+>
+> | Cita en esta guía | Dónde aparece | Qué dice la LCDA realmente |
+> |---|---|---|
+> | Art. 14 (Oficial de Cumplimiento: nombramiento, requisitos, independencia) | OBJ-06, A-01, B-OFC-01 | **Correcta.** |
+> | Art. 2 (sujetos obligados) | §2.1 | **Correcta.** |
+> | Art. 9 (obligaciones) | §2.1 | **Parcial.** El Art. 9 trata del reporte de operaciones en efectivo; el resto de las obligaciones está en los Arts. 9-A, 9-B y 10 al 13. |
+> | Art. 9 lit. d) | B-MON-03 (reportes de efectivo) | **No existe:** el Art. 9 no tiene literales. El reporte de efectivo es su primer inciso (más de USD 10,000 en un día o en un mes; más de USD 25,000 por otros medios) y el control de esas operaciones, el Art. 13. |
+> | Art. 9 lit. c) | B-ROS-01 (proceso de ROS) | **No existe.** El reporte de operaciones sospechosas es el Art. 9-A (5 días hábiles desde que el análisis lo justifica; análisis de hasta 15 días hábiles, prorrogable una vez). |
+> | Art. 9 inciso final | B-PEPS-02 (listas de sanciones) | **No corresponde:** ese inciso trata de los pagos de indemnización de las aseguradoras. Las personas expuestas políticamente están en el Art. 9-B. La LCDA no regula listas de sanciones tipo OFAC/ONU. |
+> | Art. 15 (reserva) | §2.1, B-ROS-02 | **Incorrecta:** el Art. 15 trata de la responsabilidad del sujeto obligado por incumplimiento (Art. 38 inciso segundo del Código Penal). La reserva sobre lo reportado a la UIF está en el Art. 26-B (delito de revelar o usar indebidamente esa información); la confidencialidad de lo investigado, en el Art. 22; y el Art. 24 dice que el secreto bancario y la reserva tributaria no operan en la investigación. |
+> | Art. 14 párrafo final | D-03 (informe) | **No corresponde al formato del informe:** ese párrafo permite que un mismo Oficial de Cumplimiento sirva a varias empresas de un conglomerado financiero. |
+>
+> Las menciones genéricas a «la LCDA» (§1, A-02, D-01) no citan artículo. Esta comprobación es solo contra la LCDA; las citas a NRP-36 y a GAFI siguen sin verificar.
+
 ---
 
 ## 1. VISIÓN GENERAL Y OBJETIVOS

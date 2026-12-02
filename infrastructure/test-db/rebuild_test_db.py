@@ -123,6 +123,15 @@ def psql(sql_text, label):
     return ok
 
 
+def psql_admin(sql_text, label):
+    """Sentencias que no pueden ir dentro de una transacción ni de una base ocupada (CREATE/DROP DATABASE): se conecta a `postgres`."""
+    p = subprocess.run("docker exec -i auditmind-cobros-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q", shell=True, input=sql_text,
+                       capture_output=True, encoding="utf-8", errors="replace")
+    ok = p.returncode == 0
+    print(("ok    " if ok else "FALLO "), label, "" if ok else "\n" + (p.stderr or "")[-900:])
+    return ok
+
+
 assert psql("DROP SCHEMA public CASCADE; CREATE SCHEMA public; "
             "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF; "
             "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$;",
@@ -139,8 +148,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS "engagements_organizationId_id_key" ON "engage
 CREATE UNIQUE INDEX IF NOT EXISTS "clients_organizationId_id_key" ON "clients"("organizationId", "id");
 """, "índices de cobros-0 y de encargos cancelados")
 
-for f in MIGRATIONS:
+# La migración de F2 se aplica AL FINAL: antes se guarda una plantilla (`cobros_test_pref2`) con el esquema anterior a F2, de la que
+# `pbc-migration.integration.spec.ts` clona una base desechable por prueba para correr el SQL de F2 sobre datos «de antes» (§11.3 del diseño).
+F2_SQL = "2026-12-pbc-paquetes.sql"
+for f in [m for m in MIGRATIONS if m != F2_SQL]:
     assert psql(open(os.path.join(MIG, f), encoding="utf-8").read(), f)
+
+assert psql_admin("DROP DATABASE IF EXISTS cobros_test_pref2 WITH (FORCE)", "quitar plantilla anterior")
+assert psql_admin("CREATE DATABASE cobros_test_pref2 TEMPLATE cobros_test IS_TEMPLATE true", "plantilla cobros_test_pref2 (esquema anterior a F2)")
+assert psql(open(os.path.join(MIG, F2_SQL), encoding="utf-8").read(), F2_SQL)
 
 p = subprocess.run("docker exec -i auditmind-cobros-test psql -U postgres -d cobros_test -t -c "
                    "\"select count(*) from information_schema.tables where table_schema='public'\"",

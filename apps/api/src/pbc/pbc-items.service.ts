@@ -446,6 +446,9 @@ export class PbcItemsService {
 
     const outcome = await this.prisma.$transaction(async (tx) => {
       const pkg = await lockPackage(tx, pkg0.id);
+      // El reloj de las marcas de la revisión se lee BAJO el candado: si se leyera antes y la revisión esperara su turno detrás de una entrega, `acceptedAt`
+      // quedaría ANTERIOR a `submittedAt` aunque la entrega se haya serializado primero (bitácora con el orden de los hechos al revés).
+      const lockedAt = new Date();
       const rows = await tx.pbcItem.findMany({ where: { packageId: pkg.id, ...(wanted && { id: { in: wanted } }) } });
       if (opts.single) {
         if (rows.length !== 1) throw new ConflictException('Este requerimiento tiene varios ítems: revisa cada uno.');
@@ -453,7 +456,7 @@ export class PbcItemsService {
         throw new NotFoundException('Requerimiento no encontrado'); // algún id no es de este paquete
       }
 
-      const plans = rows.map((row) => ({ row, plan: planReview(decision, row.status as PbcItemStatus, row.dueDate, now) }));
+      const plans = rows.map((row) => ({ row, plan: planReview(decision, row.status as PbcItemStatus, row.dueDate, lockedAt) }));
       const bad = plans.filter((p) => !p.plan).map((p) => p.row);
       if (bad.length > 0) {
         throw new ConflictException(`No se puede ${DECISION_LABEL[decision].toLowerCase()}: ${titlesOf(bad)}. Revisa su estado y vuelve a intentarlo.`);
@@ -468,8 +471,8 @@ export class PbcItemsService {
       for (const group of groups.values()) {
         const { plan } = group[0];
         const from = group[0].row.status;
-        const data: Prisma.PbcItemUncheckedUpdateManyInput = { status: plan!.to, reviewedAt: now, reviewedById: user.id };
-        if (decision === 'ACCEPT') data.acceptedAt = now;
+        const data: Prisma.PbcItemUncheckedUpdateManyInput = { status: plan!.to, reviewedAt: lockedAt, reviewedById: user.id };
+        if (decision === 'ACCEPT') data.acceptedAt = lockedAt;
         if (decision === 'NOT_APPLICABLE') data.notApplicableReason = reason;
         if (plan!.bumpsRejectionCount) {
           data.rejectionCount = { increment: 1 };
@@ -501,7 +504,7 @@ export class PbcItemsService {
         } as Prisma.InputJsonValue,
       })));
 
-      await recomputePackage(tx, pkg.id, now, {
+      await recomputePackage(tx, pkg.id, lockedAt, {
         resetStageToToday: plans.some((p) => p.plan!.bumpsRejectionCount),
         clearClientDone: plans.some((p) => p.plan!.clearsClientDone),
       });

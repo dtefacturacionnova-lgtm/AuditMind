@@ -37,7 +37,7 @@ enum AuditType {
   IT_SECURITY // Seguridad de la Información (ISO 27001:2022 + NRP-23/32)
   BCP_CONTINUITY // Continuidad del Negocio (ISO 22301:2019 + NRP-24)
   IT_SYSTEMS // Sistemas de Información y BD (COBIT 2019 + D.L. 144/2024)
-  AML // Prevención Lavado de Dinero y Activos (Ley LCDA + NRP-36 + GAFI)
+  AML // Prevención de Lavado de Activos, FT y FP (Ley Especial PLD/FT/FP, D.L. 426/2025 + NRP-36 + GAFI; la LCDA de 1998 está derogada)
   FISCAL // Auditoría Fiscal (ISR / IVA / CVPCPA El Salvador)
 }
 

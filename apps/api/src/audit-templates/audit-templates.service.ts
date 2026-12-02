@@ -12,7 +12,9 @@ import { CreateAuditTemplateDto, UpdateAuditTemplateDto } from './dto/audit-temp
 import { PAPER_TEMPLATES } from '../working-papers/paper-templates';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { visibleAuditWhere } from '../common/utils/investigation-scope.util';
-import { EXTERNAL_FINANCIAL_TEMPLATE_CODE } from './system-template-codes';
+import {
+  AML_PLD_LEGACY_TEMPLATE_NAMES, AML_PLD_TEMPLATE_CODE, AML_PLD_TEMPLATE_NAME, EXTERNAL_FINANCIAL_TEMPLATE_CODE,
+} from './system-template-codes';
 
 // ─── PaperDef mirrors audit-index.service interface ──────────────────────────
 
@@ -59,11 +61,34 @@ interface SystemTemplateSeed {
   name: string;
   /** Identificador estable (`AuditTemplate.code`): solo las plantillas que el código referencia lo llevan. */
   code?: string;
+  /** Nombres anteriores de la plantilla: el reseed también reconoce por ellos a la que ya existe y la renombra, en vez de crear un duplicado. */
+  legacyNames?: readonly string[];
   description: string;
   auditTypes: AuditType[];
   sections: SectionDef[];
   papers: PaperDef[];
   links?: PaperLinkDef[];
+}
+
+/**
+ * Qué fila ya existente corresponde a una plantilla sembrada. Orden: `code` estable → nombre actual → nombres anteriores (alias).
+ * Antes se emparejaba solo por nombre exacto y renombrar una plantilla creaba un duplicado en cada organización.
+ */
+export function findSystemTemplateMatch<T extends { name: string; code: string | null }>(
+  existing: readonly T[],
+  seed: { name: string; code?: string; legacyNames?: readonly string[] },
+): T | undefined {
+  if (seed.code) {
+    const byCode = existing.find((e) => e.code === seed.code);
+    if (byCode) return byCode;
+  }
+  const byName = existing.find((e) => e.name === seed.name);
+  if (byName) return byName;
+  for (const legacy of seed.legacyNames ?? []) {
+    const byLegacy = existing.find((e) => e.name === legacy);
+    if (byLegacy) return byLegacy;
+  }
+  return undefined;
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -269,7 +294,7 @@ export class AuditTemplatesService {
   // ─── Reseed system templates ───────────────────────────────────────────────
   /**
    * Updates existing system templates with the current seed definitions.
-   * Matches by name — preserves ID (no audit references break).
+   * Matches by stable `code`, then by name, then by previous names (`legacyNames`) — preserves ID (no audit references break).
    * Creates any missing ones.
    */
   async reseedSystemTemplates(user: AuthUser): Promise<{ updated: number; created: number }> {
@@ -283,11 +308,14 @@ export class AuditTemplatesService {
     let created = 0;
 
     for (const seed of seeds) {
-      const match = existing.find((e) => e.name === seed.name);
+      const match = findSystemTemplateMatch(existing, seed);
       if (match) {
         await this.prisma.auditTemplate.update({
           where: { id: match.id },
           data: {
+            // El nombre se actualiza: si la plantilla se renombró en el catálogo (alias en `legacyNames`), la fila existente toma el nombre nuevo
+            // conservando su id, así las auditorías ya creadas no se rompen y no queda un duplicado.
+            name:        seed.name,
             description: seed.description,
             auditTypes:  seed.auditTypes as any,
             papers:      seed.papers     as any,
@@ -1320,18 +1348,20 @@ export class AuditTemplatesService {
       },
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 6. Auditoría AML/Prevención LD (LCDA/NRP-36) — 24 papeles
+      // 6. Auditoría AML/Prevención de LD/FT/FP — 27 papeles
       //    Secciones: A · B (B-DDC · B-PEPS · B-MON · B-ROS · B-OFC · B-CAP · B-PROD)
       //              C · D
-      //    NOTA (2026-08-26): "name" se mantiene sin cambiar a propósito — es la
-      //    clave de emparejamiento de reseedSystemTemplates() (matchea por nombre
-      //    exacto); renombrarlo crearía un duplicado en la BD en vez de actualizar
-      //    el existente. La ley sustantiva SÍ cambió — ver "description" abajo y
-      //    [[fixes_and_lessons]] si se reabre esto: la vieja "LCDA" (Decreto
-      //    498/1998) fue derogada por la Ley Especial PLD/FT/FP (Decreto 426/2025).
+      //    NOTA (2026-12-02): la plantilla se llamaba «Auditoría AML/Prevención LD (LCDA/NRP-36)». La vieja "LCDA" (Decreto 498/1998) fue
+      //    derogada por la Ley Especial PLD/FT/FP (Decreto 426/2025), así que el nombre visible se cambió. Como reseedSystemTemplates()
+      //    emparejaba por nombre exacto, renombrar a secas habría creado un duplicado en la BD en vez de actualizar el existente: por eso
+      //    ahora lleva `code` estable (AML_PLD_TEMPLATE_CODE) y `legacyNames` con el nombre anterior. NO quitar `legacyNames` mientras alguna
+      //    organización siga con el nombre viejo. SQL de una sola vez para las organizaciones existentes:
+      //    infrastructure/db-migrations/2026-12-aml-plantilla-renombre.sql. Ver [[fixes_and_lessons]] si se reabre esto.
       // ═══════════════════════════════════════════════════════════════════════
       {
-        name: 'Auditoría AML/Prevención LD (LCDA/NRP-36)',
+        name: AML_PLD_TEMPLATE_NAME,
+        code: AML_PLD_TEMPLATE_CODE,
+        legacyNames: AML_PLD_LEGACY_TEMPLATE_NAMES,
         description:
           'Índice completo para Auditoría de Prevención de Lavado de Dinero y Activos ' +
           'según la Ley Especial para la Prevención, Control y Sanción del Lavado de Activos, ' +

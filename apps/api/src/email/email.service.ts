@@ -49,6 +49,22 @@ export function escHtml(v: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+/** Conteos de un paquete PBC para los avisos al equipo (solo números: nunca títulos de ítems, mensajes ni nombres de archivos). */
+export interface PbcNoticeCounts {
+  /** Requerimientos entregados (en revisión o ya aceptados). */
+  received: number;
+  /** Requerimientos que cuentan para el avance (todo menos «no aplica»). */
+  total: number;
+  /** Requerimientos que aún esperan al auditado. */
+  pending: number;
+}
+
+/** «Entregados 3 de 12.» (números enteros del servidor: se normalizan por si llegara otra cosa). */
+function deliveredLine(c: PbcNoticeCounts): string {
+  const n = (v: number) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  return `Entregados <strong>${n(c.received)} de ${n(c.total)}</strong>.`;
+}
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -233,14 +249,20 @@ export class EmailService {
     requestCount:  number;
     portalUrl:     string;
   }) {
+    // F2: `requestCount` = requerimientos (ítems) que esperan al auditado. 0 = paquete aún sin ítems: no se promete una cantidad.
+    const n = params.requestCount;
     return this.send({
       to,
-      subject: `📋 ${escHtml(params.auditTitle)}: ${params.requestCount} solicitud(es) de información`,
+      subject: n > 0
+        ? `📋 ${params.auditTitle}: ${n} ${n === 1 ? 'requerimiento' : 'requerimientos'} de información`
+        : `📋 ${params.auditTitle}: solicitud de información`,
       body: {
         heading: `Hola ${params.auditeeName}`,
         paragraphs: [
-          `Tienes <strong>${params.requestCount} solicitud${params.requestCount > 1 ? 'es' : ''} de información</strong> pendiente${params.requestCount > 1 ? 's' : ''} en la auditoría <strong>${escHtml(params.auditTitle)}</strong>.`,
-          `Por favor accede al portal PBC para revisar las solicitudes y cargar los soportes correspondientes. El portal es seguro y no requiere registro adicional.`,
+          n > 0
+            ? `Tienes <strong>${n} ${n === 1 ? 'requerimiento de información pendiente' : 'requerimientos de información pendientes'}</strong> en la auditoría <strong>${escHtml(params.auditTitle)}</strong>.`
+            : `El equipo auditor te compartió un portal de solicitudes de información en la auditoría <strong>${escHtml(params.auditTitle)}</strong>.`,
+          `Por favor accede al portal PBC para revisar las solicitudes y cargar los soportes correspondientes. El portal es seguro y no requiere registro adicional: antes de entrar te pediremos un código de verificación que enviaremos a este mismo correo.`,
         ],
         ctaLabel: 'Abrir portal',
         ctaUrl:   params.portalUrl,
@@ -521,6 +543,95 @@ export class EmailService {
         ],
         ctaLabel: 'Abrir en Nova-AudiTech',
         ctaUrl: this.panelUrl(p.panelPath),
+      },
+    });
+  }
+
+  /**
+   * Aviso al equipo: el auditado escribió o entregó en el portal PBC. Sin el contenido del mensaje ni nombres de archivos ni títulos de ítems.
+   * F2: con `counts` agrega «Entregados 3 de 12» (solo números del paquete: lo entregado y lo que cuenta para el avance).
+   */
+  sendPbcTeamNotice(to: string, p: { title: string; who: string; action: string; panelPath: string; counts?: PbcNoticeCounts }) {
+    return this.send({
+      to,
+      subject: `Novedad en el portal PBC: «${p.title}»`,
+      body: {
+        heading: 'Hay novedad en una solicitud PBC',
+        paragraphs: [
+          `${escHtml(p.who)} ${escHtml(p.action)} la solicitud «${escHtml(p.title)}».`,
+          ...(p.counts ? [deliveredLine(p.counts)] : []),
+          'Por seguridad, el detalle no viaja en el correo: ábrelo en Nova-AudiTech.',
+        ],
+        ctaLabel: 'Abrir la solicitud',
+        ctaUrl: this.panelUrl(p.panelPath),
+      },
+    });
+  }
+
+  /**
+   * Aviso al equipo (F2): el auditado pulsó «Terminé este paquete». La nota que escribió NO viaja en el correo (es contenido), solo cuántos requerimientos
+   * siguen pendientes según el sistema.
+   */
+  sendPbcTeamDone(to: string, p: { title: string; who: string; panelPath: string; counts?: PbcNoticeCounts }) {
+    return this.send({
+      to,
+      subject: `El cliente indicó que terminó: «${p.title}»`,
+      body: {
+        heading: 'El auditado terminó su entrega',
+        paragraphs: [
+          `${escHtml(p.who)} indicó que terminó de entregar lo de «${escHtml(p.title)}».`,
+          ...(p.counts ? [deliveredLine(p.counts), ...(p.counts.pending > 0 ? [`Aún quedan <strong>${p.counts.pending}</strong> ${p.counts.pending === 1 ? 'requerimiento pendiente' : 'requerimientos pendientes'}: el auditado dejó una nota en el portal.`] : [])] : []),
+          'Revisa lo entregado y acepta, pide ajustes o marca como «no aplica» cada requerimiento. Por seguridad, el detalle no viaja en el correo: ábrelo en Nova-AudiTech.',
+        ],
+        ctaLabel: 'Abrir la solicitud',
+        ctaUrl: this.panelUrl(p.panelPath),
+      },
+    });
+  }
+
+  /** Aviso al auditado: el equipo auditor respondió o rechazó. Solo dice que hay novedad; el contenido se ve dentro del portal, tras el código. */
+  sendPbcClientNotice(to: string, p: { orgName: string; title: string; kind: 'RESPONSE' | 'REJECTED'; portalUrl: string; replyTo?: string; rejectedCount?: number }) {
+    const rejected = p.kind === 'REJECTED';
+    // F2: un solo correo por acción aunque el rechazo sea de varios requerimientos. Con el conteo dice cuántos; sin él, «algunos».
+    const n = p.rejectedCount;
+    const heading = n === 1 ? 'Un requerimiento necesita ajustes' : n && n > 1 ? `${n} requerimientos necesitan ajustes` : 'Algunos requerimientos necesitan ajustes';
+    return this.send({
+      to,
+      replyTo: p.replyTo,
+      subject: `${rejected ? 'Algunos requerimientos necesitan ajustes' : 'Tienes una respuesta'}: ${p.title}`,
+      body: {
+        heading: rejected ? heading : 'Tienes una respuesta del equipo auditor',
+        paragraphs: [
+          `<strong>${escHtml(p.orgName)}</strong> ${rejected ? 'revisó tu entrega de «' + escHtml(p.title) + '» y no ha aceptado todavía lo que se indica en el portal. Ábrelo para ver el motivo de cada uno, corrige lo indicado, adjunta lo que falte y vuelve a entregarlo' : 'te respondió sobre «' + escHtml(p.title) + '»'}.`,
+          'Por seguridad, el detalle no viaja en el correo: ábrelo en el portal. Antes de verlo te pediremos un código de verificación que enviaremos a este mismo correo. El enlace es personal: no lo compartas.',
+        ],
+        ctaLabel: 'Abrir el portal',
+        ctaUrl: p.portalUrl,
+      },
+    });
+  }
+
+  /** Recordatorio de vencimiento (7, 3 y 0 días antes y 3 después). Mismo enlace de la solicitud; no se rota el token. */
+  sendPbcReminder(to: string, p: { orgName: string; title: string; when: string; overdue: boolean; portalUrl: string; replyTo?: string; pendingCount?: number }) {
+    // F2: un recordatorio por PAQUETE. `when` se refiere a la fecha más próxima de lo que falta. Con 2 o más pendientes se dice cuántos; con uno (o sin dato)
+    // el texto es el de siempre.
+    const many = (p.pendingCount ?? 0) > 1;
+    return this.send({
+      to,
+      replyTo: p.replyTo,
+      subject: `${p.overdue ? 'Solicitud vencida' : 'Recordatorio'}: ${p.title}${many ? ` (${p.pendingCount} pendientes)` : ''}`,
+      body: {
+        heading: many
+          ? (p.overdue ? 'Tienes requerimientos de información vencidos' : `Tienes ${p.pendingCount} requerimientos de información pendientes`)
+          : (p.overdue ? 'Tienes una solicitud de información vencida' : 'Te recordamos una solicitud de información pendiente'),
+        paragraphs: [
+          many
+            ? `<strong>${escHtml(p.orgName)}</strong> espera tu respuesta en «${escHtml(p.title)}»: tienes <strong>${p.pendingCount} requerimientos pendientes</strong> y el más próximo <strong>${escHtml(p.when)}</strong>.`
+            : `<strong>${escHtml(p.orgName)}</strong> espera tu respuesta a «${escHtml(p.title)}», que <strong>${escHtml(p.when)}</strong>.`,
+          'Por seguridad, antes de entrar te pediremos un código de verificación que enviaremos a este mismo correo. El enlace es personal: no lo compartas. Si ya la entregaste, ignora este mensaje.',
+        ],
+        ctaLabel: 'Abrir el portal',
+        ctaUrl: p.portalUrl,
       },
     });
   }

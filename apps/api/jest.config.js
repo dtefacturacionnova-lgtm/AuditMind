@@ -3,7 +3,7 @@ module.exports = {
   rootDir: 'src',
   moduleFileExtensions: ['js', 'json', 'ts'],
   testRegex: '.*\.spec\.ts$',
-  transform: { '^.+\.ts$': ['ts-jest', { diagnostics: false }] },
+  transform: { '^.+\.ts$': ['ts-jest', { diagnostics: false, isolatedModules: true }] },
   testEnvironment: 'node',
   clearMocks: true,
 };

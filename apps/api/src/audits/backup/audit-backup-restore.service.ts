@@ -9,7 +9,7 @@ import { AuditBackupPackageService } from './audit-backup-package.service';
 import { AuditBackupFilesService } from './audit-backup-files.service';
 import { verificarBackupManifest } from './audit-backup-manifest';
 import {
-  AUDIT_SCOPED_MODELS, AuditBackupAdvertencia,
+  AUDIT_SCOPED_MODELS, AuditBackupAdvertencia, ModoRestauracion, SECRETOS_PORTAL_PBC,
   construirWhereParaModelo, nuevasFamiliasDeIds, MODELOS_QUE_ALIMENTAN_FAMILIA,
 } from './audit-backup.types';
 import { obtenerFksDeModelo } from './audit-backup-schema';
@@ -66,16 +66,7 @@ export class AuditBackupRestoreService {
 
     // Conjuntos de referencia válidos en la organización ACTUAL — una sola
     // consulta cada uno, nunca una por fila (ver audit-backup.types.ts punto 4).
-    const [usuarios, entidades, plantillas] = await Promise.all([
-      this.prisma.user.findMany({ where: { organizationId: user.organizationId }, select: { id: true } }),
-      this.prisma.auditEntity.findMany({ where: { organizationId: user.organizationId }, select: { id: true } }),
-      this.prisma.auditTemplate.findMany({ where: { organizationId: user.organizationId }, select: { id: true } }),
-    ]);
-    const conjuntosPorModelo: Record<string, Set<string>> = {
-      User: new Set(usuarios.map(u => u.id)),
-      AuditEntity: new Set(entidades.map(e => e.id)),
-      AuditTemplate: new Set(plantillas.map(t => t.id)),
-    };
+    const conjuntosPorModelo = await this.cargarConjuntosDeReferencia(user.organizationId);
 
     // ── 1. Crear el Audit ────────────────────────────────────────────────
     const auditData = this.remapearFila('audit', auditOriginal, idMap, conjuntosPorModelo, user, advertencias);
@@ -87,7 +78,7 @@ export class AuditBackupRestoreService {
     idMap.set(auditOriginal.id as string, nuevoAudit.id);
 
     // ── 2. Resto del árbol, en el orden de dependencia ya establecido ───
-    const totalFilasCreadas = 1 + await this.crearFilasDesdeBackup(data, idMap, conjuntosPorModelo, user, advertencias);
+    const totalFilasCreadas = 1 + await this.crearFilasDesdeBackup(data, idMap, conjuntosPorModelo, user, advertencias, 'COMO_NUEVO');
 
     // ── 3. Archivos: recalcular ruta con el paperId NUEVO, subir, parchear URLs ──
     const mapaRutas = new Map<string, string>();
@@ -126,6 +117,26 @@ export class AuditBackupRestoreService {
   }
 
   /**
+   * Conjuntos de referencia válidos en la organización ACTUAL — una sola consulta cada uno, nunca una por fila. Lo que apunte a algo que ya no
+   * está en el conjunto se deja vacío con advertencia (punto 4 de audit-backup.types.ts). `PbcTemplateItem` (F2): la plantilla de la que salió un
+   * ítem de requerimiento es de la ORGANIZACIÓN, no del encargo; si se borró desde el respaldo, el ítem conserva todo y solo pierde ese vínculo.
+   */
+  private async cargarConjuntosDeReferencia(organizationId: string): Promise<Record<string, Set<string>>> {
+    const [usuarios, entidades, plantillas, itemsDePlantillaPbc] = await Promise.all([
+      this.prisma.user.findMany({ where: { organizationId }, select: { id: true } }),
+      this.prisma.auditEntity.findMany({ where: { organizationId }, select: { id: true } }),
+      this.prisma.auditTemplate.findMany({ where: { organizationId }, select: { id: true } }),
+      this.prisma.pbcTemplateItem.findMany({ where: { template: { organizationId } }, select: { id: true } }),
+    ]);
+    return {
+      User: new Set(usuarios.map(u => u.id)),
+      AuditEntity: new Set(entidades.map(e => e.id)),
+      AuditTemplate: new Set(plantillas.map(t => t.id)),
+      PbcTemplateItem: new Set(itemsDePlantillaPbc.map(i => i.id)),
+    };
+  }
+
+  /**
    * Crea el resto del árbol (nivel 1 → 5), reutilizado tanto por "restaurar
    * como nuevo" como por el modo destructivo (BKP-12) — la única diferencia
    * entre ambos modos es CÓMO llega sembrado `idMap` (con un `Audit` recién
@@ -138,6 +149,7 @@ export class AuditBackupRestoreService {
     conjuntosPorModelo: Record<string, Set<string>>,
     user: AuthUser,
     advertencias: AuditBackupAdvertencia[],
+    modo: ModoRestauracion,
   ): Promise<number> {
     let totalFilasCreadas = 0;
     for (const modelo of AUDIT_SCOPED_MODELS) {
@@ -154,7 +166,7 @@ export class AuditBackupRestoreService {
         continue;
       }
       for (const filaOriginal of filas) {
-        const remapeada = this.remapearFila(modelo.model, filaOriginal, idMap, conjuntosPorModelo, user, advertencias);
+        const remapeada = this.remapearFila(modelo.model, filaOriginal, idMap, conjuntosPorModelo, user, advertencias, modo);
         if (!remapeada) continue; // ya se registró la advertencia dentro de remapearFila
         try {
           const creada = await delegate.create({ data: remapeada });
@@ -185,9 +197,16 @@ export class AuditBackupRestoreService {
     conjuntosPorModelo: Record<string, Set<string>>,
     user: AuthUser,
     advertencias: AuditBackupAdvertencia[],
+    modo: ModoRestauracion = 'COMO_NUEVO', // por omisión el modo que quita secretos: ante la duda, no se hereda nada
   ): Record<string, unknown> | null {
     const resultado: Record<string, unknown> = { ...fila };
     delete resultado.id;
+    if (modelo === 'pbcRequest' && modo === 'COMO_NUEVO') {
+      // El enlace del auditado y el estado de su código/bloqueo son del ORIGINAL, que sigue vivo: la huella del token es ÚNICA (copiarla chocaría con
+      // P2002 y el paquete entero quedaría sin restaurar) y el token cifrado abriría el mismo portal desde dos encargos. La copia sale sin enlace:
+      // el equipo usa «Regenerar enlace». Al restaurar SOBRE el mismo encargo el original ya se borró y se conserva todo.
+      for (const campo of SECRETOS_PORTAL_PBC) delete resultado[campo]; // sin valor → el default de la base (null / 0)
+    }
     if (modelo === 'timeEntry') {
       // Una hora restaurada entra como provisional: el costo y la tarifa que traía la copia son de otro cierre.
       delete resultado.costRateSnapshot; delete resultado.billRateSnapshot; delete resultado.closedAt; delete resultado.afterClose;
@@ -402,16 +421,7 @@ export class AuditBackupRestoreService {
     const idMap = new Map<string, string>();
     idMap.set(auditOriginal.id as string, auditId); // el Audit se conserva — mismo id, no uno nuevo
 
-    const [usuarios, entidades, plantillas] = await Promise.all([
-      this.prisma.user.findMany({ where: { organizationId: user.organizationId }, select: { id: true } }),
-      this.prisma.auditEntity.findMany({ where: { organizationId: user.organizationId }, select: { id: true } }),
-      this.prisma.auditTemplate.findMany({ where: { organizationId: user.organizationId }, select: { id: true } }),
-    ]);
-    const conjuntosPorModelo: Record<string, Set<string>> = {
-      User: new Set(usuarios.map(u => u.id)),
-      AuditEntity: new Set(entidades.map(e => e.id)),
-      AuditTemplate: new Set(plantillas.map(t => t.id)),
-    };
+    const conjuntosPorModelo = await this.cargarConjuntosDeReferencia(user.organizationId);
 
     // ── 1. Borrar TODO lo existente del encargo (el Audit mismo se conserva, solo se actualiza) ──
     await this.asegurarHorasDeLaCopiaAbiertas(data, user); // antes de borrar: si falla aquí, el encargo queda intacto
@@ -426,7 +436,7 @@ export class AuditBackupRestoreService {
     await this.prisma.audit.update({ where: { id: auditId }, data: auditUpdateData as never });
 
     // ── 3. Resto del árbol, mismo orden de dependencia que "restaurar como nuevo" ──
-    const totalFilasCreadas = 1 + await this.crearFilasDesdeBackup(data, idMap, conjuntosPorModelo, user, advertencias);
+    const totalFilasCreadas = 1 + await this.crearFilasDesdeBackup(data, idMap, conjuntosPorModelo, user, advertencias, 'SOBRE_EXISTENTE');
 
     // ── 4. Archivos: recalcular ruta, subir, parchear URLs — mismo patrón ──
     const mapaRutas = new Map<string, string>();

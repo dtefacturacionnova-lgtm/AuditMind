@@ -2,6 +2,7 @@
 import { GoneException, HttpException, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { MAX_PBC_OTP_EMAILS_PER_ORG_PER_DAY, PbcPortalService } from './pbc-portal.service';
 import { PbcService } from './pbc.service';
+import { PbcItemsService } from './pbc-items.service';
 import {
   deriveOtpKey, derivePortalOtpKey, generateToken, hashToken, hmacOtp,
 } from '../signatures/signature-crypto.util';
@@ -10,6 +11,10 @@ import { OTP_MAX_LOCKS, OTP_TTL_MS, SESSION_TTL_MS } from '../signatures/otp-lim
 /**
  * Portal PBC · código por correo (docs/portal-pbc-codigo-por-correo.md §7). Sin base real: una BD falsa en memoria que
  * serializa las transacciones; la concurrencia de verdad se prueba en pbc-portal.integration.spec.ts.
+ *
+ * F2 (paquetes e ítems): lo que el auditado hace con los REQUERIMIENTOS (ver, subir, entregar, «Terminé», mensajes, rutas de compatibilidad) vive en
+ * `pbc-portal.items.service.spec.ts`. Aquí quedan el código por correo, el enlace y la sesión. Los 5 casos de escribir/enviar/aceptar que había en este archivo
+ * (F0/F1) se movieron allá y se reescribieron para el comportamiento nuevo: entregar es POR REQUERIMIENTO y ya no se confunde con el estado del paquete.
  */
 const KEY = 'clave-maestra-de-prueba-0123456789';
 const INFO = { ip: '203.0.113.7', userAgent: 'Jest' };
@@ -77,27 +82,31 @@ function build(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, emailOk = 
   };
   const config: any = { get: (k: string, d?: string) => env[k] ?? d };
   // Los archivos tienen su propio spec (pbc-files.service.spec.ts): aquí solo se comprueba que el portal les pasa lo que corresponde.
-  const files: any = { attachToMessage: jest.fn(async () => 0), markSubmitted: jest.fn(async () => 0), accept: jest.fn(), removePending: jest.fn(async () => true) };
-  const portal = new PbcPortalService(prisma, config, email, files);
-  const team = new PbcService(prisma, config, email, files);
+  const files: any = { attachToMessage: jest.fn(async () => 0), pendingCount: jest.fn(async () => 0), deliverItem: jest.fn(async () => 0), accept: jest.fn(), removePending: jest.fn(async () => true) };
+  const notifier: any = { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn().mockResolvedValue(false) };
+  // La bitácora es un doble (su numeración la prueba pbc-events.service.spec.ts).
+  const teamEvents: any = { record: jest.fn(async () => undefined), recordMany: jest.fn(async () => undefined), list: jest.fn(async () => []) };
+  const portal = new PbcPortalService(prisma, config, email, files, notifier, teamEvents);
+  // Lado del equipo (F2): el servicio real de ítems sobre esta misma base falsa.
+  const team = new PbcService(prisma, config, email, files, notifier, new PbcItemsService(prisma, teamEvents, notifier), teamEvents);
 
   const addRequest = (over: Partial<any> = {}) => {
     const token = generateToken();
     const r: any = {
       id: `p${requests.length + 1}`, organizationId: 'org1', auditId: 'aud1', createdById: 'u1', title: 'Estados de cuenta', description: 'Envíe los estados',
-      status: 'PENDING', dueDate: new Date(Date.now() + 30 * DAY), requestedToEmail: 'juan@cliente.com', requestedToName: 'Juan', fileUrls: [],
+      status: 'PENDING', formatVersion: 1, dueDate: new Date(Date.now() + 30 * DAY), requestedToEmail: 'juan@cliente.com', requestedToName: 'Juan', fileUrls: [],
       submittedAt: null, acceptedAt: null, rejectionReason: null, portalTokenHash: hashToken(token), portalTokenEncrypted: 'x.y.z',
       portalTokenExpiresAt: new Date(Date.now() + 60 * DAY),
       portalOtpHash: null, portalOtpExpiresAt: null, portalOtpAttempts: 0, portalOtpFailuresHour: 0, portalOtpWindowStart: null,
       portalOtpSentCount: 0, portalOtpLastSentAt: null, portalLockedUntil: null, portalLockCount: 0,
-      audit: { title: 'Auditoría 2026' }, messages: [],
+      audit: { title: 'Auditoría 2026' }, messages: [], files: [], items: [], // `files` e `items`: lo que lee `loadDetail` del equipo
       ...over,
     };
     requests.push(r);
     return { r, token };
   };
   const wrongCode = () => { let c = '000000'; while (codes.at(-1) === c) c = '999999'; return c; };
-  return { prisma, portal, team, email, files, codes, requests, sessions, events, messages, calls, addRequest, wrongCode };
+  return { prisma, portal, team, email, files, notifier, codes, requests, sessions, events, messages, calls, addRequest, wrongCode };
 }
 
 /** Pide un código y acierta: devuelve la sesión. */
@@ -335,30 +344,6 @@ describe('Portal PBC · el enlace y la sesión', () => {
     await expect(h.portal.getRequest(token, s.sessionToken)).resolves.toBeDefined(); // usarla no la alarga
     clock.advance(6 * MIN);
     await expect(h.portal.getRequest(token, s.sessionToken)).rejects.toBeInstanceOf(UnauthorizedException);
-  });
-
-  it('con sesión el auditado puede escribir y enviar; el envío repetido y escribir en una solicitud aceptada se rechazan', async () => {
-    const h = build(); const { r, token } = h.addRequest();
-    const s = await login(h, token);
-    await h.portal.addMessage(token, s.sessionToken, 'Adjunto los estados', ['file1']);
-    expect(h.messages[0]).toMatchObject({ requestId: r.id, isAuditor: false, senderEmail: 'juan@cliente.com' });
-    // Los archivos se nombran por id y pasan a colgar del mensaje recién creado; ya no viajan nombres ni enlaces escritos a mano.
-    expect(h.files.attachToMessage).toHaveBeenCalledWith(expect.anything(), r.id, ['file1'], h.messages[0].id);
-    await h.portal.submit(token, s.sessionToken, 'listo');
-    expect(h.files.markSubmitted).toHaveBeenCalledWith(expect.anything(), r.id, h.messages[1].id); // cuelgan del mensaje de notas
-    expect(r.status).toBe('SUBMITTED');
-    await expect(h.portal.submit(token, s.sessionToken)).rejects.toThrow(/ya fue enviada/);
-    r.status = 'ACCEPTED';
-    await expect(h.portal.addMessage(token, s.sessionToken, 'otra')).rejects.toThrow(/ya fue aceptada/);
-  });
-
-  it('si el equipo acepta la solicitud justo entre la autorización y la escritura, el mensaje se rechaza y no se crea nada (se vuelve a comprobar bajo el bloqueo)', async () => {
-    const h = build(); const { r, token } = h.addRequest();
-    const s = await login(h, token);
-    h.prisma.pbcRequest.findUniqueOrThrow = async () => ({ ...r, status: 'ACCEPTED' });
-    await expect(h.portal.addMessage(token, s.sessionToken, 'tarde', ['f1'])).rejects.toThrow(/ya fue aceptada/);
-    expect(h.messages).toHaveLength(0);
-    expect(h.files.attachToMessage).not.toHaveBeenCalled();
   });
 
   it('un token mal formado, vacío o ausente se descarta sin consultar la BD', async () => {

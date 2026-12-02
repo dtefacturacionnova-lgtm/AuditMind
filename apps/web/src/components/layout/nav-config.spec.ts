@@ -5,7 +5,7 @@ import { TAB_SHORT_LABEL, USER_MENU_GROUP, buildTopNav, isActiveEntry, isActiveH
 import type { ModuleKey } from '@/lib/billing/catalog';
 
 /**
- * Registro congelado del menú (generado desde la barra lateral de `main` ANTES del rediseño de la navegación): 10 grupos y 48 opciones con su
+ * Registro congelado del menú (generado desde la barra lateral de `main` ANTES del rediseño de la navegación): 10 grupos y 49 opciones con su
  * ruta, rol mínimo, modalidad, fase, ayuda y marca de plan. El rediseño es solo visual: nada de esto puede cambiar sin decidirlo a propósito.
  */
 interface Golden { label: string; href?: string; icon: string; children?: Golden[]; [k: string]: unknown }
@@ -31,16 +31,16 @@ describe('el menú de la aplicación no cambió (registro congelado)', () => {
   it('es idéntico, opción por opción y en el mismo orden, al de antes del rediseño', () => {
     expect(NAV_ITEMS.map(strip)).toEqual(GOLDEN.map(stripGolden));
   });
-  it('tiene 10 grupos y 48 opciones con ruta, todas distintas', () => {
+  it('tiene 10 grupos y 49 opciones con ruta, todas distintas', () => {
     expect(NAV_ITEMS).toHaveLength(10);
     const hrefs = links(NAV_ITEMS).map((i) => i.href);
-    expect(hrefs).toHaveLength(48);
-    expect(new Set(hrefs).size).toBe(48);
+    expect(hrefs).toHaveLength(49);
+    expect(new Set(hrefs).size).toBe(49);
   });
   it('los grupos y su número de opciones son los de siempre', () => {
     expect(NAV_ITEMS.map((g) => [g.label, g.children ? g.children.length : 'enlace'])).toEqual([
       ['Dashboard', 'enlace'], ['Cartera', 2], ['Planificación Anual', 4], ['Ejecución del Plan Anual', 2], ['Seguimiento', 3],
-      ['Horas y Rentabilidad', 12], ['Riesgos y Controles', 1], ['Reportería e IA', 5], ['Gobierno', 4], ['Administración', 14],
+      ['Horas y Rentabilidad', 12], ['Riesgos y Controles', 1], ['Reportería e IA', 5], ['Gobierno', 4], ['Administración', 15],
     ]);
   });
   it('conserva las reglas de visibilidad que tenía cada opción', () => {
@@ -113,7 +113,7 @@ describe('buildTopNav', () => {
     expect(model.tabs.map((t) => t.label)).toEqual([
       'Dashboard', 'Cartera', 'Planificación Anual', 'Ejecución del Plan Anual', 'Seguimiento', 'Horas y Rentabilidad', 'Riesgos y Controles', 'Reportería e IA', 'Gobierno',
     ]);
-    expect(model.admin?.children).toHaveLength(14);
+    expect(model.admin?.children).toHaveLength(15);
   });
   it('Dashboard y Riesgos (una sola opción) son pestañas directas; el resto, menús', () => {
     const kind = Object.fromEntries(model.tabs.map((t) => [t.label, t.kind]));

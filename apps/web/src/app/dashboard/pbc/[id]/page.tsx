@@ -1,505 +1,381 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import {
-  Copy, Check, ChevronLeft, Send, RefreshCw, CheckCircle2,
-  XCircle, ExternalLink, Paperclip, Clock, User, Download,
-} from 'lucide-react';
+import { Suspense, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
+import { AlertTriangle, BookmarkPlus, ChevronLeft, FileSpreadsheet, ListPlus, Loader2, Paperclip, X } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
-import {
-  usePbcRequest, useAddAuditorMessage, useReviewPbc, useRegenerateToken, usePortalLink,
-  PBC_STATUS_CONFIG,
-} from '@/hooks/usePbc';
-import { formatDate, formatRelativeTime } from '@/lib/utils';
-import { apiClient } from '@/lib/api-client';
-import { formatBytes } from '@/lib/signature/helpers';
-import { filesOfMessage, isOriginalDelivery, receivedFileName } from '@/lib/portal/files';
-import type { PbcFileInfo } from '@/hooks/usePbc';
+import { Callout, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL } from '@/components/billing/ui';
+import { useAddAuditorMessage, usePbcRequest } from '@/hooks/usePbc';
+import type { PbcItemView, PbcReviewDecision } from '@/hooks/usePbc';
+import { useUser } from '@/hooks/useUser';
+import { useDeletePbcItem, usePbcEvents, useReorderPbcItems, useReviewPbcItems } from '@/hooks/usePbcItems';
+import { PBC_BOARD_HELP } from '@/lib/contextualHelpContent';
+import { canDeleteItem, countByFilter, errorText, filterItems, generalMessages, type ItemFilter } from '@/lib/pbc/items';
+import { formatDateUTC } from '@/lib/utils';
+import { AddItemsDialog } from '@/components/pbc/AddItemsDialog';
+import { ApplyTemplateDialog } from '@/components/pbc/ApplyTemplateDialog';
+import { BulkActionsBar } from '@/components/pbc/BulkActionsBar';
+import { ConfirmDialog } from '@/components/pbc/ConfirmDialog';
+import { ConversationPanel } from '@/components/pbc/ConversationPanel';
+import { EventsList } from '@/components/pbc/EventsList';
+import { ImportItemsModal } from '@/components/pbc/ImportItemsModal';
+import { ItemPanel } from '@/components/pbc/ItemPanel';
+import { ItemsTable } from '@/components/pbc/ItemsTable';
+import { BulkDateDialog, EditPackageDialog, SaveAsTemplateDialog } from '@/components/pbc/PackageDialogs';
+import { PackageFilters } from '@/components/pbc/PackageFilters';
+import { PackageHeader } from '@/components/pbc/PackageHeader';
+import { PortalLinkCard } from '@/components/pbc/PortalLinkCard';
+import { ReviewDialog } from '@/components/pbc/ReviewDialog';
 
-// ─── Archivo entregado por el auditado ────────────────────────────────────────
-/**
- * Descarga de la COPIA LIMPIA (PDF reconstruido; el original que mandó el cliente queda en cuarentena y no se sirve) o, si es Excel o Word, del archivo
- * original ya revisado (sin macros, objetos incrustados ni vínculos externos; ver apps/api/src/pbc/office-file.util.ts). La descarga pasa por la API con la
- * sesión del equipo; no hay enlaces públicos ni firmados.
- */
-function ReceivedFile({ file, light }: { file: PbcFileInfo; light?: boolean }) {
-  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
-  const download = async () => {
-    setState('busy');
-    try {
-      await apiClient.downloadFile(`/pbc/files/${encodeURIComponent(file.id)}/download`, receivedFileName(file.originalName, file.detectedType));
-      setState('idle');
-    } catch {
-      setState('error');
-    }
-  };
-  return (
-    <div className={`flex items-center gap-1.5 text-xs ${light ? 'text-nc-on-accent' : 'text-gray-600'}`}>
-      <Paperclip className="w-3 h-3 shrink-0" />
-      <span className="truncate">{file.originalName}</span>
-      <span className="shrink-0 opacity-80">· {formatBytes(file.sizeBytes)}</span>
-      <button
-        type="button"
-        onClick={() => void download()}
-        disabled={state === 'busy'}
-        title={isOriginalDelivery(file.detectedType) ? 'Descargar el archivo original, revisado con antivirus y sin macros. Ábrelo en Vista protegida.' : 'Descargar la copia limpia (PDF) revisada con antivirus'}
-        className="ml-auto shrink-0 inline-flex items-center gap-1 rounded px-1.5 py-0.5 underline-offset-2 hover:underline disabled:opacity-60"
-      >
-        <Download className="w-3 h-3" />
-        {state === 'busy' ? 'Descargando…' : state === 'error' ? 'Reintentar' : 'Descargar'}
-      </button>
-      {state === 'error' && <span role="alert" className="text-red-600">No se pudo descargar.</span>}
-    </div>
-  );
-}
+type Dialog =
+  | { kind: 'add' }
+  | { kind: 'template' }
+  | { kind: 'import' }
+  | { kind: 'edit' }
+  | { kind: 'saveTemplate' }
+  | { kind: 'review'; decision: PbcReviewDecision; ids: string[] }
+  | { kind: 'acceptMany'; ids: string[] }
+  | { kind: 'delete'; ids: string[] }
+  | { kind: 'date'; ids: string[] };
 
-// ─── Chat message bubble ──────────────────────────────────────────────────────
-function MessageBubble({ msg, files }: {
-  msg: {
-    id: string;
-    senderName: string;
-    senderEmail: string;
-    isAuditor: boolean;
-    content: string;
-    attachmentUrls: string[];
-    createdAt: string;
-  };
-  files: PbcFileInfo[];
-}) {
-  if (msg.isAuditor) {
-    return (
-      <div className="flex justify-end">
-        <div className="max-w-[75%]">
-          <div className="bg-blue-600 text-white rounded-2xl rounded-br-sm px-4 py-2.5 shadow-sm">
-            <p className="text-sm leading-relaxed">{msg.content}</p>
-            {files.length > 0 && <div className="mt-2 space-y-1">{files.map((f) => <ReceivedFile key={f.id} file={f} light />)}</div>}
-            {msg.attachmentUrls?.length > 0 && (
-              <div className="mt-2 space-y-1">
-                {(msg.attachmentUrls as string[]).map((url, i) => (
-                  <div key={i} className="flex items-center gap-1.5 text-nc-on-accent/80 text-xs">
-                    <Paperclip className="w-3 h-3" />
-                    <span>{url}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <p className="text-[10px] text-gray-400 mt-1 text-right">
-            {msg.senderName} · {formatRelativeTime(msg.createdAt)}
-          </p>
-        </div>
-      </div>
-    );
-  }
+const MAX_ITEMS = 300;
 
-  return (
-    <div className="flex justify-start">
-      <div className="max-w-[75%]">
-        <div className="bg-white border border-gray-200 text-gray-800 rounded-2xl rounded-bl-sm px-4 py-2.5 shadow-sm">
-          <p className="text-sm leading-relaxed">{msg.content}</p>
-          {files.length > 0 && <div className="mt-2 space-y-1">{files.map((f) => <ReceivedFile key={f.id} file={f} />)}</div>}
-          {msg.attachmentUrls?.length > 0 && (
-            <div className="mt-2 space-y-1">
-              {(msg.attachmentUrls as string[]).map((url, i) => (
-                <div key={i} className="flex items-center gap-1.5 text-gray-500 text-xs">
-                  <Paperclip className="w-3 h-3" />
-                  <span>{url}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <p className="text-[10px] text-gray-400 mt-1">
-          {msg.senderName} · {formatRelativeTime(msg.createdAt)}
-        </p>
-      </div>
-    </div>
-  );
-}
+const DONE_TEXT: Record<PbcReviewDecision, (n: number) => string> = {
+  ACCEPT: (n) => `${n === 1 ? 'Requerimiento aceptado' : `${n} requerimientos aceptados`}.`,
+  REJECT: (n) => `${n === 1 ? 'Se pidieron ajustes en el requerimiento' : `Se pidieron ajustes en ${n} requerimientos`}. El cliente recibirá un correo.`,
+  NOT_APPLICABLE: (n) => `${n === 1 ? 'Requerimiento marcado' : `${n} requerimientos marcados`} como «no aplica».`,
+  REOPEN: (n) => `${n === 1 ? 'Requerimiento reabierto' : `${n} requerimientos reabiertos`}.`,
+};
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
-export default function PbcDetailPage() {
+function Board() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
-  const { data: request, isLoading } = usePbcRequest(params.id);
+  const id = params.id;
+  const search = useSearchParams();
+  const { data: pkg, isLoading, isError, error, refetch } = usePbcRequest(id);
+  const { hasRole } = useUser();
+  const canWrite = hasRole(['AUDITOR']);
+  const canManage = hasRole(['AUDIT_MANAGER']);
 
-  const addMessage    = useAddAuditorMessage();
-  const review        = useReviewPbc();
-  const regenerate    = useRegenerateToken();
-  const portalLink    = usePortalLink();
-  const [linkNote, setLinkNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
-  // Si el navegador no deja copiar solo (sin HTTPS o sin permiso), el enlace se muestra para copiarlo a mano.
-  const [manualUrl, setManualUrl] = useState<string | null>(null);
+  const review = useReviewPbcItems(id);
+  const del = useDeletePbcItem(id);
+  const reorder = useReorderPbcItems(id);
+  const addMessage = useAddAuditorMessage();
 
-  const [msgText, setMsgText]         = useState('');
-  const [reviewNotes, setReviewNotes] = useState('');
-  const [showReject, setShowReject]   = useState(false);
-  const [copiedToken, setCopiedToken] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState<ItemFilter>('all');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(search.get('importar') === '1' ? { kind: 'import' } : null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'critical'; text: string } | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const events = usePbcEvents(id, undefined, showHistory);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [request?.messages?.length]);
+  // «Hoy» se vuelve a leer cuando llegan datos nuevos: el semáforo de fechas no se queda con el reloj de cuando se abrió la página.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => new Date(), [pkg]);
 
-  // El token ya no está en la respuesta de la solicitud (en la base solo existe su huella): al pedirlo, la API descifra
-  // el enlace vigente. El enlace lleva el token en el #fragmento, que no llega a los logs del servidor.
-  const copyPortalLink = async () => {
-    if (!request) return;
-    setLinkNote(null);
-    setManualUrl(null);
-    let url: string;
-    try {
-      ({ url } = await portalLink.mutateAsync(params.id));
-    } catch (e) {
-      setLinkNote({ tone: 'error', text: (e as Error).message || 'No se pudo obtener el enlace.' });
+  const items = useMemo(() => pkg?.items ?? [], [pkg]);
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const visible = useMemo(() => filterItems(items, { filter, search: query }, now), [items, filter, query, now]);
+  const counts = useMemo(() => countByFilter(items, now), [items, now]);
+  const selectedItems = items.filter((i) => selected.has(i.id));
+  const openItem = openId ? byId.get(openId) ?? null : null;
+  const dialogItems = (ids: string[]) => ids.map((x) => byId.get(x)).filter((x): x is PbcItemView => !!x);
+
+  const toggle = (itemId: string) => setSelected((s) => {
+    const n = new Set(s);
+    if (n.has(itemId)) n.delete(itemId); else n.add(itemId);
+    return n;
+  });
+  const toggleMany = (ids: string[], on: boolean) => setSelected((s) => {
+    const n = new Set(s);
+    for (const x of ids) { if (on) n.add(x); else n.delete(x); }
+    return n;
+  });
+  const close = () => setDialog(null);
+
+  /** Aceptar uno va directo; aceptar varios pide confirmación; el resto abre su diálogo con motivo. */
+  const decide = (decision: PbcReviewDecision, targets: PbcItemView[]) => {
+    const ids = targets.map((t) => t.id);
+    if (decision === 'ACCEPT') {
+      if (review.isPending) return;
+      if (ids.length > 1) { setDialog({ kind: 'acceptMany', ids }); return; }
+      void runReview(decision, ids, {}).catch((e) => setNotice({ tone: 'critical', text: errorText(e, 'No se pudo aceptar el requerimiento.') }));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedToken(true);
-      setTimeout(() => setCopiedToken(false), 2500);
-    } catch {
-      setManualUrl(url);
-      setLinkNote({ tone: 'error', text: 'No pudimos copiarlo automáticamente: selecciónalo y cópialo con Ctrl+C.' });
+    setDialog({ kind: 'review', decision, ids });
+  };
+
+  const runReview = async (decision: PbcReviewDecision, ids: string[], extra: { reason?: string; newDueDate?: string }) => {
+    await review.mutateAsync({ itemIds: ids, decision, ...extra });
+    setSelected((s) => { const n = new Set(s); ids.forEach((x) => n.delete(x)); return n; });
+    setNotice({ tone: 'success', text: DONE_TEXT[decision](ids.length) });
+  };
+
+  const runDelete = async (ids: string[]) => {
+    const targets = dialogItems(ids).filter(canDeleteItem);
+    const failed: string[] = [];
+    let first = '';
+    for (const t of targets) {
+      try {
+        await del.mutateAsync(t.id);
+      } catch (e) {
+        failed.push(t.title);
+        if (!first) first = errorText(e, '');
+      }
     }
-  };
-
-  const openPortal = async () => {
-    // Se abre la pestaña de inmediato (dentro del clic) y luego se le asigna el enlace: así el navegador no la bloquea.
-    const tab = window.open('about:blank', '_blank');
-    setLinkNote(null);
-    try {
-      const { url } = await portalLink.mutateAsync(params.id);
-      if (tab) { tab.opener = null; tab.location.href = url; }
-    } catch (e) {
-      tab?.close();
-      setLinkNote({ tone: 'error', text: (e as Error).message || 'No se pudo abrir el portal.' });
+    const deleted = targets.length - failed.length;
+    setSelected((s) => { const n = new Set(s); ids.forEach((x) => n.delete(x)); return n; });
+    if (openId && ids.includes(openId)) setOpenId(null);
+    if (failed.length > 0) {
+      throw new Error(`Se eliminaron ${deleted} y no se pudieron eliminar ${failed.length}${first ? `: ${first}` : '.'}`);
     }
+    setNotice({ tone: 'success', text: deleted === 1 ? 'Requerimiento eliminado.' : `${deleted} requerimientos eliminados.` });
   };
 
-  const handleSendMessage = async () => {
-    if (!msgText.trim()) return;
-    await addMessage.mutateAsync({ id: params.id, content: msgText.trim() });
-    setMsgText('');
-  };
-
-  const handleAccept = async () => {
-    await review.mutateAsync({ id: params.id, status: 'ACCEPTED', notes: reviewNotes || undefined });
-    setReviewNotes('');
-  };
-
-  const handleReject = async () => {
-    if (!reviewNotes.trim()) return;
-    await review.mutateAsync({ id: params.id, status: 'REJECTED', notes: reviewNotes });
-    setReviewNotes('');
-    setShowReject(false);
-  };
-
-  const handleRegenerate = async () => {
-    if (!confirm('¿Regenerar el enlace? El enlace anterior dejará de funcionar y tendrás que volver a enviarlo al auditado.')) return;
-    setLinkNote(null);
-    setManualUrl(null);
-    try {
-      await regenerate.mutateAsync(params.id);
-      setLinkNote({ tone: 'ok', text: 'Enlace regenerado. Usa «Copiar enlace» para obtener el nuevo.' });
-    } catch (e) {
-      setLinkNote({ tone: 'error', text: (e as Error).message || 'No se pudo regenerar el enlace.' });
-    }
+  const onReorder = (ids: string[]) => {
+    reorder.mutate(ids, { onError: (e) => setNotice({ tone: 'critical', text: errorText(e, 'No se pudo cambiar el orden.') }) });
   };
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-full">
-        <Header breadcrumbs={[{ label: 'Portal PBC', href: '/dashboard/pbc' }, { label: '...' }]} />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex h-full flex-col">
+        <Header breadcrumbs={[{ label: 'Portal PBC', href: '/dashboard/pbc' }, { label: '…' }]} />
+        <div className="flex-1 overflow-auto p-6" role="status" aria-label="Cargando el requerimiento">
+          <div className="mx-auto max-w-6xl animate-pulse space-y-5">
+            <div className="h-44 rounded-xl bg-gray-100" />
+            <div className="h-8 w-2/3 rounded bg-gray-100" />
+            <div className="h-72 rounded-xl bg-gray-100" />
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!request) {
+  if (isError || !pkg) {
     return (
-      <div className="flex flex-col h-full">
-        <Header breadcrumbs={[{ label: 'Portal PBC', href: '/dashboard/pbc' }, { label: 'No encontrado' }]} />
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-gray-500">Solicitud no encontrada.</p>
+      <div className="flex h-full flex-col">
+        <Header breadcrumbs={[{ label: 'Portal PBC', href: '/dashboard/pbc' }, { label: 'No disponible' }]} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <AlertTriangle className="h-8 w-8 text-red-500" aria-hidden="true" />
+          <p className="text-sm font-semibold text-gray-800">No se pudo cargar el requerimiento</p>
+          <p className="max-w-md text-xs text-gray-600">{errorText(error, 'Puede que no exista o que no tengas acceso a esta auditoría.')}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void refetch()} className={BTN_SECONDARY}>Reintentar</button>
+            <Link href="/dashboard/pbc" className={BTN_SECONDARY}><ChevronLeft className="h-4 w-4" aria-hidden="true" /> Volver al listado</Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  const st = PBC_STATUS_CONFIG[request.status];
-  const messages = request.messages ?? [];
-  const isOverdue = request.status !== 'ACCEPTED' && request.status !== 'REJECTED' && new Date(request.dueDate) < new Date();
-  const canReview = request.status === 'SUBMITTED';
+  const remaining = Math.max(0, MAX_ITEMS - items.length);
+  const filtering = filter !== 'all' || query.trim() !== '';
+  const legacyNames = Array.isArray(pkg.fileUrls) ? (pkg.fileUrls as string[]) : [];
+  const generalThread = generalMessages(pkg.messages);
+  const closedPackage = pkg.status === 'ACCEPTED';
 
   return (
-    <div className="flex flex-col h-full">
-      <Header
-        breadcrumbs={[
-          { label: 'Portal PBC', href: '/dashboard/pbc' },
-          { label: request.title },
-        ]}
-      />
+    <div className="flex h-full flex-col">
+      <Header breadcrumbs={[{ label: 'Portal PBC', href: '/dashboard/pbc' }, { label: pkg.title }]} />
 
       <div className="flex-1 overflow-auto p-6">
-        <div className="max-w-5xl mx-auto grid grid-cols-3 gap-6">
+        <div className="mx-auto max-w-6xl space-y-5">
+          {notice && (
+            <div className="flex items-start gap-2">
+              <Callout tone={notice.tone} className="flex-1">{notice.text}</Callout>
+              <button type="button" onClick={() => setNotice(null)} aria-label="Cerrar aviso" className="rounded p-1 text-gray-500 hover:bg-gray-100"><X className="h-4 w-4" aria-hidden="true" /></button>
+            </div>
+          )}
 
-          {/* ── Chat (left 2/3) ── */}
-          <div className="col-span-2 flex flex-col gap-4">
+          <PackageHeader
+            pkg={pkg} now={now} canWrite={canWrite} canManage={canManage}
+            onAddManual={() => setDialog({ kind: 'add' })} onApplyTemplate={() => setDialog({ kind: 'template' })} onImport={() => setDialog({ kind: 'import' })}
+            onEdit={() => setDialog({ kind: 'edit' })} onSaveTemplate={() => setDialog({ kind: 'saveTemplate' })}
+          />
 
-            {/* Status banner */}
-            {request.status === 'ACCEPTED' && (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <p className="text-sm text-emerald-700 font-medium">Solicitud aceptada el {formatDate(request.acceptedAt!)}</p>
-              </div>
-            )}
-            {request.status === 'REJECTED' && (
-              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-start gap-2">
-                <XCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm text-red-700 font-medium">Solicitud rechazada</p>
-                  {request.rejectionReason && (
-                    <p className="text-xs text-red-600 mt-0.5">{request.rejectionReason}</p>
+          <div className="grid gap-5 lg:grid-cols-3">
+            <div className="space-y-4 lg:col-span-2">
+              {items.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
+                  <ListPlus className="mx-auto mb-3 h-9 w-9 text-gray-300" aria-hidden="true" />
+                  <p className="text-sm font-medium text-gray-700">Este requerimiento aún no tiene ítems.</p>
+                  <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">
+                    Agrégalos desde una plantilla, importa tu lista en Excel o agrégalos uno a uno.
+                  </p>
+                  {canWrite && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <button type="button" onClick={() => setDialog({ kind: 'template' })} className={BTN_SECONDARY}><BookmarkPlus className="h-4 w-4" aria-hidden="true" /> Desde una plantilla</button>
+                      <button type="button" onClick={() => setDialog({ kind: 'import' })} className={BTN_SECONDARY}><FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Importar de Excel</button>
+                      <button type="button" onClick={() => setDialog({ kind: 'add' })} className={BTN_PRIMARY}><ListPlus className="h-4 w-4" aria-hidden="true" /> Uno a uno</button>
+                    </div>
                   )}
                 </div>
-              </div>
-            )}
-            {isOverdue && (
-              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-red-500 shrink-0" />
-                <p className="text-sm text-red-700 font-medium">Vencida — fecha límite: {formatDate(request.dueDate)}</p>
-              </div>
-            )}
-
-            {/* Messages */}
-            <div className="bg-white rounded-xl border border-gray-200 flex flex-col" style={{ minHeight: 400 }}>
-              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-700">Conversación</p>
-                <span className="text-xs text-gray-400">{messages.length} mensaje{messages.length !== 1 ? 's' : ''}</span>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-4 space-y-4" style={{ maxHeight: 400 }}>
-                {messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full py-8 text-center">
-                    <User className="w-8 h-8 text-gray-200 mb-2" />
-                    <p className="text-sm text-gray-400">No hay mensajes aún</p>
-                    <p className="text-xs text-gray-300 mt-1">Escribe un mensaje al auditado</p>
-                  </div>
-                ) : (
-                  messages.map(msg => <MessageBubble key={msg.id} msg={msg} files={filesOfMessage(request.files, msg.id)} />)
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Message input */}
-              {request.status !== 'ACCEPTED' && (
-                <div className="border-t border-gray-100 p-3 flex gap-2">
-                  <textarea
-                    rows={2}
-                    value={msgText}
-                    onChange={e => setMsgText(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSendMessage();
-                      }
-                    }}
-                    placeholder="Escribe un mensaje al auditado... (Enter para enviar)"
-                    className="flex-1 resize-none text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <button
-                    onClick={handleSendMessage}
-                    disabled={!msgText.trim() || addMessage.isPending}
-                    className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40 transition-colors"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </div>
+              ) : (
+                <>
+                  <PackageFilters filter={filter} onFilter={setFilter} counts={counts} search={query} onSearch={setQuery} />
+                  {visible.length === 0 ? (
+                    <div className="rounded-xl border border-gray-200 bg-white px-6 py-10 text-center">
+                      <p className="text-sm text-gray-600">Ningún requerimiento coincide con el filtro.</p>
+                      <button type="button" onClick={() => { setFilter('all'); setQuery(''); }} className={`${BTN_SMALL} mt-3`}>Quitar filtros</button>
+                    </div>
+                  ) : (
+                    <ItemsTable
+                      items={visible} allItems={items} selected={selected} onToggle={toggle} onToggleMany={toggleMany}
+                      onOpen={setOpenId} openId={openId} now={now}
+                      canReorder={canWrite && !filtering} reorderBusy={reorder.isPending} onReorder={onReorder}
+                    />
+                  )}
+                  {canWrite && selectedItems.length > 0 && (
+                    <BulkActionsBar
+                      selected={selectedItems} busy={review.isPending || del.isPending} onClear={() => setSelected(new Set())}
+                      onDecision={(d) => decide(d, selectedItems)}
+                      onChangeDate={() => setDialog({ kind: 'date', ids: selectedItems.map((i) => i.id) })}
+                      onDelete={() => setDialog({ kind: 'delete', ids: selectedItems.map((i) => i.id) })}
+                    />
+                  )}
+                  {!canWrite && <p className="text-xs text-gray-500">Tu rol solo permite leer: no puedes aceptar, rechazar ni cambiar requerimientos.</p>}
+                </>
               )}
+
+              <ConversationPanel
+                title="Conversación general"
+                messages={generalThread}
+                files={pkg.files ?? []}
+                canWrite={canWrite && !closedPackage}
+                readOnlyNote={closedPackage ? 'El paquete está aceptado: la conversación quedó cerrada.' : 'Tu rol solo permite leer.'}
+                placeholder="Escribe un mensaje al auditado… (Enter para enviar)"
+                emptyHint="Escribe un mensaje al auditado. La conversación de cada requerimiento está en su panel."
+                onSend={(content) => addMessage.mutateAsync({ id, content })}
+              />
             </div>
 
-            {/* Review actions */}
-            {canReview && (
-              <div className="bg-white rounded-xl border border-gray-200 p-4">
-                <p className="text-sm font-medium text-gray-700 mb-3">Revisar respuesta del auditado</p>
-                <textarea
-                  rows={2}
-                  value={reviewNotes}
-                  onChange={e => setReviewNotes(e.target.value)}
-                  placeholder="Comentarios opcionales (requerido para rechazar)..."
-                  className="w-full resize-none text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleAccept}
-                    disabled={review.isPending}
-                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700 disabled:opacity-60"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    Aceptar respuesta
-                  </button>
-                  <button
-                    onClick={() => setShowReject(!showReject)}
-                    className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 text-sm rounded-lg hover:bg-red-50"
-                  >
-                    <XCircle className="w-4 h-4" />
-                    Rechazar
-                  </button>
-                </div>
-                {showReject && (
-                  <div className="mt-3">
-                    <p className="text-xs text-gray-500 mb-2">Indica el motivo del rechazo (obligatorio):</p>
-                    <button
-                      onClick={handleReject}
-                      disabled={!reviewNotes.trim() || review.isPending}
-                      className="px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 disabled:opacity-60"
-                    >
-                      Confirmar rechazo
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+            <aside className="space-y-4">
+              <PortalLinkCard packageId={id} canWrite={canWrite} />
 
-          {/* ── Sidebar (right 1/3) ── */}
-          <div className="col-span-1 space-y-4">
-
-            {/* Status + meta */}
-            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] text-xs font-semibold border ${st.bg} ${st.color}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
-                  {st.label}
-                </span>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Auditado</span>
-                  <span className="text-gray-700 font-medium text-right max-w-[60%] truncate">
-                    {request.requestedToName ?? request.requestedToEmail}
-                  </span>
+              {pkg.description && (
+                <div className="rounded-xl border border-gray-200 bg-white p-4">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-700">Instrucciones generales</p>
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-600">{pkg.description}</p>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Email</span>
-                  <span className="text-gray-600 text-right max-w-[60%] truncate">{request.requestedToEmail}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Fecha límite</span>
-                  <span className={`font-medium ${isOverdue ? 'text-red-600' : 'text-gray-700'}`}>
-                    {formatDate(request.dueDate)}
-                  </span>
-                </div>
-                {request.submittedAt && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Enviada</span>
-                    <span className="text-gray-700">{formatDate(request.submittedAt)}</span>
-                  </div>
-                )}
-                {request.audit && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Auditoría</span>
-                    <span className="text-gray-700 text-right max-w-[60%] line-clamp-2">{request.audit.title}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Portal link */}
-            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
-              <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Enlace del portal</p>
-              <p className="text-xs text-gray-500 leading-relaxed">
-                Comparte este enlace con el auditado. No requiere contraseña.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={copyPortalLink}
-                  disabled={portalLink.isPending}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-medium rounded-lg hover:bg-blue-100 transition-colors"
-                >
-                  {copiedToken
-                    ? <><Check className="w-3.5 h-3.5" /> Copiado</>
-                    : <><Copy className="w-3.5 h-3.5" /> Copiar enlace</>}
-                </button>
-                <button
-                  type="button"
-                  onClick={openPortal}
-                  disabled={portalLink.isPending}
-                  className="p-2 border border-gray-200 rounded-lg text-gray-500 hover:text-blue-600 hover:border-blue-200 transition-colors disabled:opacity-50"
-                  title="Abrir portal"
-                  aria-label="Abrir portal"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              {linkNote && (
-                <p role={linkNote.tone === 'error' ? 'alert' : 'status'}
-                  className={`text-xs rounded-lg px-3 py-2 ${linkNote.tone === 'error' ? 'text-red-600 bg-red-50' : 'text-emerald-700 bg-emerald-50'}`}>
-                  {linkNote.text}
-                </p>
               )}
-              {manualUrl && (
-                <input readOnly value={manualUrl} aria-label="Enlace del portal" onFocus={(e) => e.currentTarget.select()}
-                  className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-[11px] font-mono text-gray-600" />
-              )}
-              <button
-                onClick={handleRegenerate}
-                disabled={regenerate.isPending}
-                className="w-full flex items-center justify-center gap-1.5 text-xs text-gray-400 hover:text-red-500 transition-colors py-1"
-              >
-                <RefreshCw className="w-3 h-3" />
-                Regenerar enlace
-              </button>
-            </div>
 
-            {/* Description */}
-            {request.description && (
-              <div className="bg-white rounded-xl border border-gray-200 p-4">
-                <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">Descripción</p>
-                <p className="text-sm text-gray-600 leading-relaxed">{request.description}</p>
-              </div>
-            )}
-
-            {/* Archivos recibidos: los reales (con descarga) y, aparte, los nombres de envíos anteriores */}
-            {((request.files ?? []).length > 0 || (Array.isArray(request.fileUrls) && (request.fileUrls as string[]).length > 0)) && (
-              <div className="bg-white rounded-xl border border-gray-200 p-4">
-                <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">Archivos recibidos</p>
-                {(request.files ?? []).length > 0 && (
-                  <ul className="space-y-2">
-                    {(request.files ?? []).map((f) => (
-                      <li key={f.id}>
-                        <ReceivedFile file={f} />
-                        <p className="ml-4 mt-0.5 text-[10px] text-gray-400" title={`Huella SHA-256 del original: ${f.originalSha256 ?? ''}`}>
-                          {formatRelativeTime(f.createdAt)}{f.submitted ? ' · en la entrega' : ''}{f.originalSha256 ? ` · huella ${f.originalSha256.slice(0, 12)}…` : ''}
-                        </p>
+              {legacyNames.length > 0 && (
+                <div className="rounded-xl border border-gray-200 bg-white p-4">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-700">Nombres de envíos anteriores</p>
+                  <p className="mb-2 text-[11px] text-gray-500">Solo el nombre: el portal anterior no guardaba el archivo. Pídelo de nuevo al auditado.</p>
+                  <ul className="space-y-1">
+                    {legacyNames.map((name, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
+                        <Paperclip className="h-3 w-3 shrink-0 text-gray-300" aria-hidden="true" />
+                        <span className="break-all">{name}</span>
                       </li>
                     ))}
                   </ul>
-                )}
-                {Array.isArray(request.fileUrls) && (request.fileUrls as string[]).length > 0 && (
-                  <div className="mt-3 border-t border-gray-100 pt-2">
-                    <p className="text-[10px] text-gray-400 mb-1">Solo el nombre: el portal anterior no guardaba el archivo. Pídelo de nuevo al auditado.</p>
-                    <ul className="space-y-1">
-                      {(request.fileUrls as string[]).map((url, i) => (
-                        <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
-                          <Paperclip className="w-3 h-3 text-gray-300 shrink-0" />
-                          <span className="truncate">{url}</span>
-                        </li>
-                      ))}
-                    </ul>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-gray-200 bg-white p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-700">Bitácora del paquete</p>
+                  <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} className={BTN_SMALL}>{showHistory ? 'Ocultar' : 'Ver'}</button>
+                </div>
+                {showHistory && (
+                  <div className="mt-3 max-h-96 overflow-y-auto pr-1">
+                    <EventsList events={events.data} loading={events.isLoading} error={events.error} onRetry={() => void events.refetch()} />
                   </div>
                 )}
               </div>
-            )}
-
+            </aside>
           </div>
+
+          <details className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-2.5 text-xs text-gray-600">
+            <summary className="cursor-pointer font-medium text-gray-700">{PBC_BOARD_HELP.title}: ¿cómo funciona?</summary>
+            <ul className="mt-2 space-y-1.5 pb-1 leading-relaxed">
+              {PBC_BOARD_HELP.body.map((line, i) => <li key={i}>{line}</li>)}
+            </ul>
+          </details>
         </div>
       </div>
+
+      {openItem && (
+        <ItemPanel
+          pkg={pkg} item={openItem} canWrite={canWrite} busy={review.isPending || del.isPending} now={now} onClose={() => setOpenId(null)}
+          onDecision={decide}
+          onDelete={(it) => setDialog({ kind: 'delete', ids: [it.id] })}
+        />
+      )}
+
+      {dialog?.kind === 'add' && (
+        <AddItemsDialog
+          packageId={id} packageDueLabel={formatDateUTC(pkg.dueDate)} remainingCapacity={remaining} onClose={close}
+          onAdded={(n) => setNotice({ tone: 'success', text: `${n === 1 ? 'Se agregó 1 requerimiento' : `Se agregaron ${n} requerimientos`}.` })}
+        />
+      )}
+      {dialog?.kind === 'template' && (
+        <ApplyTemplateDialog
+          packageId={id} auditId={pkg.auditId} remainingCapacity={remaining} onClose={close}
+          onApplied={(n) => setNotice({ tone: 'success', text: `Se copiaron ${n} ${n === 1 ? 'requerimiento' : 'requerimientos'} de la plantilla.` })}
+        />
+      )}
+      {dialog?.kind === 'import' && (
+        <ImportItemsModal
+          packageId={id} onClose={close}
+          onImported={(n) => setNotice({ tone: 'success', text: `Se importaron ${n} ${n === 1 ? 'requerimiento' : 'requerimientos'} desde Excel.` })}
+        />
+      )}
+      {dialog?.kind === 'edit' && (
+        <EditPackageDialog pkg={pkg} onClose={close} onSaved={() => setNotice({ tone: 'success', text: 'Se guardaron los cambios del paquete.' })} />
+      )}
+      {dialog?.kind === 'saveTemplate' && <SaveAsTemplateDialog pkg={pkg} onClose={close} />}
+
+      {dialog?.kind === 'review' && (
+        <ReviewDialog
+          decision={dialog.decision} items={dialogItems(dialog.ids)} onClose={close}
+          onSubmit={(extra) => runReview(dialog.decision, dialog.ids, extra)}
+        />
+      )}
+      {dialog?.kind === 'acceptMany' && (
+        <ConfirmDialog
+          title={`Aceptar ${dialog.ids.length} requerimientos`} confirmLabel={`Aceptar ${dialog.ids.length}`} onClose={close}
+          onConfirm={() => runReview('ACCEPT', dialog.ids, {})}
+        >
+          <p>Quedan aceptados y cuentan como hechos en el avance. No se le manda correo al cliente. Si alguno ya no está entregado, no se acepta ninguno.</p>
+        </ConfirmDialog>
+      )}
+      {dialog?.kind === 'delete' && (
+        <ConfirmDialog
+          title={dialog.ids.length === 1 ? 'Eliminar el requerimiento' : `Eliminar ${dialog.ids.length} requerimientos`} tone="danger"
+          confirmLabel="Eliminar" onClose={close} onConfirm={() => runDelete(dialog.ids)}
+        >
+          <p>Se eliminan del paquete y no se pueden recuperar. Solo se pueden eliminar los que siguen sin entregar y sin archivos ni mensajes; el movimiento queda en la bitácora.</p>
+          <ul className="max-h-40 space-y-0.5 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+            {dialogItems(dialog.ids).slice(0, 12).map((i) => <li key={i.id} className="truncate">{i.title}</li>)}
+            {dialog.ids.length > 12 && <li className="text-gray-500">y {dialog.ids.length - 12} más…</li>}
+          </ul>
+        </ConfirmDialog>
+      )}
+      {dialog?.kind === 'date' && (
+        <BulkDateDialog
+          packageId={id} items={dialogItems(dialog.ids)} onClose={close}
+          onDone={() => { setSelected(new Set()); setNotice({ tone: 'success', text: 'Se cambió la fecha límite.' }); }}
+        />
+      )}
+
+      {(review.isPending || del.isPending) && (
+        <div className="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-gray-900 px-4 py-2 text-xs text-white shadow-lg" role="status">
+          <Loader2 className="mr-1.5 inline h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Guardando…
+        </div>
+      )}
     </div>
+  );
+}
+
+export default function PbcDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <Board />
+    </Suspense>
   );
 }

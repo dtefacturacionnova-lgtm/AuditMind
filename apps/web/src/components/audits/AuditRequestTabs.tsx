@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { BadgeCheck, ChevronRight, Plus, Upload } from 'lucide-react';
-import { usePbcRequestsForAudit, PBC_STATUS_CONFIG } from '@/hooks/usePbc';
+import { usePbcRequestsForAudit } from '@/hooks/usePbc';
+import { PackageStatusBadge, ProgressMini } from '@/components/pbc/PbcBadges';
 import {
   useConfirmationsForAudit, CONFIRMATION_STATUS_CONFIG, CONFIRMATION_TYPE_CONFIG, formatAmount,
 } from '@/hooks/useConfirmations';
-import { formatDate } from '@/lib/utils';
+import { formatDateUTC } from '@/lib/utils';
 
 /**
  * Pestañas PBC y Confirmaciones de la auditoría: el listado va dentro de la propia auditoría. «Nueva…» abre el formulario del módulo con esta auditoría
@@ -68,19 +69,19 @@ export function PbcAuditTab({ auditId }: { auditId: string }) {
       {requests.length > 0 && (
         <div className="space-y-2">
           {requests.map(req => {
-            const st = PBC_STATUS_CONFIG[req.status];
-            const vencida = req.status !== 'ACCEPTED' && req.status !== 'REJECTED' && new Date(req.dueDate) < new Date();
+            // F2: lo atrasado lo cuenta el servidor (ítems que esperan al auditado y ya pasaron su día límite, hora de El Salvador).
+            const atrasados = req.progress?.overdue ?? 0;
             return (
               <Link key={req.id} href={`/dashboard/pbc/${req.id}`} className={`${ROW} group`}>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-800 truncate">{req.title}</p>
                   <p className="text-xs text-gray-400 truncate">{req.requestedToName ? `${req.requestedToName} · ` : ''}{req.requestedToEmail}</p>
                 </div>
-                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-semibold border flex-shrink-0 ${st.bg} ${st.color}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
-                  {st.label}
-                </span>
-                <span className={`text-xs flex-shrink-0 ${vencida ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Vence {formatDate(req.dueDate)}</span>
+                <div className="flex-shrink-0">
+                  <PackageStatusBadge status={req.status} />
+                  <ProgressMini progress={req.progress} />
+                </div>
+                <span className={`text-xs flex-shrink-0 ${atrasados > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Vence {formatDateUTC(req.dueDate)}</span>
                 <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-500 flex-shrink-0" />
               </Link>
             );

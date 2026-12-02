@@ -25,8 +25,10 @@ describe('PBC: auditoría de la dirección', () => {
 
   it('la solicitud se crea con la auditoría fija o la elegida, y no se envía sin auditoría', () => {
     expect(src).toContain("const auditId = fixedAuditId || form.auditId;");
-    expect(src).toContain('create.mutateAsync({ ...form, auditId })');
-    expect(src).toContain('disabled={create.isPending || !auditId}');
+    // F2: el cuerpo lleva además lo que se pide (plantilla, lista, vacío); la auditoría sigue siendo la fija o la elegida.
+    expect(src).toContain('...form, auditId,');
+    expect(src).toContain('create.mutateAsync(payload)');
+    expect(src).toContain('disabled={create.isPending || !auditId ||');
   });
 
   it('la página va en Suspense (useSearchParams en Next 15)', () => {

@@ -81,3 +81,66 @@ describe('cliente del portal PBC', () => {
     expect(toPortalError(401, { message: 'No' }).reason).toBeUndefined();
   });
 });
+
+/** F2 (docs/requerimientos-f2-diseno.md §6.4): las rutas por requerimiento. El id del requerimiento va en la ruta; el token y la sesión, SOLO en cabeceras. */
+describe('cliente del portal PBC: rutas por requerimiento', () => {
+  const hdr = (init: RequestInit) => init.headers as Record<string, string>;
+
+  it('subir un archivo a un requerimiento: POST items/:id/files con el archivo en multipart y sin Content-Type propio', async () => {
+    const fn = mockFetch(201, { id: 'f1' });
+    const file = new File([new Uint8Array([1, 2, 3])], 'balance.pdf', { type: 'application/pdf' });
+    await portalApi.uploadItemFile(TOKEN, SESSION, 'item 1/x', file);
+    const { url, init } = lastCall(fn);
+    expect(url).toMatch(/\/pbc-portal\/items\/item%201%2Fx\/files$/); // el id se codifica: no puede escapar de su segmento
+    expect(init.method).toBe('POST');
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get('file')).toBeInstanceOf(File);
+    expect(hdr(init)['Content-Type']).toBeUndefined(); // lo pone el navegador con su límite
+    expect(hdr(init)['X-Portal-Token']).toBe(TOKEN);
+    expect(hdr(init)['X-Portal-Session']).toBe(SESSION);
+    expect(url).not.toContain(TOKEN);
+    expect(url).not.toContain(SESSION);
+  });
+
+  it('entregar un requerimiento: POST items/:id/deliver con la nota en el cuerpo', async () => {
+    const fn = mockFetch(200, {});
+    await portalApi.deliverItem(TOKEN, SESSION, 'i1', 'Adjunto el balance.');
+    let { url, init } = lastCall(fn);
+    expect(url).toMatch(/\/pbc-portal\/items\/i1\/deliver$/);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ note: 'Adjunto el balance.' });
+    expect(hdr(init)['X-Portal-Session']).toBe(SESSION);
+
+    await portalApi.deliverItem(TOKEN, SESSION, 'i1');
+    ({ init } = lastCall(fn));
+    expect(JSON.parse(init.body as string)).toEqual({}); // sin nota, el cuerpo va vacío (no «note: undefined»)
+  });
+
+  it('mensaje de un requerimiento: POST items/:id/messages; el general sigue siendo POST message', async () => {
+    const fn = mockFetch(201, {});
+    await portalApi.itemMessage(TOKEN, SESSION, 'i1', 'Hola');
+    let { url, init } = lastCall(fn);
+    expect(url).toMatch(/\/pbc-portal\/items\/i1\/messages$/);
+    expect(JSON.parse(init.body as string)).toEqual({ content: 'Hola' });
+
+    await portalApi.post(TOKEN, SESSION, '/message', { content: 'general' });
+    ({ url, init } = lastCall(fn));
+    expect(url).toMatch(/\/pbc-portal\/message$/);
+  });
+
+  it('«Terminé este paquete»: POST done con la nota', async () => {
+    const fn = mockFetch(200, {});
+    await portalApi.post(TOKEN, SESSION, '/done', { note: 'Falta el estado de cuenta.' });
+    const { url, init } = lastCall(fn);
+    expect(url).toMatch(/\/pbc-portal\/done$/);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ note: 'Falta el estado de cuenta.' });
+  });
+
+  it('el 409 de «ya aceptado» y el 422 de topes llegan con el texto del servidor', async () => {
+    mockFetch(409, { message: 'Este requerimiento ya fue aceptado.' });
+    await expect(portalApi.deliverItem(TOKEN, SESSION, 'i1', 'x')).rejects.toMatchObject({ status: 409, message: 'Este requerimiento ya fue aceptado.' });
+    mockFetch(422, { message: 'Superaste el máximo de 20 archivos por requerimiento.' });
+    await expect(portalApi.uploadItemFile(TOKEN, SESSION, 'i1', new File([new Uint8Array([1])], 'x.pdf'))).rejects.toMatchObject({ status: 422 });
+  });
+});

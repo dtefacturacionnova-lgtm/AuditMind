@@ -1,8 +1,19 @@
 import {
-  Controller, Get, Post, Patch, Body, Param, Query, ParseIntPipe, DefaultValuePipe, Header, StreamableFile,
+  Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, ParseIntPipe, DefaultValuePipe, Header, StreamableFile,
+  UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { PbcService } from './pbc.service';
+import { PbcItemsService } from './pbc-items.service';
+import { PbcExcelService, UploadedXlsx } from './pbc-excel.service';
+import { PBC_IMPORT_LIMITS } from './pbc-limits';
+import { attachmentDisposition } from './pbc-excel.util';
+import { PublicThrottlerGuard } from '../signatures/public-throttle';
+import {
+  AddItemMessageDto, AddItemsDto, ApplyTemplateDto, ReorderItemsDto, ReviewItemsDto, UpdateItemDto, UpdatePackageDto,
+} from './dto/pbc-items.dto';
 import {
   CreatePbcRequestDto,
   AddAuditorMessageDto,
@@ -28,7 +39,11 @@ class ReviewPbcDto {
 @ApiTags('Portal PBC')
 @Controller('pbc')
 export class PbcController {
-  constructor(private readonly service: PbcService) {}
+  constructor(
+    private readonly service: PbcService,
+    private readonly items: PbcItemsService,
+    private readonly excel: PbcExcelService,
+  ) {}
 
   // ─── Endpoints autenticados ───────────────────────────────────────────────────
 
@@ -54,6 +69,25 @@ export class PbcController {
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number = 20,
   ) {
     return this.service.findAllForOrg(user, page, limit, status);
+  }
+
+  @Get('notices-status')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Si los correos automáticos al auditado (respuestas y recordatorios) están encendidos en este servidor' })
+  getNoticesStatus() {
+    return this.service.getNoticesStatus();
+  }
+
+  /** Formato vacío para cargar ítems por Excel (encabezados e instrucciones). Va ANTES de `:id`: si no, «import-template» se leería como un id. */
+  @Get('import-template')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Descargar el formato vacío de Excel para cargar ítems' })
+  async importTemplate() {
+    const f = await this.excel.emptyTemplate();
+    return new StreamableFile(f.data, { type: f.contentType, disposition: attachmentDisposition(f.name), length: f.data.length });
   }
 
   @Get('by-audit/:auditId')
@@ -118,6 +152,115 @@ export class PbcController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.review(id, dto.status, dto.notes, user);
+  }
+
+  // ─── F2: paquetes e ítems (docs/requerimientos-f2-diseno.md §6.2) ─────────────────────────────────────────────
+  // Todas con el rol AUDITOR (READ_ONLY solo puede GET). Organización ajena → 404; investigación ajena → 403 (como el resto del módulo).
+
+  @Patch(':id')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Cambiar título, descripción y fecha general del paquete' })
+  updatePackage(@Param('id') id: string, @Body() dto: UpdatePackageDto, @CurrentUser() user: AuthUser) {
+    return this.items.updatePackage(id, dto, user);
+  }
+
+  @Post(':id/items')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Agregar ítems (requerimientos) al paquete' })
+  addItems(@Param('id') id: string, @Body() dto: AddItemsDto, @CurrentUser() user: AuthUser) {
+    return this.items.addItems(id, dto, user);
+  }
+
+  // Rutas fijas (`items/order`, `items/review`) ANTES de `items/:itemId`.
+  @Put(':id/items/order')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Reordenar los ítems del paquete (la lista trae todos los ids)' })
+  reorderItems(@Param('id') id: string, @Body() dto: ReorderItemsDto, @CurrentUser() user: AuthUser) {
+    return this.items.reorder(id, dto.itemIds, user);
+  }
+
+  @Post(':id/items/review')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Revisar varios ítems a la vez: aceptar, pedir ajustes, no aplica o reabrir (todo o nada)' })
+  reviewItems(@Param('id') id: string, @Body() dto: ReviewItemsDto, @CurrentUser() user: AuthUser) {
+    return this.items.review(id, dto, user);
+  }
+
+  @Patch(':id/items/:itemId')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Editar un ítem' })
+  updateItem(@Param('id') id: string, @Param('itemId') itemId: string, @Body() dto: UpdateItemDto, @CurrentUser() user: AuthUser) {
+    return this.items.updateItem(id, itemId, dto, user);
+  }
+
+  @Delete(':id/items/:itemId')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Eliminar un ítem que sigue sin entregar y sin archivos ni mensajes' })
+  deleteItem(@Param('id') id: string, @Param('itemId') itemId: string, @CurrentUser() user: AuthUser) {
+    return this.items.deleteItem(id, itemId, user);
+  }
+
+  @Post(':id/items/:itemId/messages')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'El equipo escribe en el hilo de un ítem' })
+  addItemMessage(@Param('id') id: string, @Param('itemId') itemId: string, @Body() dto: AddItemMessageDto, @CurrentUser() user: AuthUser) {
+    return this.items.addItemMessage(id, itemId, user, dto.content);
+  }
+
+  /** Exporta los ítems del paquete a Excel (celdas siempre como texto: nunca fórmulas). */
+  @Get(':id/export')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Exportar los ítems del paquete a Excel' })
+  async exportItems(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    const f = await this.excel.export(id, user);
+    return new StreamableFile(f.data, { type: f.contentType, disposition: attachmentDisposition(f.name), length: f.data.length });
+  }
+
+  /** Vista previa de una carga por Excel: valida todo y NO guarda nada. Aplicar la carga es `POST :id/items` con `origin: 'IMPORT'`, que valida de nuevo. */
+  @Post(':id/items/import/preview')
+  @UseGuards(PublicThrottlerGuard)
+  @Throttle(PBC_IMPORT_LIMITS.previewThrottle)
+  @UseInterceptors(FileInterceptor('file', { limits: PBC_IMPORT_LIMITS.multer }))
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Vista previa de una carga de ítems por Excel (no guarda nada)' })
+  previewImport(@Param('id') id: string, @UploadedFile() file: UploadedXlsx | undefined, @CurrentUser() user: AuthUser) {
+    return this.excel.preview(id, file, user);
+  }
+
+  @Post(':id/apply-template')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Copiar al paquete los ítems de una plantilla de la organización' })
+  applyTemplate(@Param('id') id: string, @Body() dto: ApplyTemplateDto, @CurrentUser() user: AuthUser) {
+    return this.items.applyTemplate(id, dto.templateId, user);
+  }
+
+  @Post(':id/notify-client')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Avisar al cliente por correo (reenvía el enlace); mismo tope diario que las invitaciones' })
+  notifyClient(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.service.notifyClient(id, user);
+  }
+
+  @Get(':id/events')
+  @ApiBearerAuth()
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Bitácora del paquete (más reciente primero, máximo 500)' })
+  @ApiQuery({ name: 'itemId', required: false, type: String })
+  listEvents(@Param('id') id: string, @CurrentUser() user: AuthUser, @Query('itemId') itemId?: string) {
+    return this.service.listEvents(id, itemId || undefined, user);
   }
 
   @Get(':id/portal-link')

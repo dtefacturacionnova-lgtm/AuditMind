@@ -225,3 +225,46 @@ El tamaño es relativo (S ≈ 2–3 días de trabajo, M ≈ una semana, L ≈ do
 - No es una firma certificada ni cambia el alcance legal de la constancia (sigue siendo firma electrónica simple con evidencia).
 - No cambia lo que ve el equipo del dashboard fuera de esta sección; solo agrega.
 - No incluye mensajería en tiempo real (chat en vivo). El canal es asíncrono, como el correo con trazabilidad.
+
+---
+
+## 12. Fase F1 (avisos) — construida
+
+Estado: construida, revisada por Opus (2026-12-01) con las correcciones aplicadas, y SQL probado en la base real dentro de una transacción deshecha. **No desplegada**: antes hay que aplicar `infrastructure/db-migrations/2026-12-pbc-avisos.sql`.
+
+**Qué hace**
+
+| Evento | Quién | Canal |
+|---|---|---|
+| El auditado escribe o entrega | Quien creó la solicitud y el auditor líder de la auditoría | Campana + correo (un correo por solicitud cada 10 min; la campana muestra todos) |
+| El equipo responde | El auditado | Correo «Tienes una respuesta» (máximo uno cada 10 min por solicitud; ninguno si ya está aceptada) |
+| El equipo rechaza | El auditado | Correo «Tu entrega necesita ajustes» (aceptar no genera aviso) |
+| 7, 3 y 0 días antes de la fecha límite y 3 días después | El auditado | Recordatorio por correo, **solo de 8:00 a 16:59 hora de El Salvador** |
+| Pendiente después de su fecha límite | — | Pasa sola a «Vencida» (cada hora) |
+| Crear la solicitud | El auditado, **solo si el equipo marca «Enviar ahora»** | Invitación con el enlace (tope de 50 por organización cada 24 h) |
+
+Ningún correo lleva el contenido del mensaje ni nombres de archivos; todos remiten al portal (donde el auditado aún debe poner su código) o al panel. Un correo que falla nunca rompe la acción que lo dispara.
+
+**Decisiones que tomé y conviene que confirmes**
+
+1. **Interruptor `PBC_CLIENT_NOTICES_ENABLED` (apagado de fábrica).** Los correos al auditado son mensajes automáticos a un tercero externo: se encienden a propósito, como la firma. La campana, el correo al equipo y el paso a «Vencida» no dependen de él. La pantalla de nueva solicitud avisa cuando está apagado.
+2. **Las solicitudes que ya existen quedan con los avisos al auditado apagados** (`clientNoticesEnabled = false` en el SQL) y con la etapa de recordatorio adelantada. Las nuevas nacen activadas y el formulario permite desmarcarlo.
+3. **«El gerente» = el auditor líder de la auditoría** (`leadAuditorId`): es el único responsable que el modelo guarda.
+4. **Solo pasan solas a «Vencida» las pendientes**, y el botón manual `POST /pbc/admin/mark-overdue` ahora usa el mismo criterio (antes también marcaba las entregadas y por hora UTC; la revisión mostró que eso les habría mandado recordatorios a quienes ya entregaron).
+5. **Los recordatorios solo salen si hay un enlace vigente**; nunca a quien ya entregó. Si el sistema estuvo caído, salta a la etapa de hoy en vez de mandar las atrasadas. No se recuerda una solicitud con menos de 24 horas. Si el correo falla, se reintenta hasta 3 veces por etapa y luego se da por perdido.
+6. **La fecha límite se mide en días de El Salvador**, no en UTC.
+7. **Decidido (2026-12-01, opción B): rechazar REABRE la solicitud.** El estado queda «Rechazada» (el equipo la sigue viendo así), pero el portal ya no la cierra: el auditado ve el motivo, puede escribir, subir archivos y volver a pulsar «Enviar respuesta formal», lo que la devuelve a «Enviada» para una nueva revisión. Solo la solicitud **aceptada** queda cerrada. El correo de rechazo no se frena aunque se haya enviado una respuesta minutos antes, y las solicitudes rechazadas entran en los recordatorios con su misma fecha límite (al rechazar no se repite hoy una etapa que ya pasó). **No se agregó una nueva fecha límite al rechazar**: si hace falta dar más plazo para corregir, es un cambio aparte (campo de fecha en el diálogo de rechazo).
+
+**Antes de desplegar (notas de la revisión)**
+
+- Aplicar el SQL **antes** del código y desplegar enseguida: una solicitud creada por el código viejo entre ambos pasos nace con los avisos encendidos.
+- **En la primera corrida, la tarea automática pasa a «Vencida» todas las solicitudes pendientes cuya fecha ya terminó, en todas las organizaciones** (incluida Pérez Cortez). Es el comportamiento pedido, pero el SQL de reversa **no lo deshace**.
+- Encender los correos: `PBC_CLIENT_NOTICES_ENABLED=true` en `/home/deploy/auditmind/.env` y `pm2 reload auditmind-api --update-env`. Apagarlos: quitarlo o ponerlo en `false` y recargar.
+
+**Conocido y aceptado**
+
+- Si Resend acepta el correo pero la respuesta se pierde por la red, el recordatorio se reintenta y podría llegar repetido (máximo 3 veces). No verifiqué si el SDK de Resend admite clave de idempotencia.
+- Los disparadores esperan la llamada a Resend antes de responder (suma la latencia del correo; no rompe la acción).
+- `getStats` y el indicador de «vencida» de la web comparan con la hora UTC, no con el día de El Salvador (anterior a F1; no se tocó).
+
+**Archivos:** `pbc/pbc-notifier.service.ts`, `pbc/pbc-reminders.scheduler.ts`, `pbc/pbc-reminders.util.ts`, tres plantillas nuevas en `email/email.service.ts`, `GET /pbc/notices-status`, `ecosystem.config.cjs`, formulario de `dashboard/pbc/page.tsx`, SQL con 6 columnas (`clientNoticesEnabled`, `reminderStage`, `lastReminderAt`, `reminderFailures`, `lastClientNoticeAt`, `inviteSentAt`).

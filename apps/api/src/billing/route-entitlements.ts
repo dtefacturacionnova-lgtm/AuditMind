@@ -27,6 +27,7 @@ export const GATED_ROUTES: ReadonlyArray<readonly [string, EntitlementKey]> = [
   ['qaip', 'GOBIERNO'],
   ['pbc', 'SEGUIMIENTO_EXT'],
   ['pbc-portal', 'SEGUIMIENTO_EXT'],
+  ['pbc-templates', 'SEGUIMIENTO_EXT'], // plantillas de requerimientos del portal PBC (F2)
   ['confirmations', 'SEGUIMIENTO_EXT'],
   ['reports', 'REPORTES_IA'],
   ['pdf-tools', 'REPORTES_IA'],

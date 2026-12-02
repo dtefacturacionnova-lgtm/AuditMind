@@ -2,18 +2,23 @@
 
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Upload, Search, ChevronRight, Clock, CheckCircle2,
-  XCircle, AlertTriangle, Plus, Send, Copy, Check,
+  AlertTriangle, Plus, Send, Copy, Check,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { Modal, BTN_PRIMARY } from '@/components/billing/ui';
+import { PackageStatusBadge, ProgressMini } from '@/components/pbc/PbcBadges';
 import {
-  usePbcRequestsForOrg, usePbcRequestsForAudit, useCreatePbcRequest, usePortalLink, PBC_STATUS_CONFIG,
+  usePbcRequestsForOrg, usePbcRequestsForAudit, useCreatePbcRequest, usePbcNoticesStatus, usePortalLink,
   type PbcStatus, type CreatePbcData,
 } from '@/hooks/usePbc';
+import { usePbcTemplates } from '@/hooks/usePbcTemplates';
 import { useAudit, useAudits } from '@/hooks/useAudits';
-import { formatDate } from '@/lib/utils';
+import { MATCH_LABEL, type TemplateMatch } from '@/lib/pbc/templates';
+import { MAX_ITEMS_PER_PACKAGE, parseItemLines } from '@/lib/pbc/items';
+import { formatDateUTC } from '@/lib/utils';
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: '',          label: 'Todos los estados' },
@@ -23,6 +28,19 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'REJECTED',  label: 'Rechazada' },
   { value: 'OVERDUE',   label: 'Vencida' },
 ];
+
+/** Qué lleva el paquete al crearlo (§7.2 del diseño de la fase F2). */
+type ContentMode = 'single' | 'template' | 'lines' | 'excel' | 'empty';
+
+const CONTENT_OPTIONS: { value: ContentMode; label: string; hint: string }[] = [
+  { value: 'single', label: 'Un solo pedido', hint: 'Un requerimiento con el título, el detalle y la fecha de arriba.' },
+  { value: 'template', label: 'Desde una plantilla de mi despacho', hint: 'Copia la lista estándar; podrás ajustarla después.' },
+  { value: 'lines', label: 'Escribir una lista', hint: 'Un requerimiento por línea. Los ajustas después con calma.' },
+  { value: 'excel', label: 'Importar mi lista desde Excel', hint: 'Se crea el requerimiento y se abre la importación con vista previa.' },
+  { value: 'empty', label: 'Vacío', hint: 'Agregas los ítems después, a mano, con plantilla o con Excel.' },
+];
+
+const TEMPLATE_ORDER: TemplateMatch[] = ['exact', 'type', 'generic', 'other'];
 
 // ─── Modal: Crear solicitud PBC ───────────────────────────────────────────────
 function CreatePbcModal({
@@ -35,6 +53,7 @@ function CreatePbcModal({
   /** Auditoría de la dirección (`?auditId=`): si viene, no se pregunta y se muestra su nombre. */
   fixedAuditId?: string;
 }) {
+  const router = useRouter();
   const [form, setForm] = useState<CreatePbcData>({
     auditId:          '',
     title:            '',
@@ -42,20 +61,58 @@ function CreatePbcModal({
     assignedToEmail:  '',
     assignedToName:   '',
     dueDate:          '',
+    sendInvite:       false,
+    clientNoticesEnabled: true,
   });
+  const [mode, setMode] = useState<ContentMode>('single');
+  const [templateId, setTemplateId] = useState('');
+  const [lines, setLines] = useState('');
+  // Si el equipo pidió enviar la invitación, el resultado se muestra antes de cerrar: «no salió» no puede pasar desapercibido.
+  // `goTo` es a dónde llevar al equipo al cerrar ese aviso (el tablero del requerimiento recién creado, si lleva ítems).
+  const [inviteFailed, setInviteFailed] = useState<{ goTo: string | null } | null>(null);
   const create = useCreatePbcRequest();
+  const noticesStatus = usePbcNoticesStatus(open);
   const fixedAudit = useAudit(fixedAuditId ?? '');
   const audits = useAudits({ limit: 100 });
   const auditId = fixedAuditId || form.auditId;
+  const audit = fixedAuditId ? fixedAudit.data : audits.data?.data.find(a => a.id === form.auditId);
+  const templates = usePbcTemplates({ auditType: audit?.type, subtype: audit?.subtype }, open && mode === 'template');
 
   if (!open) return null;
 
+  const parsed = parseItemLines(lines);
+  const linesProblem =
+    mode !== 'lines' ? null
+    : parsed.items.length === 0 ? 'Escribe al menos un requerimiento (uno por línea).'
+    : parsed.overLimit ? `Un paquete admite hasta ${MAX_ITEMS_PER_PACKAGE} requerimientos: escribiste ${parsed.items.length}.`
+    : parsed.tooLong.length > 0 ? `Los requerimientos no pueden pasar de 300 caracteres (revisa la línea ${parsed.tooLong[0]}).`
+    : null;
+  const contentProblem = mode === 'template' && !templateId ? 'Elige una plantilla.' : linesProblem;
+  const itemsText = mode !== 'single';
+
+  const reset = () => {
+    setForm({ auditId: '', title: '', description: '', assignedToEmail: '', assignedToName: '', dueDate: '', sendInvite: false, clientNoticesEnabled: true });
+    setMode('single');
+    setTemplateId('');
+    setLines('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (contentProblem) return;
+    const payload: CreatePbcData = {
+      ...form, auditId,
+      ...(mode === 'template' ? { templateId } : {}),
+      ...(mode === 'lines' ? { items: parsed.items } : {}),
+      ...(mode === 'excel' || mode === 'empty' ? { items: [] } : {}),
+    };
     try {
-      await create.mutateAsync({ ...form, auditId });
+      const created = await create.mutateAsync(payload);
+      const goTo = mode === 'single' ? null : `/dashboard/pbc/${created.id}${mode === 'excel' ? '?importar=1' : ''}`;
+      reset();
+      if (form.sendInvite && !created.inviteSent) { setInviteFailed({ goTo }); return; }
       onClose();
-      setForm({ auditId: '', title: '', description: '', assignedToEmail: '', assignedToName: '', dueDate: '' });
+      if (goTo) router.push(goTo);
     } catch (err) {
       // error shown inline
     }
@@ -70,11 +127,33 @@ function CreatePbcModal({
 
   const inputCls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 
+  if (inviteFailed) {
+    return (
+      <Modal title="La solicitud se creó, pero el correo no salió" onClose={() => undefined}>
+        <p className="mt-2 mb-4 text-sm text-gray-600" role="alert">
+          No se pudo enviar la invitación al auditado. La solicitud existe: copia el enlace desde el listado y envíaselo tú, o vuelve a intentarlo más tarde.
+        </p>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => { const goTo = inviteFailed.goTo; setInviteFailed(null); onClose(); if (goTo) router.push(goTo); }}
+            className={BTN_PRIMARY}
+          >
+            Entendido
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
+  const groupedTemplates = TEMPLATE_ORDER
+    .map(m => ({ match: m, list: (templates.data ?? []).filter(t => t.matches === m) }))
+    .filter(g => g.list.length > 0);
+  const chosenTemplate = (templates.data ?? []).find(t => t.id === templateId);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 mx-4">
-        <h2 className="text-base font-semibold text-gray-800 mb-4">Nueva solicitud PBC</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <Modal title="Nueva solicitud PBC" size="lg" onClose={create.isPending ? () => undefined : onClose}>
+      <form onSubmit={handleSubmit} className="mt-3 space-y-4">
           {fixedAuditId
             ? field('Auditoría',
                 <p className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
@@ -97,18 +176,85 @@ function CreatePbcModal({
           {field('Título de la solicitud *',
             <input
               required
+              maxLength={300}
               value={form.title}
               onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
               placeholder="ej. Estados financieros 2025"
               className={inputCls}
             />
           )}
-          {field('Descripción',
+
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-medium text-gray-600">¿Qué le pides al auditado?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {CONTENT_OPTIONS.map(o => (
+                <label
+                  key={o.value}
+                  className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${mode === o.value ? 'border-blue-300 bg-blue-50/60' : 'border-gray-200 bg-white hover:bg-gray-50'}`}
+                >
+                  <input type="radio" name="pbc-content" value={o.value} checked={mode === o.value} onChange={() => setMode(o.value)} className="mt-1" />
+                  <span><span className="block font-medium text-gray-800">{o.label}</span><span className="block text-xs text-gray-500">{o.hint}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {mode === 'template' && (
+            <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+              {field('Plantilla *',
+                <select
+                  value={templateId}
+                  onChange={e => setTemplateId(e.target.value)}
+                  disabled={templates.isLoading}
+                  className={inputCls + ' bg-white'}
+                >
+                  <option value="">{templates.isLoading ? 'Cargando plantillas…' : 'Elige la plantilla'}</option>
+                  {groupedTemplates.map(g => (
+                    <optgroup key={g.match} label={MATCH_LABEL[g.match]}>
+                      {g.list.map(t => <option key={t.id} value={t.id}>{t.name} ({t.itemCount})</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
+              {!auditId && <p className="text-xs text-gray-500">Elige primero la auditoría y las plantillas de su tipo saldrán primero.</p>}
+              {templates.isError && <p role="alert" className="text-xs text-red-600">No se pudieron cargar las plantillas.</p>}
+              {templates.data && templates.data.length === 0 && (
+                <p className="text-xs text-amber-800">
+                  Tu despacho todavía no tiene plantillas activas.{' '}
+                  <Link href="/dashboard/admin/pbc-templates" className="font-semibold underline">Cárgalas aquí</Link>, o elige otra opción.
+                </p>
+              )}
+              {chosenTemplate && (
+                <p className="text-xs text-gray-600">
+                  Se copian {chosenTemplate.itemCount} {chosenTemplate.itemCount === 1 ? 'requerimiento' : 'requerimientos'}. Sus fechas salen de la fecha límite de abajo más el plazo de cada uno.
+                </p>
+              )}
+            </div>
+          )}
+
+          {mode === 'lines' && (
+            <div className="space-y-1">
+              {field('Lista de requerimientos * (uno por línea)',
+                <textarea
+                  rows={6}
+                  value={lines}
+                  onChange={e => setLines(e.target.value)}
+                  placeholder={'Balance general al cierre\nConciliaciones bancarias\nContratos de arrendamiento'}
+                  className={inputCls + ' resize-y font-mono'}
+                />
+              )}
+              <p className={`text-xs ${linesProblem ? 'text-red-600' : 'text-gray-500'}`} role={linesProblem ? 'alert' : undefined}>
+                {linesProblem ?? `${parsed.items.length} ${parsed.items.length === 1 ? 'requerimiento' : 'requerimientos'}. Todos llevan la fecha límite de abajo y prioridad media.`}
+              </p>
+            </div>
+          )}
+
+          {field(itemsText ? 'Instrucciones generales' : 'Descripción',
             <textarea
               rows={2}
               value={form.description}
               onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-              placeholder="Detalle qué documentación se requiere..."
+              placeholder={itemsText ? 'Indicaciones para todo el paquete (formato, período, a quién enviar)...' : 'Detalle qué documentación se requiere...'}
               className={inputCls + ' resize-none'}
             />
           )}
@@ -132,7 +278,7 @@ function CreatePbcModal({
               />
             )}
           </div>
-          {field('Fecha límite *',
+          {field(mode === 'single' ? 'Fecha límite *' : 'Fecha límite general *',
             <input
               required
               type="date"
@@ -142,28 +288,54 @@ function CreatePbcModal({
             />
           )}
 
+          <div className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={!!form.sendInvite}
+                onChange={e => setForm(p => ({ ...p, sendInvite: e.target.checked }))}
+                className="mt-0.5"
+              />
+              <span>Enviar ahora al auditado el correo con el enlace del portal<span className="block text-xs text-gray-500">Si no, copia el enlace desde el listado y envíalo tú.</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={form.clientNoticesEnabled !== false}
+                onChange={e => setForm(p => ({ ...p, clientNoticesEnabled: e.target.checked }))}
+                className="mt-0.5"
+              />
+              <span>Avisar al auditado por correo de respuestas y vencimientos<span className="block text-xs text-gray-500">Recordatorios 7, 3 y 0 días antes de la fecha límite y 3 días después, y aviso cuando el equipo responde o rechaza. Los correos no llevan el contenido: solo invitan a entrar al portal.</span></span>
+            </label>
+            {noticesStatus.data?.clientNoticesEnabled === false && (
+              <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+                Estos avisos automáticos están apagados en el servidor: hoy no se envían. Esta casilla solo queda registrada para cuando se enciendan.
+              </p>
+            )}
+          </div>
+
           {create.isError && (
-            <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">
+            <p role="alert" className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">
               {(create.error as Error)?.message ?? 'Error al crear solicitud'}
             </p>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50">
+            <button type="button" onClick={onClose} disabled={create.isPending} className="px-4 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50">
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={create.isPending || !auditId}
+              disabled={create.isPending || !auditId || !!contentProblem}
+              title={contentProblem ?? undefined}
               className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 flex items-center gap-2"
             >
               <Send className="w-3.5 h-3.5" />
               {create.isPending ? 'Creando...' : 'Crear solicitud'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -230,6 +402,8 @@ function PbcContent() {
   const auditQuery = usePbcRequestsForAudit(auditId);
   const audit      = useAudit(auditId);
   const isLoading  = auditId ? auditQuery.isLoading : orgQuery.isLoading;
+  const isError    = auditId ? auditQuery.isError : orgQuery.isError;
+  const loadError  = (auditId ? auditQuery.error : orgQuery.error) as Error | null;
 
   const requests = auditId
     ? (auditQuery.data ?? []).filter(r => !statusFilter || r.status === statusFilter)
@@ -306,6 +480,7 @@ function PbcContent() {
             <select
               value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+              aria-label="Filtrar por estado"
               className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             >
               {STATUS_OPTIONS.map(o => (
@@ -325,7 +500,7 @@ function PbcContent() {
         {/* Table */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           {isLoading ? (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-gray-100" role="status" aria-label="Cargando solicitudes">
               {[...Array(5)].map((_, i) => (
                 <div key={i} className="p-4 animate-pulse flex gap-4">
                   <div className="w-20 h-5 bg-gray-100 rounded-full" />
@@ -335,6 +510,19 @@ function PbcContent() {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : isError ? (
+            <div className="py-16 text-center" role="alert">
+              <AlertTriangle className="w-10 h-10 text-red-400 mx-auto mb-3" />
+              <p className="text-gray-700 font-medium">No se pudieron cargar las solicitudes</p>
+              <p className="text-gray-500 text-sm mt-1">{loadError?.message}</p>
+              <button
+                type="button"
+                onClick={() => void (auditId ? auditQuery.refetch() : orgQuery.refetch())}
+                className="mt-3 px-3 py-1.5 text-sm border border-gray-200 rounded-lg hover:bg-gray-50"
+              >
+                Reintentar
+              </button>
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-16 text-center">
@@ -353,15 +541,16 @@ function PbcContent() {
                 <div className="col-span-3">Solicitud</div>
                 <div className="col-span-2">Auditado</div>
                 <div className="col-span-2">Auditoría</div>
-                <div className="col-span-2">Estado</div>
+                <div className="col-span-2">Estado y avance</div>
                 <div className="col-span-2">Vence</div>
                 <div className="col-span-1" />
               </div>
 
               <div className="divide-y divide-gray-100">
                 {filtered.map(req => {
-                  const st = PBC_STATUS_CONFIG[req.status];
-                  const isOverdue = req.status !== 'ACCEPTED' && req.status !== 'REJECTED' && new Date(req.dueDate) < new Date();
+                  // F2: «vencida» ya no se calcula aquí con la hora UTC: el servidor cuenta lo que espera al auditado y pasó su día límite (hora de El Salvador).
+                  const lateItems = req.progress?.overdue ?? 0;
+                  const nextDue = req.nextDue && req.nextDue.slice(0, 10) !== req.dueDate.slice(0, 10) ? req.nextDue : null;
                   return (
                     <div key={req.id} className="grid grid-cols-12 gap-4 px-4 py-3.5 items-center hover:bg-gray-50 transition-colors group">
 
@@ -388,26 +577,25 @@ function PbcContent() {
                         <p className="text-xs text-gray-500 line-clamp-2">{req.audit?.title ?? '—'}</p>
                       </div>
 
-                      {/* Status */}
+                      {/* Status + progress */}
                       <div className="col-span-2">
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-semibold border ${st.bg} ${st.color}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
-                          {st.label}
-                        </span>
+                        <PackageStatusBadge status={req.status} />
+                        <ProgressMini progress={req.progress} />
                       </div>
 
                       {/* Due date */}
                       <div className="col-span-2">
-                        <span className={`text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
-                          {formatDate(req.dueDate)}
-                          {isOverdue && <span className="ml-1 text-red-500">⚠</span>}
+                        <span className={`text-xs ${lateItems > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                          {formatDateUTC(req.dueDate)}
+                          {lateItems > 0 && <span className="ml-1 text-red-500" aria-hidden="true">⚠</span>}
                         </span>
+                        {nextDue && <p className="text-[11px] text-gray-400">Próximo: {formatDateUTC(nextDue)}</p>}
                       </div>
 
                       {/* Actions */}
                       <div className="col-span-1 flex items-center justify-end gap-1">
                         <CopyLinkButton id={req.id} />
-                        <Link href={`/dashboard/pbc/${req.id}`} className="p-1.5 rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition-colors">
+                        <Link href={`/dashboard/pbc/${req.id}`} aria-label={`Abrir ${req.title}`} className="p-1.5 rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition-colors">
                           <ChevronRight className="w-4 h-4" />
                         </Link>
                       </div>

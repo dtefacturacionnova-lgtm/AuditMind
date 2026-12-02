@@ -53,6 +53,19 @@ describe('Plantilla AML: nombre nuevo, code estable y alias del nombre anterior'
     expect(rows.some((r) => r.name === OLD_NAME)).toBe(false);
   });
 
+  it('los títulos de los papeles de la plantilla AML no atribuyen artículos a NRP-36 («NRP-36 Art. N», «Arts. 1-80»): esa atribución no está verificada. Las citas a artículos de la ley vigente sí se conservan', async () => {
+    const { svc, rows } = setup();
+    await svc.ensureSystemTemplates('org1', 'u1');
+    const titles = (rows.find((r) => r.name === AML_PLD_TEMPLATE_NAME)!.papers as Array<{ title: string }>).map((p) => p.title);
+    expect(titles.length).toBe(27);
+    for (const t of titles) {
+      expect(t).not.toMatch(/NRP-?36[^)]*\bArts?\.\s*\d/); // artículos atribuidos a NRP-36
+      expect(t).not.toMatch(/Cumplimiento Integral Arts/);
+      expect(t).not.toMatch(/LCDA/);
+    }
+    expect(titles.some((t) => /NRP-36/.test(t))).toBe(true); // se conserva el nombre de la norma, solo se quitan los artículos
+  });
+
   it('el reseed RENOMBRA la fila vieja conservando su id, le pone el code y NO crea un duplicado', async () => {
     const { svc, rows } = setup([legacyRow()]);
     const res = await svc.reseedSystemTemplates(user);

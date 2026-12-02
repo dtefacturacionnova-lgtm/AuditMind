@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma, WatchlistSourceList, WatchlistSyncStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+import { readInternalServiceKey } from '../common/utils/internal-service-key.util';
 // OFAC SDN por sí solo trae ~19,300 registros — un upsert secuencial (uno a
 // la vez) tarda decenas de minutos (confirmado en vivo: 1,170 registros en
 // ~2 minutos antes de interrumpirlo). Se procesa en lotes en paralelo en vez
@@ -96,7 +97,7 @@ export class WatchlistsService {
     private readonly config: ConfigService,
   ) {
     this.aiServiceUrl = this.config.get<string>('AI_SERVICE_URL', 'http://localhost:3003');
-    this.internalKey = this.config.get<string>('AI_SERVICE_INTERNAL_KEY', 'auditmind-internal-2026-xK9mP3qR');
+    this.internalKey = readInternalServiceKey(this.config, this.logger, 'WatchlistsService');
   }
 
   async triggerSync(sourceList: WatchlistSourceList | undefined, triggeredBy: 'CRON' | 'MANUAL', triggeredById?: string) {

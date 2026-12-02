@@ -6,6 +6,7 @@ import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { Metered, mediaWeight } from '../billing/metered.decorator';
 import { UsageService } from '../billing/usage.service';
 
+import { readInternalServiceKey } from '../common/utils/internal-service-key.util';
 // Investigador Forense — SHERLOCK (Fase 2b)
 interface InvestigacionHallazgo {
   titulo: string;
@@ -29,7 +30,7 @@ export class AiService {
     @Optional() private readonly usage?: UsageService,
   ) {
     this.aiServiceUrl = this.config.get<string>('AI_SERVICE_URL', 'http://localhost:3003');
-    this.internalKey  = this.config.get<string>('AI_SERVICE_INTERNAL_KEY', 'auditmind-internal-2026-xK9mP3qR');
+    this.internalKey  = readInternalServiceKey(this.config, this.logger, 'AiService');
   }
 
   // ─── Chat con agente ─────────────────────────────────────────────────────────

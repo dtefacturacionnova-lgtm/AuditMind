@@ -20,6 +20,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AuditIndexService } from './audit-index.service';
 import { AiService } from '../ai/ai.service';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
+import { mergeStatusCounts, PBC_LEGACY_EMPTY_PACKAGE } from '../common/utils/pbc-counts.util';
 
 const AUDIT_RISK_TARGET = 0.05;
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -190,6 +191,7 @@ export class AuditsService {
               // Excluye hallazgos de seguimiento de informes anteriores (isRecurring)
               // para no inflar el conteo "propio" del encargo — ver AuditsService.findOne.
               findings: { where: { isRecurring: false } },
+              // F2, decisión D10: «cuántas solicitudes» cuenta PAQUETES (cada fila de pbc_requests). Los ítems por estado salen en getProgress (`pbcItemStats`).
               pbcRequests: true,
             },
           },
@@ -227,7 +229,7 @@ export class AuditsService {
             // inflar el total con hallazgos que ya deberían existir en el Finding
             // del encargo ANTERIOR donde se identificaron originalmente.
             findings: { where: { isRecurring: false } },
-            pbcRequests: true,
+            pbcRequests: true, // D10: número de solicitudes = PAQUETES (ver el comentario de findAll); los ítems por estado: getProgress.pbcItemStats
             externalConfirmations: true,
           },
         },
@@ -864,7 +866,10 @@ export class AuditsService {
 
   async getProgress(id: string, user: AuthUser) {
     const audit = await this.findOne(id, user);
-    const [wpStats, findingStats, pbcStats] = await Promise.all([
+    // F2, decisión D10: `pbcStats` sigue contando PAQUETES por estado (el estado del paquete se deriva de sus ítems); `pbcItemStats` (nuevo, misma
+    // forma) cuenta ÍTEMS por estado: ahí viven «pendientes / atrasados / aceptados». Un paquete de formato 0 sin ítems cuenta como UN ítem con el
+    // estado del paquete (mismo criterio que el listado del portal PBC), para no mostrar «0» a una solicitud real.
+    const [wpStats, findingStats, pbcStats, pbcItemRows, pbcLegacyRows] = await Promise.all([
       this.prisma.workingPaper.groupBy({
         by: ['status'],
         where: { auditId: id },
@@ -880,8 +885,19 @@ export class AuditsService {
         where: { auditId: id },
         _count: { id: true },
       }),
+      this.prisma.pbcItem.groupBy({
+        by: ['status'],
+        where: { package: { auditId: id, organizationId: user.organizationId } },
+        _count: { id: true },
+      }),
+      this.prisma.pbcRequest.groupBy({
+        by: ['status'],
+        where: { auditId: id, organizationId: user.organizationId, ...PBC_LEGACY_EMPTY_PACKAGE },
+        _count: { id: true },
+      }),
     ]);
-    return { audit, wpStats, findingStats, pbcStats };
+    const pbcItemStats = mergeStatusCounts(pbcItemRows, pbcLegacyRows);
+    return { audit, wpStats, findingStats, pbcStats, pbcItemStats };
   }
 
   // ─── Papeles disponibles desde plantilla ─────────────────────────────────────

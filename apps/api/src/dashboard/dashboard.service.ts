@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { AuditStatus, FindingStatus, PbcRequestStatus, EscalationLevel } from '@prisma/client';
 import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { PBC_AWAITING_CLIENT, PBC_LEGACY_EMPTY_PACKAGE, PBC_OPEN_ITEM_STATUSES } from '../common/utils/pbc-counts.util';
+import { overdueCutoff } from '../pbc/pbc-reminders.util';
 
 @Injectable()
 export class DashboardService {
@@ -48,13 +50,7 @@ export class DashboardService {
           status: { notIn: [FindingStatus.CLOSED] },
         },
       }),
-      this.prisma.pbcRequest.count({
-        where: {
-          organizationId: orgId, audit: scope,
-          dueDate: { lt: now },
-          status: { notIn: [PbcRequestStatus.ACCEPTED, PbcRequestStatus.REJECTED] },
-        },
-      }),
+      this.countOverduePbcItems(orgId, scope, now),
       this.prisma.audit.count({
         where: { ...scope, status: { not: AuditStatus.CANCELLED } },
       }),
@@ -86,6 +82,30 @@ export class DashboardService {
       planComplianceRate,
       aiInteractionsThisMonth: aiInteractions,
     };
+  }
+
+  /**
+   * `overduePbcRequests` («PBC Vencidas»). F2, decisión D10: cuenta ÍTEMS, no paquetes. Un ítem está atrasado si espera al auditado
+   * (PENDING, OVERDUE o REJECTED, lo mismo que `PbcService.getStats` y el avance del paquete) y su día límite ya pasó, por día de
+   * El Salvador (`overdueCutoff`). Antes de F2 «lo entregado sin revisar» con fecha pasada también sumaba; ya no: ahí la pelota está
+   * del lado del equipo, no del auditado. Un paquete de formato 0 sin ítems cuenta como UN ítem con el estado y la fecha del paquete.
+   * El nombre de la clave no cambia (la web la lee así).
+   */
+  private async countOverduePbcItems(orgId: string, scope: ReturnType<typeof visibleAuditWhere>, now: Date): Promise<number> {
+    const cutoff = overdueCutoff(now);
+    const [items, legacy] = await Promise.all([
+      this.prisma.pbcItem.count({
+        where: { package: { organizationId: orgId, audit: scope }, status: { in: PBC_AWAITING_CLIENT }, dueDate: { lt: cutoff } },
+      }),
+      this.prisma.pbcRequest.count({
+        where: {
+          organizationId: orgId, audit: scope, ...PBC_LEGACY_EMPTY_PACKAGE,
+          status: { in: [PbcRequestStatus.PENDING, PbcRequestStatus.OVERDUE, PbcRequestStatus.REJECTED] },
+          dueDate: { lt: cutoff },
+        },
+      }),
+    ]);
+    return items + legacy;
   }
 
   async getAuditTimeline(user: AuthUser) {
@@ -140,20 +160,10 @@ export class DashboardService {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() + 14);
 
+    const from = overdueCutoff(new Date()); // desde hoy en El Salvador: lo que vence hoy todavía es «próximo»
+
     const [pbcDue, auditsEnding] = await Promise.all([
-      this.prisma.pbcRequest.findMany({
-        where: {
-          organizationId: user.organizationId, audit: visibleAuditWhere(user),
-          dueDate: { lte: cutoff, gte: new Date() },
-          status: { notIn: [PbcRequestStatus.ACCEPTED] },
-        },
-        orderBy: { dueDate: 'asc' },
-        take: 5,
-        select: {
-          id: true, title: true, dueDate: true, requestedToName: true,
-          audit: { select: { title: true } },
-        },
-      }),
+      this.upcomingPbcDeadlines(user, from, cutoff),
       this.prisma.audit.findMany({
         where: {
           ...visibleAuditWhere(user),
@@ -167,6 +177,49 @@ export class DashboardService {
     ]);
 
     return { pbcDue, auditsEnding };
+  }
+
+  /**
+   * `pbcDue` de «Vencimientos próximos». F2, decisión D10: el vencimiento es de los ÍTEMS que esperan al auditado (PENDING, OVERDUE,
+   * REJECTED), pero la lista sigue siendo de SOLICITUDES: una fila por paquete (`distinct: packageId`) con la fecha de su ítem más
+   * próximo, para que un paquete de 30 ítems no llene los 5 lugares. `id`, `title`, `dueDate`, `requestedToName` y `audit.title` son
+   * los de siempre (id y título del paquete); `dueDate` pasa a ser la del ítem más próximo y `nextItemTitle` es nuevo. Un paquete de
+   * formato 0 sin ítems entra con su propia fecha (un ítem virtual) mientras no esté aceptado.
+   */
+  private async upcomingPbcDeadlines(user: AuthUser, from: Date, cutoff: Date) {
+    const packageWhere = { organizationId: user.organizationId, audit: visibleAuditWhere(user) };
+    const [itemRows, legacyRows] = await Promise.all([
+      this.prisma.pbcItem.findMany({
+        where: { package: packageWhere, status: { in: PBC_AWAITING_CLIENT }, dueDate: { gte: from, lte: cutoff } },
+        distinct: ['packageId'],
+        orderBy: [{ dueDate: 'asc' }, { position: 'asc' }],
+        take: 5,
+        select: {
+          title: true, dueDate: true,
+          package: { select: { id: true, title: true, requestedToName: true, audit: { select: { title: true } } } },
+        },
+      }),
+      this.prisma.pbcRequest.findMany({
+        where: {
+          ...packageWhere, ...PBC_LEGACY_EMPTY_PACKAGE,
+          dueDate: { gte: from, lte: cutoff },
+          status: { notIn: [PbcRequestStatus.ACCEPTED] },
+        },
+        orderBy: { dueDate: 'asc' },
+        take: 5,
+        select: { id: true, title: true, dueDate: true, requestedToName: true, audit: { select: { title: true } } },
+      }),
+    ]);
+
+    return [
+      ...itemRows.map((r) => ({
+        id: r.package.id, title: r.package.title, dueDate: r.dueDate, requestedToName: r.package.requestedToName,
+        audit: r.package.audit, nextItemTitle: r.title as string | null,
+      })),
+      ...legacyRows.map((r) => ({ ...r, nextItemTitle: null as string | null })),
+    ]
+      .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
+      .slice(0, 5);
   }
 
   // ─── VISTA CAE / AUDIT_MANAGER ──────────────────────────────────────────────
@@ -449,20 +502,43 @@ export class DashboardService {
       },
     });
 
-    // Solicitudes PBC pendientes
-    const myPbc = await this.prisma.pbcRequest.findMany({
-      where: {
-        organizationId: orgId,
-        status: { notIn: [PbcRequestStatus.ACCEPTED, PbcRequestStatus.REJECTED] },
-        audit: { team: { some: { userId } } },
-      },
-      orderBy: { dueDate: 'asc' },
-      take: 10,
-      select: {
-        id: true, title: true, status: true, dueDate: true, requestedToName: true,
-        audit: { select: { id: true, title: true } },
-      },
-    });
+    // Solicitudes PBC pendientes. F2, decisión D10: la LISTA (`myPbc`) sigue siendo de solicitudes (paquetes) y el número «PBC pendientes»
+    // (`kpis.pendingPbc`) pasa a contar ÍTEMS abiertos (todo lo que no está aceptado ni «no aplica»; ahora incluye los rechazados, porque
+    // rechazar reabre el ítem). Antes pendingPbc = myPbc.length, que además se topaba en 10. `kpis.pendingPbcPackages` (nuevo) conserva el
+    // conteo de paquetes. Un paquete de formato 0 sin ítems cuenta como UN ítem abierto mientras no esté aceptado.
+    const myAuditsScope = { team: { some: { userId } } };
+    const myPackagesWhere = {
+      organizationId: orgId,
+      audit: myAuditsScope,
+      OR: [
+        { items: { some: { status: { in: PBC_OPEN_ITEM_STATUSES } } } },
+        { ...PBC_LEGACY_EMPTY_PACKAGE, status: { not: PbcRequestStatus.ACCEPTED } },
+      ],
+    };
+    const [myPbcRows, pendingPbcPackages, pendingPbcItems, pendingLegacyPackages] = await Promise.all([
+      this.prisma.pbcRequest.findMany({
+        where: myPackagesWhere,
+        orderBy: { dueDate: 'asc' },
+        take: 10,
+        select: {
+          id: true, title: true, status: true, dueDate: true, requestedToName: true, formatVersion: true,
+          audit: { select: { id: true, title: true } },
+          _count: { select: { items: { where: { status: { in: PBC_OPEN_ITEM_STATUSES } } } } },
+        },
+      }),
+      this.prisma.pbcRequest.count({ where: myPackagesWhere }),
+      this.prisma.pbcItem.count({
+        where: { status: { in: PBC_OPEN_ITEM_STATUSES }, package: { organizationId: orgId, audit: myAuditsScope } },
+      }),
+      this.prisma.pbcRequest.count({
+        where: { organizationId: orgId, audit: myAuditsScope, ...PBC_LEGACY_EMPTY_PACKAGE, status: { not: PbcRequestStatus.ACCEPTED } },
+      }),
+    ]);
+    // Cada fila conserva sus campos de siempre; `pendingItems` (nuevo) son sus ítems abiertos (1 si es de formato 0 sin ítems).
+    const myPbc = myPbcRows.map(({ _count, formatVersion, ...row }) => ({
+      ...row,
+      pendingItems: formatVersion === 0 && _count.items === 0 ? 1 : _count.items,
+    }));
 
     const totalPlanned = myAudits.reduce((s, a) => s + (a.estimatedHours ?? 0), 0);
     const totalActual  = myAudits.reduce((s, a) => s + (a.actualHours  ?? 0), 0);
@@ -482,7 +558,8 @@ export class DashboardService {
         openFindings:       myFindings.length,
         overdueFindings:    overdueFindings.length,
         pendingPapers:      myPapers.length,
-        pendingPbc:         myPbc.length,
+        pendingPbc:         pendingPbcItems + pendingLegacyPackages, // ÍTEMS abiertos (D10)
+        pendingPbcPackages,                                         // paquetes con algo abierto
         hoursPlanned:       totalPlanned,
         hoursActual:        totalActual,
         hoursVariancePct:   totalPlanned > 0

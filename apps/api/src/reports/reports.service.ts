@@ -6,6 +6,8 @@ import { PdfService } from '../pdf/pdf.service';
 import type { PaperFormat } from '../pdf/paper';
 import { renderAuditReportBody, renderFindingBody } from '../pdf/pdf-templates';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { effectivePbcItems } from '../common/utils/pbc-counts.util';
+import { packageProgress } from '../pbc/pbc-items.util';
 
 @Injectable()
 export class ReportsService {
@@ -130,6 +132,8 @@ export class ReportsService {
           select: {
             id: true, title: true, status: true, requestedToName: true,
             dueDate: true, submittedAt: true,
+            // F2 (D10): para contar ÍTEMS en el resumen; no salen en la respuesta (se quitan abajo).
+            formatVersion: true, items: { select: { status: true, dueDate: true } },
           },
         },
         externalConfirmations: {
@@ -150,7 +154,22 @@ export class ReportsService {
     // ─── KPIs ────────────────────────────────────────────────────────────────
     const findings       = audit.findings as any[];
     const workingPapers  = audit.workingPapers as any[];
-    const pbcRequests    = audit.pbcRequests as any[];
+    // F2: cada fila de pbc_requests es un PAQUETE con sus ítems. La lista `pbcRequests` sigue siendo de paquetes (mismos campos de siempre
+    // más `itemCounts`); el resumen `summary.pbc` cuenta ÍTEMS (ver abajo). Un paquete de formato 0 sin ítems cuenta como UN ítem.
+    const now            = new Date();
+    const pbcPackages    = audit.pbcRequests as any[];
+    const pbcEffective   = pbcPackages.map((p: any) => effectivePbcItems(p));
+    const pbcProgress    = packageProgress(pbcEffective.flat(), now);
+    const pbcRequests    = pbcPackages.map(({ items: _items, formatVersion: _fv, ...p }: any, i: number) => {
+      const prog = packageProgress(pbcEffective[i], now);
+      return {
+        ...p,
+        itemCounts: {
+          total: prog.total, applicable: prog.applicable, accepted: prog.accepted,
+          toReview: prog.toReview, awaitingClient: prog.awaitingClient, overdue: prog.overdue,
+        },
+      };
+    });
     const confirmations  = audit.externalConfirmations as any[];
 
     const findingsBySeverity = this.countBy(findings, 'severity');
@@ -163,7 +182,8 @@ export class ReportsService {
     const wpByStatus  = this.countBy(workingPapers, 'status');
     const wpBySection = this.countBy(workingPapers, 'indexSection');
 
-    const pbcAccepted      = pbcRequests.filter((p: any) => p.status === 'ACCEPTED').length;
+    // «Aceptadas / pendientes» (D10): ÍTEMS. Los «no aplica» salen de la cuenta (como el avance del paquete): total = aceptadas + pendientes.
+    const pbcAccepted      = pbcProgress.accepted;
     const confirmsReconciled = confirmations.filter((c: any) => c.status === 'RECONCILED').length;
 
     const lead = (audit.team as any[]).find((t: any) => t.role === 'LEAD')?.user;
@@ -218,9 +238,19 @@ export class ReportsService {
           bySection: wpBySection,
         },
         pbc: {
-          total:    pbcRequests.length,
-          accepted: pbcAccepted,
-          pending:  pbcRequests.length - pbcAccepted,
+          // D10: total / accepted / pending cuentan ÍTEMS aplicables (la web los muestra como «N aceptadas · M pendientes»). `pending` incluye
+          // lo entregado sin revisar y lo rechazado. Campos nuevos: `notApplicable`, `toReview`, `overdue` (ítems) y `packages` (solicitudes).
+          total:         pbcProgress.applicable,
+          accepted:      pbcAccepted,
+          pending:       pbcProgress.applicable - pbcAccepted,
+          notApplicable: pbcProgress.total - pbcProgress.applicable,
+          toReview:      pbcProgress.toReview,
+          overdue:       pbcProgress.overdue,
+          packages: {
+            total:    pbcRequests.length,
+            accepted: pbcRequests.filter((p: any) => p.status === 'ACCEPTED').length,
+            pending:  pbcRequests.filter((p: any) => p.status !== 'ACCEPTED').length,
+          },
         },
         confirmations: {
           total:      confirmations.length,

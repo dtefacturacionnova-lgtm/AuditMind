@@ -1298,6 +1298,10 @@ export class WorkingPapersService {
   }
 
   // ─── F6.3 PBC ↔ Workpaper links ──────────────────────────────────────────────
+  // F2 (paso P10, decisión D10): SIN cambios funcionales. `PbcPaperLink.pbcId` apunta a `pbc_requests.id`, que desde F2 es el PAQUETE: el vínculo
+  // papel↔solicitud es a nivel paquete (el vínculo por ítem queda para F3, docs/requerimientos-f2-diseno.md §13). Aquí no se cuenta nada: solo se
+  // listan los paquetes de la misma auditoría y se vinculan/desvinculan por id, con `status` = estado derivado del paquete. Un paquete nuevo
+  // (formato 1) guarda sus archivos en `pbc_files` y ya no escribe `fileUrls` (queda en [] para él): esta lista no los muestra; los muestra el portal PBC.
 
   async getPbcLinks(paperId: string, user: AuthUser) {
     const wp = await this.findOne(paperId, user);

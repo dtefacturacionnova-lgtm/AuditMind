@@ -49,6 +49,9 @@ module.exports = {
       args: 'start -H 127.0.0.1 -p 3008',
       env: {
         ...envBase,
+        // La web NO usa la clave interna. Vacía a propósito: PM2 conserva en el entorno de un proceso lo que el demonio heredó antes (comprobado el 2026-12-03:
+        // web e IA seguían con la clave VIEJA en esta variable tras rotar), y así se borra en el próximo `pm2 reload --update-env`.
+        AI_SERVICE_INTERNAL_KEY: '',
         PORT: 3008,
         // NEXT_PUBLIC_* se hornean en el bundle durante next build.
         // Estos valores aquí solo afectan SSR; el build los toma del .env
@@ -83,7 +86,8 @@ module.exports = {
         APP_URL: 'https://auditoria.ianovatechsystems.com',
         // ai-service corre internamente en el mismo VPS
         AI_SERVICE_URL:          'http://127.0.0.1:8003',
-        AI_SERVICE_INTERNAL_KEY: e.AI_SERVICE_INTERNAL_KEY,
+        // `|| ''`: si falta en el .env llega VACÍA y el servicio de IA no arranca; sin esto PM2 pasaría la cadena literal «undefined», que ambos lados tomarían por una clave real.
+        AI_SERVICE_INTERNAL_KEY: e.AI_SERVICE_INTERNAL_KEY || '',
         // IA directa del API (papeles, calidad, propuestas, respaldo del chat): OpenRouter → Gemini
         // (apps/api/src/common/llm/llm-client.ts). `|| ''` evita que una variable ausente llegue como «undefined».
         OPENROUTER_API_KEY:        e.OPENROUTER_API_KEY || '',
@@ -147,7 +151,11 @@ module.exports = {
         DATABASE_URL:              e.DATABASE_URL,
         SUPABASE_URL:              e.SUPABASE_URL,
         SUPABASE_SERVICE_ROLE_KEY: e.SUPABASE_SERVICE_ROLE_KEY,
-        INTERNAL_API_KEY:          e.AI_SERVICE_INTERNAL_KEY,
+        INTERNAL_API_KEY:          e.AI_SERVICE_INTERNAL_KEY || '',
+        // El servicio de IA lee INTERNAL_API_KEY, no esta: se vacía por la misma razón que en la web (que no quede la clave vieja heredada del demonio de PM2).
+        AI_SERVICE_INTERNAL_KEY:   '',
+        // Clave ANTERIOR, solo durante una rotación sin corte (docs/rotacion-clave-interna.md): vacía = no se acepta ninguna otra. Se quita después de rotar.
+        INTERNAL_API_KEY_PREVIOUS: e.AI_SERVICE_INTERNAL_KEY_PREVIOUS || '',
         API_URL:                   'https://auditoria.ianovatechsystems.com/api',
         WEB_URL:                   'https://auditoria.ianovatechsystems.com',
         // Evidencia de campo (EVD-03/EVD-12) — este bloque enumera vars explícitas,

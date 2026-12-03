@@ -21,6 +21,12 @@ describe('clave interna API ↔ servicio de IA: sin valor por defecto', () => {
     expect(log.errors[0]).toMatch(/401/); // dice qué va a pasar: el servicio de IA rechazará las llamadas
   });
 
+  it.each([['undefined'], ['null'], ['None'], ['  UNDEFINED ']])('el TEXTO «%s» (variable ausente mal pasada por un gestor de procesos) no es una clave: queda vacío y deja un error visible', (value) => {
+    const log = mkLogger();
+    expect(readInternalServiceKey(cfg(value), log, 'X')).toBe('');
+    expect(log.errors).toHaveLength(1);
+  });
+
   it('el mensaje de error no contiene ninguna clave', () => {
     const log = mkLogger();
     readInternalServiceKey(cfg(''), log, 'X');
@@ -54,6 +60,45 @@ describe('guarda: la clave interna no tiene valor por defecto escrito en el cód
       const src = readFileSync(path.join(SRC, f), 'utf-8');
       expect(src).toContain('readInternalServiceKey(this.config, this.logger');
       expect(src).not.toMatch(/get<string>\(\s*'AI_SERVICE_INTERNAL_KEY'/);
+    }
+  });
+
+  it("ecosystem.config.cjs pasa la clave con `|| ''` (ausente = vacía, nunca el texto «undefined») a la API y al servicio de IA", () => {
+    const eco = readFileSync(path.join(SRC, '..', '..', '..', 'ecosystem.config.cjs'), 'utf-8');
+    expect(eco).toMatch(/AI_SERVICE_INTERNAL_KEY:\s*e\.AI_SERVICE_INTERNAL_KEY \|\| ''/);
+    expect(eco).toMatch(/INTERNAL_API_KEY:\s*e\.AI_SERVICE_INTERNAL_KEY \|\| ''/);
+    expect(eco).toMatch(/INTERNAL_API_KEY_PREVIOUS:\s*e\.AI_SERVICE_INTERNAL_KEY_PREVIOUS \|\| ''/);
+    // La web y el servicio de IA no usan AI_SERVICE_INTERNAL_KEY: se vacía en su bloque para que no sobreviva la clave vieja heredada del demonio de PM2.
+    expect(eco.match(/AI_SERVICE_INTERNAL_KEY:\s*'',/g)).toHaveLength(2);
+  });
+
+  it('TODA llamada de la API al servicio de IA lleva la cabecera x-internal-key (el servicio de IA la exige en todas sus rutas salvo /health)', () => {
+    const sin: string[] = [];
+    for (const f of walk(SRC)) {
+      const lines = readFileSync(f, 'utf-8').split('\n');
+      lines.forEach((l, i) => {
+        if (/fetch\(\s*`\$\{this\.(aiServiceUrl|aiUrl)\}/.test(l)) {
+          const block = lines.slice(i, i + 8).join('\n');
+          if (!block.includes('x-internal-key') && !/\/health/.test(l)) sin.push(`${path.relative(SRC, f)}:${i + 1}`);
+        }
+      });
+    }
+    expect(sin).toEqual([]);
+  });
+
+  it('los scripts de rotación y de verificación existen, nunca imprimen una clave y la rotación restaura el .env si falla un paso', () => {
+    const dir = path.join(SRC, '..', '..', '..', 'deploy');
+    const rot = readFileSync(path.join(dir, 'rotar-clave-interna.sh'), 'utf-8');
+    const ver = readFileSync(path.join(dir, 'verificar-clave-interna.sh'), 'utf-8');
+    expect(rot).toMatch(/^set -euo pipefail/m);
+    expect(rot).toMatch(/trap restaurar ERR/);
+    expect(rot).toContain('AI_SERVICE_INTERNAL_KEY_PREVIOUS');
+    expect(rot.indexOf('--only auditmind-ai')).toBeLessThan(rot.indexOf('--only auditmind-api')); // primero la IA acepta las dos, después la API cambia
+    expect(rot).toMatch(/poner AI_SERVICE_INTERNAL_KEY_PREVIOUS ""/); // y al final se quita la anterior
+    expect(rot).toMatch(/if \[ "\$\(id -u\)" = "0" \]/); // nunca como root
+    for (const [nombre, src] of [['rotar', rot], ['verificar', ver]] as const) {
+      const imprime = src.split('\n').filter((l) => /^\s*(echo|printf)\b/.test(l) && !/printf '%s' "\$\{?\w+\}?" \|/.test(l) && /\$\{?(OLD|NEW|K|A|I|P|V|ENV_API)\b/.test(l.replace(/"\$\(huella[^)]*\)"/g, '')));
+      expect({ nombre, imprime }).toEqual({ nombre, imprime: [] });
     }
   });
 

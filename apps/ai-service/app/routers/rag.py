@@ -12,6 +12,7 @@ import httpx
 import pdfplumber
 
 from app.config import settings
+from app.services.auth import verify_internal_key
 from app.services.rag_pipeline import ingest_text, ingest_pdf, search_knowledge
 from app.services.url_guard import UnsafeUrlError, safe_get
 
@@ -61,33 +62,6 @@ class IngestTextRequest(BaseModel):
     overlap: int = 100
 
 
-@router.post("/ingest/text")
-async def ingest_text_endpoint(request: IngestTextRequest, background_tasks: BackgroundTasks):
-    """Registra el texto y dispara la generación de embeddings en segundo plano.
-    Responde de inmediato con status='pendiente' (o 'unchanged' si el contenido
-    es idéntico a la última revisión) — consultar GET /rag/documents/{doc_id}
-    para saber cuándo terminó."""
-    if not request.text.strip():
-        raise HTTPException(status_code=400, detail="text cannot be empty")
-    if not request.doc_title.strip():
-        raise HTTPException(status_code=400, detail="doc_title cannot be empty")
-
-    try:
-        return await ingest_text(
-            text=request.text,
-            doc_title=request.doc_title,
-            rag_base=request.rag_base,
-            org_id=request.org_id,
-            source_url=request.source_url,
-            subcategory=request.subcategory,
-            chunk_size=request.chunk_size,
-            overlap=request.overlap,
-            background_tasks=background_tasks,
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 @router.post("/ingest/pdf")
 async def ingest_pdf_endpoint(
     background_tasks: BackgroundTasks,
@@ -102,8 +76,7 @@ async def ingest_pdf_endpoint(
     Upload a PDF file and ingest it into the RAG knowledge base.
     Requires x-internal-key header (NestJS → FastAPI internal call).
     """
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
+    verify_internal_key(x_internal_key)
 
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="El archivo debe ser un PDF")
@@ -169,8 +142,7 @@ async def ingest_url_endpoint(
     """Descarga una URL (PDF o HTML) y la ingiere — alternativa a subir el
     archivo a mano cuando el documento ya está publicado en línea. Sustituto
     más liviano que una integración completa de sincronización con Drive."""
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
+    verify_internal_key(x_internal_key)
 
     try:
         resp = await safe_get(
@@ -320,8 +292,7 @@ async def toggle_document(
     """Activa/desactiva un documento sin borrarlo — un documento inactivo deja
     de aparecer en las búsquedas de los agentes IA pero conserva su historial
     (útil para "apagar" algo cuestionable sin perder el rastro de la decisión)."""
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
+    verify_internal_key(x_internal_key)
 
     conn = await asyncpg.connect(settings.DATABASE_URL)
     try:
@@ -343,8 +314,7 @@ async def delete_document(
     x_internal_key: Optional[str] = Header(default=None, alias="x-internal-key"),
 ):
     """Delete a knowledge document and all its chunks."""
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
+    verify_internal_key(x_internal_key)
 
     conn = await asyncpg.connect(settings.DATABASE_URL)
     try:

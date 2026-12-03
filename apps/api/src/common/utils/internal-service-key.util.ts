@@ -10,7 +10,9 @@ export function readInternalServiceKey(
   logger: { error(message: string): void },
   who: string,
 ): string {
-  const key = (config.get<string>('AI_SERVICE_INTERNAL_KEY') ?? '').trim();
+  const raw = (config.get<string>('AI_SERVICE_INTERNAL_KEY') ?? '').trim();
+  // Un gestor de procesos mal configurado puede pasar la variable ausente como el TEXTO «undefined» o «null»: eso no es una clave.
+  const key = ['undefined', 'null', 'none'].includes(raw.toLowerCase()) ? '' : raw;
   if (!key) {
     logger.error(`[${who}] AI_SERVICE_INTERNAL_KEY no está configurada: las llamadas al servicio de IA serán rechazadas (401) hasta que se defina.`);
   }

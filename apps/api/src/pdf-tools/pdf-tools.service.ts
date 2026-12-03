@@ -1,5 +1,6 @@
 import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DEFAULT_TSA_URL, assertAllowedTsaUrl, parseConfiguredTsaUrls } from './tsa-url.util';
 
 // ─── Stirling-PDF — herramientas de PDF self-hosted (OCR, firma digital, y a
 // futuro fusionar/marca de agua/redacción) ──────────────────────────────────
@@ -170,9 +171,12 @@ export class PdfToolsService {
   // un campo de fecha en la base de datos. TSA por defecto: DigiCert (gratis,
   // preset ya soportado por Stirling, no requiere cuenta).
   async timestampPdf(fileBuffer: Buffer, filename: string, tsaUrl?: string): Promise<Buffer> {
+    // La dirección SOLO puede ser una autoridad de la lista cerrada (integradas + SIGNATURE_TSA_URLS del servidor) y debe resolver a una IP pública:
+    // ver tsa-url.util.ts. Quien llama desde un endpoint nunca la elige (el controlador rechaza `tsaUrl`).
+    const url = await assertAllowedTsaUrl(tsaUrl ?? DEFAULT_TSA_URL, parseConfiguredTsaUrls(this.config.get<string>('SIGNATURE_TSA_URLS')));
     const formData = new FormData();
     formData.append('fileInput', new Blob([new Uint8Array(fileBuffer)], { type: 'application/pdf' }), filename);
-    formData.append('tsaUrl', tsaUrl ?? 'http://timestamp.digicert.com');
+    formData.append('tsaUrl', url);
     return this.callStirling('/api/v1/security/timestamp-pdf', formData);
   }
 

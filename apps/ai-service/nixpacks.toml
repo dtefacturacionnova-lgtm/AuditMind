@@ -8,4 +8,5 @@ nixPkgs = ["python312", "python312Packages.pip"]
 cmds = ["pip install -r requirements.txt"]
 
 [start]
-cmd = "uvicorn main:app --host 0.0.0.0 --port $PORT"
+# Por defecto solo 127.0.0.1; en una plataforma que necesite otra interfaz, definir HOST=0.0.0.0 de forma explícita.
+cmd = "uvicorn main:app --host ${HOST:-127.0.0.1} --port $PORT"

@@ -39,7 +39,20 @@ def _deps(dependant, acc=None):
 
 
 def _rutas():
-    return [r for r in main_module.app.routes if isinstance(r, APIRoute)]
+    """Todas las rutas reales de la aplicación (con `.path`, `.methods` y `.dependant`).
+
+    En FastAPI antiguo `app.routes` lista las `APIRoute`. Desde ~0.141 (la versión de producción) `include_router` se registra de forma diferida:
+    `app.routes` trae objetos `_IncludedRouter` y las rutas reales salen de `effective_route_contexts()`, con las dependencias del `include_router`
+    ya aplicadas. Esta prueba sirve para las dos formas; si una versión futura cambia otra vez la estructura, falla con este mensaje en vez de
+    pasar sin revisar ninguna ruta."""
+    rutas = []
+    for r in main_module.app.routes:
+        if isinstance(r, APIRoute):
+            rutas.append(r)
+        elif hasattr(r, "effective_route_contexts"):
+            rutas.extend(r.effective_route_contexts())
+    assert len(rutas) > 30, f"No se pudieron enumerar las rutas de la aplicación ({len(rutas)}): la estructura de FastAPI cambió; ajusta _rutas()"
+    return rutas
 
 
 class SinValorPorDefecto(unittest.TestCase):

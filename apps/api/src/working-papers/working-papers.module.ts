@@ -10,6 +10,8 @@ import { PaperLiveService } from './paper-live.service';
 import { CrossAuditLearningService } from './cross-audit-learning.service';
 import { PaperReferencesService } from './paper-references.service';
 import { PaperVersionsService } from './paper-versions.service';
+import { PaperFileViewerService } from './paper-file-viewer.service';
+import { PaperFileViewerController } from './paper-file-viewer.controller';
 import { RiskTraceService } from './risk-trace.service';
 import { ExcelTemplateEngineService } from './excel-templates/excel-template-engine.service';
 import { AiModule } from '../ai/ai.module';
@@ -20,10 +22,11 @@ import { PaperLibraryAdminService } from './paper-library/paper-library-admin.se
 
 @Module({
   imports: [AiModule, ContentLibraryModule, PdfToolsModule],
-  controllers: [WorkingPapersController, PaperLibraryController],
+  controllers: [WorkingPapersController, PaperLibraryController, PaperFileViewerController],
   providers: [
     PaperLibraryAdminService,      // Biblioteca por papel: ajustes de la organización sobre el catálogo del sistema
     WorkingPapersService,
+    PaperFileViewerService,        // Vista previa de Word/Excel/PowerPoint: convertida en el servidor y (opcional) visor de Microsoft
     PaperGraphService,
     PaperSectionsService,
     PaperAiAssistService,          // IA con el contexto del papel: mejorar redacción + borrador de desarrollo

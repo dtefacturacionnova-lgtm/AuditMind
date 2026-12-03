@@ -39,6 +39,34 @@ export class PdfToolsService {
     return (await this.callStirlingRaw(path, formData)).buffer;
   }
 
+  // ─── Word / Excel / PowerPoint → PDF (vista previa de papeles; LibreOffice dentro de Stirling) ─────
+  // El PDF solo vive en memoria: quien llama lo entrega y lo descarta, no se guarda. `timeoutMs` es propio de esta llamada
+  // (la vista previa tiene un tope de tiempo más corto que el resto de herramientas porque el VPS lo comparten otras apps).
+  async convertOfficeToPdf(fileBuffer: Buffer, filename: string, mimeType: string, timeoutMs: number): Promise<Buffer> {
+    const formData = new FormData();
+    formData.append('fileInput', new Blob([new Uint8Array(fileBuffer)], { type: mimeType || 'application/octet-stream' }), filename);
+    let res: Response;
+    try {
+      res = await fetch(`${this.stirlingPdfUrl}/api/v1/convert/file/pdf`, { method: 'POST', body: formData, signal: AbortSignal.timeout(timeoutMs) });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      this.logger.warn(`Conversión de Office a PDF ${timedOut ? 'superó el tiempo máximo' : 'no pudo contactar a Stirling-PDF'}`);
+      throw new HttpException(
+        timedOut ? 'La conversión tardó demasiado. Descarga el archivo para verlo en tu equipo.' : 'Servicio de herramientas PDF no disponible',
+        timedOut ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.BAD_GATEWAY,
+      );
+    }
+    if (!res.ok) {
+      await res.text().catch(() => '');
+      throw new HttpException('No se pudo convertir el documento a PDF. Descarga el archivo para verlo en tu equipo.', HttpStatus.BAD_GATEWAY);
+    }
+    const out = Buffer.from(await res.arrayBuffer());
+    if (out.subarray(0, 5).toString('latin1') !== '%PDF-') {
+      throw new HttpException('La conversión no produjo un PDF válido. Descarga el archivo para verlo en tu equipo.', HttpStatus.BAD_GATEWAY);
+    }
+    return out;
+  }
+
   // ─── OCR real (self-hosted, sin límite de cuota) ─────────────────────────────
   // ocrType: 'skip-text' (por defecto) — Stirling decide página por página,
   // solo OCRea las que no tienen capa de texto, no toca las que ya la tienen.

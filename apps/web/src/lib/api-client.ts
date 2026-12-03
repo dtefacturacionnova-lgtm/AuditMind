@@ -113,6 +113,13 @@ export const apiClient = {
     const blob = await res.blob();
     return { blob, filename, contentType };
   },
+  /** GET que devuelve el cuerpo binario en mano (sin forzar descarga): la vista previa de un PDF convertido en el servidor. Si falla, el error trae el `message` del servidor. */
+  getBlob: async (path: string): Promise<Blob> => {
+    const token = await getAuthToken();
+    const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) throw await failFromResponse(res);
+    return res.blob();
+  },
   /** Download a binary response and trigger save dialog */
   downloadFile: async (path: string, filename: string): Promise<void> => {
     const token = await getAuthToken();

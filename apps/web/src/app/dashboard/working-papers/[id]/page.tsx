@@ -38,6 +38,7 @@ import { DocumentEvidencePanel, type DocumentEvidenceRow } from '@/components/wo
 import { useUpdateSection }         from '@/hooks/useWorkingPaperGraph';
 import { type CosoAssessment }      from '@/hooks/useCosoAssessment';
 import { VersionHistoryPanel }      from '@/components/working-papers/VersionHistoryPanel';
+import { OfficeFilePreview }        from '@/components/working-papers/OfficeFilePreview';
 import { PaperHeader }              from '@/components/working-papers/PaperHeader';
 import type { AiDraftConfig } from '@/components/working-papers/SectionField';
 import { apiClient }            from '@/lib/api-client';
@@ -514,17 +515,6 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
     ? `${fileUrl}${fileUrl.includes('?') ? '&' : '?'}download=${encodeURIComponent(wp.originalFilename ?? 'archivo')}`
     : '';
 
-  // Microsoft Office Online viewer for Word / Excel / PPT
-  const officeViewerUrl = isOffice && fileUrl
-    ? `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(fileUrl)}`
-    : null;
-
-  // State for inline Office viewer toggle.
-  // Privacidad: el visor entrega a Microsoft un enlace firmado al archivo del cliente (Microsoft descarga el documento completo), así que
-  // NO se carga hasta que la persona lo confirme en esta misma página (`askOfficeConsent`). La confirmación vale solo para esta vista del papel.
-  const [showOfficeViewer, setShowOfficeViewer] = useState(false);
-  const [askOfficeConsent, setAskOfficeConsent] = useState(false);
-
   return (
     <div className="space-y-4 p-6 max-w-4xl">
       {/* Info card */}
@@ -563,25 +553,6 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
                 >
                   <Download className="h-4 w-4" /> Descargar
                 </a>
-              )}
-
-              {/* Office Online — toggle inline viewer */}
-              {officeViewerUrl && (
-                <button
-                  onClick={() => {
-                    // Ocultar es inmediato; mostrar pide confirmación antes de entregar el archivo a Microsoft.
-                    if (showOfficeViewer) { setShowOfficeViewer(false); return; }
-                    setAskOfficeConsent(v => !v);
-                  }}
-                  className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium border transition-colors ${
-                    showOfficeViewer
-                      ? 'bg-orange-600 text-white border-orange-600 hover:bg-orange-700'
-                      : 'bg-white text-orange-700 border-orange-300 hover:bg-orange-50'
-                  }`}
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  {showOfficeViewer ? 'Ocultar Office Online' : 'Ver en Office Online'}
-                </button>
               )}
             </div>
           </div>
@@ -633,67 +604,8 @@ function FilePaperView({ wp }: { wp: WorkingPaper }) {
         </div>
       )}
 
-      {/* Office — inline viewer (toggled) */}
-      {isOffice && officeViewerUrl && showOfficeViewer && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Vista previa — Microsoft Office Online
-            </p>
-            <p className="text-[10px] text-slate-400">
-              Si no carga, usa <strong>Abrir documento</strong> arriba
-            </p>
-          </div>
-          <iframe
-            src={officeViewerUrl}
-            title={wp.originalFilename ?? wp.title}
-            className="h-[750px] w-full rounded-xl border border-slate-100"
-          />
-        </div>
-      )}
-
-      {/* Office — confirmación antes de entregar el archivo a Microsoft */}
-      {isOffice && officeViewerUrl && !showOfficeViewer && askOfficeConsent && (
-        <div role="alertdialog" aria-labelledby="office-consent-title" aria-describedby="office-consent-desc" className="rounded-xl border border-amber-300 bg-amber-50 px-5 py-4">
-          <p id="office-consent-title" className="text-sm font-semibold text-amber-900">Esta vista previa la procesa Microsoft</p>
-          <p id="office-consent-desc" className="mt-1 text-xs leading-relaxed text-amber-800">
-            Para mostrarte este documento, Nova-AudiTech entrega a Microsoft (Office Online) un enlace temporal al archivo, válido unas 2 horas, y
-            Microsoft descarga el documento completo para dibujarlo. Si contiene información confidencial del cliente, usa <strong>Abrir documento</strong>,
-            que no lo envía a ningún tercero.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => { setShowOfficeViewer(true); setAskOfficeConsent(false); }}
-              className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
-            >
-              Entiendo, mostrar vista previa
-            </button>
-            <button
-              type="button"
-              onClick={() => setAskOfficeConsent(false)}
-              className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100"
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Office — hint when viewer is hidden */}
-      {isOffice && !showOfficeViewer && fileUrl && (
-        <div className="rounded-xl border border-orange-100 bg-orange-50 px-5 py-3.5 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0">
-            <FileText className="h-4 w-4 text-orange-600" />
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-medium text-orange-800">Documento {typeLabel}</p>
-            <p className="text-xs text-orange-600 mt-0.5">
-              Usa <strong>Abrir documento</strong> para abrirlo en el navegador, o activa <strong>Ver en Office Online</strong> para verlo aquí mismo.
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Office — vista previa convertida en el servidor y, si el servidor lo enciende, visor de Microsoft con confirmación */}
+      {isOffice && fileUrl && <OfficeFilePreview paperId={wp.id} typeLabel={typeLabel} downloadUrl={downloadUrl} />}
     </div>
   );
 }

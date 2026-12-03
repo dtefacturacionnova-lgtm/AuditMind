@@ -163,6 +163,10 @@ export class PdfService implements OnModuleDestroy {
     const page = await browser.newPage();
 
     try {
+      // SIN JavaScript (revisión de seguridad 2026-12-03). Chromium corre con --no-sandbox, así que un script dentro de una página sería la forma de
+      // aprovecharlo. Todos los PDF salen de plantillas HTML/CSS/SVG estáticas (ninguna trae <script>, canvas ni manejadores de eventos; los gráficos son
+      // SVG o barras CSS) y esta pantalla nunca ejecuta React: se comprobó que el PDF sale idéntico con y sin JavaScript (pdf.service.spec.ts).
+      await page.setJavaScriptEnabled(false);
       // SSRF: el HTML trae contenido del usuario (títulos, textos de papeles).
       // Chromium solo puede cargar data:/about: y hosts PÚBLICOS por http(s) —
       // nunca 127.0.0.1 (ai-service, Stirling, la propia API), redes privadas

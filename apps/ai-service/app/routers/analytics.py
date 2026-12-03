@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from typing import Any, Optional
 
 from app.config import settings
+from app.services.auth import verify_internal_key
 from app.services.caats.gl_analysis import analyze_gl
 from app.services.caats.ap_analysis import analyze_ap
 from app.services.caats.payroll_analysis import analyze_payroll
@@ -48,12 +49,6 @@ from app.services.caats.dte_mh import MAX_LOTE_MH, consultar_lote
 from app.services.caats.sanctions_screening import analyze_sanctions_screening
 
 router = APIRouter()
-
-
-# ─── Auth helper ──────────────────────────────────────────────────────────────
-def verify_internal_key(x_internal_key: str | None) -> None:
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
 
 
 def _serialize(obj: Any) -> Any:

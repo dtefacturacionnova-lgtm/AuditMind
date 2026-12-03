@@ -80,6 +80,14 @@ class Settings(BaseSettings):
 
     # Internal API key — used by NestJS to call FastAPI (replaces JWT re-verification)
     INTERNAL_API_KEY: str = ""  # SIN valor por defecto: vacío = toda ruta interna responde 401 (falla cerrado). Debe definirse en el .env
+    # Clave ANTERIOR, opcional, solo para rotar la clave sin cortar el servicio: mientras está definida, se aceptan las dos. Se QUITA (variable vacía
+    # y recarga) en cuanto la API ya usa la nueva. Pasos en docs/rotacion-clave-interna.md.
+    INTERNAL_API_KEY_PREVIOUS: str = ""
+    # Sin clave el servicio NO arranca (así un despliegue sin la variable falla a la vista en vez de quedar rechazando todo con 401). Este interruptor existe
+    # solo para desarrollo local y pruebas; en producción no se define.
+    ALLOW_NO_INTERNAL_KEY: bool = False
+    # /docs, /redoc y /openapi.json muestran el mapa completo de rutas: apagados salvo que se pidan expresamente (desarrollo local).
+    ENABLE_API_DOCS: bool = False
 
     # JWT — actualmente no se usa (auth via INTERNAL_API_KEY entre NestJS y ai-service)
     # Se mantiene para compatibilidad futura con verificación directa de tokens Supabase.

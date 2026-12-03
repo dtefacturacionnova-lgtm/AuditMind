@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from app.config import settings
+from app.services.auth import verify_internal_key
 from app.services.llm_router import chat_with_agent, TaskComplexity
 from app.services.agent_prompts import get_agent_system_prompt
 from app.services.rag_pipeline import search_knowledge, format_rag_context
@@ -30,12 +31,6 @@ _AUDIT_TYPE_TO_RAG_BASE = {
     "INTERNAL_GOVERNMENTAL": "NAIG_CCR_SV",
     "EXTERNAL_FINANCIAL": "CVPCPA_SV",
 }
-
-
-def verify_internal_key(x_internal_key: str | None) -> None:
-    """Verify that the request comes from our NestJS API (internal service call)."""
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
 
 
 class ChatRequest(BaseModel):

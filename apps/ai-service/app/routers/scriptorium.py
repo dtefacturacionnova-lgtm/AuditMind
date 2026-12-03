@@ -12,17 +12,13 @@ from pydantic import BaseModel
 from typing import Optional
 
 from app.config import settings
+from app.services.auth import verify_internal_key
 from app.services.llm_router import chat_with_agent, TaskComplexity
 from app.services.agent_prompts import get_agent_system_prompt
 from app.services.json_utils import parse_json_response as _parse_json_response
 from app.services.paper_prompts import build_improve_messages, build_draft_messages, parse_insufficient
 
 router = APIRouter()
-
-
-def verify_internal_key(x_internal_key: str | None) -> None:
-    if not x_internal_key or x_internal_key != settings.INTERNAL_API_KEY:
-        raise HTTPException(status_code=401, detail="Clave interna inválida")
 
 
 # ─── Models ───────────────────────────────────────────────────────────────────

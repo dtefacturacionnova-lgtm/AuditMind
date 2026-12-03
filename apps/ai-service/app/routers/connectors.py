@@ -299,45 +299,6 @@ async def run_import(request: ImportRequest):
         raise HTTPException(status_code=400, detail=f"Tipo de conector no soportado: {src_type}")
 
 
-@router.post("/upload/csv")
-async def upload_csv(
-    file: UploadFile = File(...),
-    data_type: str = Form(default="gl"),
-    field_mapping: str = Form(default="{}"),
-):
-    """
-    Importa datos desde un archivo CSV subido directamente.
-    data_type: gl | ap | payroll
-    field_mapping: JSON string con mapeo de columnas {csv_col: standard_col}
-    """
-    if not file.filename.endswith(".csv"):
-        raise HTTPException(status_code=400, detail="Solo se aceptan archivos .csv")
-
-    try:
-        field_map = json.loads(field_mapping)
-    except json.JSONDecodeError:
-        field_map = {}
-
-    content = await file.read()
-    text    = content.decode("utf-8-sig")  # utf-8-sig maneja BOM de Excel
-    reader  = csv.DictReader(io.StringIO(text))
-    rows    = list(reader)
-
-    normalizer = _NORMALIZERS.get(data_type, _normalize_gl_record)
-    records    = [normalizer(r, field_map) for r in rows]
-
-    return {
-        "records": records,
-        "summary": {
-            "data_type":      data_type,
-            "total_imported": len(records),
-            "source":         file.filename,
-            "columns":        reader.fieldnames or [],
-            "imported_at":    datetime.utcnow().isoformat(),
-        },
-    }
-
-
 # ─── Parseo genérico (sin normalizar) — para Analytics/CAATs con mapeo manual ──
 
 MAX_HEADER_SCAN_ROWS = 15

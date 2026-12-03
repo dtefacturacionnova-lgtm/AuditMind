@@ -132,7 +132,7 @@ export class AiService {
   // ─── Lista de agentes ─────────────────────────────────────────────────────────
   async listAgents(): Promise<{ agents: unknown[]; total: number }> {
     try {
-      const res = await fetch(`${this.aiServiceUrl}/agents/list`);
+      const res = await fetch(`${this.aiServiceUrl}/agents/list`, { headers: { 'x-internal-key': this.internalKey } });
       if (!res.ok) throw new Error(`Status ${res.status}`);
       return res.json();
     } catch {
@@ -297,7 +297,7 @@ export class AiService {
     try {
       const res = await fetch(`${this.aiServiceUrl}/rag/search`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-internal-key': this.internalKey },
         body: JSON.stringify({ query, rag_bases: ragBases, limit, threshold: 0.65 }),
         signal: AbortSignal.timeout(15_000),
       });
@@ -591,7 +591,7 @@ export class AiService {
 
   // ─── RAG — Bases disponibles ─────────────────────────────────────────────────
   async listRagBases(): Promise<unknown> {
-    const res = await fetch(`${this.aiServiceUrl}/rag/bases`);
+    const res = await fetch(`${this.aiServiceUrl}/rag/bases`, { headers: { 'x-internal-key': this.internalKey } });
     if (!res.ok) throw new HttpException('RAG bases error', HttpStatus.BAD_GATEWAY);
     return res.json();
   }
@@ -602,14 +602,14 @@ export class AiService {
     if (orgId) params.set('org_id', orgId);
     if (ragBase) params.set('rag_base', ragBase);
     const qs = params.toString();
-    const res = await fetch(`${this.aiServiceUrl}/rag/documents${qs ? `?${qs}` : ''}`);
+    const res = await fetch(`${this.aiServiceUrl}/rag/documents${qs ? `?${qs}` : ''}`, { headers: { 'x-internal-key': this.internalKey } });
     if (!res.ok) throw new HttpException('RAG list error', HttpStatus.BAD_GATEWAY);
     return res.json();
   }
 
   // ─── RAG — Un documento (polling de estado tras ingesta en segundo plano) ───
   async getRagDocument(docId: string): Promise<unknown> {
-    const res = await fetch(`${this.aiServiceUrl}/rag/documents/${encodeURIComponent(docId)}`);
+    const res = await fetch(`${this.aiServiceUrl}/rag/documents/${encodeURIComponent(docId)}`, { headers: { 'x-internal-key': this.internalKey } });
     if (!res.ok) {
       if (res.status === 404) throw new HttpException('Documento no encontrado', HttpStatus.NOT_FOUND);
       throw new HttpException('RAG get error', HttpStatus.BAD_GATEWAY);
@@ -652,7 +652,7 @@ export class AiService {
 
   // ─── RAG — Qué Especialistas IA usan la base de conocimiento ────────────────
   async listAgentsWithRag(): Promise<unknown> {
-    const res = await fetch(`${this.aiServiceUrl}/rag/agents-with-rag`);
+    const res = await fetch(`${this.aiServiceUrl}/rag/agents-with-rag`, { headers: { 'x-internal-key': this.internalKey } });
     if (!res.ok) throw new HttpException('RAG agents error', HttpStatus.BAD_GATEWAY);
     return res.json();
   }

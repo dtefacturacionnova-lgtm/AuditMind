@@ -42,6 +42,8 @@ import { StorageUrlService } from '../storage/storage-url.service';
 import { StorageUrlInterceptor } from '../storage/storage-url.interceptor';
 import { PerformanceService } from '../../qaip/performance.service';
 import { PbcService } from '../../pbc/pbc.service';
+import { PbcItemsService } from '../../pbc/pbc-items.service';
+import { PbcEventsService } from '../../pbc/pbc-events.service';
 
 /**
  * Modo investigación · barrido de módulos contra un Postgres REAL (docs/seguridad: revisión del 2026-10-25).
@@ -1140,16 +1142,26 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
     });
 
     it('PBC: marcar vencidas solo toca las solicitudes de auditorías que el usuario ve', async () => {
+      // Desde F2 «marcar vencidas» lo hace PbcItemsService (this.items.markOverdueDue): la prueba arma ese servicio real con un notificador doble.
+      // (Esta prueba no se actualizó con F2 y fallaba en silencio: sin base Postgres la suite se omite y nadie la corría.)
       const pbc: any = Object.create(PbcService.prototype);
       pbc.prisma = prisma;
+      const notifier: any = { notifyClient: jest.fn(), notifyTeam: jest.fn(), sendInvite: jest.fn(), clientNoticesEnabled: jest.fn().mockReturnValue(false) };
+      pbc.items = new PbcItemsService(prisma as any, new PbcEventsService(prisma as any), notifier);
       const invA = await mkAudit('Investigación PBC 16', true); const norA = await mkAudit('Normal PBC 16', false);
-      const mk = (auditId: string) => prisma.pbcRequest.create({ data: { auditId, organizationId: w.org.id, title: 'Vencida', description: 'd', requestedToEmail: 'v@t.test', createdById: w.users.lead.id, dueDate: new Date('2020-01-01') } });
+      // Paquete de formato 1 con un ítem pendiente y vencido: lo que se marca vencido son los ÍTEMS (el paquete se recalcula a partir de ellos).
+      const mk = async (auditId: string) => {
+        const pkg = await prisma.pbcRequest.create({ data: { auditId, organizationId: w.org.id, title: 'Vencida', description: 'd', requestedToEmail: 'v@t.test', createdById: w.users.lead.id, dueDate: new Date('2020-01-01'), formatVersion: 1 } });
+        const item = await prisma.pbcItem.create({ data: { packageId: pkg.id, position: 0, title: 'Ítem vencido', dueDate: new Date('2020-01-01'), createdById: w.users.lead.id } });
+        return { pkg, item };
+      };
       const rInv = await mk(invA.id); const rNor = await mk(norA.id);
+      const itemStatus = async (id: string) => (await prisma.pbcItem.findUniqueOrThrow({ where: { id } })).status;
       await pbc.markOverdue(w.users.manager);
-      expect((await prisma.pbcRequest.findUniqueOrThrow({ where: { id: rNor.id } })).status).toBe('OVERDUE');
-      expect((await prisma.pbcRequest.findUniqueOrThrow({ where: { id: rInv.id } })).status).toBe('PENDING');
+      expect(await itemStatus(rNor.item.id)).toBe('OVERDUE');
+      expect(await itemStatus(rInv.item.id)).toBe('PENDING'); // la investigación ajena no se toca
       await pbc.markOverdue(w.users.cae);
-      expect((await prisma.pbcRequest.findUniqueOrThrow({ where: { id: rInv.id } })).status).toBe('OVERDUE');
+      expect(await itemStatus(rInv.item.id)).toBe('OVERDUE');
     });
 
     it('conectores: las importaciones hechas para una investigación ajena no se listan ni se consultan', async () => {

@@ -10,6 +10,9 @@ si Docker se reinicia, la base queda vacía. Uso (con Docker Desktop encendido):
 Las pruebas de integración se corren con
     COLLECTIONS_TEST_DATABASE_URL=postgresql://postgres:test@localhost:54329/cobros_test npx jest   (desde apps/api)
 
+En el CI (.github/workflows/ci.yml, job «Test API») el mismo script arma una base nueva en un servicio de Postgres: ahí la base `cobros_test` ya existe
+(la crea el servicio) y se llama con TEST_DB_PSQL="psql -h localhost -p 5432 -U postgres" y PGPASSWORD=test.
+
 Arma el esquema de Prisma SIN los modelos que crean las migraciones SQL de cobranza (para que esas migraciones, con sus claves compuestas,
 CHECK, índices parciales y RLS, se apliquen tal cual), y después aplica esas migraciones en orden.
 """
@@ -115,8 +118,13 @@ base = r.stdout
 print("esquema base generado:", base.count("CREATE TABLE"), "tablas")
 
 
+# Cómo se llama a `psql`. Por defecto, dentro del contenedor Docker local. En el CI de GitHub Actions no hay contenedor con nombre sino un servicio de
+# Postgres en localhost: se pasa TEST_DB_PSQL="psql -h localhost -p 5432 -U postgres" (y PGPASSWORD en el entorno). El resto del script no cambia.
+PSQL = os.environ.get("TEST_DB_PSQL") or "docker exec -i auditmind-cobros-test psql -U postgres"
+
+
 def psql(sql_text, label):
-    p = subprocess.run("docker exec -i auditmind-cobros-test psql -U postgres -d cobros_test -v ON_ERROR_STOP=1 -q", shell=True, input=sql_text,
+    p = subprocess.run(f"{PSQL} -d cobros_test -v ON_ERROR_STOP=1 -q", shell=True, input=sql_text,
                        capture_output=True, encoding="utf-8", errors="replace")
     ok = p.returncode == 0
     print(("ok    " if ok else "FALLO "), label, "" if ok else "\n" + (p.stderr or "")[-900:])
@@ -125,7 +133,7 @@ def psql(sql_text, label):
 
 def psql_admin(sql_text, label):
     """Sentencias que no pueden ir dentro de una transacción ni de una base ocupada (CREATE/DROP DATABASE): se conecta a `postgres`."""
-    p = subprocess.run("docker exec -i auditmind-cobros-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q", shell=True, input=sql_text,
+    p = subprocess.run(f"{PSQL} -d postgres -v ON_ERROR_STOP=1 -q", shell=True, input=sql_text,
                        capture_output=True, encoding="utf-8", errors="replace")
     ok = p.returncode == 0
     print(("ok    " if ok else "FALLO "), label, "" if ok else "\n" + (p.stderr or "")[-900:])
@@ -158,7 +166,7 @@ assert psql_admin("DROP DATABASE IF EXISTS cobros_test_pref2 WITH (FORCE)", "qui
 assert psql_admin("CREATE DATABASE cobros_test_pref2 TEMPLATE cobros_test IS_TEMPLATE true", "plantilla cobros_test_pref2 (esquema anterior a F2)")
 assert psql(open(os.path.join(MIG, F2_SQL), encoding="utf-8").read(), F2_SQL)
 
-p = subprocess.run("docker exec -i auditmind-cobros-test psql -U postgres -d cobros_test -t -c "
+p = subprocess.run(f"{PSQL} -d cobros_test -t -c "
                    "\"select count(*) from information_schema.tables where table_schema='public'\"",
                    shell=True, capture_output=True, encoding="utf-8", errors="replace")
 print("tablas en la base de pruebas:", p.stdout.strip())

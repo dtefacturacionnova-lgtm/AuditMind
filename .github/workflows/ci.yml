@@ -171,11 +171,134 @@ jobs:
         # Catches SyntaxErrors without needing to install all heavy deps.
         run: python -m compileall -q main.py app/
 
-  # ─── 7. Summary gate ───────────────────────────────────────────────────────
+  # ─── 7. Pruebas unitarias y de integración ─────────────────────────────────
+  # Antes de 2026-12-03 el CI no ejecutaba NINGUNA prueba (se corrían a mano antes de cada despliegue). Aquí corren las tres suites completas.
+  # Ver docs/ci-tareas-pendientes.md.
+
+  # Web: ≈1275 pruebas de jest, sin base de datos ni variables de entorno.
+  test-web:
+    name: Test Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Jest — web
+        run: npm test --workspace=apps/web
+
+  # API: ≈2500 pruebas de jest. 25 suites son de integración y necesitan un Postgres REAL con el esquema de producción (cobranza, requerimientos PBC,
+  # suscripciones, modo investigación…): sin la variable COLLECTIONS_TEST_DATABASE_URL jest las OMITE EN SILENCIO y el resultado parecería completo.
+  # Por eso este job levanta un servicio de Postgres, arma el esquema con el mismo script que se usa en local y, al final, FALLA si queda alguna
+  # prueba omitida. El puerto 54329 no es casual: pbc-migration.integration.spec.ts exige ese puerto para no correr nunca contra una base real.
+  # Los valores de Supabase/Postgres son de relleno (el servicio no sale a internet con ellos); no hay secretos.
+  test-api:
+    name: Test API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cobros_test
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:test@localhost:54329/cobros_test
+      DIRECT_URL: postgresql://postgres:test@localhost:54329/cobros_test
+      COLLECTIONS_TEST_DATABASE_URL: postgresql://postgres:test@localhost:54329/cobros_test
+      SUPABASE_URL: https://placeholder.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+      SUPABASE_ANON_KEY: ci-placeholder
+      PGPASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        # Tope de 10 min y scripts a la vista: en la primera ejecución este paso se quedó colgado más de 12 min (los otros jobs lo hacen en ~1 min);
+        # si vuelve a pasar, el registro dirá qué script de instalación fue.
+        timeout-minutes: 10
+        run: npm ci --foreground-scripts
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+        working-directory: apps/api
+
+      - name: Build test database schema
+        # El script (infrastructure/test-db/rebuild_test_db.py) arma el esquema de Prisma y aplica en orden las migraciones SQL de infrastructure/db-migrations.
+        # Con TEST_DB_PSQL usa el cliente psql contra el servicio en lugar del contenedor Docker local.
+        env:
+          TEST_DB_PSQL: psql -h localhost -p 54329 -U postgres
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          python3 infrastructure/test-db/rebuild_test_db.py
+
+      - name: Jest — api
+        run: npx jest --ci --json --outputFile=jest-report.json
+        working-directory: apps/api
+
+      - name: Fail if any test was skipped
+        # Una suite omitida = una base de datos que no llegó a usarse. Más vale fallar que dar por buena una cobertura que no corrió.
+        run: |
+          node -e "
+            const r = require('./jest-report.json');
+            console.log('suites:', r.numTotalTestSuites, '| pruebas:', r.numTotalTests, '| omitidas:', r.numPendingTests, '(suites omitidas:', r.numPendingTestSuites + ')');
+            if (r.numPendingTests > 0 || r.numPendingTestSuites > 0) { console.error('Hay pruebas omitidas: revisar COLLECTIONS_TEST_DATABASE_URL y la base de pruebas.'); process.exit(1); }
+          "
+        working-directory: apps/api
+
+  # Servicio de IA: ≈180 pruebas de pytest. Instala solo lo necesario para importar el servicio (requirements-test.txt), sin torch ni pyannote.
+  test-ai-service:
+    name: Test AI Service
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/ai-service
+    env:
+      # Valores de relleno: app/config.py los exige para poder importarse. Ningún test llama a estos servicios.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SUPABASE_URL: https://placeholder.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+      GEMINI_API_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/ai-service/requirements-test.txt
+
+      - name: Install test dependencies
+        run: pip install -r requirements-test.txt
+
+      - name: Pytest — ai-service
+        run: python -m pytest -q -p no:cacheprovider
+
+  # ─── 8. Summary gate ───────────────────────────────────────────────────────
   ci-passed:
     name: ✅ CI Passed
     runs-on: ubuntu-latest
-    needs: [type-check, lint, prisma-validate, build-api, build-web, check-ai-service]
+    needs: [type-check, lint, prisma-validate, build-api, build-web, check-ai-service, test-web, test-api, test-ai-service]
     if: always()
     steps:
       - name: Check all jobs
@@ -186,12 +309,18 @@ jobs:
           echo "build-api:         ${{ needs.build-api.result }}"
           echo "build-web:         ${{ needs.build-web.result }}"
           echo "check-ai-service:  ${{ needs.check-ai-service.result }}"
+          echo "test-web:          ${{ needs.test-web.result }}"
+          echo "test-api:          ${{ needs.test-api.result }}"
+          echo "test-ai-service:   ${{ needs.test-ai-service.result }}"
 
           if [[ "${{ needs.type-check.result }}"       != "success" ]] || \
              [[ "${{ needs.lint.result }}"              != "success" ]] || \
              [[ "${{ needs.build-api.result }}"         != "success" ]] || \
              [[ "${{ needs.build-web.result }}"         != "success" ]] || \
-             [[ "${{ needs.check-ai-service.result }}"  != "success" ]]; then
+             [[ "${{ needs.check-ai-service.result }}"  != "success" ]] || \
+             [[ "${{ needs.test-web.result }}"          != "success" ]] || \
+             [[ "${{ needs.test-api.result }}"          != "success" ]] || \
+             [[ "${{ needs.test-ai-service.result }}"   != "success" ]]; then
             echo "❌ One or more required jobs failed."
             exit 1
           fi

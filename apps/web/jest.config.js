@@ -10,5 +10,7 @@ module.exports = {
     }],
   },
   testEnvironment: 'node',
+  // Fija la zona horaria (America/El_Salvador) para que las pruebas de fechas den lo mismo en el CI (UTC) y en local.
+  globalSetup: '<rootDir>/../jest.global-setup.js',
   clearMocks: true,
 };

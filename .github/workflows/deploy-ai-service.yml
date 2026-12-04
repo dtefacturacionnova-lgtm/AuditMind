@@ -23,7 +23,7 @@ jobs:
        github.event.workflow_run.head_branch == 'main')
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # ── Railway deploy ──────────────────────────────────────────────────────
       # Requires secret: RAILWAY_TOKEN        (Settings → Tokens in Railway)

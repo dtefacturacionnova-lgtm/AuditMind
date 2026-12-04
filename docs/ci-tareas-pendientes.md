@@ -42,7 +42,6 @@ En la **primera** ejecución con pruebas (`47203101129`, 2026-12-03) el paso «I
 
 ## Pendiente
 
-- Actualizar `actions/checkout`, `setup-node`, `setup-python` y `upload-artifact` por el aviso de Node 20 en desuso (GitHub los fuerza a Node 24; hoy no rompe nada).
 - Lint de la API (`@typescript-eslint` no está instalado en `apps/api`; el type-check cubre la calidad por ahora).
 - Repetir la medición de tiempos tras varias ejecuciones (hay un solo dato bueno) y vigilar si el atasco de `npm ci` reaparece.
 

@@ -82,6 +82,13 @@ class RecordsRequest(BaseModel):
     )
 
 
+class GlRequest(RecordsRequest):
+    closing_date: Optional[str] = Field(
+        None,
+        description="Fecha de cierre del período (AAAA-MM-DD), p. ej. el fin del período examinado de la auditoría. Sin ella no se evalúa «asientos de fin de período»",
+    )
+
+
 class DteValidationRequest(RecordsRequest):
     mh_consultas: Optional[list[dict[str, Any]]] = Field(
         None,
@@ -112,7 +119,7 @@ class DualRecordsRequest(BaseModel):
 # ─── GL ───────────────────────────────────────────────────────────────────────
 @router.post("/gl")
 async def gl_analysis(
-    request: RecordsRequest,
+    request: GlRequest,
     x_internal_key: str | None = Header(default=None),
 ):
     """Tarea 2.1 — Análisis de Diario Mayor."""
@@ -127,6 +134,7 @@ async def gl_analysis(
             account_field=fm.get("account", "account_code"),
             description_field=fm.get("description", "description"),
             time_field=fm.get("time", "time"),
+            closing_date=request.closing_date,
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))

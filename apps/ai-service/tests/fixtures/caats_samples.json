@@ -1,0 +1,1751 @@
+{
+ "gl": {
+  "closing_date": "2026-01-31",
+  "records": [
+   {
+    "date": "2026-01-15",
+    "account_code": "5010",
+    "description": "Gastos operacionales",
+    "amount": 45000,
+    "posted_by": "jsmith",
+    "time": "09:32"
+   },
+   {
+    "date": "2026-01-15",
+    "account_code": "5010",
+    "description": "Gastos operacionales",
+    "amount": 45000,
+    "posted_by": "jsmith",
+    "time": "09:33"
+   },
+   {
+    "date": "2026-01-30",
+    "account_code": "1010",
+    "description": "Ajuste fin de mes",
+    "amount": 1000000,
+    "posted_by": "admin",
+    "time": "23:45"
+   },
+   {
+    "date": "2026-01-22",
+    "account_code": "2030",
+    "description": "Provisión especial",
+    "amount": 500000,
+    "posted_by": "admin",
+    "time": "22:10"
+   },
+   {
+    "date": "2026-02-01",
+    "account_code": "5020",
+    "description": "Servicios profesionales",
+    "amount": 75000,
+    "posted_by": "aperez",
+    "time": "14:05"
+   }
+  ]
+ },
+ "ap": {
+  "records": [
+   {
+    "invoice_number": "INV-001",
+    "vendor_id": "V-ABC",
+    "vendor_name": "Consultores ABC",
+    "amount": 120000,
+    "invoice_date": "2026-01-10",
+    "bank_account": "123-456"
+   },
+   {
+    "invoice_number": "INV-002",
+    "vendor_id": "V-ABC",
+    "vendor_name": "Consultores ABC",
+    "amount": 120000,
+    "invoice_date": "2026-01-11",
+    "bank_account": "123-456"
+   },
+   {
+    "invoice_number": "INV-003",
+    "vendor_id": "V-XYZ",
+    "vendor_name": "Servicios XYZ",
+    "amount": 45000,
+    "invoice_date": "2026-01-12",
+    "bank_account": "789-012"
+   },
+   {
+    "invoice_number": "INV-004",
+    "vendor_id": "V-TEC",
+    "vendor_name": "Tech Solutions",
+    "amount": 980000,
+    "invoice_date": "2026-01-13",
+    "bank_account": "345-678"
+   },
+   {
+    "invoice_number": "INV-005",
+    "vendor_id": "V-TEC",
+    "vendor_name": "Tech Solutions",
+    "amount": 980000,
+    "invoice_date": "2026-01-14",
+    "bank_account": "345-678"
+   }
+  ]
+ },
+ "payroll": {
+  "records": [
+   {
+    "employee_id": "E001",
+    "employee_name": "Juan González",
+    "gross_pay": 2500000,
+    "days_worked": 30,
+    "department": "IT"
+   },
+   {
+    "employee_id": "E002",
+    "employee_name": "María López",
+    "gross_pay": 1800000,
+    "days_worked": 30,
+    "department": "Admin"
+   },
+   {
+    "employee_id": "E003",
+    "employee_name": "Carlos Pérez",
+    "gross_pay": 15000000,
+    "days_worked": 30,
+    "department": "IT"
+   },
+   {
+    "employee_id": "E004",
+    "employee_name": "Ana Rodríguez",
+    "gross_pay": 2100000,
+    "days_worked": 25,
+    "department": "Ventas"
+   },
+   {
+    "employee_id": "E005",
+    "employee_name": "Pedro Martínez",
+    "gross_pay": 1950000,
+    "days_worked": 30,
+    "department": "Ventas"
+   },
+   {
+    "employee_id": "E006",
+    "employee_name": "Lucía Fernández",
+    "gross_pay": 2200000,
+    "days_worked": 30,
+    "department": "IT"
+   },
+   {
+    "employee_id": "E007",
+    "employee_name": "Diego Ramírez",
+    "gross_pay": 1750000,
+    "days_worked": 30,
+    "department": "Admin"
+   },
+   {
+    "employee_id": "E008",
+    "employee_name": "Sofía Torres",
+    "gross_pay": 2050000,
+    "days_worked": 30,
+    "department": "Ventas"
+   },
+   {
+    "employee_id": "E009",
+    "employee_name": "Miguel Castro",
+    "gross_pay": 1900000,
+    "days_worked": 28,
+    "department": "IT"
+   },
+   {
+    "employee_id": "E010",
+    "employee_name": "Valeria Ortiz",
+    "gross_pay": 2300000,
+    "days_worked": 30,
+    "department": "Admin"
+   },
+   {
+    "employee_id": "E011",
+    "employee_name": "Roberto Silva",
+    "gross_pay": 2000000,
+    "days_worked": 30,
+    "department": "Ventas"
+   },
+   {
+    "employee_id": "E012",
+    "employee_name": "Camila Vargas",
+    "gross_pay": 1850000,
+    "days_worked": 30,
+    "department": "IT"
+   },
+   {
+    "employee_id": "E013",
+    "employee_name": "Andrés Molina",
+    "gross_pay": 2150000,
+    "days_worked": 30,
+    "department": "Admin"
+   },
+   {
+    "employee_id": "E999",
+    "employee_name": "",
+    "gross_pay": 3200000,
+    "days_worked": 30,
+    "department": "NONE"
+   },
+   {
+    "employee_id": "E014",
+    "employee_name": "Gabriela Ríos",
+    "gross_pay": 1980000,
+    "days_worked": 30,
+    "department": "Ventas"
+   }
+  ]
+ },
+ "benford": {
+  "amounts": [
+   1200,
+   1450,
+   1890,
+   1050,
+   1670,
+   1320,
+   1780,
+   1990,
+   1120,
+   1560,
+   1234,
+   1099,
+   1670,
+   1450,
+   1990,
+   2340,
+   2870,
+   2100,
+   2560,
+   2990,
+   2450,
+   2780,
+   2340,
+   2120,
+   3120,
+   3450,
+   3890,
+   3670,
+   3230,
+   4560,
+   4120,
+   4890,
+   4340,
+   5670,
+   5120,
+   5890,
+   6340,
+   6780,
+   6120,
+   7450,
+   7890,
+   8120,
+   8670,
+   9340,
+   9780,
+   91200,
+   92500,
+   93800,
+   94100,
+   95600,
+   96900,
+   97200,
+   98500,
+   99100,
+   91800,
+   93400,
+   95000,
+   96200,
+   97800,
+   99900
+  ]
+ },
+ "anomaly": {
+  "records": [
+   {
+    "amount": 45000,
+    "hour": 9,
+    "day_of_week": 1,
+    "user_transactions": 12
+   },
+   {
+    "amount": 52000,
+    "hour": 10,
+    "day_of_week": 2,
+    "user_transactions": 15
+   },
+   {
+    "amount": 48000,
+    "hour": 11,
+    "day_of_week": 1,
+    "user_transactions": 10
+   },
+   {
+    "amount": 51000,
+    "hour": 14,
+    "day_of_week": 3,
+    "user_transactions": 18
+   },
+   {
+    "amount": 44000,
+    "hour": 9,
+    "day_of_week": 4,
+    "user_transactions": 11
+   },
+   {
+    "amount": 49500,
+    "hour": 13,
+    "day_of_week": 2,
+    "user_transactions": 14
+   },
+   {
+    "amount": 47000,
+    "hour": 10,
+    "day_of_week": 5,
+    "user_transactions": 13
+   },
+   {
+    "amount": 53000,
+    "hour": 15,
+    "day_of_week": 1,
+    "user_transactions": 16
+   },
+   {
+    "amount": 46000,
+    "hour": 11,
+    "day_of_week": 3,
+    "user_transactions": 9
+   },
+   {
+    "amount": 50000,
+    "hour": 12,
+    "day_of_week": 4,
+    "user_transactions": 17
+   },
+   {
+    "amount": 960000,
+    "hour": 23,
+    "day_of_week": 6,
+    "user_transactions": 1
+   },
+   {
+    "amount": 1200000,
+    "hour": 2,
+    "day_of_week": 0,
+    "user_transactions": 0
+   },
+   {
+    "amount": 48500,
+    "hour": 9,
+    "day_of_week": 2,
+    "user_transactions": 12
+   }
+  ],
+  "numeric_fields": [
+   "amount",
+   "hour",
+   "day_of_week",
+   "user_transactions"
+  ],
+  "contamination": 0.15
+ },
+ "sod": {
+  "records": [
+   {
+    "user": "U001",
+    "user_name": "Carlos Ramírez",
+    "permission": "Crear Proveedor",
+    "department": "Compras"
+   },
+   {
+    "user": "U001",
+    "user_name": "Carlos Ramírez",
+    "permission": "Aprobar Pago",
+    "department": "Compras"
+   },
+   {
+    "user": "U002",
+    "user_name": "Ana Torres",
+    "permission": "Registrar Asiento Contable",
+    "department": "Contabilidad"
+   },
+   {
+    "user": "U002",
+    "user_name": "Ana Torres",
+    "permission": "Conciliación Bancaria",
+    "department": "Contabilidad"
+   },
+   {
+    "user": "U003",
+    "user_name": "Luis Pérez",
+    "permission": "Crear Orden de Compra",
+    "department": "Compras"
+   },
+   {
+    "user": "U004",
+    "user_name": "María Gómez",
+    "permission": "Procesar Nómina",
+    "department": "RRHH"
+   },
+   {
+    "user": "U004",
+    "user_name": "María Gómez",
+    "permission": "Aprobar Nómina",
+    "department": "RRHH"
+   },
+   {
+    "user": "U005",
+    "user_name": "admin",
+    "permission": "Crear Proveedor",
+    "department": "TI"
+   },
+   {
+    "user": "U005",
+    "user_name": "admin",
+    "permission": "Aprobar Pago",
+    "department": "TI"
+   },
+   {
+    "user": "U005",
+    "user_name": "admin",
+    "permission": "Registrar Asiento Contable",
+    "department": "TI"
+   },
+   {
+    "user": "U005",
+    "user_name": "admin",
+    "permission": "Administración de Accesos",
+    "department": "TI"
+   },
+   {
+    "user": "U006",
+    "user_name": "Jorge Díaz",
+    "permission": "Aprobar Orden de Compra",
+    "department": "Compras"
+   },
+   {
+    "user": "U007",
+    "user_name": "Sofía Reyes",
+    "permission": "Crear Cliente",
+    "department": "Ventas"
+   },
+   {
+    "user": "U007",
+    "user_name": "Sofía Reyes",
+    "permission": "Aplicar Nota de Crédito",
+    "department": "Ventas"
+   }
+  ]
+ },
+ "vendor_master": {
+  "records": [
+   {
+    "vendor_id": "V001",
+    "vendor_name": "Importadora Continental SA",
+    "tax_id": "NIT-0614-010101-001-1",
+    "bank_account": "123-456789-0",
+    "address": "Blvd. del Ejército #100, San Salvador",
+    "status": "Activo",
+    "last_activity_date": "2025-08-10"
+   },
+   {
+    "vendor_id": "V002",
+    "vendor_name": "Distribuciones del Norte SA",
+    "tax_id": "NIT-0614-020202-002-2",
+    "bank_account": "234-567890-1",
+    "address": "Calle Nueva #45, Santa Ana",
+    "status": "Activo",
+    "last_activity_date": "2025-07-22"
+   },
+   {
+    "vendor_id": "V003",
+    "vendor_name": "Comercial Rivas SA",
+    "tax_id": "NIT-0614-030303-003-3",
+    "bank_account": "345-678901-2",
+    "address": "Av. Los Próceres #12, San Salvador",
+    "status": "Activo",
+    "last_activity_date": "2025-08-01"
+   },
+   {
+    "vendor_id": "V004",
+    "vendor_name": "Rivas Import Export SA",
+    "tax_id": "NIT-0614-030303-003-3",
+    "bank_account": "456-789012-3",
+    "address": "Colonia Escalón #78, San Salvador",
+    "status": "Activo",
+    "last_activity_date": "2025-06-15"
+   },
+   {
+    "vendor_id": "V005",
+    "vendor_name": "Servicios XYZ",
+    "tax_id": "NIT-0614-050505-005-5",
+    "bank_account": "567-890123-4",
+    "address": "Zona Industrial #5, Soyapango",
+    "status": "Activo",
+    "last_activity_date": "2025-05-10"
+   },
+   {
+    "vendor_id": "V006",
+    "vendor_name": "Consultores ABC",
+    "tax_id": "NIT-0614-060606-006-6",
+    "bank_account": "567-890123-4",
+    "address": "Torre Futura Piso 3, San Salvador",
+    "status": "Activo",
+    "last_activity_date": "2025-04-18"
+   },
+   {
+    "vendor_id": "V007",
+    "vendor_name": "Proveedor Temporal",
+    "tax_id": "",
+    "bank_account": "901-234567-8",
+    "address": "",
+    "status": "Activo",
+    "last_activity_date": "2025-03-01"
+   },
+   {
+    "vendor_id": "V008",
+    "vendor_name": "Suministros del Este SA",
+    "tax_id": "NIT-0614-080808-008-8",
+    "bank_account": "678-901234-5",
+    "address": "Carretera a San Miguel Km 30",
+    "status": "Inactivo",
+    "last_activity_date": "2025-08-20"
+   },
+   {
+    "vendor_id": "V009",
+    "vendor_name": "Tech Solutions SA",
+    "tax_id": "NIT-0614-090909-009-9",
+    "bank_account": "789-012345-6",
+    "address": "Plaza Mundo Local 45, San Salvador",
+    "status": "Activo",
+    "last_activity_date": "2025-06-01"
+   },
+   {
+    "vendor_id": "V010",
+    "vendor_name": "Soluciones Tecnológicas SA",
+    "tax_id": "NIT-0614-101010-010-0",
+    "bank_account": "890-123456-7",
+    "address": "Plaza Mundo Local 45, San Salvador",
+    "status": "Activo",
+    "last_activity_date": "2025-05-20"
+   }
+  ]
+ },
+ "related_parties": {
+  "records": [
+   {
+    "vendor_name": "Comercial Familiar SA",
+    "amount": 85000,
+    "tax_id": "CF-004",
+    "date": "2025-04-12"
+   },
+   {
+    "vendor_name": "Distribuidora Zeta",
+    "amount": 22000,
+    "tax_id": "DZ-999",
+    "date": "2025-05-03"
+   },
+   {
+    "vendor_name": "Juan Pérez Consultores",
+    "amount": 15000,
+    "tax_id": "",
+    "date": "2025-03-20"
+   },
+   {
+    "vendor_name": "Carlos Ramírez Servicios",
+    "amount": 9000,
+    "tax_id": "CR-003",
+    "date": "2025-06-08"
+   },
+   {
+    "vendor_name": "Proveedor Externo SA",
+    "amount": 30000,
+    "tax_id": "PE-100",
+    "date": "2025-06-15"
+   }
+  ],
+  "reference_records": [
+   {
+    "party_name": "Juan Pérez",
+    "relationship": "Director",
+    "tax_id": "JP-001"
+   },
+   {
+    "party_name": "María López",
+    "relationship": "Accionista",
+    "tax_id": "ML-002"
+   },
+   {
+    "party_name": "Carlos Ramírez",
+    "relationship": "Empleado",
+    "tax_id": "CR-003"
+   },
+   {
+    "party_name": "Comercial Familiar SA",
+    "relationship": "Filial",
+    "tax_id": "CF-004"
+   }
+  ]
+ },
+ "expenses": {
+  "records": [
+   {
+    "employee_name": "Ana Gómez",
+    "amount": 92,
+    "date": "2025-03-03",
+    "category": "Comidas",
+    "approved_by": "Jefe Comercial"
+   },
+   {
+    "employee_name": "Ana Gómez",
+    "amount": 55,
+    "date": "2025-03-04",
+    "category": "Transporte",
+    "approved_by": "Jefe Comercial"
+   },
+   {
+    "employee_name": "Ana Gómez",
+    "amount": 50,
+    "date": "2025-03-04",
+    "category": "Transporte",
+    "approved_by": "Jefe Comercial"
+   },
+   {
+    "employee_name": "Carlos Ruiz",
+    "amount": 150,
+    "date": "2025-04-12",
+    "category": "Hospedaje",
+    "approved_by": "Jefe Operaciones"
+   },
+   {
+    "employee_name": "Diego Paz",
+    "amount": 200,
+    "date": "2025-05-10",
+    "category": "Cena con Cliente",
+    "approved_by": "Gerente Ventas"
+   },
+   {
+    "employee_name": "Diego Paz",
+    "amount": 200,
+    "date": "2025-05-10",
+    "category": "Cena con Cliente",
+    "approved_by": "Gerente Ventas"
+   },
+   {
+    "employee_name": "Sofía Lima",
+    "amount": 1500,
+    "date": "2025-02-05",
+    "category": "Viaje Internacional",
+    "approved_by": "Dirección"
+   },
+   {
+    "employee_name": "Sofía Lima",
+    "amount": 1500,
+    "date": "2025-03-18",
+    "category": "Viaje Internacional",
+    "approved_by": "Dirección"
+   },
+   {
+    "employee_name": "Sofía Lima",
+    "amount": 1500,
+    "date": "2025-04-22",
+    "category": "Viaje Internacional",
+    "approved_by": "Dirección"
+   },
+   {
+    "employee_name": "Sofía Lima",
+    "amount": 1500,
+    "date": "2025-06-14",
+    "category": "Viaje Internacional",
+    "approved_by": "Dirección"
+   },
+   {
+    "employee_name": "Luis Vega",
+    "amount": 300,
+    "date": "2025-02-15",
+    "category": "Combustible",
+    "approved_by": "Jefe Operaciones"
+   },
+   {
+    "employee_name": "Marta Cruz",
+    "amount": 250,
+    "date": "2025-06-01",
+    "category": "Comidas",
+    "approved_by": "Jefe Comercial"
+   }
+  ]
+ },
+ "revenue_cutoff": {
+  "records": [
+   {
+    "customer_name": "Cliente A",
+    "amount": 5000,
+    "date": "2025-01-15",
+    "delivery_date": "2025-01-16",
+    "invoice_number": "F-001"
+   },
+   {
+    "customer_name": "Cliente B",
+    "amount": 4500,
+    "date": "2025-02-20",
+    "delivery_date": "2025-02-21",
+    "invoice_number": "F-002"
+   },
+   {
+    "customer_name": "Cliente C",
+    "amount": 6000,
+    "date": "2025-03-10",
+    "delivery_date": "2025-03-11",
+    "invoice_number": "F-003"
+   },
+   {
+    "customer_name": "Cliente A",
+    "amount": 5500,
+    "date": "2025-04-05",
+    "delivery_date": "2025-04-06",
+    "invoice_number": "F-004"
+   },
+   {
+    "customer_name": "Cliente D",
+    "amount": 4800,
+    "date": "2025-05-12",
+    "delivery_date": "2025-05-13",
+    "invoice_number": "F-005"
+   },
+   {
+    "customer_name": "Cliente E",
+    "amount": 12000,
+    "date": "2025-06-27",
+    "delivery_date": "",
+    "invoice_number": "F-006"
+   },
+   {
+    "customer_name": "Cliente F",
+    "amount": 11000,
+    "date": "2025-06-28",
+    "delivery_date": "2025-07-05",
+    "invoice_number": "F-007"
+   },
+   {
+    "customer_name": "Cliente A",
+    "amount": 9000,
+    "date": "2025-06-29",
+    "delivery_date": "2025-06-29",
+    "invoice_number": "F-008"
+   },
+   {
+    "customer_name": "Cliente G",
+    "amount": 13000,
+    "date": "2025-06-30",
+    "delivery_date": "",
+    "invoice_number": "F-009"
+   }
+  ]
+ },
+ "bid_rigging": {
+  "records": [
+   {
+    "tender_id": "T-001",
+    "bidder_name": "Proveedor D",
+    "amount": 99500,
+    "is_winner": "Sí"
+   },
+   {
+    "tender_id": "T-001",
+    "bidder_name": "Proveedor A",
+    "amount": 100000,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-001",
+    "bidder_name": "Proveedor B",
+    "amount": 100800,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-001",
+    "bidder_name": "Proveedor C",
+    "amount": 101200,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-002",
+    "bidder_name": "Proveedor E",
+    "amount": 50000,
+    "is_winner": "Sí"
+   },
+   {
+    "tender_id": "T-002",
+    "bidder_name": "Proveedor F",
+    "amount": 65000,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-002",
+    "bidder_name": "Proveedor G",
+    "amount": 72000,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-002",
+    "bidder_name": "Proveedor D",
+    "amount": 68000,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-003",
+    "bidder_name": "Proveedor D",
+    "amount": 30000,
+    "is_winner": "Sí"
+   },
+   {
+    "tender_id": "T-003",
+    "bidder_name": "Proveedor H",
+    "amount": 34000,
+    "is_winner": "No"
+   },
+   {
+    "tender_id": "T-003",
+    "bidder_name": "Proveedor I",
+    "amount": 36000,
+    "is_winner": "No"
+   }
+  ]
+ },
+ "ar_aging": {
+  "records": [
+   {
+    "customer_name": "Cliente A",
+    "amount": 3000,
+    "due_date": "2025-06-20",
+    "date": "2025-05-20"
+   },
+   {
+    "customer_name": "Cliente B",
+    "amount": 4000,
+    "due_date": "2025-05-15",
+    "date": "2025-04-15"
+   },
+   {
+    "customer_name": "Cliente C",
+    "amount": 5000,
+    "due_date": "2025-04-20",
+    "date": "2025-03-20"
+   },
+   {
+    "customer_name": "Cliente D",
+    "amount": 15000,
+    "due_date": "2025-02-01",
+    "date": "2025-01-01"
+   },
+   {
+    "customer_name": "Cliente D",
+    "amount": 12000,
+    "due_date": "2025-01-15",
+    "date": "2024-12-15"
+   },
+   {
+    "customer_name": "Cliente E",
+    "amount": 2000,
+    "due_date": "2025-06-30",
+    "date": "2025-05-30"
+   },
+   {
+    "customer_name": "Cliente F",
+    "amount": 8000,
+    "due_date": "2025-03-10",
+    "date": "2025-02-10"
+   },
+   {
+    "customer_name": "Cliente A",
+    "amount": 1500,
+    "due_date": "2025-06-22",
+    "date": "2025-06-22",
+    "is_credit_note": "Sí"
+   }
+  ]
+ },
+ "fixed_assets": {
+  "records": [
+   {
+    "asset_id": "AF-001",
+    "asset_name": "Vehículo de Reparto 1",
+    "cost": 25000,
+    "acquisition_date": "2019-01-15",
+    "useful_life_years": 5,
+    "accumulated_depreciation": 25000,
+    "status": "Activo",
+    "last_physical_check_date": "2021-01-01"
+   },
+   {
+    "asset_id": "AF-002",
+    "asset_name": "Computadoras Oficina",
+    "cost": 12000,
+    "acquisition_date": "2023-06-01",
+    "useful_life_years": 3,
+    "accumulated_depreciation": 2000,
+    "status": "Activo",
+    "last_physical_check_date": "2025-01-01"
+   },
+   {
+    "asset_id": "AF-003",
+    "asset_name": "Mobiliario",
+    "cost": 8000,
+    "acquisition_date": "2022-03-01",
+    "useful_life_years": 10,
+    "accumulated_depreciation": 2600,
+    "status": "Activo",
+    "last_physical_check_date": ""
+   },
+   {
+    "asset_id": "AF-004",
+    "asset_name": "Maquinaria Industrial",
+    "cost": 50000,
+    "acquisition_date": "2025-06-01",
+    "useful_life_years": 8,
+    "accumulated_depreciation": 0,
+    "status": "Activo",
+    "last_physical_check_date": "2025-06-01"
+   },
+   {
+    "asset_id": "AF-005",
+    "asset_name": "Equipo Descontinuado",
+    "cost": 6000,
+    "acquisition_date": "2015-01-01",
+    "useful_life_years": 5,
+    "accumulated_depreciation": 6000,
+    "status": "Dado de Baja",
+    "last_physical_check_date": "2024-01-01"
+   }
+  ]
+ },
+ "structuring": {
+  "records": [
+   {
+    "account_holder": "Juan Pérez",
+    "amount": 3500,
+    "date": "2025-03-01"
+   },
+   {
+    "account_holder": "Juan Pérez",
+    "amount": 3500,
+    "date": "2025-03-02"
+   },
+   {
+    "account_holder": "Juan Pérez",
+    "amount": 3500,
+    "date": "2025-03-03"
+   },
+   {
+    "account_holder": "María Gómez",
+    "amount": 9500,
+    "date": "2025-04-10"
+   },
+   {
+    "account_holder": "Carlos Ruiz",
+    "amount": 2000,
+    "date": "2025-05-01"
+   },
+   {
+    "account_holder": "Ana Torres",
+    "amount": 1500,
+    "date": "2025-05-15"
+   }
+  ]
+ },
+ "missing_trader": {
+  "records": [
+   {
+    "vendor_name": "Suministros Rápidos SA",
+    "amount": 30000,
+    "date": "2025-05-01",
+    "tax_id": "SR-001",
+    "address": "Zona Industrial, San Salvador"
+   },
+   {
+    "vendor_name": "Suministros Rápidos SA",
+    "amount": 25000,
+    "date": "2025-05-10",
+    "tax_id": "SR-001",
+    "address": "Zona Industrial, San Salvador"
+   },
+   {
+    "vendor_name": "Suministros Rápidos SA",
+    "amount": 25000,
+    "date": "2025-05-20",
+    "tax_id": "SR-001",
+    "address": "Zona Industrial, San Salvador"
+   },
+   {
+    "vendor_name": "Proveedor Histórico SA",
+    "amount": 8000,
+    "date": "2025-01-15",
+    "tax_id": "PH-002",
+    "address": "Col. Escalón, San Salvador"
+   },
+   {
+    "vendor_name": "Proveedor Histórico SA",
+    "amount": 12000,
+    "date": "2025-03-10",
+    "tax_id": "PH-002",
+    "address": "Col. Escalón, San Salvador"
+   },
+   {
+    "vendor_name": "Proveedor Histórico SA",
+    "amount": 20000,
+    "date": "2025-06-01",
+    "tax_id": "PH-002",
+    "address": "Col. Escalón, San Salvador"
+   },
+   {
+    "vendor_name": "Distribuidora Central",
+    "amount": 15000,
+    "date": "2025-02-05",
+    "tax_id": "DC-003",
+    "address": "Merliot, Santa Tecla"
+   },
+   {
+    "vendor_name": "Distribuidora Central",
+    "amount": 15000,
+    "date": "2025-05-25",
+    "tax_id": "DC-003",
+    "address": "Merliot, Santa Tecla"
+   },
+   {
+    "vendor_name": "Comercial del Sur",
+    "amount": 12000,
+    "date": "2025-01-20",
+    "tax_id": "CS-004",
+    "address": "San Miguel"
+   },
+   {
+    "vendor_name": "Comercial del Sur",
+    "amount": 13000,
+    "date": "2025-06-05",
+    "tax_id": "CS-004",
+    "address": "San Miguel"
+   },
+   {
+    "vendor_name": "Import Fugaz SA",
+    "amount": 45000,
+    "date": "2025-06-10",
+    "tax_id": "",
+    "address": ""
+   },
+   {
+    "vendor_name": "Import Fugaz SA",
+    "amount": 45000,
+    "date": "2025-06-25",
+    "tax_id": "",
+    "address": ""
+   }
+  ]
+ },
+ "tax_haven": {
+  "records": [
+   {
+    "vendor_name": "Proveedor Local SA",
+    "amount": 20000,
+    "jurisdiction": "El Salvador",
+    "date": "2025-02-01"
+   },
+   {
+    "vendor_name": "Distribuidora Regional",
+    "amount": 15000,
+    "jurisdiction": "Guatemala",
+    "date": "2025-03-01"
+   },
+   {
+    "vendor_name": "Holding Internacional SA",
+    "amount": 45000,
+    "jurisdiction": "Panamá",
+    "date": "2025-04-01"
+   },
+   {
+    "vendor_name": "Servicios Offshore Ltd",
+    "amount": 60000,
+    "jurisdiction": "Islas Caimán",
+    "date": "2025-05-01"
+   },
+   {
+    "vendor_name": "Consultora Global",
+    "amount": 10000,
+    "jurisdiction": "Estados Unidos",
+    "date": "2025-05-15"
+   },
+   {
+    "vendor_name": "Trading International Corp",
+    "amount": 35000,
+    "jurisdiction": "Islas Vírgenes Británicas",
+    "date": "2025-06-01"
+   }
+  ]
+ },
+ "dte_validation": {
+  "records": [
+   {
+    "identificacion": {
+     "version": 2,
+     "ambiente": "01",
+     "tipoDte": "01",
+     "numeroControl": "DTE-01-M001P001-000000000000001",
+     "codigoGeneracion": "AD8AD8E3-04FC-48AA-8098-86D1DAB1F5BF",
+     "tipoModelo": 1,
+     "tipoOperacion": 1,
+     "tipoContingencia": null,
+     "motivoContin": null,
+     "fecEmi": "2026-03-01",
+     "horEmi": "10:10:00",
+     "tipoMoneda": "USD"
+    },
+    "documentoRelacionado": null,
+    "emisor": {
+     "nit": "06140101901012",
+     "nrc": "123456",
+     "nombre": "Comercial Demo SA de CV",
+     "codActividad": "47190",
+     "descActividad": "Venta al por menor de otros productos en establecimientos no especializados",
+     "nombreComercial": "Comercial Demo",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Colonia Escalon, Calle Principal, Local 12, San Salvador"
+     },
+     "telefono": "22345678",
+     "correo": "contacto@comercialdemo.com.sv",
+     "codEstable": "0001",
+     "codPuntoVenta": "0001"
+    },
+    "receptor": {
+     "tipoDocumento": "36",
+     "numDocumento": "06140203990012",
+     "nrc": "654321",
+     "nombre": "Distribuidora Ejemplo SA de CV",
+     "codActividad": "46900",
+     "descActividad": "Venta al por mayor no especializada",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Boulevard Los Proceres, Edificio Torre Azul, Nivel 3, San Salvador"
+     },
+     "telefono": "22981234",
+     "correo": "compras@distribuidoraejemplo.com.sv"
+    },
+    "otrosDocumentos": null,
+    "ventaTercero": null,
+    "cuerpoDocumento": [
+     {
+      "numItem": 1,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 10,
+      "codigo": "SERV-AUD-01",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Servicio de auditoria de sistemas - Modulo 1",
+      "precioUni": 100,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 1000,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     },
+     {
+      "numItem": 2,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 5,
+      "codigo": "LIC-SOFT-02",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Licencia de software - soporte anual",
+      "precioUni": 200,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 1000,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     }
+    ],
+    "resumen": {
+     "totalNoSuj": 0,
+     "totalExenta": 0,
+     "totalGravada": 2000,
+     "subTotalVentas": 2000,
+     "descuNoSuj": 0,
+     "descuExenta": 0,
+     "descuGravada": 0,
+     "porcentajeDescuento": 0,
+     "totalDescu": 0,
+     "tributos": [
+      {
+       "codigo": "20",
+       "descripcion": "Impuesto al Valor Agregado 13%",
+       "valor": 260
+      }
+     ],
+     "subTotal": 2000,
+     "ivaRete": 0,
+     "montoTotalOperacion": 2260,
+     "totalNoGravado": 0,
+     "totalPagar": 2260,
+     "totalLetras": "DOS MIL DOSCIENTOS SESENTA 00/100 DOLARES",
+     "totalIva": 260,
+     "saldoFavor": 0,
+     "condicionOperacion": 1,
+     "pagos": [
+      {
+       "codigo": "01",
+       "montoPago": 2260,
+       "referencia": null,
+       "plazo": null,
+       "periodo": null
+      }
+     ],
+     "numPagoElectronico": null,
+     "observaciones": null
+    },
+    "apendice": null,
+    "respuestaHacienda": {
+     "version": 2,
+     "estado": "PROCESADO",
+     "codigoGeneracion": "AD8AD8E3-04FC-48AA-8098-86D1DAB1F5BF",
+     "fhProcesamiento": "01/03/2026 10:15:00",
+     "codigoMsg": "001",
+     "descripcionMsg": "RECIBIDO",
+     "observaciones": null
+    },
+    "selloRecibido": "20269713BF5487CD496CA71F1261285F4A6CTO01",
+    "firmaElectronica": "eyJhbGciOiJSUzUxMiJ9.eyJpZGVudGlmaWNhY2lvbiI6eyJ2ZXJzaW9uIjoyLCJhbWJpZW50ZSI6IjAxIiwidGlwb0R0ZSI6IjAxIiwibnVtZXJvQ29udHJvbCI6IkRURS0wMS1NMDAxUDAwMS0wMDAwMDAwMDAwMDAwMDEiLCJjb2RpZ29HZW5lcmFjaW9uIjoiQUQ4QUQ4RTMtMDRGQy00OEFBLTgwOTgtODZEMURBQjFGNUJGIiwidGlwb01vZGVsbyI6MSwidGlwb09wZXJhY2lvbiI6MSwidGlwb0NvbnRpbmdlbmNpYSI6bnVsbCwibW90aXZvQ29udGluIjpudWxsLCJmZWNFbWkiOiIyMDI2LTAzLTAxIiwiaG9yRW1pIjoiMTA6MTA6MDAiLCJ0aXBvTW9uZWRhIjoiVVNEIn0sImRvY3VtZW50b1JlbGFjaW9uYWRvIjpudWxsLCJlbWlzb3IiOnsibml0IjoiMDYxNDAxMDE5MDEwMTIiLCJucmMiOiIxMjM0NTYiLCJub21icmUiOiJDb21lcmNpYWwgRGVtbyBTQSBkZSBDViIsImNvZEFjdGl2aWRhZCI6IjQ3MTkwIiwiZGVzY0FjdGl2aWRhZCI6IlZlbnRhIGFsIHBvciBtZW5vciBkZSBvdHJvcyBwcm9kdWN0b3MgZW4gZXN0YWJsZWNpbWllbnRvcyBubyBlc3BlY2lhbGl6YWRvcyIsIm5vbWJyZUNvbWVyY2lhbCI6IkNvbWVyY2lhbCBEZW1vIiwiZGlyZWNjaW9uIjp7ImRlcGFydGFtZW50byI6IjA2IiwibXVuaWNpcGlvIjoiMjMiLCJkaXN0cml0byI6IjE0MDEiLCJjb21wbGVtZW50byI6IkNvbG9uaWEgRXNjYWxvbiwgQ2FsbGUgUHJpbmNpcGFsLCBMb2NhbCAxMiwgU2FuIFNhbHZhZG9yIn0sInRlbGVmb25vIjoiMjIzNDU2NzgiLCJjb3JyZW8iOiJjb250YWN0b0Bjb21lcmNpYWxkZW1vLmNvbS5zdiIsImNvZEVzdGFibGUiOiIwMDAxIiwiY29kUHVudG9WZW50YSI6IjAwMDEifSwicmVjZXB0b3IiOnsidGlwb0RvY3VtZW50byI6IjM2IiwibnVtRG9jdW1lbnRvIjoiMDYxNDAyMDM5OTAwMTIiLCJucmMiOiI2NTQzMjEiLCJub21icmUiOiJEaXN0cmlidWlkb3JhIEVqZW1wbG8gU0EgZGUgQ1YiLCJjb2RBY3RpdmlkYWQiOiI0NjkwMCIsImRlc2NBY3RpdmlkYWQiOiJWZW50YSBhbCBwb3IgbWF5b3Igbm8gZXNwZWNpYWxpemFkYSIsImRpcmVjY2lvbiI6eyJkZXBhcnRhbWVudG8iOiIwNiIsIm11bmljaXBpbyI6IjIzIiwiZGlzdHJpdG8iOiIxNDAxIiwiY29tcGxlbWVudG8iOiJCb3VsZXZhcmQgTG9zIFByb2NlcmVzLCBFZGlmaWNpbyBUb3JyZSBBenVsLCBOaXZlbCAzLCBTYW4gU2FsdmFkb3IifSwidGVsZWZvbm8iOiIyMjk4MTIzNCIsImNvcnJlbyI6ImNvbXByYXNAZGlzdHJpYnVpZG9yYWVqZW1wbG8uY29tLnN2In0sIm90cm9zRG9jdW1lbnRvcyI6bnVsbCwidmVudGFUZXJjZXJvIjpudWxsLCJjdWVycG9Eb2N1bWVudG8iOlt7Im51bUl0ZW0iOjEsInRpcG9JdGVtIjoxLCJudW1lcm9Eb2N1bWVudG8iOm51bGwsImNhbnRpZGFkIjoxMCwiY29kaWdvIjoiU0VSVi1BVUQtMDEiLCJjb2RUcmlidXRvIjpudWxsLCJ1bmlNZWRpZGEiOjU5LCJkZXNjcmlwY2lvbiI6IlNlcnZpY2lvIGRlIGF1ZGl0b3JpYSBkZSBzaXN0ZW1hcyAtIE1vZHVsbyAxIiwicHJlY2lvVW5pIjoxMDAuMCwibW9udG9EZXNjdSI6MCwidmVudGFOb1N1aiI6MCwidmVudGFFeGVudGEiOjAsInZlbnRhR3JhdmFkYSI6MTAwMC4wLCJ0cmlidXRvcyI6WyIyMCJdLCJwc3YiOjAsIm5vR3JhdmFkbyI6MCwiaXZhSXRlbSI6MH0seyJudW1JdGVtIjoyLCJ0aXBvSXRlbSI6MSwibnVtZXJvRG9jdW1lbnRvIjpudWxsLCJjYW50aWRhZCI6NSwiY29kaWdvIjoiTElDLVNPRlQtMDIiLCJjb2RUcmlidXRvIjpudWxsLCJ1bmlNZWRpZGEiOjU5LCJkZXNjcmlwY2lvbiI6IkxpY2VuY2lhIGRlIHNvZnR3YXJlIC0gc29wb3J0ZSBhbnVhbCIsInByZWNpb1VuaSI6MjAwLjAsIm1vbnRvRGVzY3UiOjAsInZlbnRhTm9TdWoiOjAsInZlbnRhRXhlbnRhIjowLCJ2ZW50YUdyYXZhZGEiOjEwMDAuMCwidHJpYnV0b3MiOlsiMjAiXSwicHN2IjowLCJub0dyYXZhZG8iOjAsIml2YUl0ZW0iOjB9XSwicmVzdW1lbiI6eyJ0b3RhbE5vU3VqIjowLCJ0b3RhbEV4ZW50YSI6MCwidG90YWxHcmF2YWRhIjoyMDAwLjAsInN1YlRvdGFsVmVudGFzIjoyMDAwLjAsImRlc2N1Tm9TdWoiOjAsImRlc2N1RXhlbnRhIjowLCJkZXNjdUdyYXZhZGEiOjAsInBvcmNlbnRhamVEZXNjdWVudG8iOjAsInRvdGFsRGVzY3UiOjAsInRyaWJ1dG9zIjpbeyJjb2RpZ28iOiIyMCIsImRlc2NyaXBjaW9uIjoiSW1wdWVzdG8gYWwgVmFsb3IgQWdyZWdhZG8gMTMlIiwidmFsb3IiOjI2MC4wfV0sInN1YlRvdGFsIjoyMDAwLjAsIml2YVJldGUiOjAsIm1vbnRvVG90YWxPcGVyYWNpb24iOjIyNjAuMCwidG90YWxOb0dyYXZhZG8iOjAsInRvdGFsUGFnYXIiOjIyNjAuMCwidG90YWxMZXRyYXMiOiJET1MgTUlMIERPU0NJRU5UT1MgU0VTRU5UQSAwMC8xMDAgRE9MQVJFUyIsInRvdGFsSXZhIjoyNjAuMCwic2FsZG9GYXZvciI6MCwiY29uZGljaW9uT3BlcmFjaW9uIjoxLCJwYWdvcyI6W3siY29kaWdvIjoiMDEiLCJtb250b1BhZ28iOjIyNjAuMCwicmVmZXJlbmNpYSI6bnVsbCwicGxhem8iOm51bGwsInBlcmlvZG8iOm51bGx9XSwibnVtUGFnb0VsZWN0cm9uaWNvIjpudWxsLCJvYnNlcnZhY2lvbmVzIjpudWxsfSwiYXBlbmRpY2UiOm51bGx9.y3M1S8yhlI0Uzi7QxGZvzbpkOWUnADdJGnTj6f8NhsSIuMCK9RDn4SeZuzsTVX2fQ0NzXErWj__bsWqMfDK3jw"
+   },
+   {
+    "identificacion": {
+     "version": 2,
+     "ambiente": "01",
+     "tipoDte": "01",
+     "numeroControl": "DTE-01-M001P001-000000000000003",
+     "codigoGeneracion": "21D44A8C-C107-45F0-B3E9-56430969259E",
+     "tipoModelo": 1,
+     "tipoOperacion": 1,
+     "tipoContingencia": null,
+     "motivoContin": null,
+     "fecEmi": "2026-03-02",
+     "horEmi": "09:40:00",
+     "tipoMoneda": "USD"
+    },
+    "documentoRelacionado": null,
+    "emisor": {
+     "nit": "06140101901012",
+     "nrc": "123456",
+     "nombre": "Comercial Demo SA de CV",
+     "codActividad": "47190",
+     "descActividad": "Venta al por menor de otros productos en establecimientos no especializados",
+     "nombreComercial": "Comercial Demo",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Colonia Escalon, Calle Principal, Local 12, San Salvador"
+     },
+     "telefono": "22345678",
+     "correo": "contacto@comercialdemo.com.sv",
+     "codEstable": "0001",
+     "codPuntoVenta": "0001"
+    },
+    "receptor": {
+     "tipoDocumento": "36",
+     "numDocumento": "01020304950018",
+     "nrc": "789012",
+     "nombre": "Inversiones Ficticias SA de CV",
+     "codActividad": "41001",
+     "descActividad": "Construccion de edificios residenciales",
+     "direccion": {
+      "departamento": "14",
+      "municipio": "02",
+      "distrito": "0203",
+      "complemento": "Km 12 Carretera a Santa Ana, Bodega 4, Santa Ana"
+     },
+     "telefono": "24451122",
+     "correo": "finanzas@inversionesficticias.com.sv"
+    },
+    "otrosDocumentos": null,
+    "ventaTercero": null,
+    "cuerpoDocumento": [
+     {
+      "numItem": 1,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 3,
+      "codigo": "SERV-CONS-03",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Consultoria de procesos administrativos",
+      "precioUni": 500,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 1500,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     }
+    ],
+    "resumen": {
+     "totalNoSuj": 0,
+     "totalExenta": 0,
+     "totalGravada": 1500,
+     "subTotalVentas": 1500,
+     "descuNoSuj": 0,
+     "descuExenta": 0,
+     "descuGravada": 0,
+     "porcentajeDescuento": 0,
+     "totalDescu": 0,
+     "tributos": [
+      {
+       "codigo": "20",
+       "descripcion": "Impuesto al Valor Agregado 13%",
+       "valor": 195
+      }
+     ],
+     "subTotal": 1500,
+     "ivaRete": 0,
+     "montoTotalOperacion": 1695,
+     "totalNoGravado": 0,
+     "totalPagar": 1695,
+     "totalLetras": "MIL SEISCIENTOS NOVENTA Y CINCO 00/100 DOLARES",
+     "totalIva": 195,
+     "saldoFavor": 0,
+     "condicionOperacion": 1,
+     "pagos": [
+      {
+       "codigo": "01",
+       "montoPago": 1695,
+       "referencia": null,
+       "plazo": null,
+       "periodo": null
+      }
+     ],
+     "numPagoElectronico": null,
+     "observaciones": null
+    },
+    "apendice": null,
+    "respuestaHacienda": {
+     "version": 2,
+     "estado": "PROCESADO",
+     "codigoGeneracion": "21D44A8C-C107-45F0-B3E9-56430969259E",
+     "fhProcesamiento": "02/03/2026 09:45:10",
+     "codigoMsg": "001",
+     "descripcionMsg": "RECIBIDO",
+     "observaciones": null
+    },
+    "selloRecibido": "2026784B3A9F1C2D8E6B0A5F4D7C1E9B2A3F5C7D",
+    "firmaElectronica": "eyJhbGciOiJSUzUxMiJ9.eyJpZGVudGlmaWNhY2lvbiI6eyJ2ZXJzaW9uIjoyLCJhbWJpZW50ZSI6IjAxIiwidGlwb0R0ZSI6IjAxIiwibnVtZXJvQ29udHJvbCI6IkRURS0wMS1NMDAxUDAwMS0wMDAwMDAwMDAwMDAwMDMiLCJjb2RpZ29HZW5lcmFjaW9uIjoiMjFENDRBOEMtQzEwNy00NUYwLUIzRTktNTY0MzA5NjkyNTlFIiwidGlwb01vZGVsbyI6MSwidGlwb09wZXJhY2lvbiI6MSwidGlwb0NvbnRpbmdlbmNpYSI6bnVsbCwibW90aXZvQ29udGluIjpudWxsLCJmZWNFbWkiOiIyMDI2LTAzLTAyIiwiaG9yRW1pIjoiMDk6NDA6MDAiLCJ0aXBvTW9uZWRhIjoiVVNEIn0sImRvY3VtZW50b1JlbGFjaW9uYWRvIjpudWxsLCJlbWlzb3IiOnsibml0IjoiMDYxNDAxMDE5MDEwMTIiLCJucmMiOiIxMjM0NTYiLCJub21icmUiOiJDb21lcmNpYWwgRGVtbyBTQSBkZSBDViIsImNvZEFjdGl2aWRhZCI6IjQ3MTkwIiwiZGVzY0FjdGl2aWRhZCI6IlZlbnRhIGFsIHBvciBtZW5vciBkZSBvdHJvcyBwcm9kdWN0b3MgZW4gZXN0YWJsZWNpbWllbnRvcyBubyBlc3BlY2lhbGl6YWRvcyIsIm5vbWJyZUNvbWVyY2lhbCI6IkNvbWVyY2lhbCBEZW1vIiwiZGlyZWNjaW9uIjp7ImRlcGFydGFtZW50byI6IjA2IiwibXVuaWNpcGlvIjoiMjMiLCJkaXN0cml0byI6IjE0MDEiLCJjb21wbGVtZW50byI6IkNvbG9uaWEgRXNjYWxvbiwgQ2FsbGUgUHJpbmNpcGFsLCBMb2NhbCAxMiwgU2FuIFNhbHZhZG9yIn0sInRlbGVmb25vIjoiMjIzNDU2NzgiLCJjb3JyZW8iOiJjb250YWN0b0Bjb21lcmNpYWxkZW1vLmNvbS5zdiIsImNvZEVzdGFibGUiOiIwMDAxIiwiY29kUHVudG9WZW50YSI6IjAwMDEifSwicmVjZXB0b3IiOnsidGlwb0RvY3VtZW50byI6IjM2IiwibnVtRG9jdW1lbnRvIjoiMDEwMjAzMDQ5NTAwMTgiLCJucmMiOiI3ODkwMTIiLCJub21icmUiOiJJbnZlcnNpb25lcyBGaWN0aWNpYXMgU0EgZGUgQ1YiLCJjb2RBY3RpdmlkYWQiOiI0MTAwMSIsImRlc2NBY3RpdmlkYWQiOiJDb25zdHJ1Y2Npb24gZGUgZWRpZmljaW9zIHJlc2lkZW5jaWFsZXMiLCJkaXJlY2Npb24iOnsiZGVwYXJ0YW1lbnRvIjoiMTQiLCJtdW5pY2lwaW8iOiIwMiIsImRpc3RyaXRvIjoiMDIwMyIsImNvbXBsZW1lbnRvIjoiS20gMTIgQ2FycmV0ZXJhIGEgU2FudGEgQW5hLCBCb2RlZ2EgNCwgU2FudGEgQW5hIn0sInRlbGVmb25vIjoiMjQ0NTExMjIiLCJjb3JyZW8iOiJmaW5hbnphc0BpbnZlcnNpb25lc2ZpY3RpY2lhcy5jb20uc3YifSwib3Ryb3NEb2N1bWVudG9zIjpudWxsLCJ2ZW50YVRlcmNlcm8iOm51bGwsImN1ZXJwb0RvY3VtZW50byI6W3sibnVtSXRlbSI6MSwidGlwb0l0ZW0iOjEsIm51bWVyb0RvY3VtZW50byI6bnVsbCwiY2FudGlkYWQiOjMsImNvZGlnbyI6IlNFUlYtQ09OUy0wMyIsImNvZFRyaWJ1dG8iOm51bGwsInVuaU1lZGlkYSI6NTksImRlc2NyaXBjaW9uIjoiQ29uc3VsdG9yaWEgZGUgcHJvY2Vzb3MgYWRtaW5pc3RyYXRpdm9zIiwicHJlY2lvVW5pIjo1MDAuMCwibW9udG9EZXNjdSI6MCwidmVudGFOb1N1aiI6MCwidmVudGFFeGVudGEiOjAsInZlbnRhR3JhdmFkYSI6MTUwMC4wLCJ0cmlidXRvcyI6WyIyMCJdLCJwc3YiOjAsIm5vR3JhdmFkbyI6MCwiaXZhSXRlbSI6MH1dLCJyZXN1bWVuIjp7InRvdGFsTm9TdWoiOjAsInRvdGFsRXhlbnRhIjowLCJ0b3RhbEdyYXZhZGEiOjE1MDAuMCwic3ViVG90YWxWZW50YXMiOjE1MDAuMCwiZGVzY3VOb1N1aiI6MCwiZGVzY3VFeGVudGEiOjAsImRlc2N1R3JhdmFkYSI6MCwicG9yY2VudGFqZURlc2N1ZW50byI6MCwidG90YWxEZXNjdSI6MCwidHJpYnV0b3MiOlt7ImNvZGlnbyI6IjIwIiwiZGVzY3JpcGNpb24iOiJJbXB1ZXN0byBhbCBWYWxvciBBZ3JlZ2FkbyAxMyUiLCJ2YWxvciI6MTk1LjB9XSwic3ViVG90YWwiOjE1MDAuMCwiaXZhUmV0ZSI6MCwibW9udG9Ub3RhbE9wZXJhY2lvbiI6MTY5NS4wLCJ0b3RhbE5vR3JhdmFkbyI6MCwidG90YWxQYWdhciI6MTY5NS4wLCJ0b3RhbExldHJhcyI6Ik1JTCBTRUlTQ0lFTlRPUyBOT1ZFTlRBIFkgQ0lOQ08gMDAvMTAwIERPTEFSRVMiLCJ0b3RhbEl2YSI6MTk1LjAsInNhbGRvRmF2b3IiOjAsImNvbmRpY2lvbk9wZXJhY2lvbiI6MSwicGFnb3MiOlt7ImNvZGlnbyI6IjAxIiwibW9udG9QYWdvIjoxNjk1LjAsInJlZmVyZW5jaWEiOm51bGwsInBsYXpvIjpudWxsLCJwZXJpb2RvIjpudWxsfV0sIm51bVBhZ29FbGVjdHJvbmljbyI6bnVsbCwib2JzZXJ2YWNpb25lcyI6bnVsbH0sImFwZW5kaWNlIjpudWxsfQ.1nIxIQbjvGKA54zhPojtLrBzvKLDeScqLdWV33eMVScw6YSWdoEfJWb2b5t_PPq9FD_Fis4AGACI0OebLUphKA"
+   },
+   {
+    "identificacion": {
+     "version": 2,
+     "ambiente": "01",
+     "tipoDte": "01",
+     "numeroControl": "DTE-01-M001P001-000000000000004",
+     "codigoGeneracion": "BD3B6CB8-8744-45E8-B633-58A55C2C60BC",
+     "tipoModelo": 1,
+     "tipoOperacion": 1,
+     "tipoContingencia": null,
+     "motivoContin": null,
+     "fecEmi": "2026-03-03",
+     "horEmi": "16:20:00",
+     "tipoMoneda": "USD"
+    },
+    "documentoRelacionado": null,
+    "emisor": {
+     "nit": "06140101901012",
+     "nrc": "123456",
+     "nombre": "Comercial Demo SA de CV",
+     "codActividad": "47190",
+     "descActividad": "Venta al por menor de otros productos en establecimientos no especializados",
+     "nombreComercial": "Comercial Demo",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Colonia Escalon, Calle Principal, Local 12, San Salvador"
+     },
+     "telefono": "22345678",
+     "correo": "contacto@comercialdemo.com.sv",
+     "codEstable": "0001",
+     "codPuntoVenta": "0001"
+    },
+    "receptor": {
+     "tipoDocumento": "36",
+     "numDocumento": "05030607880025",
+     "nrc": "345678",
+     "nombre": "Servicios Modelo SA de CV",
+     "codActividad": "62010",
+     "descActividad": "Actividades de programacion informatica",
+     "direccion": {
+      "departamento": "05",
+      "municipio": "11",
+      "distrito": "0508",
+      "complemento": "Calle El Progreso #45, San Miguel"
+     },
+     "telefono": "26612233",
+     "correo": "administracion@serviciosmodelo.com.sv"
+    },
+    "otrosDocumentos": null,
+    "ventaTercero": null,
+    "cuerpoDocumento": [
+     {
+      "numItem": 1,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 8,
+      "codigo": "SERV-SOP-04",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Soporte tecnico mensual",
+      "precioUni": 75,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 600,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     }
+    ],
+    "resumen": {
+     "totalNoSuj": 0,
+     "totalExenta": 0,
+     "totalGravada": 600,
+     "subTotalVentas": 600,
+     "descuNoSuj": 0,
+     "descuExenta": 0,
+     "descuGravada": 0,
+     "porcentajeDescuento": 0,
+     "totalDescu": 0,
+     "tributos": [
+      {
+       "codigo": "20",
+       "descripcion": "Impuesto al Valor Agregado 13%",
+       "valor": 78
+      }
+     ],
+     "subTotal": 600,
+     "ivaRete": 0,
+     "montoTotalOperacion": 678,
+     "totalNoGravado": 0,
+     "totalPagar": 678,
+     "totalLetras": "SEISCIENTOS SETENTA Y OCHO 00/100 DOLARES",
+     "totalIva": 78,
+     "saldoFavor": 0,
+     "condicionOperacion": 1,
+     "pagos": [
+      {
+       "codigo": "01",
+       "montoPago": 678,
+       "referencia": null,
+       "plazo": null,
+       "periodo": null
+      }
+     ],
+     "numPagoElectronico": null,
+     "observaciones": null
+    },
+    "apendice": null
+   },
+   {
+    "identificacion": {
+     "version": 2,
+     "ambiente": "00",
+     "tipoDte": "01",
+     "numeroControl": "DTE-01-M001P001-000000000000005",
+     "codigoGeneracion": "AD8AD8E3-04FC-48AA-8098-86D1DAB1F5BF",
+     "tipoModelo": 1,
+     "tipoOperacion": 1,
+     "tipoContingencia": null,
+     "motivoContin": null,
+     "fecEmi": "2026-03-01",
+     "horEmi": "10:10:00",
+     "tipoMoneda": "USD"
+    },
+    "documentoRelacionado": null,
+    "emisor": {
+     "nit": "06140101901012",
+     "nrc": "123456",
+     "nombre": "Comercial Demo SA de CV",
+     "codActividad": "47190",
+     "descActividad": "Venta al por menor de otros productos en establecimientos no especializados",
+     "nombreComercial": "Comercial Demo",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Colonia Escalon, Calle Principal, Local 12, San Salvador"
+     },
+     "telefono": "22345678",
+     "correo": "contacto@comercialdemo.com.sv",
+     "codEstable": "0001",
+     "codPuntoVenta": "0001"
+    },
+    "receptor": {
+     "tipoDocumento": "36",
+     "numDocumento": "06140203990012",
+     "nrc": "654321",
+     "nombre": "Distribuidora Ejemplo SA de CV",
+     "codActividad": "46900",
+     "descActividad": "Venta al por mayor no especializada",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Boulevard Los Proceres, Edificio Torre Azul, Nivel 3, San Salvador"
+     },
+     "telefono": "22981234",
+     "correo": "compras@distribuidoraejemplo.com.sv"
+    },
+    "otrosDocumentos": null,
+    "ventaTercero": null,
+    "cuerpoDocumento": [
+     {
+      "numItem": 1,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 10,
+      "codigo": "SERV-AUD-01",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Servicio de auditoria de sistemas - Modulo 1",
+      "precioUni": 100,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 1000,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     },
+     {
+      "numItem": 2,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 5,
+      "codigo": "LIC-SOFT-02",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Licencia de software - soporte anual",
+      "precioUni": 200,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 1000,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     }
+    ],
+    "resumen": {
+     "totalNoSuj": 0,
+     "totalExenta": 0,
+     "totalGravada": 2000,
+     "subTotalVentas": 2000,
+     "descuNoSuj": 0,
+     "descuExenta": 0,
+     "descuGravada": 0,
+     "porcentajeDescuento": 0,
+     "totalDescu": 0,
+     "tributos": [
+      {
+       "codigo": "20",
+       "descripcion": "Impuesto al Valor Agregado 13%",
+       "valor": 260
+      }
+     ],
+     "subTotal": 2000,
+     "ivaRete": 0,
+     "montoTotalOperacion": 2260,
+     "totalNoGravado": 0,
+     "totalPagar": 2260,
+     "totalLetras": "DOS MIL DOSCIENTOS SESENTA 00/100 DOLARES",
+     "totalIva": 260,
+     "saldoFavor": 0,
+     "condicionOperacion": 1,
+     "pagos": [
+      {
+       "codigo": "01",
+       "montoPago": 2260,
+       "referencia": null,
+       "plazo": null,
+       "periodo": null
+      }
+     ],
+     "numPagoElectronico": null,
+     "observaciones": null
+    },
+    "apendice": null,
+    "respuestaHacienda": {
+     "version": 2,
+     "estado": "PROCESADO",
+     "codigoGeneracion": "AD8AD8E3-04FC-48AA-8098-86D1DAB1F5BF",
+     "fhProcesamiento": "01/03/2026 10:22:47",
+     "codigoMsg": "001",
+     "descripcionMsg": "RECIBIDO",
+     "observaciones": null
+    },
+    "selloRecibido": "2026A1E4D8C6B2F0937A5D1C8E4B6F2A0D9C7E5B",
+    "firmaElectronica": "eyJhbGciOiJSUzUxMiJ9.eyJpZGVudGlmaWNhY2lvbiI6eyJ2ZXJzaW9uIjoyLCJhbWJpZW50ZSI6IjAwIiwidGlwb0R0ZSI6IjAxIiwibnVtZXJvQ29udHJvbCI6IkRURS0wMS1NMDAxUDAwMS0wMDAwMDAwMDAwMDAwMDUiLCJjb2RpZ29HZW5lcmFjaW9uIjoiQUQ4QUQ4RTMtMDRGQy00OEFBLTgwOTgtODZEMURBQjFGNUJGIiwidGlwb01vZGVsbyI6MSwidGlwb09wZXJhY2lvbiI6MSwidGlwb0NvbnRpbmdlbmNpYSI6bnVsbCwibW90aXZvQ29udGluIjpudWxsLCJmZWNFbWkiOiIyMDI2LTAzLTAxIiwiaG9yRW1pIjoiMTA6MTA6MDAiLCJ0aXBvTW9uZWRhIjoiVVNEIn0sImRvY3VtZW50b1JlbGFjaW9uYWRvIjpudWxsLCJlbWlzb3IiOnsibml0IjoiMDYxNDAxMDE5MDEwMTIiLCJucmMiOiIxMjM0NTYiLCJub21icmUiOiJDb21lcmNpYWwgRGVtbyBTQSBkZSBDViIsImNvZEFjdGl2aWRhZCI6IjQ3MTkwIiwiZGVzY0FjdGl2aWRhZCI6IlZlbnRhIGFsIHBvciBtZW5vciBkZSBvdHJvcyBwcm9kdWN0b3MgZW4gZXN0YWJsZWNpbWllbnRvcyBubyBlc3BlY2lhbGl6YWRvcyIsIm5vbWJyZUNvbWVyY2lhbCI6IkNvbWVyY2lhbCBEZW1vIiwiZGlyZWNjaW9uIjp7ImRlcGFydGFtZW50byI6IjA2IiwibXVuaWNpcGlvIjoiMjMiLCJkaXN0cml0byI6IjE0MDEiLCJjb21wbGVtZW50byI6IkNvbG9uaWEgRXNjYWxvbiwgQ2FsbGUgUHJpbmNpcGFsLCBMb2NhbCAxMiwgU2FuIFNhbHZhZG9yIn0sInRlbGVmb25vIjoiMjIzNDU2NzgiLCJjb3JyZW8iOiJjb250YWN0b0Bjb21lcmNpYWxkZW1vLmNvbS5zdiIsImNvZEVzdGFibGUiOiIwMDAxIiwiY29kUHVudG9WZW50YSI6IjAwMDEifSwicmVjZXB0b3IiOnsidGlwb0RvY3VtZW50byI6IjM2IiwibnVtRG9jdW1lbnRvIjoiMDYxNDAyMDM5OTAwMTIiLCJucmMiOiI2NTQzMjEiLCJub21icmUiOiJEaXN0cmlidWlkb3JhIEVqZW1wbG8gU0EgZGUgQ1YiLCJjb2RBY3RpdmlkYWQiOiI0NjkwMCIsImRlc2NBY3RpdmlkYWQiOiJWZW50YSBhbCBwb3IgbWF5b3Igbm8gZXNwZWNpYWxpemFkYSIsImRpcmVjY2lvbiI6eyJkZXBhcnRhbWVudG8iOiIwNiIsIm11bmljaXBpbyI6IjIzIiwiZGlzdHJpdG8iOiIxNDAxIiwiY29tcGxlbWVudG8iOiJCb3VsZXZhcmQgTG9zIFByb2NlcmVzLCBFZGlmaWNpbyBUb3JyZSBBenVsLCBOaXZlbCAzLCBTYW4gU2FsdmFkb3IifSwidGVsZWZvbm8iOiIyMjk4MTIzNCIsImNvcnJlbyI6ImNvbXByYXNAZGlzdHJpYnVpZG9yYWVqZW1wbG8uY29tLnN2In0sIm90cm9zRG9jdW1lbnRvcyI6bnVsbCwidmVudGFUZXJjZXJvIjpudWxsLCJjdWVycG9Eb2N1bWVudG8iOlt7Im51bUl0ZW0iOjEsInRpcG9JdGVtIjoxLCJudW1lcm9Eb2N1bWVudG8iOm51bGwsImNhbnRpZGFkIjoxMCwiY29kaWdvIjoiU0VSVi1BVUQtMDEiLCJjb2RUcmlidXRvIjpudWxsLCJ1bmlNZWRpZGEiOjU5LCJkZXNjcmlwY2lvbiI6IlNlcnZpY2lvIGRlIGF1ZGl0b3JpYSBkZSBzaXN0ZW1hcyAtIE1vZHVsbyAxIiwicHJlY2lvVW5pIjoxMDAuMCwibW9udG9EZXNjdSI6MCwidmVudGFOb1N1aiI6MCwidmVudGFFeGVudGEiOjAsInZlbnRhR3JhdmFkYSI6MTAwMC4wLCJ0cmlidXRvcyI6WyIyMCJdLCJwc3YiOjAsIm5vR3JhdmFkbyI6MCwiaXZhSXRlbSI6MH0seyJudW1JdGVtIjoyLCJ0aXBvSXRlbSI6MSwibnVtZXJvRG9jdW1lbnRvIjpudWxsLCJjYW50aWRhZCI6NSwiY29kaWdvIjoiTElDLVNPRlQtMDIiLCJjb2RUcmlidXRvIjpudWxsLCJ1bmlNZWRpZGEiOjU5LCJkZXNjcmlwY2lvbiI6IkxpY2VuY2lhIGRlIHNvZnR3YXJlIC0gc29wb3J0ZSBhbnVhbCIsInByZWNpb1VuaSI6MjAwLjAsIm1vbnRvRGVzY3UiOjAsInZlbnRhTm9TdWoiOjAsInZlbnRhRXhlbnRhIjowLCJ2ZW50YUdyYXZhZGEiOjEwMDAuMCwidHJpYnV0b3MiOlsiMjAiXSwicHN2IjowLCJub0dyYXZhZG8iOjAsIml2YUl0ZW0iOjB9XSwicmVzdW1lbiI6eyJ0b3RhbE5vU3VqIjowLCJ0b3RhbEV4ZW50YSI6MCwidG90YWxHcmF2YWRhIjoyMDAwLjAsInN1YlRvdGFsVmVudGFzIjoyMDAwLjAsImRlc2N1Tm9TdWoiOjAsImRlc2N1RXhlbnRhIjowLCJkZXNjdUdyYXZhZGEiOjAsInBvcmNlbnRhamVEZXNjdWVudG8iOjAsInRvdGFsRGVzY3UiOjAsInRyaWJ1dG9zIjpbeyJjb2RpZ28iOiIyMCIsImRlc2NyaXBjaW9uIjoiSW1wdWVzdG8gYWwgVmFsb3IgQWdyZWdhZG8gMTMlIiwidmFsb3IiOjI2MC4wfV0sInN1YlRvdGFsIjoyMDAwLjAsIml2YVJldGUiOjAsIm1vbnRvVG90YWxPcGVyYWNpb24iOjIyNjAuMCwidG90YWxOb0dyYXZhZG8iOjAsInRvdGFsUGFnYXIiOjIyNjAuMCwidG90YWxMZXRyYXMiOiJET1MgTUlMIERPU0NJRU5UT1MgU0VTRU5UQSAwMC8xMDAgRE9MQVJFUyIsInRvdGFsSXZhIjoyNjAuMCwic2FsZG9GYXZvciI6MCwiY29uZGljaW9uT3BlcmFjaW9uIjoxLCJwYWdvcyI6W3siY29kaWdvIjoiMDEiLCJtb250b1BhZ28iOjIyNjAuMCwicmVmZXJlbmNpYSI6bnVsbCwicGxhem8iOm51bGwsInBlcmlvZG8iOm51bGx9XSwibnVtUGFnb0VsZWN0cm9uaWNvIjpudWxsLCJvYnNlcnZhY2lvbmVzIjpudWxsfSwiYXBlbmRpY2UiOm51bGx9.DsaFJtSKd1wRiHbqTo0YnGw7H4nQ16cO9MBm4etpQ2hHLZvuvN1skwug8QCRR0_Ie9IgZ1lkRl7u9s76vBDpQQ"
+   },
+   {
+    "identificacion": {
+     "version": 2,
+     "ambiente": "01",
+     "tipoDte": "01",
+     "numeroControl": "DTE-01-M001P001-000000000000006",
+     "codigoGeneracion": "C8535F77-DC7C-4F4E-A8B5-10D110016362",
+     "tipoModelo": 1,
+     "tipoOperacion": 1,
+     "tipoContingencia": null,
+     "motivoContin": null,
+     "fecEmi": "2026-03-04",
+     "horEmi": "12:05:00",
+     "tipoMoneda": "USD"
+    },
+    "documentoRelacionado": null,
+    "emisor": {
+     "nit": "06140101901012",
+     "nrc": "123456",
+     "nombre": "Comercial Demo SA de CV",
+     "codActividad": "47190",
+     "descActividad": "Venta al por menor de otros productos en establecimientos no especializados",
+     "nombreComercial": "Comercial Demo",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "23",
+      "distrito": "1401",
+      "complemento": "Colonia Escalon, Calle Principal, Local 12, San Salvador"
+     },
+     "telefono": "22345678",
+     "correo": "contacto@comercialdemo.com.sv",
+     "codEstable": "0001",
+     "codPuntoVenta": "0001"
+    },
+    "receptor": {
+     "tipoDocumento": "36",
+     "numDocumento": "06149999999999",
+     "nrc": "999999",
+     "nombre": "Cliente Prueba Rechazo SA de CV",
+     "codActividad": "47190",
+     "descActividad": "Venta al por menor de productos diversos",
+     "direccion": {
+      "departamento": "06",
+      "municipio": "14",
+      "distrito": "0602",
+      "complemento": "Avenida Independencia #10, Mejicanos, San Salvador"
+     },
+     "telefono": "22110099",
+     "correo": "contacto@clienterechazo.com.sv"
+    },
+    "otrosDocumentos": null,
+    "ventaTercero": null,
+    "cuerpoDocumento": [
+     {
+      "numItem": 1,
+      "tipoItem": 1,
+      "numeroDocumento": null,
+      "cantidad": 4,
+      "codigo": "PROD-005",
+      "codTributo": null,
+      "uniMedida": 59,
+      "descripcion": "Venta de equipo de oficina",
+      "precioUni": 100,
+      "montoDescu": 0,
+      "ventaNoSuj": 0,
+      "ventaExenta": 0,
+      "ventaGravada": 400,
+      "tributos": [
+       "20"
+      ],
+      "psv": 0,
+      "noGravado": 0,
+      "ivaItem": 0
+     }
+    ],
+    "resumen": {
+     "totalNoSuj": 0,
+     "totalExenta": 0,
+     "totalGravada": 400,
+     "subTotalVentas": 400,
+     "descuNoSuj": 0,
+     "descuExenta": 0,
+     "descuGravada": 0,
+     "porcentajeDescuento": 0,
+     "totalDescu": 0,
+     "tributos": [
+      {
+       "codigo": "20",
+       "descripcion": "Impuesto al Valor Agregado 13%",
+       "valor": 52
+      }
+     ],
+     "subTotal": 400,
+     "ivaRete": 0,
+     "montoTotalOperacion": 452,
+     "totalNoGravado": 0,
+     "totalPagar": 452,
+     "totalLetras": "CUATROCIENTOS CINCUENTA Y DOS 00/100 DOLARES",
+     "totalIva": 52,
+     "saldoFavor": 0,
+     "condicionOperacion": 1,
+     "pagos": [
+      {
+       "codigo": "01",
+       "montoPago": 452,
+       "referencia": null,
+       "plazo": null,
+       "periodo": null
+      }
+     ],
+     "numPagoElectronico": null,
+     "observaciones": null
+    },
+    "apendice": null,
+    "respuestaHacienda": {
+     "version": 2,
+     "estado": "RECHAZADO",
+     "codigoGeneracion": "C8535F77-DC7C-4F4E-A8B5-10D110016362",
+     "fhProcesamiento": "04/03/2026 12:11:33",
+     "codigoMsg": "002",
+     "descripcionMsg": "RECHAZADO",
+     "observaciones": [
+      "Error en validacion de NIT del receptor"
+     ]
+    },
+    "firmaElectronica": "eyJhbGciOiJSUzUxMiJ9.eyJpZGVudGlmaWNhY2lvbiI6eyJ2ZXJzaW9uIjoyLCJhbWJpZW50ZSI6IjAxIiwidGlwb0R0ZSI6IjAxIiwibnVtZXJvQ29udHJvbCI6IkRURS0wMS1NMDAxUDAwMS0wMDAwMDAwMDAwMDAwMDYiLCJjb2RpZ29HZW5lcmFjaW9uIjoiQkQzQjZDQjgtODc0NC00NUU4LUI2MzMtNThBNTVDMkM2MEJDIiwidGlwb01vZGVsbyI6MSwidGlwb09wZXJhY2lvbiI6MSwidGlwb0NvbnRpbmdlbmNpYSI6bnVsbCwibW90aXZvQ29udGluIjpudWxsLCJmZWNFbWkiOiIyMDI2LTAzLTA0IiwiaG9yRW1pIjoiMTI6MDU6MDAiLCJ0aXBvTW9uZWRhIjoiVVNEIn0sImRvY3VtZW50b1JlbGFjaW9uYWRvIjpudWxsLCJlbWlzb3IiOnsibml0IjoiMDYxNDAxMDE5MDEwMTIiLCJucmMiOiIxMjM0NTYiLCJub21icmUiOiJDb21lcmNpYWwgRGVtbyBTQSBkZSBDViIsImNvZEFjdGl2aWRhZCI6IjQ3MTkwIiwiZGVzY0FjdGl2aWRhZCI6IlZlbnRhIGFsIHBvciBtZW5vciBkZSBvdHJvcyBwcm9kdWN0b3MgZW4gZXN0YWJsZWNpbWllbnRvcyBubyBlc3BlY2lhbGl6YWRvcyIsIm5vbWJyZUNvbWVyY2lhbCI6IkNvbWVyY2lhbCBEZW1vIiwiZGlyZWNjaW9uIjp7ImRlcGFydGFtZW50byI6IjA2IiwibXVuaWNpcGlvIjoiMjMiLCJkaXN0cml0byI6IjE0MDEiLCJjb21wbGVtZW50byI6IkNvbG9uaWEgRXNjYWxvbiwgQ2FsbGUgUHJpbmNpcGFsLCBMb2NhbCAxMiwgU2FuIFNhbHZhZG9yIn0sInRlbGVmb25vIjoiMjIzNDU2NzgiLCJjb3JyZW8iOiJjb250YWN0b0Bjb21lcmNpYWxkZW1vLmNvbS5zdiIsImNvZEVzdGFibGUiOiIwMDAxIiwiY29kUHVudG9WZW50YSI6IjAwMDEifSwicmVjZXB0b3IiOnsidGlwb0RvY3VtZW50byI6IjM2IiwibnVtRG9jdW1lbnRvIjoiMDYxNDk5OTk5OTk5OTkiLCJucmMiOiI5OTk5OTkiLCJub21icmUiOiJDbGllbnRlIFBydWViYSBSZWNoYXpvIFNBIGRlIENWIiwiY29kQWN0aXZpZGFkIjoiNDcxOTAiLCJkZXNjQWN0aXZpZGFkIjoiVmVudGEgYWwgcG9yIG1lbm9yIGRlIHByb2R1Y3RvcyBkaXZlcnNvcyIsImRpcmVjY2lvbiI6eyJkZXBhcnRhbWVudG8iOiIwNiIsIm11bmljaXBpbyI6IjE0IiwiZGlzdHJpdG8iOiIwNjAyIiwiY29tcGxlbWVudG8iOiJBdmVuaWRhIEluZGVwZW5kZW5jaWEgIzEwLCBNZWppY2Fub3MsIFNhbiBTYWx2YWRvciJ9LCJ0ZWxlZm9ubyI6IjIyMTEwMDk5IiwiY29ycmVvIjoiY29udGFjdG9AY2xpZW50ZXJlY2hhem8uY29tLnN2In0sIm90cm9zRG9jdW1lbnRvcyI6bnVsbCwidmVudGFUZXJjZXJvIjpudWxsLCJjdWVycG9Eb2N1bWVudG8iOlt7Im51bUl0ZW0iOjEsInRpcG9JdGVtIjoxLCJudW1lcm9Eb2N1bWVudG8iOm51bGwsImNhbnRpZGFkIjo0LCJjb2RpZ28iOiJQUk9ELTAwNSIsImNvZFRyaWJ1dG8iOm51bGwsInVuaU1lZGlkYSI6NTksImRlc2NyaXBjaW9uIjoiVmVudGEgZGUgZXF1aXBvIGRlIG9maWNpbmEiLCJwcmVjaW9VbmkiOjEwMC4wLCJtb250b0Rlc2N1IjowLCJ2ZW50YU5vU3VqIjowLCJ2ZW50YUV4ZW50YSI6MCwidmVudGFHcmF2YWRhIjo0MDAuMCwidHJpYnV0b3MiOlsiMjAiXSwicHN2IjowLCJub0dyYXZhZG8iOjAsIml2YUl0ZW0iOjB9XSwicmVzdW1lbiI6eyJ0b3RhbE5vU3VqIjowLCJ0b3RhbEV4ZW50YSI6MCwidG90YWxHcmF2YWRhIjo0MDAuMCwic3ViVG90YWxWZW50YXMiOjQwMC4wLCJkZXNjdU5vU3VqIjowLCJkZXNjdUV4ZW50YSI6MCwiZGVzY3VHcmF2YWRhIjowLCJwb3JjZW50YWplRGVzY3VlbnRvIjowLCJ0b3RhbERlc2N1IjowLCJ0cmlidXRvcyI6W3siY29kaWdvIjoiMjAiLCJkZXNjcmlwY2lvbiI6IkltcHVlc3RvIGFsIFZhbG9yIEFncmVnYWRvIDEzJSIsInZhbG9yIjo1Mi4wfV0sInN1YlRvdGFsIjo0MDAuMCwiaXZhUmV0ZSI6MCwibW9udG9Ub3RhbE9wZXJhY2lvbiI6NDUyLjAsInRvdGFsTm9HcmF2YWRvIjowLCJ0b3RhbFBhZ2FyIjo0NTIuMCwidG90YWxMZXRyYXMiOiJDVUFUUk9DSUVOVE9TIENJTkNVRU5UQSBZIERPUyAwMC8xMDAgRE9MQVJFUyIsInRvdGFsSXZhIjo1Mi4wLCJzYWxkb0Zhdm9yIjowLCJjb25kaWNpb25PcGVyYWNpb24iOjEsInBhZ29zIjpbeyJjb2RpZ28iOiIwMSIsIm1vbnRvUGFnbyI6NDUyLjAsInJlZmVyZW5jaWEiOm51bGwsInBsYXpvIjpudWxsLCJwZXJpb2RvIjpudWxsfV0sIm51bVBhZ29FbGVjdHJvbmljbyI6bnVsbCwib2JzZXJ2YWNpb25lcyI6bnVsbH0sImFwZW5kaWNlIjpudWxsfQ.eyEwtSfxrbVn56T4NgQsV6Eu2-E5PwU9fz0jeq8l9_pdrhNgy2H0R1adPiftjN84dNOIuAkWV4xIAcVmqlSUiQ"
+   }
+  ]
+ }
+}

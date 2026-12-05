@@ -152,11 +152,17 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
         raise ValueError("No hay documentos DTE para analizar")
 
     consultado_mh = mh_consultas is not None
-    mh_index: dict[str, dict] = {}
+    # Respuestas de Hacienda por código de generación, EN EL ORDEN en que llegaron. Si un código se repite en el lote (la prueba
+    # DUPLICATE_CODIGO_GENERACION existe justamente para eso) y se mandó una consulta por documento, cada documento recibe la suya, en orden de
+    # aparición: antes la última pisaba a las demás y un documento heredaba la respuesta (o el error) de su copia. Con una sola consulta para
+    # el código (la web consulta una vez por código distinto) todos los documentos con ese código usan esa misma; los que sobran respecto a
+    # varias consultas quedan «sin consulta» en lugar de darse por confirmados.
+    mh_index: dict[str, list[dict]] = {}
     for c in mh_consultas or []:
         code = str(c.get("codigo_generacion") or "").strip().upper() if isinstance(c, dict) else ""
         if code:
-            mh_index[code] = c
+            mh_index.setdefault(code, []).append(c)
+    mh_usadas: dict[str, int] = {}
     mh_clases = {"confirmado": 0, "adverso": 0, "no_encontrado": 0, "sin_respuesta": 0}
     mh_limpios = 0
     mh_no_encontrado: list[dict] = []
@@ -237,7 +243,13 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
 
         # ── Confirmación con la consulta pública de Hacienda (solo si se consultó) ──
         if consultado_mh:
-            consulta = mh_index.get(codigo_gen)
+            candidatas = mh_index.get(codigo_gen) or []
+            if len(candidatas) <= 1:
+                consulta = candidatas[0] if candidatas else None
+            else:
+                k = mh_usadas.get(codigo_gen, 0)
+                consulta = candidatas[k] if k < len(candidatas) else None
+                mh_usadas[codigo_gen] = k + 1
             clase = clasificar_estado(consulta.get("estado") if consulta else None)
             mh_clases[clase] += 1
             estado_mh = (consulta or {}).get("estado") or "(sin código de generación para consultar)"

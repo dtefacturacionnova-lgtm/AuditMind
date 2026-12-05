@@ -5,6 +5,7 @@ import {
   Loader2, UploadCloud, Sparkles, CheckCircle2, AlertTriangle, X, History,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { useAudit } from '@/hooks/useAudits';
 import { AnalysisResultView } from '@/components/caats/CaatsResultView';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, AUTO_RUN_ELIGIBLE_ENGINES, AUTO_RUN_ENGINE_LABELS,
@@ -24,6 +25,8 @@ interface CaatsAutoRunPanelProps {
 // backend solo clasifica y persiste, ver caats-auto-run.service.ts.
 export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
   const history = useCaatsHistory(auditId);
+  // El cierre del Diario Mayor es el fin del período examinado de esta auditoría (dato real), no la última fecha del archivo.
+  const audit = useAudit(auditId);
   const classify = useClassifySpreadsheet(auditId);
   const persist = useCreateCaatsAutoRun(auditId);
 
@@ -116,6 +119,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
     try {
       const { payload, savedMapping } = buildCaatsRunPayload({
         engine, rows: parsed.rows, fieldMapping, benfordColumn, anomalyColumns,
+        closingDate: audit.data?.auditPeriodEnd?.slice(0, 10) || undefined,
       });
       const data = await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload);
       setResult(data);

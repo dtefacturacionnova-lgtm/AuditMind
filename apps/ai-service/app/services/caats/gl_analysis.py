@@ -40,6 +40,7 @@ def analyze_gl(
     time_field: str = "time",
     round_threshold: float = 1000.0,
     end_of_period_days: int = 3,
+    closing_date: str | None = None,
     business_hours_start: int = 7,
     business_hours_end: int = 19,
 ) -> GLReport:
@@ -87,10 +88,20 @@ def analyze_gl(
 
     # ─────────────────────────────────────────────────────────────────────────
     # TEST 2 — End-of-period entries (últimos días del período)
+    # El cierre del período es un DATO REAL (la fecha de fin del período examinado de la auditoría, o la que el auditor indique), no la fecha
+    # más reciente del propio archivo: con esa, el último asiento SIEMPRE caía «en los últimos días del período» y el hallazgo saltaba
+    # en cualquier archivo. Sin fecha de cierre la prueba no se evalúa y el resumen lo dice.
     # ─────────────────────────────────────────────────────────────────────────
-    if not df["_date"].isna().all():
-        max_date = df["_date"].max()
-        eop_mask = df["_date"] >= (max_date - pd.Timedelta(days=end_of_period_days))
+    closing_ts = None
+    closing_note = None
+    if closing_date:
+        closing_ts = pd.to_datetime(closing_date, errors="coerce")
+        if pd.isna(closing_ts):
+            raise ValueError(f"La fecha de cierre del período «{closing_date}» no es una fecha válida (use AAAA-MM-DD)")
+    if closing_ts is None:
+        closing_note = "No evaluado: falta la fecha de cierre del período (indíquela para revisar los asientos de los últimos días)."
+    elif not df["_date"].isna().all():
+        eop_mask = (df["_date"] >= (closing_ts - pd.Timedelta(days=end_of_period_days))) & (df["_date"] <= closing_ts + pd.Timedelta(days=1) - pd.Timedelta(seconds=1))
         eop_entries = df[eop_mask]
         if len(eop_entries) > 0:
             eop_amount = float(eop_entries["_amount"].abs().sum())
@@ -100,8 +111,8 @@ def analyze_gl(
                 test_name="END_OF_PERIOD",
                 risk_level=risk,
                 record_count=len(eop_entries),
-                description=f"{len(eop_entries)} asientos en los últimos {end_of_period_days} días del período "
-                            f"({eop_pct_count:.1f}% del total, ${eop_amount:,.0f}). "
+                description=f"{len(eop_entries)} asientos en los últimos {end_of_period_days} días antes del cierre del período "
+                            f"({closing_ts.date().isoformat()}): {eop_pct_count:.1f}% del total, ${eop_amount:,.0f}. "
                             f"Revisar si corresponden a ajustes de cierre válidos.",
                 sample_records=eop_entries.head(10).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
             ))
@@ -195,6 +206,8 @@ def analyze_gl(
         "total_amount":    round(total_amount, 2),
         "period_start":    period_start,
         "period_end":      period_end,
+        "closing_date":    closing_ts.date().isoformat() if closing_ts is not None else None,
+        "end_of_period_note": closing_note,
         "findings_count":  len(findings),
         "high_risk_count": sum(1 for f in findings if f.risk_level in ("HIGH", "CRITICAL")),
         "risk_score":      risk_score,

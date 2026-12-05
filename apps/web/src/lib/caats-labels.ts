@@ -9,6 +9,8 @@ export const FIELD_LABELS: Record<string, string> = {
   total_amount: 'Monto Total',
   period_start: 'Inicio del Período',
   period_end: 'Fin del Período',
+  closing_date: 'Cierre del Período',
+  end_of_period_note: 'Fin de Período',
   findings_count: 'Cantidad de Hallazgos',
   high_risk_count: 'Hallazgos de Alto Riesgo',
   risk_score: 'Puntaje de Riesgo',

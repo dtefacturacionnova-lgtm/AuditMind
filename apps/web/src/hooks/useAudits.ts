@@ -12,6 +12,9 @@ export interface Audit {
   riskLevel?: string;
   startDate: string;
   endDate: string;
+  /** Período examinado (≠ fechas de ejecución): lo usa el Diario Mayor como cierre del período. */
+  auditPeriodStart?: string | null;
+  auditPeriodEnd?: string | null;
   estimatedHours: number;
   actualHours: number;
   scope?: string;

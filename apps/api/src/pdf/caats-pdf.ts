@@ -18,6 +18,7 @@ function esc(s: unknown): string {
 const FIELD_LABELS: Record<string, string> = {
   total_entries: 'Total de Asientos', total_amount: 'Monto Total',
   period_start: 'Inicio del Período', period_end: 'Fin del Período',
+  closing_date: 'Cierre del Período', end_of_period_note: 'Fin de Período',
   risk_score: 'Puntaje de Riesgo', total_invoices: 'Total de Facturas',
   vendor_count: 'Cantidad de Proveedores', total_employees: 'Total de Empleados',
   total_payroll: 'Total de Nómina', period: 'Período',

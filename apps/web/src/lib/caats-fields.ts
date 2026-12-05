@@ -304,8 +304,12 @@ export function buildCaatsRunPayload(params: {
   fieldMapping: Record<string, string>;
   benfordColumn?: string;
   anomalyColumns?: string[];
+  /** Cierre del período (AAAA-MM-DD) para «asientos de fin de período» del Diario Mayor; sin él esa prueba no se evalúa. */
+  closingDate?: string;
+  /** Proporción esperada de anomalías del motor de anomalías (0.01–0.5); sin ella el motor usa 5 %. */
+  contamination?: number;
 }): { payload: unknown; savedMapping: Pick<CaatsAnalysisValue, 'fieldMapping' | 'benfordColumn' | 'anomalyColumns'> } {
-  const { engine, rows, fieldMapping, benfordColumn, anomalyColumns } = params;
+  const { engine, rows, fieldMapping, benfordColumn, anomalyColumns, closingDate, contamination } = params;
 
   if (engine === 'benford') {
     const col = benfordColumn ?? '';
@@ -317,10 +321,13 @@ export function buildCaatsRunPayload(params: {
 
   if (engine === 'anomaly') {
     const columns = anomalyColumns ?? [];
-    return { payload: { records: rows, numeric_fields: columns }, savedMapping: { anomalyColumns: columns } };
+    return { payload: { records: rows, numeric_fields: columns, ...(contamination ? { contamination } : {}) }, savedMapping: { anomalyColumns: columns } };
   }
 
   const mapping: Record<string, string> = {};
   Object.entries(fieldMapping).forEach(([key, col]) => { if (col) mapping[key] = col; });
-  return { payload: { records: rows, field_mapping: mapping }, savedMapping: { fieldMapping: mapping } };
+  return {
+    payload: { records: rows, field_mapping: mapping, ...(engine === 'gl' && closingDate ? { closing_date: closingDate } : {}) },
+    savedMapping: { fieldMapping: mapping },
+  };
 }

@@ -63,14 +63,18 @@ def analyze_ap(
     # ─────────────────────────────────────────────────────────────────────────
     dup_cols = [c for c in [vendor_field, amount_field, invoice_no_field] if c in df.columns]
     if len(dup_cols) >= 2:
-        dups = df[df.duplicated(subset=[vendor_field, amount_field] if vendor_field in df.columns else [amount_field], keep=False)]
+        dup_subset = [vendor_field, amount_field] if vendor_field in df.columns else [amount_field]
+        dups = df[df.duplicated(subset=dup_subset, keep=False)]
         if len(dups) > 0:
+            # El impacto de un pago doble es lo que se pagó DE MÁS: en cada grupo repetido, todas las copias menos la primera. Sumar también
+            # la primera (que es el pago legítimo) duplicaba la cifra (p. ej. dos facturas de $120,000 daban $240,000 en vez de $120,000).
+            extras = df[df.duplicated(subset=dup_subset, keep="first")]
             findings.append(APFinding(
                 test_name="DUPLICATE_INVOICES",
                 risk_level="CRITICAL",
                 record_count=len(dups),
-                description=f"{len(dups)} facturas con el mismo proveedor y monto (posible pago doble). "
-                            f"Impacto potencial: ${dups['_amount'].sum():,.0f}",
+                description=f"{len(dups)} facturas con el mismo proveedor y monto (posible pago doble; {len(extras)} copia(s) de más). "
+                            f"Impacto potencial (solo las copias de más): ${extras['_amount'].sum():,.0f}",
                 sample_records=dups.head(10).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
             ))
 

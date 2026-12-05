@@ -199,10 +199,13 @@ const ANALYSIS_TYPES: AnalysisType[] = [
 // nada, o se rechaza antes de intentarlo.
 const SAMPLE_DATA: Record<string, unknown> = {
   gl: {
+    // closing_date = cierre del período (dato real, aquí el 31-ene). Sin él no se evalúa «asientos de fin de período»: antes el cierre salía de la
+    // fecha más reciente del propio archivo y la prueba saltaba SIEMPRE. El ajuste «de fin de mes» del 30-ene cae en los últimos 3 días.
+    closing_date: '2026-01-31',
     records: [
       { date: '2026-01-15', account_code: '5010', description: 'Gastos operacionales', amount: 45000, posted_by: 'jsmith', time: '09:32' },
       { date: '2026-01-15', account_code: '5010', description: 'Gastos operacionales', amount: 45000, posted_by: 'jsmith', time: '09:33' },
-      { date: '2026-01-20', account_code: '1010', description: 'Ajuste fin de mes',    amount: 1000000, posted_by: 'admin', time: '23:45' },
+      { date: '2026-01-30', account_code: '1010', description: 'Ajuste fin de mes',    amount: 1000000, posted_by: 'admin', time: '23:45' },
       { date: '2026-01-22', account_code: '2030', description: 'Provisión especial',   amount: 500000,  posted_by: 'admin', time: '22:10' },
       { date: '2026-02-01', account_code: '5020', description: 'Servicios profesionales', amount: 75000, posted_by: 'aperez', time: '14:05' },
     ],
@@ -278,6 +281,8 @@ const SAMPLE_DATA: Record<string, unknown> = {
       { amount: 48500, hour: 9,  day_of_week: 2, user_transactions: 12 },
     ],
     numeric_fields: ['amount', 'hour', 'day_of_week', 'user_transactions'],
+    // 2 de 13 registros (≈15 %) son los atípicos plantados; con el 5 % por defecto el modelo solo marcaba 1 (probado: 10 % y 15 % marcan los 2).
+    contamination: 0.15,
   },
   sod: {
     // Un registro por permiso asignado. U001/U002/U004/U007 disparan un
@@ -341,10 +346,13 @@ const SAMPLE_DATA: Record<string, unknown> = {
   },
   expenses: {
     // Ana Gómez: $92 (justo bajo el umbral de $100) + dos gastos el mismo día
-    // que suman $105 (fraccionamiento). Carlos Ruiz: gasto en sábado. Diego
-    // Paz: mismo monto/fecha dos veces (duplicado). Sofía Lima: concentra la
-    // mayoría del gasto total (ejecutiva con viajes frecuentes, legítimo pero
-    // amerita revisión). Luis Vega y Marta Cruz quedan limpios.
+    // que suman $105 (fraccionamiento). Diego Paz: mismo monto/fecha dos
+    // veces (duplicado). Sofía Lima: concentra la mayoría del gasto total
+    // (ejecutiva con viajes frecuentes, legítimo pero amerita revisión).
+    // Fin de semana: son 6 gastos, no uno — Carlos Ruiz (sáb 12-abr), Diego
+    // Paz ×2 (sáb 10-may), Sofía Lima (sáb 14-jun), Luis Vega (sáb 15-feb) y
+    // Marta Cruz (dom 1-jun); por eso Luis y Marta tampoco quedan «limpios»
+    // (los dos solo dispararían ese hallazgo).
     records: [
       { employee_name: 'Ana Gómez',    amount: 92,   date: '2025-03-03', category: 'Comidas',        approved_by: 'Jefe Comercial' },
       { employee_name: 'Ana Gómez',    amount: 55,   date: '2025-03-04', category: 'Transporte',     approved_by: 'Jefe Comercial' },
@@ -727,6 +735,10 @@ export default function AnalyticsPage() {
   const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({});
   const [benfordColumn, setBenfordColumn] = useState('');
   const [anomalyColumns, setAnomalyColumns] = useState<string[]>([]);
+  // Proporción esperada de anomalías (Isolation Forest). 5 % es el valor del motor; sube en bases chicas con varios casos atípicos.
+  const [anomalyContamination, setAnomalyContamination] = useState(0.05);
+  // Cierre del período para «asientos de fin de período» (Diario Mayor). Sin fecha esa prueba no se evalúa.
+  const [closingDate, setClosingDate] = useState('');
   const [secondaryData, setSecondaryData] = useState<SecondaryDatasetValue | null>(null);
   const [dteRecords, setDteRecords] = useState<Record<string, unknown>[] | null>(null);
   const [consultarMh, setConsultarMh] = useState(false);
@@ -847,7 +859,7 @@ export default function AnalyticsPage() {
           .filter(n => Number.isFinite(n) && n !== 0);
         payload = { amounts };
       } else if (selected.id === 'anomaly') {
-        payload = { records: parsed.rows, numeric_fields: anomalyColumns };
+        payload = { records: parsed.rows, numeric_fields: anomalyColumns, contamination: anomalyContamination };
       } else {
         const mapping: Record<string, string> = {};
         Object.entries(fieldMapping).forEach(([key, col]) => { if (col) mapping[key] = col; });
@@ -856,7 +868,10 @@ export default function AnalyticsPage() {
               records: parsed.rows, field_mapping: mapping,
               reference_records: secondaryData.rows, reference_field_mapping: secondaryData.fieldMapping,
             }
-          : { records: parsed.rows, field_mapping: mapping };
+          : {
+              records: parsed.rows, field_mapping: mapping,
+              ...(selected.id === 'gl' && closingDate ? { closing_date: closingDate } : {}),
+            };
       }
 
       // «Validación DTE» puede confirmar los documentos con la consulta pública de Hacienda (lib/dte-mh.ts reparte los lotes)
@@ -1269,6 +1284,17 @@ export default function AnalyticsPage() {
                               );
                             })}
                           </div>
+                          <div className="flex items-center gap-2 mt-3">
+                            <label className="text-xs text-gray-600 w-40 shrink-0" htmlFor="anomaly-contamination">Anomalías esperadas</label>
+                            <select
+                              id="anomaly-contamination"
+                              value={anomalyContamination}
+                              onChange={e => setAnomalyContamination(Number(e.target.value))}
+                              className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                              {[0.01, 0.05, 0.1, 0.15, 0.2].map(v => <option key={v} value={v}>{Math.round(v * 100)} % de los registros{v === 0.05 ? ' (recomendado)' : ''}</option>)}
+                            </select>
+                          </div>
                         </div>
                       ) : (
                         <div className="grid sm:grid-cols-2 gap-x-4 gap-y-2">
@@ -1290,6 +1316,19 @@ export default function AnalyticsPage() {
                               </select>
                             </div>
                           ))}
+                        </div>
+                      )}
+                      {selected.id === 'gl' && (
+                        <div className="flex items-center gap-2 mt-3">
+                          <label className="text-xs text-gray-600 w-40 shrink-0" htmlFor="gl-closing-date">Fecha de cierre del período</label>
+                          <input
+                            id="gl-closing-date"
+                            type="date"
+                            value={closingDate}
+                            onChange={e => setClosingDate(e.target.value)}
+                            className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                          <span className="text-[11px] text-gray-400">Opcional. Sin ella no se evalúan los asientos de fin de período.</span>
                         </div>
                       )}
                     </div>

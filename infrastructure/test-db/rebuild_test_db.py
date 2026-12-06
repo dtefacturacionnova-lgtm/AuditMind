@@ -162,6 +162,8 @@ F2_SQL = "2026-12-pbc-paquetes.sql"
 for f in [m for m in MIGRATIONS if m != F2_SQL]:
     assert psql(open(os.path.join(MIG, f), encoding="utf-8").read(), f)
 
+# Una plantilla (IS_TEMPLATE) no se puede borrar: se des-marca antes (si no existe, el UPDATE no toca nada), así el script se puede correr más de una vez.
+assert psql_admin("UPDATE pg_database SET datistemplate = false WHERE datname = 'cobros_test_pref2'", "des-marcar plantilla anterior")
 assert psql_admin("DROP DATABASE IF EXISTS cobros_test_pref2 WITH (FORCE)", "quitar plantilla anterior")
 assert psql_admin("CREATE DATABASE cobros_test_pref2 TEMPLATE cobros_test IS_TEMPLATE true", "plantilla cobros_test_pref2 (esquema anterior a F2)")
 assert psql(open(os.path.join(MIG, F2_SQL), encoding="utf-8").read(), F2_SQL)

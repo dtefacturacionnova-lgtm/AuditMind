@@ -21,7 +21,10 @@ import { AuditIndexService } from './audit-index.service';
 import { AiService } from '../ai/ai.service';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { mergeStatusCounts, PBC_LEGACY_EMPTY_PACKAGE } from '../common/utils/pbc-counts.util';
+import { assertEqrCompleted, EQR_CLOSE_MESSAGE } from '../qaip/eqr-gate';
 
+/** Tipos de la línea de Auditoría Externa: son los que pasan por la compuerta EQR al cerrarse (la Interna conserva su comportamiento). */
+const EXTERNAL_AUDIT_TYPES: ReadonlySet<AuditType> = new Set([AuditType.EXTERNAL, AuditType.FINANCIAL, AuditType.EXTERNAL_FINANCIAL]);
 const AUDIT_RISK_TARGET = 0.05;
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -309,6 +312,12 @@ export class AuditsService {
       throw new BadRequestException(
         `Transición no permitida: ${audit.status} → ${dto.status}`,
       );
+    }
+
+    // Cerrar el encargo exige la Revisión de Calidad del Encargo (EQR, NIGC 2) completada cuando fue marcada como requerida: es la misma
+    // compuerta de la firma del informe final y antes se podía rodear cerrando por aquí. Solo auditorías externas; la Interna no cambia.
+    if (dto.status === AuditStatus.CLOSED && EXTERNAL_AUDIT_TYPES.has(audit.type as AuditType)) {
+      await assertEqrCompleted(this.prisma, { id, requiresEqr: audit.requiresEqr }, EQR_CLOSE_MESSAGE);
     }
 
     // Cancelar la auditoría de un encargo (Cartera) cancela también el encargo; antes quedaba «Aprobado» con una auditoría

@@ -448,6 +448,8 @@ const INDEX_EXTERNAL_FINANCIAL: PaperDef[] = [
     type:     WorkingPaperType.CLOSURE_CONCLUSION,
     wpKind:   WpKind.MASTER,
     paperCode: 'PT-MEMO',
+    // Disparador del cierre (NIA 700): devengo del honorario, compuerta EQR, Comité y QAIP (mismo papel que E-02 de la plantilla v1.0).
+    isCompletionTrigger: true,
   },
 ];
 

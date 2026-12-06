@@ -22,6 +22,7 @@ import { renderWorkingPaperBody } from '../pdf/pdf-templates';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { PdfToolsService } from '../pdf-tools/pdf-tools.service';
 import { SigningIdentityService } from '../pdf-tools/signing-identity.service';
+import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -842,6 +843,12 @@ export class WorkingPapersService {
       if (wp.preparedById === user.id) assertCanSelfReview(user.role);
     }
 
+    // Misma compuerta EQR que la firma: este endpoint dejaba marcar el papel disparador como emitido (APPROVED/SIGNED_OFF/CLOSED/ARCHIVED, estados
+    // que el devengo, el Comité y QAIP cuentan como «informe emitido») sin pasar por la EQR.
+    if (wp.isCompletionTrigger && TRIGGER_DONE_STATUSES.has(dto.status)) {
+      await assertEqrCompleted(this.prisma, { id: wp.auditId, requiresEqr: wp.audit.requiresEqr });
+    }
+
     if (dto.reviewNotes) {
       await this.prisma.workingPaperComment.create({
         data: { paperId: id, authorId: user.id, content: dto.reviewNotes },
@@ -1220,19 +1227,11 @@ export class WorkingPapersService {
       }
 
       // ─── QAIP V3 — gate de Revisión de Calidad del Encargo (NIGC 2) ───────
-      // Solo aplica al papel disparador del cierre del encargo (E-03/
-      // PT-INFORME-FINAL) y solo cuando el encargo fue marcado como que
-      // requiere EQR — para todo lo demás es exactamente el comportamiento
-      // de siempre (requiresEqr default false = no-op).
-      if (wp.isCompletionTrigger && wp.audit.requiresEqr) {
-        const eqr = await this.prisma.engagementQualityReview.findUnique({ where: { auditId: wp.auditId } });
-        if (!eqr || !eqr.completedAt) {
-          throw new BadRequestException(
-            'Este encargo requiere Revisión de Calidad del Encargo (EQR, NIGC 2) antes de emitir el informe final. ' +
-            'Complete la EQR en QAIP y Calidad → Revisión de Calidad del Encargo antes de firmar.',
-          );
-        }
-      }
+      // Solo aplica al papel disparador del cierre del encargo (Interna: E-03/
+      // PT-INFORME-FINAL; Externa Financiera v1.0: E-02) y solo cuando el encargo
+      // fue marcado como que requiere EQR — para todo lo demás es exactamente el
+      // comportamiento de siempre (requiresEqr default false = no-op).
+      if (wp.isCompletionTrigger) await assertEqrCompleted(this.prisma, { id: wp.auditId, requiresEqr: wp.audit.requiresEqr });
     }
 
     const data: Record<string, unknown> =

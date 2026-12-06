@@ -1149,7 +1149,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
 }
 
 const RATE_TYPE_LABELS: Record<BillingRateType, string> = {
-  COST: 'Tarifa de Costo', TIER1: 'Venta 1', TIER2: 'Venta 2', TIER3: 'Venta 3',
+  COST: 'Tarifa base (sugerida)', TIER1: 'Venta 1', TIER2: 'Venta 2', TIER3: 'Venta 3',
 };
 
 /** Selector inline de tarifa pactada — solo se monta (y solo dispara la
@@ -1605,6 +1605,9 @@ function BudgetVsActualPanel({ auditId }: { auditId: string }) {
     ? Math.round((totalReal / totalPresupuestado) * 100) : null;
   const tone = 'text-nc-text'; // el color del semáforo lo lleva la barra; el amarillo nunca es texto
   const barTone = pct === null ? 'bg-nc-accent' : pct >= 100 ? 'bg-sem-rojo' : pct >= 80 ? 'bg-sem-amarillo' : 'bg-nc-accent';
+  // Horas que el costo real NO refleja: sin perfil de costeo (sin costear) o con perfil de costo/hora $0 (p. ej. sin horas netas de disponibilidad).
+  const horasSinCostear = canSeeCost ? porPersona.reduce((s, p) => s + (p.horasSinCostear ?? 0), 0) : 0;
+  const horasCostoCero  = canSeeCost ? porPersona.reduce((s, p) => s + (p.horasCostoCero ?? 0), 0) : 0;
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
@@ -1646,6 +1649,18 @@ function BudgetVsActualPanel({ auditId }: { auditId: string }) {
         <p className="text-xs text-gray-400">
           Nadie del equipo tiene horas presupuestadas todavía — defínelas en la pestaña Equipo para ver el avance aquí.
         </p>
+      )}
+
+      {(horasSinCostear > 0 || horasCostoCero > 0) && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 space-y-0.5">
+          <p className="font-semibold">El costo real está incompleto.</p>
+          {horasSinCostear > 0 && (
+            <p>{horasSinCostear.toFixed(1)}h sin costear: la persona no tiene perfil de costeo del año en que registró las horas (Administración → Perfiles de costeo).</p>
+          )}
+          {horasCostoCero > 0 && (
+            <p>{horasCostoCero.toFixed(1)}h costeadas a $0: el perfil de costeo tiene costo por hora en $0 (suele faltar la disponibilidad neta). Esas horas no suman costo hasta corregir el perfil.</p>
+          )}
+        </div>
       )}
 
       {porPersona.length > 0 && (

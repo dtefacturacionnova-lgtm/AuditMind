@@ -1177,24 +1177,24 @@ export class AuditsService {
     const costRateMap = new Map(costProfiles.map((cp) => [`${cp.userId}:${cp.year}`, Number(cp.costRatePerHour)]));
 
     // Solo la dirección ve costos: para el resto no se calcula nada. Cada hora vale el costo congelado al cerrar su mes
-    // (si ya se cerró) o el perfil vigente; sin costo, queda sin costear (nunca $0).
-    const costByUser = new Map<string, { costo: number; sinCostear: number; algunoCosteado: boolean }>();
+    // (si ya se cerró) o el perfil vigente; sin costo, queda sin costear (nunca $0). Un perfil con costo/hora 0 (p. ej. sin horas netas de disponibilidad) sí cuesta $0: esas horas se cuentan aparte (`horasCostoCero`) para avisarlo.
+    const costByUser = new Map<string, { costo: number; sinCostear: number; costoCero: number; algunoCosteado: boolean }>();
     if (canSeeCost) {
       for (const e of entries) {
-        const acc = costByUser.get(e.userId) ?? { costo: 0, sinCostear: 0, algunoCosteado: false };
+        const acc = costByUser.get(e.userId) ?? { costo: 0, sinCostear: 0, costoCero: 0, algunoCosteado: false };
         const { rate } = resolveCostRate(e, costRateMap.get(`${e.userId}:${e.workDate.getUTCFullYear()}`));
-        if (rate !== null) { acc.costo += e.hours * rate; acc.algunoCosteado = true; } else { acc.sinCostear += e.hours; }
+        if (rate !== null) { acc.costo += e.hours * rate; acc.algunoCosteado = true; if (rate === 0) acc.costoCero += e.hours; } else { acc.sinCostear += e.hours; }
         costByUser.set(e.userId, acc);
       }
     }
-    const costoPorPersona = (userId: string): { costoReal: number | null; horasSinCostear: number } => {
+    const costoPorPersona = (userId: string): { costoReal: number | null; horasSinCostear: number; horasCostoCero: number } => {
       const acc = costByUser.get(userId);
-      return { costoReal: acc?.algunoCosteado ? round2(acc.costo) : null, horasSinCostear: round2(acc?.sinCostear ?? 0) };
+      return { costoReal: acc?.algunoCosteado ? round2(acc.costo) : null, horasSinCostear: round2(acc?.sinCostear ?? 0), horasCostoCero: round2(acc?.costoCero ?? 0) };
     };
 
     const porPersona = [
       ...team.map((m) => {
-        const { costoReal, horasSinCostear } = costoPorPersona(m.userId);
+        const { costoReal, horasSinCostear, horasCostoCero } = costoPorPersona(m.userId);
         return {
           memberId: m.id,
           userId: m.userId,
@@ -1202,12 +1202,12 @@ export class AuditsService {
           role: m.role,
           horasPresupuestadas: m.budgetedHours ?? null,
           horasReales: round2(actualByUser.get(m.userId) ?? 0),
-          ...(canSeeCost ? { costoReal, horasSinCostear } : {}),
+          ...(canSeeCost ? { costoReal, horasSinCostear, horasCostoCero } : {}),
           enEquipo: true,
         };
       }),
       ...orphanUserIds.map((id) => {
-        const { costoReal, horasSinCostear } = costoPorPersona(id);
+        const { costoReal, horasSinCostear, horasCostoCero } = costoPorPersona(id);
         return {
           memberId: null,
           userId: id,
@@ -1215,7 +1215,7 @@ export class AuditsService {
           role: null,
           horasPresupuestadas: null,
           horasReales: round2(actualByUser.get(id) ?? 0),
-          ...(canSeeCost ? { costoReal, horasSinCostear } : {}),
+          ...(canSeeCost ? { costoReal, horasSinCostear, horasCostoCero } : {}),
           enEquipo: false,
         };
       }),
@@ -1253,7 +1253,7 @@ export class AuditsService {
    * su UserCostProfile del año EN CURSO (el año en que se pacta la tarifa con
    * el cliente, no el período fiscal auditado — un encargo de un ejercicio ya
    * cerrado igual se factibiliza con la estructura de costos vigente hoy).
-   * "Tarifa de Costo" = effectiveOverrideRate ?? suggestedBillingRate del perfil
+   * "Tarifa base (sugerida)" (type COST, el nombre del tipo no cambia) = effectiveOverrideRate ?? suggestedBillingRate del perfil
    * — la Tarifa Sugerida se trata como la base sobre la que se calculan las 3
    * tarifas de venta (ver CapacityService.computeSaleTiers).
    */
@@ -1282,7 +1282,7 @@ export class AuditsService {
       year,
       hasCostProfile: !!profile,
       options: [
-        { type: 'COST' as const, label: 'Tarifa de Costo', amount: costRate },
+        { type: 'COST' as const, label: 'Tarifa base (sugerida)', amount: costRate },
         { type: 'TIER1' as const, label: profile?.saleTier1Label ?? 'Tarifa de Venta 1', amount: tierAmount(profile?.saleTier1Amount) },
         { type: 'TIER2' as const, label: profile?.saleTier2Label ?? 'Tarifa de Venta 2', amount: tierAmount(profile?.saleTier2Amount) },
         { type: 'TIER3' as const, label: profile?.saleTier3Label ?? 'Tarifa de Venta 3', amount: tierAmount(profile?.saleTier3Amount) },

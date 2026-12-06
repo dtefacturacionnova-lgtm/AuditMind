@@ -336,6 +336,8 @@ export interface BudgetReportPerson {
   /** null = sin UserCostProfile para ningún año trabajado — nunca se asume $0. Solo viene para CAE o superior (undefined para el resto). */
   costoReal?:          number | null;
   horasSinCostear?:    number;
+  /** Horas costeadas a exactamente $0 (perfil con costo/hora 0, p. ej. sin disponibilidad neta): el costo real las deja en $0. */
+  horasCostoCero?:     number;
   enEquipo:            boolean;
 }
 

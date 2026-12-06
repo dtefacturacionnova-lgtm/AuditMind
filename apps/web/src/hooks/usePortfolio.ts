@@ -208,6 +208,15 @@ export interface EngagementLetter {
   createdBy?: { id: string; name: string };
 }
 
+/** Qué pasó con lo pactado en la propuesta al aprobar el encargo (solo viene en la respuesta de aprobar una auditoría). */
+export interface ApprovalCarryOver {
+  teamCreated: number;
+  teamUnmatched: string[];
+  teamAmbiguous: string[];
+  fee: 'CREATED' | 'SKIPPED';
+  feeSkippedReason: string | null;
+}
+
 export interface Engagement {
   id:                  string;
   organizationId:      string;
@@ -749,7 +758,7 @@ export function useUpdateEngagement() {
 export function useApproveEngagement() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiClient.post<Engagement>(`/portfolio/engagements/${id}/approve`, {}),
+    mutationFn: (id: string) => apiClient.post<Engagement & { carryOver?: ApprovalCarryOver }>(`/portfolio/engagements/${id}/approve`, {}),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: [ENGAGEMENTS_KEY] });
       qc.invalidateQueries({ queryKey: [CLIENT_KEY, result.clientId] });

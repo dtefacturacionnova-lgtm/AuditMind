@@ -10,7 +10,7 @@ import { useUser } from '@/hooks/useUser';
 import { useOrgUsersList } from '@/hooks/useCapacity';
 import {
   useCreateEngagement, useApproveEngagement, useCancelEngagement, useUpdateEngagement,
-  ENGAGEMENT_STATUS_CONFIG, ClientDetail, CreateEngagementData, Engagement, EngagementKind,
+  ENGAGEMENT_STATUS_CONFIG, ApprovalCarryOver, ClientDetail, CreateEngagementData, Engagement, EngagementKind,
 } from '@/hooks/usePortfolio';
 import { formatDateUTC, formatMoney } from '@/lib/utils';
 import { ProfitabilityPanel } from './ProfitabilityPanel';
@@ -256,12 +256,51 @@ function ApproveConfirm({ engagementId, clientName, fiscalYear, kind, onClose }:
 }) {
   const approve = useApproveEngagement();
 
+  const [carryOver, setCarryOver] = useState<ApprovalCarryOver | null>(null);
+
   const handleApprove = async () => {
     try {
-      await approve.mutateAsync(engagementId);
-      onClose();
+      const result = await approve.mutateAsync(engagementId);
+      const c = result.carryOver;
+      // Si algo de lo pactado no pasó (nombres sin usuario, honorario omitido), se muestra antes de cerrar; si todo pasó, se cierra como siempre.
+      if (c && (c.teamUnmatched.length || c.teamAmbiguous.length || (c.fee === 'SKIPPED' && c.feeSkippedReason))) setCarryOver(c);
+      else onClose();
     } catch { /* shown below */ }
   };
+
+  if (carryOver) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+          <h2 className="text-base font-semibold text-gray-800 mb-2">Encargo aprobado — revise lo que no pasó a la auditoría</h2>
+          <p className="text-sm text-gray-600">
+            La auditoría quedó creada{carryOver.teamCreated > 0 ? ` con ${carryOver.teamCreated} miembro(s) del equipo propuesto` : ''}
+            {carryOver.fee === 'CREATED' ? ' y con el honorario de la propuesta' : ''}. Esto quedó pendiente:
+          </p>
+          <ul className="mt-3 space-y-2 text-xs text-amber-900">
+            {carryOver.teamUnmatched.length > 0 && (
+              <li className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                <strong>Sin usuario en el sistema:</strong> {carryOver.teamUnmatched.join(', ')}. Agréguelos desde la pestaña Equipo de la auditoría.
+              </li>
+            )}
+            {carryOver.teamAmbiguous.length > 0 && (
+              <li className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                <strong>Nombre repetido (hay más de un usuario):</strong> {carryOver.teamAmbiguous.join(', ')}. Agréguelos a mano en la pestaña Equipo.
+              </li>
+            )}
+            {carryOver.fee === 'SKIPPED' && carryOver.feeSkippedReason && (
+              <li className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                <strong>Honorario no registrado:</strong> {carryOver.feeSkippedReason}
+              </li>
+            )}
+          </ul>
+          <div className="pt-4">
+            <button onClick={onClose} className="w-full py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700">Entendido</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

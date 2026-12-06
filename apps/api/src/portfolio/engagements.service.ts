@@ -11,6 +11,8 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { AuditIndexService } from '../audits/audit-index.service';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { runExpedienteScaffold } from '../audits/expediente-scaffold';
+import { carryOverProposal } from './engagement-carryover.util';
+import { TX_OPTIONS } from '../collections/collections.common';
 import { ClientsService } from './clients.service';
 import {
   assertFiscalYearEnd, assertReadyToApprove, auditPeriodStartFor, findExternalFinancialTemplateId, PARTNER_ROLES, proposedTeamHours,
@@ -279,10 +281,10 @@ export class EngagementsService {
     const title = `${engagement.client.legalName} — Auditoría EEFF ${engagement.fiscalYear}`;
     const leadAuditorId = engagement.leadPartnerId ?? user.id;
     const scope = await this.buildScope(engagement.engagementLetter?.id ?? readiness.letterId, engagement.client.legalName, engagement.fiscalYear);
-    // Las horas del equipo propuesto al cliente son las horas estimadas de la auditoría (antes nacía con 0).
+    // Lo pactado en la propuesta: las horas del equipo son las horas estimadas de la auditoría (antes nacía con 0), y el equipo y el honorario pasan al encargo (carryOverProposal).
     const letterForHours = await this.prisma.engagementLetter.findUnique({
       where:  { id: engagement.engagementLetter?.id ?? readiness.letterId },
-      select: { proposal: { select: { teamJson: true } } },
+      select: { proposal: { select: { id: true, teamJson: true, feeAmount: true, feeCurrency: true } } },
     });
     const estimatedHours = proposedTeamHours(letterForHours?.proposal?.teamJson);
 
@@ -332,8 +334,14 @@ export class EngagementsService {
         include: ENGAGEMENT_INCLUDE,
       });
 
-      return updated;
-    });
+      // Equipo y honorario pactados en la propuesta, en la MISMA transacción: o pasan junto con la aprobación o no se aprueba.
+      const carryOver = await carryOverProposal(tx, {
+        organizationId: user.organizationId, auditId: audit.id, engagementId: id, leadAuditorId, actorId: user.id,
+        proposal: letterForHours?.proposal,
+      });
+
+      return { ...updated, carryOver };
+    }, TX_OPTIONS);
 
     // 5. Scaffold del expediente — fuera de la transacción (tarda; un fallo aquí no debe revertir la aprobación). Ya NO falla en silencio: el resultado
     //    queda en `Audit.scaffoldStatus` (OK | FAILED + scaffoldError), se muestra en el encargo y la auditoría y se reintenta con «Reintentar armado».

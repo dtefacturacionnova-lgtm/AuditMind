@@ -467,6 +467,8 @@ model Organization {
   contentLibraryItems    ContentLibraryItem[]
   entityTypeConfigs      EntityTypeConfig[]
   processCategoryConfigs ProcessCategoryConfig[]
+  jobPositions           JobPosition[]
+  costCenters            CostCenter[]
   strategicObjectives    StrategicObjective[]
   strategicLines         StrategicLine[]
   auditProjects          AuditProject[]
@@ -519,6 +521,13 @@ model User {
   signingCertPem      String?
   signingKeyEncrypted String?
 
+  // Cargo y centro de costo VIGENTES de la persona (catálogos por organización). El de cada año vive en su UserCostProfile (el reporte de un año no cambia si después
+  // la persona cambia de cargo). Opcionales: sin asignar = «Sin cargo» / «Sin centro de costo» en los reportes.
+  jobPositionId String?
+  costCenterId  String?
+  jobPosition   JobPosition? @relation(fields: [jobPositionId], references: [id], onDelete: SetNull)
+  costCenter    CostCenter?  @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+
   organization               Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   certifications             UserCertification[]
   competencies               UserCompetency[]
@@ -564,6 +573,8 @@ model User {
   @@index([organizationId])
   @@index([email])
   @@index([role])
+  @@index([jobPositionId])
+  @@index([costCenterId])
   @@map("users")
 }
 
@@ -702,6 +713,45 @@ model ProcessCategoryConfig {
   @@unique([organizationId, code])
   @@index([organizationId])
   @@map("process_category_configs")
+}
+
+// Catálogo de cargos de la firma (Socio(a), Gerente, Supervisor(a)…): se siembra una lista editable por organización. Etiqueta y agrupación de reportes; no cambia ninguna fórmula.
+model JobPosition {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  sortOrder      Int      @default(0)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  users        User[]
+  costProfiles UserCostProfile[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("job_positions")
+}
+
+// Catálogo de centros de costo: sin él los reportes de horas y costos no se pueden clasificar. Lista inicial editable por organización.
+model CostCenter {
+  id             String   @id @default(cuid())
+  organizationId String
+  code           String
+  name           String
+  sortOrder      Int      @default(0)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  users        User[]
+  costProfiles UserCostProfile[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@map("cost_centers")
 }
 
 // ─── PLAN ESTRATÉGICO ─────────────────────────────────────────────────────────
@@ -1234,15 +1284,22 @@ model UserCostProfile {
   saleTier3Label            String?
   saleTier3Percent          Float?
   saleTier3Amount           Decimal? @db.Decimal(10, 2)
+  // Cargo y centro de costo de la persona EN ESTE AÑO (se copian de la persona al crear el perfil si no se indican). Etiqueta y clasificación de reportes: no entran a ninguna fórmula.
+  jobPositionId             String?
+  costCenterId              String?
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
 
   organization        Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user                User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobPosition         JobPosition?             @relation(fields: [jobPositionId], references: [id], onDelete: SetNull)
+  costCenter          CostCenter?              @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
   availabilityProfile UserAvailabilityProfile? @relation(fields: [availabilityProfileId], references: [id])
 
   @@unique([organizationId, userId, year])
   @@index([organizationId])
+  @@index([jobPositionId])
+  @@index([costCenterId])
   @@map("user_cost_profiles")
 }
 

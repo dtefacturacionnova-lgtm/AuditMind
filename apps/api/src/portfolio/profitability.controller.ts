@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query, DefaultValuePipe, ParseIntPipe } from '@
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { ProfitabilityService } from './profitability.service';
+import { ClassificationReportService } from './classification-report.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
@@ -18,7 +19,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 @ApiBearerAuth()
 @Controller('portfolio')
 export class ProfitabilityController {
-  constructor(private readonly service: ProfitabilityService) {}
+  constructor(private readonly service: ProfitabilityService, private readonly classification: ClassificationReportService) {}
 
   @Get('engagements/:id/profitability')
   @Roles(UserRole.CAE)
@@ -40,5 +41,18 @@ export class ProfitabilityController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.listProfitability(year || undefined, user);
+  }
+
+  @Get('profitability/by-classification')
+  @Roles(UserRole.CAE)
+  @ApiOperation({
+    summary: 'Horas y costos de un año por centro de costo y por cargo (la clasificación de cada persona es la de su perfil de costeo de ese año)',
+  })
+  @ApiQuery({ name: 'year', required: true, type: Number })
+  byClassification(
+    @Query('year', new DefaultValuePipe(0), ParseIntPipe) year: number,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.classification.byClassification(year || undefined, user);
   }
 }

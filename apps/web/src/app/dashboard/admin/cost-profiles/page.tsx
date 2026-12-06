@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { Header } from '@/components/layout/Header';
-import { useUser } from '@/hooks/useUser';
+import { useUser, useMyProfile } from '@/hooks/useUser';
+import { useJobPositions, useCostCenters } from '@/hooks/useCatalogs';
 import { cn, formatMoney } from '@/lib/utils';
 import {
   useCostProfile, useUpsertCostProfile, useOrgUsersList,
@@ -63,6 +64,12 @@ export default function CostProfilesPage() {
   const [userId, setUserId] = useState('');
   const [year, setYear] = useState(CURRENT_YEAR);
   const [toastMsg, setToastMsg] = useState('');
+  const { data: me } = useMyProfile();
+  const { data: jobPositions = [] } = useJobPositions();
+  const { data: costCenters = [] } = useCostCenters();
+  // Cargo y centro de costo de ESTE perfil anual ('' = sin asignar).
+  const [jobPositionId, setJobPositionId] = useState('');
+  const [costCenterId, setCostCenterId] = useState('');
 
   useEffect(() => {
     if (!userId && users.length > 0) setUserId(users[0].id);
@@ -74,6 +81,7 @@ export default function CostProfilesPage() {
   const upsert = useUpsertCostProfile();
 
   const [form, setForm] = useState<typeof DEFAULT_COST_FORM>(DEFAULT_COST_FORM);
+  const selectedUser = users.find(u => u.id === userId);
   const [overrideRate, setOverrideRate] = useState('');
   const [tiers, setTiers] = useState<[TierFormState, TierFormState, TierFormState]>(DEFAULT_TIERS);
 
@@ -90,6 +98,8 @@ export default function CostProfilesPage() {
         targetUtilizationPct: profile.targetUtilizationPct,
       });
       setOverrideRate(profile.effectiveOverrideRate != null ? String(Number(profile.effectiveOverrideRate)) : '');
+      setJobPositionId(profile.jobPositionId ?? '');
+      setCostCenterId(profile.costCenterId ?? '');
       // Base para precalcular $ cuando el backend aún no guardó un monto (perfil
       // creado antes de esta función, o % recién default-seeded en el cliente).
       const seedBase = Number(profile.effectiveOverrideRate ?? profile.suggestedBillingRate ?? 0);
@@ -110,10 +120,13 @@ export default function CostProfilesPage() {
       setForm(DEFAULT_COST_FORM);
       setOverrideRate('');
       setTiers(DEFAULT_TIERS);
+      // Perfil nuevo: se propone el cargo y centro vigentes de la persona (el servidor hace lo mismo si no se envían).
+      setJobPositionId(selectedUser?.jobPositionId ?? '');
+      setCostCenterId(selectedUser?.costCenterId ?? '');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedUser solo siembra el valor inicial; no debe pisar lo que se esté editando
   }, [profile, userId, year]);
 
-  const selectedUser = users.find(u => u.id === userId);
   const numCls = 'w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:bg-gray-50 disabled:text-gray-400';
 
   // Base para calcular las 3 tarifas de venta: la Tarifa de Costo vigente
@@ -162,6 +175,8 @@ export default function CostProfilesPage() {
         userId,
         year,
         ...form,
+        jobPositionId: jobPositionId || null,
+        costCenterId: costCenterId || null,
         ...(overrideRate.trim() !== '' && { effectiveOverrideRate: Number(overrideRate) }),
         // Solo se envía el %  — el backend siempre recalcula el monto contra la
         // Tarifa de Costo vigente (percent es la fuente de verdad, ver capacity.service.ts).
@@ -211,6 +226,11 @@ export default function CostProfilesPage() {
             <p className="text-sm text-gray-500 mt-0.5">
               Calcula el costo real de cada auditor y la tarifa de facturación sugerida
             </p>
+            {me && (
+              <p className="text-xs text-gray-400 mt-1">
+                Sesión de {me.name} · {me.jobPosition?.name ?? 'sin cargo asignado'} · {me.costCenter ? `${me.costCenter.code} · ${me.costCenter.name}` : 'sin centro de costo'}
+              </p>
+            )}
           </div>
           {!canEdit && (
             <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-xs text-gray-500">
@@ -268,6 +288,53 @@ export default function CostProfilesPage() {
                   Aún no hay un perfil de costeo guardado para {selectedUser?.name ?? 'este empleado'} en {year}. Completa el formulario para crearlo.
                 </p>
               )}
+
+              {/* Cargo y centro de costo de este perfil: etiquetan y agrupan, no cambian el cálculo. */}
+              <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-3 space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="cp-cargo" className="block text-xs font-medium text-gray-600 mb-1">Cargo</label>
+                    <select
+                      id="cp-cargo" value={jobPositionId} disabled={!canEdit}
+                      onChange={e => setJobPositionId(e.target.value)}
+                      className={numCls}
+                    >
+                      <option value="">Sin cargo</option>
+                      {profile?.jobPositionId && !jobPositions.some(j => j.id === profile.jobPositionId) && (
+                        <option value={profile.jobPositionId}>(cargo desactivado)</option>
+                      )}
+                      {jobPositions.map(j => <option key={j.id} value={j.id}>{j.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="cp-centro" className="block text-xs font-medium text-gray-600 mb-1">Centro de costo</label>
+                    <select
+                      id="cp-centro" value={costCenterId} disabled={!canEdit}
+                      onChange={e => setCostCenterId(e.target.value)}
+                      className={numCls}
+                    >
+                      <option value="">Sin centro de costo</option>
+                      {profile?.costCenterId && !costCenters.some(c => c.id === profile.costCenterId) && (
+                        <option value={profile.costCenterId}>(centro desactivado)</option>
+                      )}
+                      {costCenters.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <p className="text-[11px] text-gray-400 leading-snug">
+                  Quedan guardados en el perfil de {year}: si la persona cambia de cargo el año próximo, los reportes de {year} conservan el de entonces.
+                  Solo clasifican; no cambian el costo ni las tarifas.
+                  {canEdit && <> Los catálogos se administran en <Link href="/dashboard/admin/catalogs" className="underline">Catálogos</Link>.</>}
+                </p>
+                {(!jobPositionId || !costCenterId) && (
+                  <p className="flex items-start gap-1.5 text-[11px] text-amber-700 leading-snug">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-px" />
+                    {!costCenterId
+                      ? 'Sin centro de costo, las horas y costos de esta persona aparecerán como «Sin centro de costo» en los reportes.'
+                      : 'Sin cargo, las horas y costos de esta persona aparecerán como «Sin cargo» en los reportes por cargo.'}
+                  </p>
+                )}
+              </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Salario base anual *</label>

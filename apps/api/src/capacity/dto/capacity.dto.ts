@@ -133,7 +133,20 @@ export class UpdateAvailabilityProfileDto {
 // `amountN`, el backend resuelve el % equivalente y lo persiste como fuente de
 // verdad (ver CapacityService.computeSaleTiers) — enviar solo el que el usuario
 // tecleó, nunca ambos a la vez con valores que no correspondan entre sí.
-class SaleTierFieldsDto {
+/** Cargo y centro de costo de la persona EN ESE AÑO (catálogos de la organización). `null` los quita; omitirlos en un perfil nuevo copia los vigentes de la persona. */
+class ProfileAssignmentFieldsDto {
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  jobPositionId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  costCenterId?: string | null;
+}
+
+class SaleTierFieldsDto extends ProfileAssignmentFieldsDto {
   @ApiPropertyOptional({ example: 'Tarifa de Venta 1' })
   @IsOptional()
   @IsString()

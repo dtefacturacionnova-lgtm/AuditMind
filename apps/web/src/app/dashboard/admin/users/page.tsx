@@ -11,6 +11,7 @@ import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
 import { useUser } from '@/hooks/useUser';
 import { formatDate } from '@/lib/utils';
+import { useJobPositions, useCostCenters, useUpdateUserAssignment } from '@/hooks/useCatalogs';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -28,6 +29,11 @@ interface OrgUser {
   /** Solo para el Super Admin, que ve usuarios de todas las organizaciones. */
   organizationName?: string;
   _count?: { audits: number };
+  /** Cargo y centro de costo vigentes (etiquetas de costeo y de reportes; no cambian permisos). */
+  jobPositionId?: string | null;
+  costCenterId?: string | null;
+  jobPosition?: { id: string; name: string } | null;
+  costCenter?: { id: string; code: string; name: string } | null;
 }
 
 interface UsersResponse {
@@ -197,6 +203,7 @@ function SkeletonRows() {
             </div>
           </td>
           <td className="px-4 py-3"><div className="h-5 w-28 rounded-full bg-gray-200 animate-pulse" /></td>
+          <td className="px-4 py-3"><div className="h-7 w-40 rounded-lg bg-gray-100 animate-pulse" /></td>
           <td className="px-4 py-3"><div className="h-5 w-16 rounded-full bg-gray-100 animate-pulse" /></td>
           <td className="px-4 py-3"><div className="h-3 w-20 rounded bg-gray-100 animate-pulse" /></td>
           <td className="px-4 py-3"><div className="h-7 w-36 rounded-lg bg-gray-100 animate-pulse" /></td>
@@ -338,6 +345,9 @@ function UsersPageInner() {
   const updateRole   = useUpdateUserRole();
   const deactivate   = useDeactivateUser();
   const resend       = useResendInvite();
+  const assign       = useUpdateUserAssignment();
+  const { data: jobPositions = [] } = useJobPositions();
+  const { data: costCenters = [] } = useCostCenters();
 
   const users       = data?.data ?? [];
   const meta        = data?.meta;
@@ -373,6 +383,19 @@ function UsersPageInner() {
       showToast('Rol actualizado correctamente');
     } catch {
       showToast('Error al actualizar el rol');
+    }
+  }
+
+  // Cargo y centro de costo: solo el Administrador (igual que el servidor). El Super Admin ve usuarios de otras organizaciones, cuyos
+  // catálogos no son los suyos: ahí no se edita.
+  const canAssign = !!currentUser && currentUser.role === 'ADMIN';
+
+  async function handleAssign(userId: string, patch: { jobPositionId?: string | null; costCenterId?: string | null }) {
+    try {
+      await assign.mutateAsync({ id: userId, ...patch });
+      showToast('Cargo y centro de costo actualizados');
+    } catch (e) {
+      showToast((e as Error).message || 'No se pudo actualizar el cargo o el centro de costo');
     }
   }
 
@@ -503,7 +526,7 @@ function UsersPageInner() {
             <>
               {/* Table header */}
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[700px]">
+                <table className="w-full min-w-[900px]">
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50">
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">
@@ -511,6 +534,9 @@ function UsersPageInner() {
                       </th>
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">
                         Rol
+                      </th>
+                      <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">
+                        Cargo / Centro de costo
                       </th>
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">
                         Estado
@@ -529,7 +555,7 @@ function UsersPageInner() {
                       <SkeletonRows />
                     ) : users.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-16 text-center">
+                        <td colSpan={7} className="py-16 text-center">
                           <Users className="h-10 w-10 text-gray-300 mx-auto mb-3" />
                           <p className="text-sm text-gray-500 font-medium">
                             {debouncedSearch
@@ -577,6 +603,41 @@ function UsersPageInner() {
                                 <p className="text-[11px] text-gray-400 mt-0.5">
                                   {u._count.audits} auditoría{u._count.audits !== 1 ? 's' : ''}
                                 </p>
+                              )}
+                            </td>
+
+                            {/* Cargo y centro de costo */}
+                            <td className="px-4 py-3">
+                              {canAssign && u.active && !u.organizationName ? (
+                                <div className="space-y-1">
+                                  <select
+                                    aria-label={`Cargo de ${u.name}`}
+                                    value={u.jobPositionId ?? ''}
+                                    disabled={assign.isPending}
+                                    onChange={e => handleAssign(u.id, { jobPositionId: e.target.value || null })}
+                                    className="block w-full max-w-[200px] text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:opacity-50"
+                                  >
+                                    <option value="">Sin cargo</option>
+                                    {u.jobPosition && !jobPositions.some(j => j.id === u.jobPosition!.id) && <option value={u.jobPosition.id}>{u.jobPosition.name} (desactivado)</option>}
+                                    {jobPositions.map(j => <option key={j.id} value={j.id}>{j.name}</option>)}
+                                  </select>
+                                  <select
+                                    aria-label={`Centro de costo de ${u.name}`}
+                                    value={u.costCenterId ?? ''}
+                                    disabled={assign.isPending}
+                                    onChange={e => handleAssign(u.id, { costCenterId: e.target.value || null })}
+                                    className="block w-full max-w-[200px] text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text disabled:opacity-50"
+                                  >
+                                    <option value="">Sin centro de costo</option>
+                                    {u.costCenter && !costCenters.some(c => c.id === u.costCenter!.id) && <option value={u.costCenter.id}>{u.costCenter.code} · {u.costCenter.name} (desactivado)</option>}
+                                    {costCenters.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+                                  </select>
+                                </div>
+                              ) : (
+                                <div className="text-xs leading-tight">
+                                  <p className={u.jobPosition ? 'text-gray-700' : 'text-gray-300 italic'}>{u.jobPosition?.name ?? 'Sin cargo'}</p>
+                                  <p className={`mt-0.5 ${u.costCenter ? 'text-gray-500' : 'text-gray-300 italic'}`}>{u.costCenter ? `${u.costCenter.code} · ${u.costCenter.name}` : 'Sin centro de costo'}</p>
+                                </div>
                               )}
                             </td>
 

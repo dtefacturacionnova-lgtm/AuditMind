@@ -142,6 +142,15 @@ suite('Aprobar encargo · traslado de equipo y honorario de la propuesta (Postgr
     expect(approved.carryOver).toMatchObject({ teamCreated: 2, teamUnmatched: [], teamAmbiguous: [], fee: 'CREATED', feeSkippedReason: null });
   });
 
+  it('IVA: el honorario se traslada tal cual porque la propuesta es NETA; la carta NIA 210 lo dice («más los impuestos que correspondan»)', async () => {
+    const { eng, proposalId } = await draft({ feeAmount: 10000 });
+    const letter = await prisma.engagementLetter.findFirstOrThrow({ where: { proposalId } });
+    expect(letter.content).toContain('USD 10,000.00, más los impuestos que correspondan'); // el mismo monto que se traslada, antes de impuestos
+    await engagements.approve(eng.id, manager);
+    const fee = await prisma.engagementFee.findUniqueOrThrow({ where: { engagementId: eng.id } });
+    expect(Number(fee.totalAmount)).toBe(10000); // sin dividir entre 1.13: el IVA vive en cada factura, no en el honorario
+  });
+
   it('la materialidad NO se traslada', async () => {
     const { eng } = await draft({ feeAmount: 5000, teamJson: [{ name: 'Ana Portillo', hours: 10 }] });
     const approved: any = await engagements.approve(eng.id, manager);

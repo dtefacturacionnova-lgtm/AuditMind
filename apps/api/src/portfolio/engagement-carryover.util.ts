@@ -6,6 +6,10 @@ import { logCollection, toJson } from '../collections/collections.common';
  * Lo pactado en la propuesta que debe pasar al encargo al aprobarlo (hallazgo de la revisión de Auditoría Externa):
  *  · el equipo propuesto (`Proposal.teamJson`: [{ name, role?, hours? }]) → miembros de la auditoría (AuditTeam) con sus horas presupuestadas;
  *  · el honorario (`Proposal.feeAmount`) → `EngagementFee` (de donde lo leen el devengo y la rentabilidad).
+ * IVA: `Proposal.feeAmount` se traslada TAL CUAL porque es NETO (sin IVA). Evidencia: la carta NIA 210 que se genera de esa propuesta dice «Nuestros honorarios
+ * profesionales ascienden a <feeAmount>, más los impuestos que correspondan» (engagement-letters.service.ts, numeral 5); `EngagementFee` es «siempre en NETO y en USD»
+ * (schema.prisma) y el importar-de-la-propuesta manual (`FeesService.setFee`) ya lo copiaba igual; el IVA vive en cada factura (`ClientInvoice.taxAmount`), no en el honorario.
+ * Riesgo conocido: el formulario de la propuesta solo dice «Honorarios» (ProposalTab.tsx), sin «sin IVA»; quien capture un monto con IVA lo sobrestimaría.
  * La materialidad NO se traslada (es juicio del auditor, no un pacto con el cliente).
  *
  * Reglas confirmadas con el usuario (2026-12-05):

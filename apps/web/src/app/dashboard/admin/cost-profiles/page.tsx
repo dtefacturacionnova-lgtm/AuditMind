@@ -10,6 +10,7 @@ import { Header } from '@/components/layout/Header';
 import { useUser, useMyProfile } from '@/hooks/useUser';
 import { useJobPositions, useCostCenters } from '@/hooks/useCatalogs';
 import { cn, formatMoney } from '@/lib/utils';
+import { changedAssignment } from '@/lib/cost-profile-assignment';
 import {
   useCostProfile, useUpsertCostProfile, useOrgUsersList,
 } from '@/hooks/useCapacity';
@@ -175,8 +176,13 @@ export default function CostProfilesPage() {
         userId,
         year,
         ...form,
-        jobPositionId: jobPositionId || null,
-        costCenterId: costCenterId || null,
+        // Solo lo que cambió respecto de lo cargado: un null con el formulario sin tocar borraría el cargo/centro de la persona (ver cost-profile-assignment.ts).
+        ...changedAssignment(
+          { jobPositionId, costCenterId },
+          profile
+            ? { jobPositionId: profile.jobPositionId ?? '', costCenterId: profile.costCenterId ?? '' }
+            : { jobPositionId: selectedUser?.jobPositionId ?? '', costCenterId: selectedUser?.costCenterId ?? '' },
+        ),
         ...(overrideRate.trim() !== '' && { effectiveOverrideRate: Number(overrideRate) }),
         // Solo se envía el %  — el backend siempre recalcula el monto contra la
         // Tarifa de Costo vigente (percent es la fuente de verdad, ver capacity.service.ts).
@@ -424,7 +430,7 @@ export default function CostProfilesPage() {
                   Tarifas de venta
                 </p>
                 <p className="text-[11px] text-gray-400 mb-3">
-                  Márgenes sobre la Tarifa de Costo ({costBaseRate > 0 ? formatMoney(costBaseRate) : '—'}/hr) para vender la hora de este empleado. Edite % o $ — el otro se calcula solo.
+                  Márgenes sobre la Tarifa base ({costBaseRate > 0 ? formatMoney(costBaseRate) : '—'}/hr) para vender la hora de este empleado. Edite % o $ — el otro se calcula solo.
                 </p>
                 <div className="space-y-2.5">
                   {tiers.map((t, i) => (

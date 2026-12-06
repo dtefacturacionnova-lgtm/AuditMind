@@ -144,6 +144,58 @@ suite('Cargos y centros de costo (Postgres real)', () => {
     await expect(capacity.updateCostProfile(prof.id, { costCenterId: ajeno.id } as any, admin)).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  describe('un null del formulario sin tocar no borra el cargo ni el centro de la persona', () => {
+    async function nuevaPersona(nombre: string) {
+      const u = await prisma.user.create({ data: { organizationId: orgA.id, supabaseUserId: randomUUID(), email: `${nombre}-${randomUUID().slice(0, 6)}@t.test`, name: nombre, role: 'AUDITOR' } });
+      return u.id;
+    }
+    const persona = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
+
+    it('(1) perfil del año en curso con nulls y persona con cargo y centro: guardar solo el sueldo (con null explícito) no toca a la persona', async () => {
+      const [sup] = (await catalogs.listJobPositions(admin)).filter((p) => p.name.startsWith('Supervisor'));
+      const [ext] = (await catalogs.listCostCenters(admin)).filter((c) => c.code === 'AUD-EXT');
+      const id = await nuevaPersona('dora');
+      // el caso normal tras el despliegue: perfil existente SIN cargo/centro; luego el Administrador asigna a la persona en Usuarios
+      const prof: any = await capacity.createCostProfile({ userId: id, year, annualBaseSalary: 12000, netAvailableHoursOverride: 1000 } as any, admin);
+      expect(prof).toMatchObject({ jobPositionId: null, costCenterId: null });
+      await users.updateAssignment(id, { jobPositionId: sup.id, costCenterId: ext.id }, admin);
+      // la web (antes del arreglo) mandaba siempre null con el formulario sin tocar; por el upsert (createCostProfile) y por la edición por id
+      await capacity.createCostProfile({ userId: id, year, annualBaseSalary: 15000, netAvailableHoursOverride: 1000, jobPositionId: null, costCenterId: null } as any, admin);
+      expect(await persona(id)).toMatchObject({ jobPositionId: sup.id, costCenterId: ext.id });
+      await capacity.updateCostProfile(prof.id, { annualBaseSalary: 16000, jobPositionId: null, costCenterId: null } as any, admin);
+      expect(await persona(id)).toMatchObject({ jobPositionId: sup.id, costCenterId: ext.id });
+      expect(await prisma.userCostProfile.findUniqueOrThrow({ where: { id: prof.id } })).toMatchObject({ jobPositionId: null, costCenterId: null });
+    });
+
+    it('(2) quitar de verdad un cargo y un centro que el perfil SÍ tenía sigue limpiando a la persona', async () => {
+      const [soc] = (await catalogs.listJobPositions(admin)).filter((p) => p.name === 'Socio(a)');
+      const [adm] = (await catalogs.listCostCenters(admin)).filter((c) => c.code === 'ADMIN');
+      const id = await nuevaPersona('eva');
+      const prof: any = await capacity.createCostProfile({ userId: id, year, annualBaseSalary: 12000, netAvailableHoursOverride: 1000, jobPositionId: soc.id, costCenterId: adm.id } as any, admin);
+      expect(await persona(id)).toMatchObject({ jobPositionId: soc.id, costCenterId: adm.id });
+      await capacity.updateCostProfile(prof.id, { jobPositionId: null, costCenterId: null } as any, admin);
+      expect(await prisma.userCostProfile.findUniqueOrThrow({ where: { id: prof.id } })).toMatchObject({ jobPositionId: null, costCenterId: null });
+      expect(await persona(id)).toMatchObject({ jobPositionId: null, costCenterId: null });
+    });
+
+    it('(3) elegir un cargo y un centro en un perfil que no los tenía sigue sincronizándolos a la persona', async () => {
+      const [gte] = (await catalogs.listJobPositions(admin)).filter((p) => p.name === 'Gerente');
+      const [cons] = (await catalogs.listCostCenters(admin)).filter((c) => c.code === 'CONSULT');
+      const id = await nuevaPersona('fidel');
+      const prof: any = await capacity.createCostProfile({ userId: id, year, annualBaseSalary: 12000, netAvailableHoursOverride: 1000 } as any, admin);
+      await capacity.updateCostProfile(prof.id, { jobPositionId: gte.id, costCenterId: cons.id } as any, admin);
+      expect(await persona(id)).toMatchObject({ jobPositionId: gte.id, costCenterId: cons.id });
+    });
+
+    it('un perfil NUEVO con null explícito queda sin cargo pero no borra el de la persona', async () => {
+      const [gte] = (await catalogs.listJobPositions(admin)).filter((p) => p.name === 'Gerente');
+      const id = await nuevaPersona('gaby');
+      await users.updateAssignment(id, { jobPositionId: gte.id }, admin);
+      await capacity.createCostProfile({ userId: id, year, annualBaseSalary: 12000, netAvailableHoursOverride: 1000, jobPositionId: null } as any, admin);
+      expect(await persona(id)).toMatchObject({ jobPositionId: gte.id });
+    });
+  });
+
   // ── Reporte ────────────────────────────────────────────────────────────────
   it('el reporte clasifica las horas del año por centro de costo y cargo, con el costo de siempre', async () => {
     const audit = await prisma.audit.create({ data: { organizationId: orgA.id, title: 'Encargo', type: 'EXTERNAL_FINANCIAL', leadAuditorId: cae.id } });

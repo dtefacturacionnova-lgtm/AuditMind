@@ -436,7 +436,8 @@ export class CapacityService {
    * Cargo y centro de costo del perfil de un año (etiquetas de clasificación; no entran a ninguna fórmula). Reglas:
    *  · lo que se indica debe ser de la organización y estar ACTIVO (conservar el que el perfil ya tenía, aunque se haya desactivado, siempre se puede);
    *  · `null` lo quita; omitirlo en un perfil EXISTENTE lo deja igual; omitirlo en un perfil NUEVO copia el vigente de la persona.
-   * `explicit` = lo que el usuario mandó (se usa para dejar al día la asignación vigente de la persona).
+   * `explicit` = lo que el usuario cambió de verdad (se usa para dejar al día la asignación vigente de la persona). Un `null` sobre un valor que el perfil
+   * no tenía (o en un perfil nuevo) NO es un cambio: no entra a `explicit`.
    */
   private async resolveAssignment(
     dto: { jobPositionId?: string | null; costCenterId?: string | null },
@@ -456,7 +457,10 @@ export class CapacityService {
       const v = dto[key];
       if (v !== undefined) {
         if (v !== null) await check(model, v, label, existing?.[key]);
-        data[key] = v; explicit[key] = v;
+        data[key] = v;
+        // Un `null` solo es «el usuario quitó el valor» si el perfil SÍ lo tenía. Si el perfil ya estaba vacío (o es nuevo) es solo el formulario sin tocar:
+        // no debe llegar a la persona, o borraría el cargo/centro que el Administrador le asignó en Usuarios.
+        if (v !== null || existing?.[key] != null) explicit[key] = v;
       }
     }
     if (!existing && (data.jobPositionId === undefined || data.costCenterId === undefined)) {

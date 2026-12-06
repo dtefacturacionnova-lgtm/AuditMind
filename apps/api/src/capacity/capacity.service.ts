@@ -341,6 +341,7 @@ export class CapacityService {
       ] : undefined,
     );
 
+    const assignment = await this.resolveAssignment(dto, user, existingCostProfile ?? undefined, dto.userId);
     const data = {
       annualBaseSalary, annualBonuses, payrollTaxRatePct, indirectCostRatePct, otherAnnualCosts,
       targetMultiplier, targetUtilizationPct,
@@ -349,9 +350,10 @@ export class CapacityService {
       availabilityProfileId: availabilityProfile?.id,
       ...computed,
       ...tiers,
+      ...assignment.data,
     };
 
-    return this.prisma.userCostProfile.upsert({
+    const saved = await this.prisma.userCostProfile.upsert({
       where: {
         organizationId_userId_year: {
           organizationId: user.organizationId, userId: dto.userId, year: dto.year,
@@ -365,6 +367,8 @@ export class CapacityService {
       },
       update: data,
     });
+    await this.syncCurrentAssignment(dto.userId, dto.year, assignment.explicit);
+    return saved;
   }
 
   async updateCostProfile(id: string, dto: UpdateCostProfileDto, user: AuthUser) {
@@ -411,7 +415,8 @@ export class CapacityService {
       ],
     );
 
-    return this.prisma.userCostProfile.update({
+    const assignment = await this.resolveAssignment(dto, user, existing, existing.userId);
+    const saved = await this.prisma.userCostProfile.update({
       where: { id },
       data: {
         annualBaseSalary, annualBonuses, payrollTaxRatePct, indirectCostRatePct, otherAnnualCosts,
@@ -420,8 +425,52 @@ export class CapacityService {
         ...(dto.netAvailableHoursOverride !== undefined && { netAvailableHoursOverride: dto.netAvailableHoursOverride }),
         ...computed,
         ...tiers,
+        ...assignment.data,
       },
     });
+    await this.syncCurrentAssignment(existing.userId, existing.year, assignment.explicit);
+    return saved;
+  }
+
+  /**
+   * Cargo y centro de costo del perfil de un año (etiquetas de clasificación; no entran a ninguna fórmula). Reglas:
+   *  · lo que se indica debe ser de la organización y estar ACTIVO (conservar el que el perfil ya tenía, aunque se haya desactivado, siempre se puede);
+   *  · `null` lo quita; omitirlo en un perfil EXISTENTE lo deja igual; omitirlo en un perfil NUEVO copia el vigente de la persona.
+   * `explicit` = lo que el usuario mandó (se usa para dejar al día la asignación vigente de la persona).
+   */
+  private async resolveAssignment(
+    dto: { jobPositionId?: string | null; costCenterId?: string | null },
+    user: AuthUser,
+    existing: { jobPositionId: string | null; costCenterId: string | null } | undefined,
+    userId: string,
+  ) {
+    const data: { jobPositionId?: string | null; costCenterId?: string | null } = {};
+    const explicit: { jobPositionId?: string | null; costCenterId?: string | null } = {};
+    const check = async (model: 'jobPosition' | 'costCenter', id: string, label: string, current: string | null | undefined) => {
+      if (id === current) return;
+      const ok = await (this.prisma[model] as unknown as { findFirst(a: unknown): Promise<unknown> })
+        .findFirst({ where: { id, organizationId: user.organizationId, active: true }, select: { id: true } });
+      if (!ok) throw new BadRequestException(`${label} no existe en tu organización o está desactivado.`);
+    };
+    for (const [key, model, label] of [['jobPositionId', 'jobPosition', 'El cargo'], ['costCenterId', 'costCenter', 'El centro de costo']] as const) {
+      const v = dto[key];
+      if (v !== undefined) {
+        if (v !== null) await check(model, v, label, existing?.[key]);
+        data[key] = v; explicit[key] = v;
+      }
+    }
+    if (!existing && (data.jobPositionId === undefined || data.costCenterId === undefined)) {
+      const person = await this.prisma.user.findUnique({ where: { id: userId }, select: { jobPositionId: true, costCenterId: true } });
+      if (data.jobPositionId === undefined) data.jobPositionId = person?.jobPositionId ?? null;
+      if (data.costCenterId === undefined) data.costCenterId = person?.costCenterId ?? null;
+    }
+    return { data, explicit };
+  }
+
+  /** Si se asignó cargo/centro en el perfil del AÑO EN CURSO (o posterior), esa pasa a ser la asignación vigente de la persona: así el sistema sabe quién es quien inicia sesión. */
+  private async syncCurrentAssignment(userId: string, year: number, explicit: { jobPositionId?: string | null; costCenterId?: string | null }) {
+    if (year < new Date().getFullYear() || (explicit.jobPositionId === undefined && explicit.costCenterId === undefined)) return;
+    await this.prisma.user.update({ where: { id: userId }, data: explicit });
   }
 
   /**

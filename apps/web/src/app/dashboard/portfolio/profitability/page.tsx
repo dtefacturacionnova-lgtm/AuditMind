@@ -12,6 +12,7 @@ import {
   usePortfolioProfitability, marginTone, PortfolioProfitabilitySummary,
 } from '@/hooks/usePortfolio';
 import { useHoursCloseSettings } from '@/hooks/useHoursClose';
+import { ClassificationSection } from './ClassificationSection';
 
 const PROFITABILITY_ROLES = ['CAE', 'ADMIN', 'SUPER_ADMIN'];
 
@@ -144,6 +145,9 @@ export default function PortfolioProfitabilityPage() {
             ))}
           </div>
         )}
+
+        {/* Horas y costos por centro de costo / cargo */}
+        <ClassificationSection year={year} />
 
         {/* Leyenda */}
         <div className="flex items-center gap-4 pt-2 text-[11px] text-gray-500 flex-wrap">

@@ -17,6 +17,7 @@ import { EngagementsService } from './engagements.service';
 import { EngagementProgramService } from './engagement-program.service';
 import { ProfitabilityController } from './profitability.controller';
 import { ProfitabilityService } from './profitability.service';
+import { ClassificationReportService } from './classification-report.service';
 
 /**
  * Cartera — pipeline comercial de Auditoría Externa:
@@ -50,6 +51,7 @@ import { ProfitabilityService } from './profitability.service';
     EngagementsService,
     EngagementProgramService,
     ProfitabilityService,
+    ClassificationReportService,
   ],
   exports: [ClientsService, EngagementsService, ProfitabilityService],
 })

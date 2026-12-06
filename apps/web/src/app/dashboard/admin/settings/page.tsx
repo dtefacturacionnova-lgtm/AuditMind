@@ -33,6 +33,8 @@ interface UserProfile {
   role: string;
   avatarUrl?: string;
   initials?: string;
+  jobPosition?: { id: string; name: string } | null;
+  costCenter?: { id: string; code: string; name: string } | null;
   aiPersonality: 'PROFESSIONAL' | 'COLLABORATIVE' | 'CONCISE';
   notificationPreferences?: {
     newFindings: boolean;
@@ -475,6 +477,18 @@ export default function SettingsPage() {
                   >
                     {roleLabel}
                   </span>
+                </div>
+              </div>
+
+              {/* Cargo y centro de costo (solo lectura: los asigna el Administrador) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium text-gray-700">Cargo</p>
+                  <p className={`text-sm ${profile?.jobPosition ? 'text-gray-800' : 'text-gray-400 italic'}`}>{profile?.jobPosition?.name ?? 'Sin asignar'}</p>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium text-gray-700">Centro de costo</p>
+                  <p className={`text-sm ${profile?.costCenter ? 'text-gray-800' : 'text-gray-400 italic'}`}>{profile?.costCenter ? `${profile.costCenter.code} · ${profile.costCenter.name}` : 'Sin asignar'}</p>
                 </div>
               </div>
 

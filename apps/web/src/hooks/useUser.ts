@@ -92,6 +92,9 @@ export interface MyProfile {
   role: string;
   avatarUrl?: string;
   initials?: string;
+  /** Cargo y centro de costo vigentes (los asigna el Administrador; sirven para costeo y para clasificar reportes). */
+  jobPosition?: { id: string; name: string } | null;
+  costCenter?: { id: string; code: string; name: string } | null;
 }
 
 /**

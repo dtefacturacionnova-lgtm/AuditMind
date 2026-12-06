@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { UsersService } from './users.service';
+import { UpdateUserAssignmentDto } from '../catalogs/dto/staff-catalogs.dto';
 import { UpdateUserDto, UpdateUserRoleDto } from './dto/update-user.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -66,6 +67,13 @@ export class UsersController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.updateRole(id, dto, user);
+  }
+
+  @Patch(':id/assignment')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Asignar cargo y centro de costo vigentes de una persona (catálogos de la organización)' })
+  updateAssignment(@Param('id') id: string, @Body() dto: UpdateUserAssignmentDto, @CurrentUser() user: AuthUser) {
+    return this.service.updateAssignment(id, dto, user);
   }
 
   @Delete(':id')

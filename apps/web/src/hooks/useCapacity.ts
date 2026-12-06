@@ -99,6 +99,9 @@ export interface UserCostProfile {
   costRatePerHour:           number;
   breakEvenBillableRate:     number;
   suggestedBillingRate:      number;
+  /** Cargo y centro de costo de ESTE año (foto del perfil; la persona puede cambiar de cargo después). */
+  jobPositionId?:            string | null;
+  costCenterId?:             string | null;
   user?: { id: string; name: string };
 }
 
@@ -123,6 +126,9 @@ export interface UpsertCostProfileData {
   saleTier3Label?:  string;
   saleTier3Percent?: number;
   saleTier3Amount?: number;
+  /** `null` quita el valor; omitir el campo lo deja como está (en un perfil nuevo copia el vigente de la persona). */
+  jobPositionId?: string | null;
+  costCenterId?: string | null;
 }
 
 export type UpdateCostProfileData = Omit<UpsertCostProfileData, 'userId' | 'year'>;
@@ -321,6 +327,11 @@ export interface OrgUserOption {
   name:  string;
   email: string;
   role:  string;
+  /** Cargo y centro de costo vigentes de la persona. */
+  jobPositionId?: string | null;
+  costCenterId?:  string | null;
+  jobPosition?:   { id: string; name: string } | null;
+  costCenter?:    { id: string; code: string; name: string } | null;
 }
 
 interface UsersListResponse {

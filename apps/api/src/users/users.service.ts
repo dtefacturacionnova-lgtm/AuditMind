@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, Optional } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Optional } from '@nestjs/common';
 import { EntitlementsService } from '../billing/entitlements.service';
 import { isBillableRole } from '../billing/billing.constants';
 import { assertCanGrantRole, assertCanManageUser } from '../common/utils/tenant.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateUserDto, UpdateUserRoleDto } from './dto/update-user.dto';
+import { UpdateUserAssignmentDto } from '../catalogs/dto/staff-catalogs.dto';
 import { AuthUser } from '../auth/jwt.strategy';
 import { UserRole } from '@prisma/client';
 import { AuthService } from '../auth/auth.service';
@@ -38,6 +39,8 @@ export class UsersService {
           id: true, name: true, email: true, role: true,
           avatarUrl: true, active: true, createdAt: true,
           organizationId: true, supabaseUserId: true,
+          jobPositionId: true, costCenterId: true,
+          jobPosition: { select: { id: true, name: true } }, costCenter: { select: { id: true, code: true, name: true } },
           organization: { select: { name: true } },
         },
       }),
@@ -76,6 +79,8 @@ export class UsersService {
         avatarUrl: true, active: true, createdAt: true,
         organizationId: true, aiAssistantPersonality: true,
         timezone: true, preferredLanguage: true, initials: true,
+        jobPositionId: true, costCenterId: true,
+        jobPosition: { select: { id: true, name: true } }, costCenter: { select: { id: true, code: true, name: true } },
       },
     });
     if (!user) throw new NotFoundException('Usuario no encontrado');
@@ -118,6 +123,39 @@ export class UsersService {
       where: { id },
       data: { role: dto.role },
       select: { id: true, name: true, email: true, role: true },
+    });
+  }
+
+  /**
+   * Cargo y centro de costo VIGENTES de una persona (etiquetas de clasificación: no tocan ninguna fórmula). `null` los quita; omitir el campo lo deja igual.
+   * Lo que se ASIGNA debe ser de la organización y estar activo; quitar o conservar uno ya inactivo siempre se puede. Un administrador puede asignarse a sí mismo
+   * (aquí no aplica la regla de no gestionar a uno igual o superior: no cambia permisos).
+   */
+  async updateAssignment(id: string, dto: UpdateUserAssignmentDto, requester: AuthUser) {
+    const target = await this.findOne(id, requester);
+    if (target.organizationId !== requester.organizationId) throw new ForbiddenException();
+    const data: { jobPositionId?: string | null; costCenterId?: string | null } = {};
+    if (dto.jobPositionId !== undefined) {
+      if (dto.jobPositionId !== null && dto.jobPositionId !== target.jobPositionId) {
+        const ok = await this.prisma.jobPosition.findFirst({ where: { id: dto.jobPositionId, organizationId: target.organizationId, active: true }, select: { id: true } });
+        if (!ok) throw new BadRequestException('El cargo no existe en tu organización o está desactivado.');
+      }
+      data.jobPositionId = dto.jobPositionId;
+    }
+    if (dto.costCenterId !== undefined) {
+      if (dto.costCenterId !== null && dto.costCenterId !== target.costCenterId) {
+        const ok = await this.prisma.costCenter.findFirst({ where: { id: dto.costCenterId, organizationId: target.organizationId, active: true }, select: { id: true } });
+        if (!ok) throw new BadRequestException('El centro de costo no existe en tu organización o está desactivado.');
+      }
+      data.costCenterId = dto.costCenterId;
+    }
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      select: {
+        id: true, name: true, jobPositionId: true, costCenterId: true,
+        jobPosition: { select: { id: true, name: true } }, costCenter: { select: { id: true, code: true, name: true } },
+      },
     });
   }
 

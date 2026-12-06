@@ -799,6 +799,41 @@ export function usePortfolioProfitability(year: number, enabled = true) {
   });
 }
 
+export interface ClassificationRow {
+  /** null = personas sin asignar. */
+  id: string | null;
+  code: string | null;
+  label: string;
+  people: number;
+  hours: number;
+  billableHours: number;
+  cost: number;
+  /** Horas sin costo/hora conocido: no suman al costo (no se asume $0). */
+  uncostedHours: number;
+  /** Horas con costo/hora de $0: suman $0 a propósito. */
+  zeroCostHours: number;
+}
+
+export interface ClassificationReport {
+  year: number;
+  byCostCenter: ClassificationRow[];
+  byJobPosition: ClassificationRow[];
+  totals: {
+    hours: number; billableHours: number; cost: number; uncostedHours: number; zeroCostHours: number;
+    peopleWithoutCostCenter: number; peopleWithoutJobPosition: number;
+  };
+}
+
+/** Horas y costos del año clasificados por centro de costo y por cargo (CAE o superior). */
+export function useProfitabilityByClassification(year: number, enabled = true) {
+  return useQuery<ClassificationReport>({
+    queryKey: [PROFITABILITY_LIST_KEY, 'by-classification', year],
+    queryFn:  () => apiClient.get(`/portfolio/profitability/by-classification?year=${year}`),
+    enabled:  enabled && !!year,
+    staleTime: 15_000,
+  });
+}
+
 // ─── Config visual ──────────────────────────────────────────────────────────
 
 /** Orden natural del pipeline comercial. INACTIVE/DECLINED se muestran aparte. */

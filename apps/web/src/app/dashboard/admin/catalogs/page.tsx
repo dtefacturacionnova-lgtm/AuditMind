@@ -5,8 +5,9 @@ import {
   useProcessCategoryConfigs, useCreateProcessCategory, useUpdateProcessCategory, useDeleteProcessCategory,
   EntityTypeConfig, ProcessCategoryConfig,
 } from '@/hooks/useCatalogs';
-import { Plus, Pencil, Trash2, GripVertical, Tag, LayoutList, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, GripVertical, Tag, LayoutList, Loader2, Briefcase, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { StaffCatalogPanel } from './StaffCatalogPanels';
 
 const ICON_OPTIONS = ['🏛️','🏢','🗂️','📁','👥','🔹','📍','⚖️','🔷','🔸','🌐','🏭','💼','🏗️'];
 const COLOR_OPTIONS = [
@@ -249,7 +250,7 @@ function ProcessCategoryModal({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function CatalogsPage() {
-  const [tab, setTab] = useState<'entity-types' | 'process-categories'>('entity-types');
+  const [tab, setTab] = useState<'entity-types' | 'process-categories' | 'job-positions' | 'cost-centers'>('entity-types');
 
   const { data: entityTypes = [], isLoading: loadingET } = useEntityTypeConfigs();
   const { data: processCategories = [], isLoading: loadingPC } = useProcessCategoryConfigs();
@@ -277,7 +278,7 @@ export default function CatalogsPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Catálogos Generales</h1>
         <p className="text-gray-500 mt-1 text-sm">
-          Personaliza las clasificaciones del organigrama y los procesos de tu organización
+          Personaliza las clasificaciones del organigrama, los procesos, los cargos y los centros de costo de tu organización
         </p>
       </div>
 
@@ -302,6 +303,26 @@ export default function CatalogsPage() {
         >
           <LayoutList className="w-4 h-4" />
           Categorías de Proceso
+        </button>
+        <button
+          onClick={() => setTab('job-positions')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all',
+            tab === 'job-positions' ? 'bg-white shadow text-blue-700' : 'text-gray-600 hover:text-gray-900',
+          )}
+        >
+          <Briefcase className="w-4 h-4" />
+          Cargos
+        </button>
+        <button
+          onClick={() => setTab('cost-centers')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all',
+            tab === 'cost-centers' ? 'bg-white shadow text-blue-700' : 'text-gray-600 hover:text-gray-900',
+          )}
+        >
+          <Landmark className="w-4 h-4" />
+          Centros de costo
         </button>
       </div>
 
@@ -428,6 +449,10 @@ export default function CatalogsPage() {
           )}
         </div>
       )}
+
+      {/* ── Cargos y centros de costo ── */}
+      {tab === 'job-positions' && <StaffCatalogPanel kind="job-position" />}
+      {tab === 'cost-centers' && <StaffCatalogPanel kind="cost-center" />}
 
       {/* ── Modals ── */}
       {etModal && (

@@ -14,6 +14,7 @@ import {
 } from '@/hooks/usePortfolio';
 import { formatDateUTC, formatMoney } from '@/lib/utils';
 import { ProfitabilityPanel } from './ProfitabilityPanel';
+import { ScaffoldStatusBanner } from '@/components/audits/ScaffoldStatusBanner';
 import { EngagementBillingPanel } from '@/components/collections/EngagementBillingPanel';
 
 /** Mismo umbral que ProfitabilityPanel — se repite aquí solo para decidir si se
@@ -419,6 +420,12 @@ export function EngagementsTab({ client }: { client: ClientDetail }) {
                     )}
                   </div>
                 </div>
+                {eng.status === 'APPROVED' && eng.audit && !eng.audit.restricted && eng.audit.scaffoldStatus && eng.audit.scaffoldStatus !== 'OK' && (
+                  <div className="border-t border-gray-100 px-4 py-3">
+                    <ScaffoldStatusBanner auditId={eng.audit.id} status={eng.audit.scaffoldStatus} error={eng.audit.scaffoldError}
+                      canRetry={hasRole(['AUDIT_MANAGER'])} compact />
+                  </div>
+                )}
                 {isBillingOpen && (
                   <div className="border-t border-gray-100 bg-gray-50/50 p-4">
                     <EngagementBillingPanel engagementId={eng.id} />

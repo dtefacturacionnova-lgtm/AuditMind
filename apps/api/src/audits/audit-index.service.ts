@@ -858,6 +858,17 @@ const AUDIT_TYPE_INDEX: Partial<Record<AuditType, PaperDef[]>> = {
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
+/**
+ * Resultado del armado de papeles. `failed` lista los códigos que no se pudieron crear; `linksError`, el motivo si no se instanciaron los vínculos del
+ * grafo. Quien llama (runExpedienteScaffold) lo usa para dejar el estado del expediente en la auditoría en lugar de dejar el error solo en el log.
+ */
+export interface ScaffoldReport {
+  created: number;
+  skipped: number;
+  failed: string[];
+  linksError: string | null;
+}
+
 @Injectable()
 export class AuditIndexService {
   private readonly logger = new Logger(AuditIndexService.name);
@@ -928,13 +939,14 @@ export class AuditIndexService {
     preparedById:  string,
     templateId?:   string,
     scaffoldMode?: 'FULL' | 'STRUCTURE_ONLY',
-  ): Promise<void> {
+  ): Promise<ScaffoldReport> {
+    const report: ScaffoldReport = { created: 0, skipped: 0, failed: [], linksError: null };
     // STRUCTURE_ONLY: no crear papeles ahora; el usuario los añade a demanda
     if (scaffoldMode === 'STRUCTURE_ONLY') {
       this.logger.log(
         `[AuditIndex] STRUCTURE_ONLY — omitiendo creación de papeles para audit ${auditId}`,
       );
-      return;
+      return report;
     }
 
     let index: PaperDef[];
@@ -966,10 +978,19 @@ export class AuditIndexService {
       `[AuditIndex] Scaffolding ${index.length} papers for audit ${auditId} (${auditType})`,
     );
 
+    // IDEMPOTENTE: `working_papers` no tiene único (auditId, code); sin esta guarda, reintentar un armado que falló a medias DUPLICARÍA los papeles que
+    // sí se habían creado. Un papel que ya existe (mismo código en esta auditoría) se salta.
+    const existingCodes = new Set(
+      (await this.prisma.workingPaper.findMany({ where: { auditId }, select: { code: true } })).map((p) => p.code),
+    );
+
     for (const def of index) {
+      if (existingCodes.has(def.code)) { report.skipped++; continue; }
       try {
         await this._createOnePaper(auditId, def, preparedById);
+        report.created++;
       } catch (err) {
+        report.failed.push(def.code);
         this.logger.error(`[AuditIndex]   ✗ ${def.code} failed: ${String(err)}`);
       }
     }
@@ -992,11 +1013,13 @@ export class AuditIndexService {
           this.logger.log(`[AuditIndex] Instanciados ${linkDefs.length} PaperLinks desde plantilla`);
         }
       } catch (err) {
+        report.linksError = String(err);
         this.logger.error(`[AuditIndex] PaperLinks instantiation failed: ${String(err)}`);
       }
     }
 
     this.logger.log(`[AuditIndex] Scaffold complete for audit ${auditId}`);
+    return report;
   }
 
   /**
@@ -1052,8 +1075,17 @@ export class AuditIndexService {
       });
     }
 
-    if (toCreate.length > 0) {
-      await this.prisma.paperLink.createMany({ data: toCreate, skipDuplicates: true });
+    // `paper_links` tampoco tiene único: se descartan los vínculos que ya existen (un reintento no los duplica).
+    const ids = papers.map((p) => p.id);
+    const already = ids.length
+      ? await this.prisma.paperLink.findMany({ where: { sourceId: { in: ids } }, select: { sourceId: true, targetId: true, sourceField: true, targetField: true } })
+      : [];
+    const key = (l: { sourceId: string; targetId: string; sourceField: string; targetField: string }) => `${l.sourceId}|${l.targetId}|${l.sourceField}|${l.targetField}`;
+    const have = new Set(already.map(key));
+    const fresh = toCreate.filter((l) => !have.has(key(l)));
+
+    if (fresh.length > 0) {
+      await this.prisma.paperLink.createMany({ data: fresh, skipDuplicates: true });
     }
     if (skipped > 0) {
       this.logger.warn(`[AuditIndex] ${skipped} PaperLinks skipped (codes no resueltos)`);

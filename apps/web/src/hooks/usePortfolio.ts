@@ -231,7 +231,7 @@ export interface Engagement {
   template?: { id: string; name: string; code: string } | null;
   engagementLetter?: { id: string; status: EngagementLetterStatus; signedAt?: string | null; year: number } | null;
   /** `restricted`: investigación ajena al equipo del usuario; el API solo manda id y un título genérico. */
-  audit?: { id: string; title: string; status?: string; type?: string; templateId?: string | null; restricted?: boolean } | null;
+  audit?: { id: string; title: string; status?: string; type?: string; templateId?: string | null; restricted?: boolean; scaffoldStatus?: 'PENDING' | 'OK' | 'FAILED'; scaffoldError?: string | null } | null;
 }
 
 export interface ClientDetail extends Client {

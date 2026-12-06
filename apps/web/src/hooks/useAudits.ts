@@ -2,6 +2,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
+export type ScaffoldStatus = 'PENDING' | 'OK' | 'FAILED';
+
 export interface Audit {
   id: string;
   code: string;
@@ -31,6 +33,10 @@ export interface Audit {
     auditRisk: number;
   };
   isInvestigationMode: boolean;
+  /** Estado del armado del expediente (papeles y carpetas): PENDING = en curso, OK, FAILED = falló (ver scaffoldError). */
+  scaffoldStatus?: ScaffoldStatus;
+  scaffoldError?: string | null;
+  scaffoldAt?: string | null;
   templateId?: string;
   template?: { id: string; name: string };
   auditableUnit?: { id: string; name: string; division?: string };
@@ -95,6 +101,19 @@ export function useCreateAudit() {
   return useMutation({
     mutationFn: (data: any) => apiClient.post('/audits', data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['audits'] }),
+  });
+}
+
+/** Reintenta el armado del expediente (papeles + carpetas) de una auditoría cuyo armado falló. Es seguro repetirlo: no duplica papeles. */
+export function useRetryScaffold() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (auditId: string) => apiClient.post<{ scaffoldStatus: ScaffoldStatus; scaffoldError: string | null }>(`/audits/${auditId}/expediente/reintentar-armado`, {}),
+    onSettled: (_r, _e, auditId) => {
+      qc.invalidateQueries({ queryKey: ['audits'] });
+      qc.invalidateQueries({ queryKey: ['audits', auditId] });
+      qc.invalidateQueries({ queryKey: ['portfolio-engagements'] });
+    },
   });
 }
 

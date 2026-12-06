@@ -29,6 +29,7 @@ import { apiClient } from '@/lib/api-client';
 import { formatDate } from '@/lib/utils';
 import { MinervaAuditPanel } from '@/components/audits/MinervaAuditPanel';
 import { ExpedienteTab } from '@/components/audits/ExpedienteTab';
+import { ScaffoldStatusBanner } from '@/components/audits/ScaffoldStatusBanner';
 import { PbcAuditTab, ConfirmationsAuditTab } from '@/components/audits/AuditRequestTabs';
 import { RollForwardModal }          from '@/components/audits/RollForwardModal';
 import { SignOffMatrix }              from '@/components/audits/SignOffMatrix';
@@ -111,6 +112,7 @@ export default function AuditDetailPage() {
   const [descargandoBackup,  setDescargandoBackup]  = useState(false);
 
   const { data: audit, isLoading } = useAudit(id);
+  const { hasRole: hasAuditRole } = useUser();
   const updateStatus = useUpdateAuditStatus();
   // Se consulta aquí (no solo dentro de ControlInternoTab) para decidir si la
   // pestaña se muestra — se auto-oculta si el encargo no tiene sembrado
@@ -290,6 +292,8 @@ export default function AuditDetailPage() {
         </div>
 
         <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+          {/* Armado del expediente: si falló (o sigue en curso) se avisa aquí; con el armado OK no se muestra nada. */}
+          <ScaffoldStatusBanner auditId={audit.id} status={audit.scaffoldStatus} error={audit.scaffoldError} canRetry={hasAuditRole(['AUDIT_MANAGER'])} />
           {/* KPI cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <StatCard icon={FileText} label="Papeles de Trabajo" value={audit._count?.workingPapers ?? 0} color="bg-blue-50 text-blue-600" />

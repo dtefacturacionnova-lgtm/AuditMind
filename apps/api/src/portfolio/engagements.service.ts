@@ -4,12 +4,13 @@ import {
 } from '@nestjs/common';
 import {
   AuditOriginType, AuditStatus, AuditType, ClientInvoiceStatus, ClientStatus, EngagementKind, EngagementStatus, PhaseStatus, PhaseType, Prisma,
-  ScheduleItemStatus,
+  ScaffoldStatus, ScheduleItemStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { AuditIndexService } from '../audits/audit-index.service';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
+import { runExpedienteScaffold } from '../audits/expediente-scaffold';
 import { ClientsService } from './clients.service';
 import {
   assertFiscalYearEnd, assertReadyToApprove, auditPeriodStartFor, findExternalFinancialTemplateId, PARTNER_ROLES, proposedTeamHours,
@@ -33,7 +34,7 @@ const ENGAGEMENT_INCLUDE = {
   client:   { select: { id: true, legalName: true, tradeName: true, status: true, auditEntityId: true } },
   template: { select: { id: true, name: true, code: true } },
   engagementLetter: { select: { id: true, status: true, signedAt: true, year: true } },
-  audit:    { select: { id: true, title: true, status: true, type: true, templateId: true } },
+  audit:    { select: { id: true, title: true, status: true, type: true, templateId: true, scaffoldStatus: true, scaffoldError: true, scaffoldAt: true } },
 } satisfies Prisma.EngagementInclude;
 
 @Injectable()
@@ -308,6 +309,9 @@ export class EngagementsService {
           auditPeriodEnd:   engagement.fiscalYearEndDate,
           estimatedHours,
           scope,
+          // El armado del expediente corre después del commit: mientras tanto la auditoría figura «armando» y, al terminar, OK o FAILED (con el motivo).
+          scaffoldStatus:   ScaffoldStatus.PENDING,
+          scaffoldAt:       new Date(),
           objectives:
             'Emitir una opinión independiente sobre si los estados financieros presentan razonablemente, ' +
             'en todos los aspectos materiales, la situación financiera, el rendimiento financiero y los ' +
@@ -331,21 +335,14 @@ export class EngagementsService {
       return updated;
     });
 
-    // 5. Scaffold del expediente — fuera de la transacción (es idempotente y
-    //    tarda; un fallo aquí no debe revertir la aprobación).
+    // 5. Scaffold del expediente — fuera de la transacción (tarda; un fallo aquí no debe revertir la aprobación). Ya NO falla en silencio: el resultado
+    //    queda en `Audit.scaffoldStatus` (OK | FAILED + scaffoldError), se muestra en el encargo y la auditoría y se reintenta con «Reintentar armado».
     const auditId = result.auditId;
     if (auditId) {
-      void (async () => {
-        try {
-          await this.auditIndex.scaffold(auditId, AuditType.EXTERNAL_FINANCIAL, user.id, templateId);
-          await this.auditFolders.initializeFromAuditTemplateSections(auditId, user);
-        } catch (err) {
-          this.logger.error(
-            `[Engagement.approve] Scaffold falló para la auditoría ${auditId}`,
-            String(err),
-          );
-        }
-      })();
+      void runExpedienteScaffold(
+        { prisma: this.prisma, auditIndex: this.auditIndex, auditFolders: this.auditFolders },
+        { auditId, auditType: AuditType.EXTERNAL_FINANCIAL, user, templateId, initFolders: true },
+      );
     }
 
     return result;

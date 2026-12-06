@@ -280,6 +280,13 @@ export class AuditsController {
     return this.service.addPaperFromTemplate(id, body.code, user);
   }
 
+  @Post(':id/expediente/reintentar-armado')
+  @Roles(UserRole.AUDIT_MANAGER)
+  @ApiOperation({ summary: 'Reintenta el armado del expediente (papeles y carpetas) de una auditoría cuyo armado falló. Idempotente: no duplica papeles.' })
+  retryScaffold(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.service.retryScaffold(id, user);
+  }
+
   // ─── Documentos de soporte — Auditorías Imprevistas ──────────────────────────
 
   @Get(':id/request-documents')

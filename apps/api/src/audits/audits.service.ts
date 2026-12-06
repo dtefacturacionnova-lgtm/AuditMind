@@ -1,5 +1,5 @@
 import {
-  Injectable, NotFoundException, ForbiddenException, BadRequestException, Logger, Optional } from '@nestjs/common';
+  Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException, Logger, Optional } from '@nestjs/common';
 import { assertInOrg, assertAllInOrg } from '../common/utils/tenant.util';
 import { cancelEngagementInTx } from '../portfolio/engagement-cancel.util';
 import { ROLE_HIERARCHY } from '../common/guards/roles.guard';
@@ -15,13 +15,14 @@ import { UpdateAuditDto, UpdateAuditStatusDto } from './dto/update-audit.dto';
 import { UpdateTeamMemberRateDto } from './dto/team-rate.dto';
 import { AddTeamMemberDto, UpdateTeamMemberDto } from './dto/team.dto';
 import { AuthUser } from '../auth/jwt.strategy';
-import { AuditStatus, AuditType, Prisma, UserRole } from '@prisma/client';
+import { AuditStatus, AuditType, Prisma, ScaffoldStatus, UserRole } from '@prisma/client';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AuditIndexService } from './audit-index.service';
 import { AiService } from '../ai/ai.service';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { mergeStatusCounts, PBC_LEGACY_EMPTY_PACKAGE } from '../common/utils/pbc-counts.util';
 import { assertEqrCompleted, EQR_CLOSE_MESSAGE } from '../qaip/eqr-gate';
+import { runExpedienteScaffold, SCAFFOLD_STALE_MS } from './expediente-scaffold';
 
 /** Tipos de la línea de Auditoría Externa: son los que pasan por la compuerta EQR al cerrarse (la Interna conserva su comportamiento). */
 const EXTERNAL_AUDIT_TYPES: ReadonlySet<AuditType> = new Set([AuditType.EXTERNAL, AuditType.FINANCIAL, AuditType.EXTERNAL_FINANCIAL]);
@@ -117,6 +118,9 @@ export class AuditsService {
         }),
         auditRiskModel: riskModelData ?? undefined,
         status: AuditStatus.PLANNING,
+        // El armado del expediente corre en segundo plano: figura «armando» y termina OK o FAILED (con motivo, reintentable).
+        scaffoldStatus: ScaffoldStatus.PENDING,
+        scaffoldAt: new Date(),
       },
     });
 
@@ -140,16 +144,12 @@ export class AuditsService {
     });
 
     // Auto-scaffold working papers + folder structure (fire-and-forget, sequential)
-    if (dto.templateId) {
-      // When a template is selected: create papers first, then phases+folders so
-      // linkOrphanPapersToFolders can assign every paper to its folder immediately.
-      void (async () => {
-        await this.auditIndex.scaffold(audit.id, audit.type as AuditType, user.id, dto.templateId, dto.scaffoldMode);
-        await this.auditFolders.initializeFromAuditTemplateSections(audit.id, user);
-      })();
-    } else {
-      void this.auditIndex.scaffold(audit.id, audit.type as AuditType, user.id, undefined, dto.scaffoldMode);
-    }
+    // With a template: create papers first, then phases+folders so linkOrphanPapersToFolders can assign every paper to its folder immediately.
+    // Sin plantilla solo se arman los papeles del índice por tipo. En ambos casos el resultado queda en `scaffoldStatus` (antes un fallo solo iba al log).
+    void runExpedienteScaffold(
+      { prisma: this.prisma, auditIndex: this.auditIndex, auditFolders: this.auditFolders },
+      { auditId: audit.id, auditType: audit.type as AuditType, user, templateId: dto.templateId, scaffoldMode: dto.scaffoldMode, initFolders: !!dto.templateId },
+    );
 
     return this.findOne(audit.id, user);
   }
@@ -334,6 +334,33 @@ export class AuditsService {
       where: { id },
       data: { status: dto.status },
     });
+  }
+
+  // ─── Reintentar el armado del expediente ────────────────────────────────────────
+  /**
+   * Vuelve a armar papeles y carpetas de una auditoría cuyo armado FALLÓ (o quedó «armando» hace más de 10 min: el proceso se cayó). Es seguro repetirlo:
+   * `scaffold` salta los papeles que ya existen y las carpetas se crean una sola vez. El reclamo es atómico (`updateMany` con el estado esperado): de dos
+   * clics simultáneos gana uno y el otro recibe 409. Espera a que termine y devuelve el estado final.
+   */
+  async retryScaffold(id: string, user: AuthUser) {
+    const audit = await this.findOne(id, user);
+    const stale = new Date(Date.now() - SCAFFOLD_STALE_MS);
+    const claimed = await this.prisma.audit.updateMany({
+      where: {
+        id, organizationId: user.organizationId,
+        OR: [{ scaffoldStatus: ScaffoldStatus.FAILED }, { scaffoldStatus: ScaffoldStatus.PENDING, scaffoldAt: { lt: stale } }],
+      },
+      data: { scaffoldStatus: ScaffoldStatus.PENDING, scaffoldError: null, scaffoldAt: new Date() },
+    });
+    if (claimed.count !== 1) {
+      if (audit.scaffoldStatus === ScaffoldStatus.PENDING) throw new ConflictException('El expediente se está armando ahora mismo: espere a que termine.');
+      throw new BadRequestException('El expediente de esta auditoría ya está armado: no hay nada que reintentar.');
+    }
+    const result = await runExpedienteScaffold(
+      { prisma: this.prisma, auditIndex: this.auditIndex, auditFolders: this.auditFolders },
+      { auditId: id, auditType: audit.type as AuditType, user, templateId: audit.templateId, initFolders: !!audit.templateId },
+    );
+    return { auditId: id, scaffoldStatus: result.status, scaffoldError: result.error };
   }
 
   // ─── F6.1 Roll-forward ───────────────────────────────────────────────────────

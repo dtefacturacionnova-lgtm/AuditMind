@@ -197,45 +197,50 @@ export class AuditFoldersService {
       FOLLOWUP:  'Seguimiento',
     };
 
-    let order = 0;
-    let phaseCount = 0;
-    let folderCount = 0;
-    for (const phaseType of phaseOrder) {
-      const phaseSections = phaseGroups.get(phaseType)!;
-      const phase = await this.prisma.auditPhase.create({
-        data: {
-          auditId,
-          phaseType: phaseType as PhaseType,
-          name: PHASE_NAMES[phaseType] ?? phaseType,
-          order: order++,
-        },
-      });
-      phaseCount++;
-
-      for (const [si, section] of phaseSections.entries()) {
-        const folder = await this.prisma.auditFolder.create({
+    // Atómico: si se cae a la mitad (fases creadas, carpetas no) un reintento vería `existing > 0` y nunca completaría la estructura.
+    // En una transacción queda todo o nada, así «Reintentar armado del expediente» siempre puede volver a intentar. Tiempo ampliado (lección #32).
+    const { phaseCount, folderCount } = await this.prisma.$transaction(async (tx) => {
+      let order = 0;
+      let phaseCount = 0;
+      let folderCount = 0;
+      for (const phaseType of phaseOrder) {
+        const phaseSections = phaseGroups.get(phaseType)!;
+        const phase = await tx.auditPhase.create({
           data: {
-            auditId, phaseId: phase.id,
-            ref: section.ref, name: section.name,
-            sortOrder: si, createdById: user.id,
-            weight: section.weight ?? null,
+            auditId,
+            phaseType: phaseType as PhaseType,
+            name: PHASE_NAMES[phaseType] ?? phaseType,
+            order: order++,
           },
         });
-        folderCount++;
-        if (section.children?.length) {
-          for (const [ci, child] of section.children.entries()) {
-            await this.prisma.auditFolder.create({
-              data: {
-                auditId, phaseId: phase.id, parentId: folder.id,
-                ref: child.ref, name: child.name,
-                sortOrder: ci, createdById: user.id,
-              },
-            });
-            folderCount++;
+        phaseCount++;
+
+        for (const [si, section] of phaseSections.entries()) {
+          const folder = await tx.auditFolder.create({
+            data: {
+              auditId, phaseId: phase.id,
+              ref: section.ref, name: section.name,
+              sortOrder: si, createdById: user.id,
+              weight: section.weight ?? null,
+            },
+          });
+          folderCount++;
+          if (section.children?.length) {
+            for (const [ci, child] of section.children.entries()) {
+              await tx.auditFolder.create({
+                data: {
+                  auditId, phaseId: phase.id, parentId: folder.id,
+                  ref: child.ref, name: child.name,
+                  sortOrder: ci, createdById: user.id,
+                },
+              });
+              folderCount++;
+            }
           }
         }
       }
-    }
+      return { phaseCount, folderCount };
+    }, { timeout: 60_000, maxWait: 10_000 });
 
     // Link any orphan papers (created earlier by scaffold) to their folders
     const orphansLinked = await this.linkOrphanPapersToFolders(auditId);

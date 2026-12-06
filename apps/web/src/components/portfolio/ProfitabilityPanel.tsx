@@ -98,6 +98,14 @@ export function ProfitabilityPanel({ engagementId }: { engagementId: string }) {
             {totales.horasSinCostear.toFixed(1)}h sin costear
           </span>
         )}
+        {(totales.horasCostoCero ?? 0) > 0 && (
+          <span
+            className={`${closeEnabled && (totales.horasProvisionales ?? 0) > 0 || totales.horasSinCostear > 0 ? '' : 'ml-auto '}text-[11px] text-amber-600 font-medium`}
+            title="El perfil de costeo de esta persona tiene costo por hora en $0 (suele faltar la disponibilidad neta del año). Esas horas suman $0 al costo, así que el margen se ve mejor de lo real. Corrija el perfil en Administración → Perfiles de costeo."
+          >
+            {(totales.horasCostoCero ?? 0).toFixed(1)}h costeadas a $0 (revisar perfil)
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -204,6 +212,11 @@ export function ProfitabilityPanel({ engagementId }: { engagementId: string }) {
                       {p.horasSinCostear > 0
                         ? <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] bg-amber-50 text-amber-700 font-semibold">{p.horasSinCostear.toFixed(1)}h</span>
                         : <span className="text-gray-300">—</span>}
+                      {(p.horasCostoCero ?? 0) > 0 && (
+                        <span className="ml-1 inline-flex items-center px-2 py-0.5 rounded-[3px] bg-amber-50 text-amber-700 font-semibold" title="Horas costeadas a $0: el perfil de costeo tiene costo por hora en $0">
+                          {(p.horasCostoCero ?? 0).toFixed(1)}h a $0
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2 text-gray-600">
                       {p.tarifaTipo

@@ -41,6 +41,13 @@ enum AuditType {
   FISCAL // Auditoría Fiscal (ISR / IVA / CVPCPA El Salvador)
 }
 
+// Cómo terminó el armado del expediente de una auditoría (columnas en 2026-12-expediente-armado-estado.sql)
+enum ScaffoldStatus {
+  PENDING
+  OK
+  FAILED
+}
+
 enum AuditStatus {
   PLANNING
   IN_PROGRESS
@@ -1513,6 +1520,13 @@ model Audit {
   // bloqueado hasta que exista una EngagementQualityReview con completedAt —
   // ver WorkingPapersService.signOff().
   requiresEqr Boolean @default(false)
+
+  // ─── Armado del expediente (papeles + carpetas) ─────────────────────────
+  // OK por defecto: toda auditoría existente queda como estaba. El armado corre en segundo plano al crear/aprobar; si falla queda FAILED con el
+  // motivo en scaffoldError y se reintenta con POST /audits/:id/expediente/reintentar-armado (ver AuditScaffoldService / runExpedienteScaffold).
+  scaffoldStatus ScaffoldStatus @default(OK)
+  scaffoldError  String?
+  scaffoldAt     DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

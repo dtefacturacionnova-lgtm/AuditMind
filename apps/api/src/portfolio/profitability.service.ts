@@ -30,6 +30,8 @@ export interface PersonBreakdown {
   totalHours: number;
   totalCost: number;
   uncostedHours: number;
+  /** Horas costeadas a exactamente $0 (perfil de costeo con costRatePerHour 0, p. ej. sin horas netas de disponibilidad). Entran al costo como $0: se avisan, no cambian la cifra. */
+  zeroCostHours: number;
   /** Horas de meses todavía no cerrados: se costean con el perfil vigente y pueden cambiar. */
   provisionalHours: number;
   // Tarifa pactada con el cliente (AuditTeam.billingRateType/agreedRatePerHour,
@@ -45,6 +47,8 @@ export interface AuditCostSummary {
   totalHours: number;
   totalCost: number;
   uncostedHours: number;
+  /** Horas costeadas a exactamente $0 (ver PersonBreakdown.zeroCostHours). */
+  zeroCostHours: number;
   /** Horas de meses sin cerrar (cifra provisional). Con el cierre de horas apagado son todas. */
   provisionalHours: number;
   // Suma de horas × tarifa pactada, y horas de personas SIN tarifa asignada
@@ -68,12 +72,12 @@ export interface Margin {
 }
 
 const emptySummary = (): AuditCostSummary => ({
-  byPerson: [], totalHours: 0, totalCost: 0, uncostedHours: 0, provisionalHours: 0, totalRevenueByRate: 0, unratedHours: 0,
+  byPerson: [], totalHours: 0, totalCost: 0, uncostedHours: 0, zeroCostHours: 0, provisionalHours: 0, totalRevenueByRate: 0, unratedHours: 0,
 });
 
 /** Acumulador de una persona en un año calendario. */
 interface YearAcc {
-  hours: number; cost: number; costedHours: number; uncosted: number; provisional: number;
+  hours: number; cost: number; costedHours: number; uncosted: number; zeroCost: number; provisional: number;
   revenue: number; ratedHours: number; unrated: number;
 }
 
@@ -125,7 +129,7 @@ export class ProfitabilityService {
         ...base,
         porPersona: [],
         totales: {
-          horasTotales: 0, costoTotal: 0, horasSinCostear: 0, horasProvisionales: 0, margenAbsoluto: null, margenPct: null,
+          horasTotales: 0, costoTotal: 0, horasSinCostear: 0, horasCostoCero: 0, horasProvisionales: 0, margenAbsoluto: null, margenPct: null,
           ingresoPorTarifa: 0, horasSinTarifa: 0, margenPorTarifaAbsoluto: null, margenPorTarifaPct: null,
           margenDevengadoAbsoluto: null, margenDevengadoPct: null,
         },
@@ -149,6 +153,7 @@ export class ProfitabilityService {
         // quedan visibles aparte, nunca mezcladas como si fueran $0.
         costoCalculado: p.totalHours > 0 && p.uncostedHours === p.totalHours ? null : p.totalCost,
         horasSinCostear: p.uncostedHours,
+        horasCostoCero: p.zeroCostHours,
         horasProvisionales: p.provisionalHours,
         // Tarifa pactada con el cliente (Equipo del Encargo) — null si esta
         // persona no tiene una tarifa asignada todavía.
@@ -323,6 +328,7 @@ export class ProfitabilityService {
       horasTotales: summary.totalHours,
       costoTotal: summary.totalCost,
       horasSinCostear: summary.uncostedHours,
+      horasCostoCero: summary.zeroCostHours,
       horasProvisionales: summary.provisionalHours,
       margenAbsoluto: margin.marginAmount,
       margenPct: margin.marginPercent,
@@ -348,6 +354,7 @@ export class ProfitabilityService {
       hoursTotal: summary.totalHours,
       cost: summary.totalCost,
       uncostedHours: summary.uncostedHours,
+      zeroCostHours: summary.zeroCostHours,
       provisionalHours: summary.provisionalHours,
       revenue: revenue.feeAmount,
       feeCurrency: revenue.feeCurrency,
@@ -502,7 +509,7 @@ export class ProfitabilityService {
       const byUser = acc.get(auditId) ?? acc.set(auditId, new Map()).get(auditId)!;
       const byYear = byUser.get(e.userId) ?? byUser.set(e.userId, new Map()).get(e.userId)!;
       const a = byYear.get(year) ?? byYear.set(year, {
-        hours: 0, cost: 0, costedHours: 0, uncosted: 0, provisional: 0, revenue: 0, ratedHours: 0, unrated: 0,
+        hours: 0, cost: 0, costedHours: 0, uncosted: 0, zeroCost: 0, provisional: 0, revenue: 0, ratedHours: 0, unrated: 0,
       }).get(year)!;
 
       const team = rateMap.get(`${auditId}:${e.userId}`);
@@ -511,16 +518,16 @@ export class ProfitabilityService {
       const bill = resolveBillRate(e, liveBill);
 
       a.hours += e.hours;
-      if (cost.rate !== null) { a.cost += e.hours * cost.rate; a.costedHours += e.hours; } else { a.uncosted += e.hours; }
+      if (cost.rate !== null) { a.cost += e.hours * cost.rate; a.costedHours += e.hours; if (cost.rate === 0) a.zeroCost += e.hours; } else { a.uncosted += e.hours; }
       if (bill.rate !== null) { a.revenue += e.hours * bill.rate; a.ratedHours += e.hours; } else { a.unrated += e.hours; }
       if (!cost.frozen) a.provisional += e.hours;
     }
 
     for (const [auditId, byUser] of acc) {
-      let totalHours = 0, totalCost = 0, uncostedHours = 0, provisionalHours = 0, totalRevenueByRate = 0, unratedHours = 0;
+      let totalHours = 0, totalCost = 0, uncostedHours = 0, zeroCostHours = 0, provisionalHours = 0, totalRevenueByRate = 0, unratedHours = 0;
 
       const byPerson: PersonBreakdown[] = [...byUser.entries()].map(([userId, byYear]) => {
-        let personHours = 0, personCost = 0, personUncosted = 0, personProvisional = 0, personRevenue = 0, personRated = 0, personUnrated = 0;
+        let personHours = 0, personCost = 0, personUncosted = 0, personZeroCost = 0, personProvisional = 0, personRevenue = 0, personRated = 0, personUnrated = 0;
 
         const hoursByYear: HourYearBreakdown[] = [...byYear.entries()]
           .sort(([a], [b]) => a - b)
@@ -529,6 +536,7 @@ export class ProfitabilityService {
             personHours += a.hours;
             if (cost !== null) personCost += cost;
             personUncosted += a.uncosted;
+            personZeroCost += a.zeroCost;
             personProvisional += a.provisional;
             personRevenue += a.revenue;
             personRated += a.ratedHours;
@@ -545,6 +553,7 @@ export class ProfitabilityService {
         totalHours += personHours;
         totalCost += personCost;
         uncostedHours += personUncosted;
+        zeroCostHours += personZeroCost;
         provisionalHours += personProvisional;
         if (revenueByRate !== null) totalRevenueByRate += revenueByRate;
         unratedHours += personUnrated;
@@ -556,6 +565,7 @@ export class ProfitabilityService {
           totalHours: round2(personHours),
           totalCost: round2(personCost),
           uncostedHours: round2(personUncosted),
+          zeroCostHours: round2(personZeroCost),
           provisionalHours: round2(personProvisional),
           billingRateType: team?.billingRateType ?? null,
           agreedRatePerHour: team?.agreedRatePerHour != null ? Number(team.agreedRatePerHour) : null,
@@ -568,6 +578,7 @@ export class ProfitabilityService {
         totalHours: round2(totalHours),
         totalCost: round2(totalCost),
         uncostedHours: round2(uncostedHours),
+        zeroCostHours: round2(zeroCostHours),
         provisionalHours: round2(provisionalHours),
         totalRevenueByRate: round2(totalRevenueByRate),
         unratedHours: round2(unratedHours),
@@ -578,7 +589,7 @@ export class ProfitabilityService {
 }
 
 export interface AuditFinancialSummary {
-  hoursTotal: number; cost: number; uncostedHours: number; provisionalHours: number;
+  hoursTotal: number; cost: number; uncostedHours: number; zeroCostHours: number; provisionalHours: number;
   revenue: number | null; feeCurrency: string | null;
   margin: number | null; marginPct: number | null;
   /** Devengado (fase 3c): honorario × avance, y el margen sobre eso; nulos si el avance no se puede calcular. */

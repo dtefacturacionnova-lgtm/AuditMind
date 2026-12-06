@@ -208,6 +208,15 @@ export interface EngagementLetter {
   createdBy?: { id: string; name: string };
 }
 
+/** Qué pasó con lo pactado en la propuesta al aprobar el encargo (solo viene en la respuesta de aprobar una auditoría). */
+export interface ApprovalCarryOver {
+  teamCreated: number;
+  teamUnmatched: string[];
+  teamAmbiguous: string[];
+  fee: 'CREATED' | 'SKIPPED';
+  feeSkippedReason: string | null;
+}
+
 export interface Engagement {
   id:                  string;
   organizationId:      string;
@@ -231,7 +240,7 @@ export interface Engagement {
   template?: { id: string; name: string; code: string } | null;
   engagementLetter?: { id: string; status: EngagementLetterStatus; signedAt?: string | null; year: number } | null;
   /** `restricted`: investigación ajena al equipo del usuario; el API solo manda id y un título genérico. */
-  audit?: { id: string; title: string; status?: string; type?: string; templateId?: string | null; restricted?: boolean } | null;
+  audit?: { id: string; title: string; status?: string; type?: string; templateId?: string | null; restricted?: boolean; scaffoldStatus?: 'PENDING' | 'OK' | 'FAILED'; scaffoldError?: string | null } | null;
 }
 
 export interface ClientDetail extends Client {
@@ -336,6 +345,8 @@ export interface ProfitabilityPersonRow {
   /** null = no se pudo calcular (esa persona no tiene perfil de costeo) — mostrar "Sin costear", nunca $0. */
   costoCalculado:  number | null;
   horasSinCostear: number;
+  /** Horas costeadas a exactamente $0 (perfil con costo/hora 0): suman $0 al costo, por eso se avisan. */
+  horasCostoCero?: number;
   /** Horas de meses todavía sin cerrar: se costean con el perfil vigente y pueden cambiar. */
   horasProvisionales?: number;
   /** Tarifa pactada con el cliente (Equipo del Encargo). null = sin tarifa asignada todavía. */
@@ -348,6 +359,8 @@ export interface ProfitabilityTotals {
   horasTotales:    number;
   costoTotal:      number;
   horasSinCostear: number;
+  /** Horas costeadas a exactamente $0 (perfil con costo/hora 0): el costo total las cuenta como $0. */
+  horasCostoCero?: number;
   /** Horas de meses todavía sin cerrar (cifra provisional). Con el cierre de horas apagado son todas, así que solo se avisa si el cierre está activo. */
   horasProvisionales?: number;
   /** null = no se pudo calcular (sin honorario vinculado, o falta perfil de costeo de alguien). */
@@ -749,7 +762,7 @@ export function useUpdateEngagement() {
 export function useApproveEngagement() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiClient.post<Engagement>(`/portfolio/engagements/${id}/approve`, {}),
+    mutationFn: (id: string) => apiClient.post<Engagement & { carryOver?: ApprovalCarryOver }>(`/portfolio/engagements/${id}/approve`, {}),
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: [ENGAGEMENTS_KEY] });
       qc.invalidateQueries({ queryKey: [CLIENT_KEY, result.clientId] });

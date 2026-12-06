@@ -29,6 +29,7 @@ import { apiClient } from '@/lib/api-client';
 import { formatDate } from '@/lib/utils';
 import { MinervaAuditPanel } from '@/components/audits/MinervaAuditPanel';
 import { ExpedienteTab } from '@/components/audits/ExpedienteTab';
+import { ScaffoldStatusBanner } from '@/components/audits/ScaffoldStatusBanner';
 import { PbcAuditTab, ConfirmationsAuditTab } from '@/components/audits/AuditRequestTabs';
 import { RollForwardModal }          from '@/components/audits/RollForwardModal';
 import { SignOffMatrix }              from '@/components/audits/SignOffMatrix';
@@ -111,6 +112,7 @@ export default function AuditDetailPage() {
   const [descargandoBackup,  setDescargandoBackup]  = useState(false);
 
   const { data: audit, isLoading } = useAudit(id);
+  const { hasRole: hasAuditRole } = useUser();
   const updateStatus = useUpdateAuditStatus();
   // Se consulta aquí (no solo dentro de ControlInternoTab) para decidir si la
   // pestaña se muestra — se auto-oculta si el encargo no tiene sembrado
@@ -290,6 +292,8 @@ export default function AuditDetailPage() {
         </div>
 
         <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+          {/* Armado del expediente: si falló (o sigue en curso) se avisa aquí; con el armado OK no se muestra nada. */}
+          <ScaffoldStatusBanner auditId={audit.id} status={audit.scaffoldStatus} error={audit.scaffoldError} canRetry={hasAuditRole(['AUDIT_MANAGER'])} />
           {/* KPI cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <StatCard icon={FileText} label="Papeles de Trabajo" value={audit._count?.workingPapers ?? 0} color="bg-blue-50 text-blue-600" />
@@ -1145,7 +1149,7 @@ function FindingsTab({ auditId }: { auditId: string }) {
 }
 
 const RATE_TYPE_LABELS: Record<BillingRateType, string> = {
-  COST: 'Tarifa de Costo', TIER1: 'Venta 1', TIER2: 'Venta 2', TIER3: 'Venta 3',
+  COST: 'Tarifa base (sugerida)', TIER1: 'Venta 1', TIER2: 'Venta 2', TIER3: 'Venta 3',
 };
 
 /** Selector inline de tarifa pactada — solo se monta (y solo dispara la
@@ -1601,6 +1605,9 @@ function BudgetVsActualPanel({ auditId }: { auditId: string }) {
     ? Math.round((totalReal / totalPresupuestado) * 100) : null;
   const tone = 'text-nc-text'; // el color del semáforo lo lleva la barra; el amarillo nunca es texto
   const barTone = pct === null ? 'bg-nc-accent' : pct >= 100 ? 'bg-sem-rojo' : pct >= 80 ? 'bg-sem-amarillo' : 'bg-nc-accent';
+  // Horas que el costo real NO refleja: sin perfil de costeo (sin costear) o con perfil de costo/hora $0 (p. ej. sin horas netas de disponibilidad).
+  const horasSinCostear = canSeeCost ? porPersona.reduce((s, p) => s + (p.horasSinCostear ?? 0), 0) : 0;
+  const horasCostoCero  = canSeeCost ? porPersona.reduce((s, p) => s + (p.horasCostoCero ?? 0), 0) : 0;
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
@@ -1642,6 +1649,18 @@ function BudgetVsActualPanel({ auditId }: { auditId: string }) {
         <p className="text-xs text-gray-400">
           Nadie del equipo tiene horas presupuestadas todavía — defínelas en la pestaña Equipo para ver el avance aquí.
         </p>
+      )}
+
+      {(horasSinCostear > 0 || horasCostoCero > 0) && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 space-y-0.5">
+          <p className="font-semibold">El costo real está incompleto.</p>
+          {horasSinCostear > 0 && (
+            <p>{horasSinCostear.toFixed(1)}h sin costear: la persona no tiene perfil de costeo del año en que registró las horas (Administración → Perfiles de costeo).</p>
+          )}
+          {horasCostoCero > 0 && (
+            <p>{horasCostoCero.toFixed(1)}h costeadas a $0: el perfil de costeo tiene costo por hora en $0 (suele faltar la disponibilidad neta). Esas horas no suman costo hasta corregir el perfil.</p>
+          )}
+        </div>
       )}
 
       {porPersona.length > 0 && (

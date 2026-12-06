@@ -78,7 +78,7 @@ function CreateProposalForm({ clientId }: { clientId: string }) {
           <input type="date" value={form.fiscalPeriodEnd ?? ''} onChange={e => set({ fiscalPeriodEnd: e.target.value })} className={cls} />
         </div>
         <div className="flex flex-col gap-1">
-          <label className={label}>Honorarios</label>
+          <label className={label}>Honorarios (sin IVA)</label>
           <input type="number" min={0} value={form.feeAmount ?? ''} onChange={e => set({ feeAmount: +e.target.value || undefined })} className={cls} />
         </div>
         <div className="flex flex-col gap-1">
@@ -179,7 +179,7 @@ function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][numb
           <input type="date" disabled={!editable} value={form.fiscalPeriodEnd} onChange={e => set({ fiscalPeriodEnd: e.target.value })} className={cls} />
         </div>
         <div className="flex flex-col gap-1">
-          <label className={label}>Honorarios</label>
+          <label className={label}>Honorarios (sin IVA)</label>
           <input type="number" min={0} disabled={!editable} value={form.feeAmount ?? ''} onChange={e => set({ feeAmount: +e.target.value || undefined })} className={cls} />
         </div>
         <div className="flex flex-col gap-1">

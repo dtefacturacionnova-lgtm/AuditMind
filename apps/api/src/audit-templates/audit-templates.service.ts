@@ -2194,9 +2194,12 @@ export class AuditTemplatesService {
           { code: 'E-01', indexSection: 'E',
             title: 'Informe del Auditor Independiente — Borrador (NIA 700-720)',
             type: WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER, paperCode: 'PT-FIN-DICT' },
+          // Papel disparador del cierre del encargo (NIA 700): al firmarse el informe final se devenga el 100 % del honorario por informe,
+          // se activa la compuerta de Revisión de Calidad del Encargo (EQR) y el Comité y QAIP detectan que el informe se emitió.
+          // Es el equivalente del E-03 de Auditoría Interna (PT-INFORME-FINAL). El borrador (E-01) NO es el disparador.
           { code: 'E-02', indexSection: 'E',
             title: 'Informe Final con Firma Digital del Socio',
-            type: WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD },
+            type: WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, isCompletionTrigger: true },
           // ── F — Cierre del Encargo y Control de Calidad ─────────────────────
           { code: 'F-01', indexSection: 'F',
             title: 'Lista de Verificación de Cumplimiento',

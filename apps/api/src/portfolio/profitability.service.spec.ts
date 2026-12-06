@@ -136,6 +136,27 @@ describe('Costo del encargo', () => {
     expect(bea).toMatchObject({ horasTotales: 4, costoCalculado: null, horasSinCostear: 4 }); // "Sin costear", nunca $0
   });
 
+  it('un perfil con costo/hora $0 (sin horas netas de disponibilidad) NO cambia la fórmula, pero esas horas se avisan aparte (horasCostoCero)', async () => {
+    const data = mezclado();
+    data.users!.push({ id: 'ceo', name: 'Ceo' });
+    data.costProfiles!.push({ organizationId: 'org1', userId: 'ceo', year: 2026, costRatePerHour: 0 }); // perfil existente pero sin disponibilidad neta → costo/hora 0
+    data.entries!.push(entry({ auditId: 'a1', userId: 'ceo', workDate: d('2026-01-12'), hours: 7 }));
+    const { prisma } = makeDb(data);
+    const r: any = await new ProfitabilityService(prisma).getEngagementProfitability('e1', user());
+    // la cifra no se mueve: 194 de antes + 7 × $0; las 6 h sin costear siguen siendo las mismas (las de $0 NO son «sin costear»)
+    expect(r.totales).toMatchObject({ horasTotales: 34, costoTotal: 194, horasSinCostear: 6, horasCostoCero: 7 });
+    expect(r.porPersona.find((p: any) => p.userId === 'ceo')).toMatchObject({ horasTotales: 7, costoCalculado: 0, horasSinCostear: 0, horasCostoCero: 7 });
+    // y quien sí tiene costo no se marca
+    expect(r.porPersona.find((p: any) => p.userId === 'ana').horasCostoCero).toBe(0);
+    expect(r.porPersona.find((p: any) => p.userId === 'bea').horasCostoCero).toBe(0);
+  });
+
+  it('sin perfiles en $0, horasCostoCero es 0 (el aviso no aparece)', async () => {
+    const { prisma } = makeDb(mezclado());
+    const r: any = await new ProfitabilityService(prisma).getEngagementProfitability('e1', user());
+    expect(r.totales.horasCostoCero).toBe(0);
+  });
+
   it('una hora de un mes CERRADO no se mueve cuando cambia el perfil de costeo; las abiertas sí', async () => {
     const data = mezclado();
     const antes: any = await new ProfitabilityService(makeDb(data).prisma).getEngagementProfitability('e1', user());

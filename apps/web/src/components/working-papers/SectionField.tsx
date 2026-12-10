@@ -74,7 +74,7 @@ function MatrixDisplay({ value }: { value: unknown }) {
   }
   if (!data.length) return <p className="text-xs text-gray-400 italic">Sin datos</p>;
 
-  const cols = Object.keys(data[0]);
+  const cols = Object.keys(data[0]).filter(k => !k.startsWith('_')); // las claves «_» son internas (orden de columnas, notas…)
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs border border-gray-200 rounded-lg overflow-hidden">

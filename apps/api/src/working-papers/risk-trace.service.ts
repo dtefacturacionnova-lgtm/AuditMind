@@ -211,8 +211,9 @@ function descriptionsOverlap(a: unknown, b: unknown): boolean {
 
 /** Concatenación de todos los valores string de una fila — el "texto" de la fila. */
 function rowText(row: Record<string, unknown>): string {
-  return Object.values(row)
-    .filter(v => typeof v === 'string')
+  return Object.entries(row)
+    .filter(([k, v]) => !k.startsWith('_') && typeof v === 'string')
+    .map(([, v]) => v as string)
     .join(' · ');
 }
 

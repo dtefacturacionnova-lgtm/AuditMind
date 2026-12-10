@@ -10,10 +10,11 @@ import {
   useTbAccounts, type MentionItem,
 } from '@/hooks/useWorkingPaperGraph';
 import { usePbcLinksForRow, useLinkPbcToRow, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
+import {
+  deriveColumns, findGroupColumn, orderColumns, tallyByGroup, withStoredColumns, type MatrixRow,
+} from '@/lib/matrix-columns';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-type MatrixRow = Record<string, string>;
 
 interface RowAttachment {
   id: string; filename: string; url: string; mimeType: string; size: number; uploadedAt: string;
@@ -60,18 +61,6 @@ function parseValue(value: unknown): MatrixRow[] {
   } catch {
     return [];
   }
-}
-
-function deriveColumns(rows: MatrixRow[]): string[] {
-  const seen = new Set<string>();
-  const cols: string[] = [];
-  for (const row of rows) {
-    for (const k of Object.keys(row)) {
-      if (k.startsWith('_')) continue; // internal row-extras keys (id/nota/attachments), never a data column
-      if (!seen.has(k)) { seen.add(k); cols.push(k); }
-    }
-  }
-  return cols;
 }
 
 function genRowId(): string {
@@ -671,7 +660,7 @@ export function MatrixGridPanel({
   const suggestedTitleByLabel = Object.fromEntries(suggestedShort.map((s, i) => [s, suggestedFull[i]]));
 
   const initialRows = enableRowExtras ? withRowIds(parseValue(value)) : parseValue(value);
-  const initialColumns = initialRows.length > 0 ? deriveColumns(initialRows) : suggestedShort;
+  const initialColumns = initialRows.length > 0 ? orderColumns(initialRows, suggestedShort) : suggestedShort;
 
   const [rows,       setRows]       = useState<MatrixRow[]>(initialRows);
   const [columns,    setColumns]    = useState<string[]>(initialColumns);
@@ -708,7 +697,7 @@ export function MatrixGridPanel({
     const parsed = enableRowExtras ? withRowIds(parseValue(value)) : parseValue(value);
     setRows(parsed);
     if (parsed.length > 0) {
-      setColumns(deriveColumns(parsed));
+      setColumns(orderColumns(parsed, suggestedShort));
       setUsingSuggested(false);
     } else if (suggestedShort.length > 0) {
       setColumns(suggestedShort);
@@ -749,7 +738,8 @@ export function MatrixGridPanel({
           if (k.startsWith('_')) out[k] = r[k];
         }
       }
-      return out;
+      // El orden de columnas viaja con las filas: el jsonb de Postgres no conserva el orden de las claves.
+      return withStoredColumns(out, nextColumns);
     });
     setRows(padded);
     setColumns(nextColumns);
@@ -1009,7 +999,7 @@ export function MatrixGridPanel({
         // above each group — reusable wherever a MATRIX nests sub-items under a parent
         // label. Disabled while a custom sort is active (grouping only holds in the
         // natural/stored row order).
-        const groupCol = columns.length > 1 ? columns[0] : null;
+        const groupCol = findGroupColumn(columns); // por nombre («Principio»); si no hay, la primera columna
         const tallyCol = groupCol
           ? columns.find(c => c !== groupCol && (parseColumnOptions(c)?.length ?? 0) >= 2 && (parseColumnOptions(c)?.length ?? 0) <= 3)
           : undefined;
@@ -1017,19 +1007,10 @@ export function MatrixGridPanel({
         const hasRepeatedGroups = groupCol ? rows.some((r, idx) => idx > 0 && r[groupCol] === rows[idx - 1][groupCol] && r[groupCol]) : false;
         const showGroups = !sortColumn && !!groupCol && !!tallyCol && !!positiveOption && hasRepeatedGroups;
 
-        const groupStats = new Map<string, { positive: number; total: number }>();
-        if (showGroups && groupCol && tallyCol && positiveOption) {
-          for (const r of rows) {
-            const key = r[groupCol] ?? '';
-            const stat = groupStats.get(key) ?? { positive: 0, total: 0 };
-            const answer = (r[tallyCol] ?? '').trim();
-            if (answer) {
-              stat.total += 1;
-              if (answer.toLowerCase() === positiveOption.toLowerCase()) stat.positive += 1;
-            }
-            groupStats.set(key, stat);
-          }
-        }
+        // N/A queda fuera del conteo «X/Y Sí», igual que en el puntaje.
+        const groupStats = showGroups && groupCol && tallyCol && positiveOption
+          ? tallyByGroup(rows, groupCol, tallyCol, positiveOption)
+          : new Map<string, { positive: number; total: number }>();
         const totalColsForSpan = columns.length + (enableRowExtras ? 3 : 0) + (!readOnly ? 1 : 0);
 
         return (

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useRunCosoAssess, type CosoMaturity, type CosoAssessment, type CosoComponent } from '@/hooks/useCosoAssessment';
 import { SEMAFORO } from '@/lib/brand/semaforo';
+import { keysToWrite, planCosoInsert, type CosoInsertMode, type CosoInsertTarget } from '@/lib/coso-insert-plan';
 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
 
@@ -148,13 +149,92 @@ export function assessmentToText(a: CosoAssessment): string {
 interface CosoAssessmentPanelProps {
   paperId:  string;
   onClose:  () => void;
-  onInsert?: (assessment: CosoAssessment) => void;
+  /**
+   * `keys` = secciones del papel que se pueden escribir (S1_EVAL…S5_EVAL, S6–S9). Si el papel
+   * pasó `sections`, la inserción exige confirmación y `keys` respeta la opción elegida.
+   */
+  onInsert?: (assessment: CosoAssessment, keys: string[]) => void;
+  /** Secciones actuales del papel PT-COSO: con ellas se avisa qué se sobrescribiría. Sin ellas, se inserta directo. */
+  sections?: { sectionKey: string; value?: unknown }[];
 }
 
-export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessmentPanelProps) {
+/** Confirmación previa a «Insertar en el papel»: la IA solo propone, el auditor decide. */
+export function CosoInsertConfirmDialog({ targets, onConfirm, onCancel }: {
+  targets: CosoInsertTarget[];
+  onConfirm: (mode: CosoInsertMode) => void;
+  onCancel: () => void;
+}) {
+  const [replaceAll, setReplaceAll] = useState(false);
+  const filled = targets.filter(t => t.hasContent);
+  const hasFilled = filled.length > 0;
+
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="coso-insert-title">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-3">
+        <h3 id="coso-insert-title" className="text-base font-bold text-gray-900">Insertar la propuesta de la IA en el papel</h3>
+        <p className="text-xs text-gray-600 leading-relaxed">
+          La IA solo propone: no toca sus respuestas Sí/No/N-A ni el puntaje. Usted decide qué queda escrito en estas secciones.
+        </p>
+
+        <ul className="border border-gray-100 rounded-xl divide-y divide-gray-100 text-xs">
+          {targets.map(t => (
+            <li key={t.key} className="flex items-center justify-between gap-2 px-3 py-1.5">
+              <span className="text-gray-700">{t.label}</span>
+              {t.hasContent
+                ? <span className="shrink-0 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-[3px]">Ya tiene contenido suyo</span>
+                : <span className="shrink-0 text-[10px] text-gray-400">Vacía</span>}
+            </li>
+          ))}
+        </ul>
+
+        {hasFilled ? (
+          <p className="text-xs text-gray-600">
+            {filled.length === 1 ? '1 sección ya tiene' : `${filled.length} secciones ya tienen`} contenido suyo. Lo recomendado es insertar solo en las vacías y conservar lo que usted escribió.
+          </p>
+        ) : (
+          <p className="text-xs text-gray-600">Todas las secciones están vacías: no se reemplaza nada.</p>
+        )}
+
+        {hasFilled && replaceAll && (
+          <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-800" role="alert">
+            <p className="font-bold flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Esto borra lo que usted escribió</p>
+            <p className="mt-1">Se reemplazará el contenido de: {filled.map(t => t.label).join('; ')}. No se puede deshacer desde aquí.</p>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button type="button" onClick={onCancel}
+            className="px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50">
+            Cancelar
+          </button>
+          {hasFilled && (
+            replaceAll ? (
+              <button type="button" onClick={() => onConfirm('all')}
+                className="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-lg hover:bg-red-700">
+                Sí, reemplazar todo
+              </button>
+            ) : (
+              <button type="button" onClick={() => setReplaceAll(true)}
+                className="px-3 py-1.5 bg-white border border-red-300 text-red-700 text-xs font-medium rounded-lg hover:bg-red-50">
+                Reemplazar todo…
+              </button>
+            )
+          )}
+          <button type="button" autoFocus onClick={() => onConfirm('empty')}
+            className="px-4 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover">
+            {hasFilled ? 'Insertar solo en secciones vacías' : 'Insertar en el papel'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CosoAssessmentPanel({ paperId, onClose, onInsert, sections }: CosoAssessmentPanelProps) {
   const runAssess = useRunCosoAssess();
   const [assessment, setAssessment] = useState<CosoAssessment | null>(null);
   const [error, setError]           = useState('');
+  const [confirming, setConfirming] = useState(false);
 
   async function handleRun() {
     setError('');
@@ -172,9 +252,19 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
     await navigator.clipboard.writeText(assessmentToText(assessment));
   }
 
+  const targets = planCosoInsert(sections);
+
   function handleInsert() {
     if (!assessment || !onInsert) return;
-    onInsert(assessment);
+    if (sections) { setConfirming(true); return; } // PT-COSO: pedir confirmación antes de escribir
+    onInsert(assessment, keysToWrite(targets, 'all'));
+    onClose();
+  }
+
+  function confirmInsert(mode: CosoInsertMode) {
+    if (!assessment || !onInsert) return;
+    onInsert(assessment, keysToWrite(targets, mode));
+    setConfirming(false);
     onClose();
   }
 
@@ -219,7 +309,7 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
                 referencia para orientar tu propio checklist de preguntas Sí/No/N-A en el papel.
                 Al insertar, solo se guardan la evaluación consolidada por componente, la
                 conclusión global, el enfoque de auditoría y las deficiencias — el checklist
-                por pregunta lo responde el equipo directamente.
+                por pregunta lo responde el equipo directamente. Antes de escribir en el papel se le pedirá confirmar, y por defecto no se toca lo que usted ya escribió.
               </p>
               <button
                 onClick={handleRun}
@@ -353,6 +443,7 @@ export function CosoAssessmentPanel({ paperId, onClose, onInsert }: CosoAssessme
           )}
         </div>
       </div>
+      {confirming && <CosoInsertConfirmDialog targets={targets} onConfirm={confirmInsert} onCancel={() => setConfirming(false)} />}
     </div>
   );
 }

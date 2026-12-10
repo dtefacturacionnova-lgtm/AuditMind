@@ -149,6 +149,7 @@ function ControlInternoGlobalBanner({ cig }: { cig: ControlInternoGlobal }) {
           <p className="text-xs font-semibold uppercase tracking-widest">Control Interno Global (COSO 2013)</p>
           <p className="text-sm mt-0.5">
             Ninguna auditoría de la organización tiene todavía una evaluación PT-COSO completada — se calculará automáticamente en cuanto haya datos.
+            {(cig.auditsIncomplete ?? 0) > 0 && ` Hay ${cig.auditsIncomplete} con evaluación incompleta (no entran al promedio).`}
           </p>
         </div>
       </div>
@@ -163,7 +164,8 @@ function ControlInternoGlobalBanner({ cig }: { cig: ControlInternoGlobal }) {
         </p>
         <p className={`text-3xl font-extrabold leading-tight ${colors?.text ?? 'text-gray-700'}`}>{cig.globalBand ?? '—'}</p>
         <p className={`text-sm mt-0.5 ${colors?.text ?? 'text-gray-500'} opacity-80`}>
-          Puntaje promedio {cig.avgScore?.toFixed(0)} (100–400) sobre {cig.auditsEvaluated} de {cig.auditsTotal} auditorías con PT-COSO evaluado.
+          Puntaje promedio {cig.avgScore?.toFixed(1)} (100–400) sobre {cig.auditsEvaluated} de {cig.auditsTotal} auditorías con PT-COSO evaluado.
+          {(cig.auditsIncomplete ?? 0) > 0 && ` ${cig.auditsIncomplete} con evaluación incompleta quedan fuera del promedio.`}
         </p>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -1042,10 +1044,12 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
                       return (
                         <tr key={a.auditId} className="border-b border-gray-50 last:border-0">
                           <td className="py-1.5 pr-2 text-gray-700 max-w-[220px] truncate">{a.auditTitle}</td>
-                          <td className="py-1.5 pr-2 text-right tabular-nums text-gray-600">{a.totalScore?.toFixed(0) ?? '—'}</td>
+                          <td className="py-1.5 pr-2 text-right tabular-nums text-gray-600">{a.totalScore?.toFixed(1) ?? '—'}</td>
                           <td className="py-1.5 pr-2">
                             {a.band ? (
                               <span className={`inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-semibold ${bandColors?.bg} ${bandColors?.text}`}>{a.band}</span>
+                            ) : a.complete === false ? (
+                              <span className="text-gray-500">Evaluación incompleta ({a.componentsEvaluated ?? 0}/{a.componentsTotal ?? 5})</span>
                             ) : <span className="text-gray-300">Sin datos</span>}
                           </td>
                           <td className="py-1.5 text-gray-500">{a.conclusionGlobal ? (COSO_CONCLUSION_LABEL[a.conclusionGlobal] ?? a.conclusionGlobal) : '—'}</td>

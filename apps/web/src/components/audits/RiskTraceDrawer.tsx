@@ -21,7 +21,7 @@ const MATCH_BASIS_LABEL: Record<string, string> = {
 
 function RowTable({ rows }: { rows: Record<string, unknown>[] }) {
   if (rows.length === 0) return null;
-  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].slice(0, 6);
+  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(k => !k.startsWith('_')).slice(0, 6);
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-100">
       <table className="w-full text-[11px]">

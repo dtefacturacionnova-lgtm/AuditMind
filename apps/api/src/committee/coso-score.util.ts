@@ -19,17 +19,30 @@ export const COSO_COMPONENTS: CosoComponentMeta[] = [
   { sectionKey: 'S5', label: 'Actividades de Monitoreo',   short: 'Monitoreo', weight: 15 },
 ];
 
-export interface CosoBand { min: number; max: number; label: string }
+/**
+ * Bandas del puntaje total (100–400). Se definen por COTA SUPERIOR INCLUSIVA, sin
+ * huecos y con decimales: ≤175 Efectivo · >175 y ≤250 Confiable · >250 y ≤325 Poco
+ * Confiable · >325 No Confiable. `min`/`max` solo sirven para rotular y para
+ * proporcionar la barra visual (los enteros 176/251/326 son el primer entero de
+ * la banda); la clasificación real la hace `cosoBandFor` con `upTo`.
+ * Misma lógica en `CosoScorePanel.tsx` (web) y `coso-pdf.ts` (importa de aquí).
+ */
+export interface CosoBand { min: number; max: number; upTo: number; label: string }
 
 export const COSO_BANDS: CosoBand[] = [
-  { min: 100, max: 175, label: 'Efectivo' },
-  { min: 176, max: 250, label: 'Confiable' },
-  { min: 251, max: 325, label: 'Poco Confiable' },
-  { min: 326, max: 400, label: 'No Confiable' },
+  { min: 100, max: 175, upTo: 175,      label: 'Efectivo' },
+  { min: 176, max: 250, upTo: 250,      label: 'Confiable' },
+  { min: 251, max: 325, upTo: 325,      label: 'Poco Confiable' },
+  { min: 326, max: 400, upTo: Infinity, label: 'No Confiable' },
 ];
 
+/** Redondeo a 1 decimal: el que se muestra al auditor. Quien clasifica un total a mostrar pasa ESTE valor a `cosoBandFor`, para que cifra y banda nunca se contradigan. */
+export function cosoRound1(score: number): number {
+  return Math.round(score * 10) / 10;
+}
+
 export function cosoBandFor(score: number): CosoBand {
-  return COSO_BANDS.find(b => score >= b.min && score <= b.max) ?? COSO_BANDS[COSO_BANDS.length - 1];
+  return COSO_BANDS.find(b => score <= b.upTo) ?? COSO_BANDS[COSO_BANDS.length - 1];
 }
 
 const ACCENT_MAP: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ñ: 'n', ü: 'u' };
@@ -63,6 +76,8 @@ export interface CosoComponentResult extends CosoComponentMeta {
   confidencePct: number | null;
   answeredPrinciples: number;
   totalPrinciples: number;
+  /** Tiene al menos una pregunta contestada Sí/No (N/A no cuenta). Un componente sin evaluar NO aporta puntaje ni banda. */
+  evaluated: boolean;
 }
 
 /** `rows` = el `value` crudo (array) de la sección MATRIX S1..S5 de un PT-COSO. */
@@ -100,14 +115,21 @@ export function computeCosoComponent(rows: Record<string, unknown>[], meta: Coso
   return {
     ...meta, principles, avg, puntaje, confidencePct,
     answeredPrinciples: scored.length, totalPrinciples: principles.length,
+    evaluated: scored.length > 0,
   };
 }
 
 export interface CosoAuditScore {
   auditId: string;
+  /** null mientras falte algún componente por evaluar (evaluación incompleta). */
   totalScore: number | null;
   band: string | null;
   confidencePct: number | null;
+  /** Componentes con al menos una pregunta Sí/No contestada, de `componentsTotal`. */
+  componentsEvaluated: number;
+  componentsTotal: number;
+  /** true si los 5 componentes están evaluados: solo entonces hay puntaje total y banda. */
+  complete: boolean;
   components: CosoComponentResult[];
   conclusionGlobal: string | null; // PT-COSO S6
   conclusionEnfoque: string | null; // PT-COSO S7
@@ -123,19 +145,27 @@ export function computeCosoAuditScore(
     const rows = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
     return computeCosoComponent(rows, meta);
   });
-  const anyData = components.some(c => c.answeredPrinciples > 0);
-  const totalScore = anyData ? components.reduce((s, c) => s + (c.puntaje ?? 0), 0) : null;
+  const componentsEvaluated = components.filter(c => c.evaluated).length;
+  const complete = componentsEvaluated === components.length;
+  // Evaluación incompleta → sin puntaje ni banda (antes el componente sin respuestas
+  // aportaba 0, el total quedaba <100 y caía en «No Confiable»). Con los 5
+  // componentes evaluados la fórmula no cambia.
+  const rawTotal = complete ? components.reduce((s, c) => s + (c.puntaje ?? 0), 0) : null;
+  const totalScore = rawTotal !== null ? cosoRound1(rawTotal) : null;
   const band = totalScore !== null ? cosoBandFor(totalScore).label : null;
-  const confidencePct = totalScore !== null ? Math.min(100, Math.max(0, ((400 - totalScore) / 300) * 100)) : null;
+  const confidencePct = rawTotal !== null ? Math.min(100, Math.max(0, ((400 - rawTotal) / 300) * 100)) : null;
 
   const s6 = sectionsByKey.get('S6');
   const s7 = sectionsByKey.get('S7');
 
   return {
     auditId,
-    totalScore: totalScore !== null ? Math.round(totalScore * 10) / 10 : null,
+    totalScore,
     band,
     confidencePct: confidencePct !== null ? Math.round(confidencePct) : null,
+    componentsEvaluated,
+    componentsTotal: components.length,
+    complete,
     components,
     conclusionGlobal: typeof s6 === 'string' && s6 ? s6 : null,
     conclusionEnfoque: typeof s7 === 'string' && s7 ? s7 : null,

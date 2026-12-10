@@ -1887,7 +1887,8 @@ export default function WpDetailPage() {
         <CosoAssessmentPanel
           paperId={params.id as string}
           onClose={() => setShowCoso(false)}
-          onInsert={(assessment: CosoAssessment) => {
+          sections={wp?.paperCode === 'PT-COSO' ? (wp?.sections ?? []) : undefined}
+          onInsert={(assessment: CosoAssessment, keys: string[]) => {
             if (wp?.paperCode === 'PT-COSO') {
               // Minerva propone la capa narrativa (juicio consolidado por componente,
               // conclusión global, enfoque y deficiencias) — YA NO escribe las filas de
@@ -1896,14 +1897,17 @@ export default function WpDetailPage() {
               // producía este asistente (Principio/Estado/Justificación). Sobrescribirlas
               // aquí borraría las respuestas del auditor y dejaría el puntaje en 0%.
               const pid = params.id as string;
+              // `keys` = secciones que el auditor aceptó escribir en el diálogo de confirmación
+              // (por defecto solo las vacías; «Reemplazar todo» es una elección explícita).
+              const allowed = new Set(keys);
               const updates: Promise<unknown>[] = [];
               for (const comp of assessment.components) {
                 const s = COSO_COMP_TO_SECTION[comp.key];
-                if (!s) continue;
+                if (!s || !allowed.has(`${s}_EVAL`)) continue;
                 updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: `${s}_EVAL`, value: cosoToCompEval(comp.maturity) }));
               }
-              updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S6', value: cosoToS6(assessment.overallMaturity) }));
-              updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S7', value: cosoToS7(assessment.overallMaturity) }));
+              if (allowed.has('S6')) updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S6', value: cosoToS6(assessment.overallMaturity) }));
+              if (allowed.has('S7')) updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S7', value: cosoToS7(assessment.overallMaturity) }));
               let n = 0;
               const deficiencyRows = assessment.components.flatMap(c =>
                 c.deficiencies.map((d, i) => {
@@ -1918,14 +1922,14 @@ export default function WpDetailPage() {
                   };
                 }),
               );
-              updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S8', value: deficiencyRows }));
+              if (allowed.has('S8')) updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S8', value: deficiencyRows }));
               const conclusionText = [
                 assessment.executiveSummary,
                 '',
                 'Próximos pasos recomendados:',
                 ...assessment.nextSteps.map((step, i) => `${i + 1}. ${step}`),
               ].join('\n');
-              updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S9', value: conclusionText }));
+              if (allowed.has('S9')) updates.push(updateSection.mutateAsync({ paperId: pid, sectionKey: 'S9', value: conclusionText }));
               Promise.all(updates).catch(e => alert('Error al guardar secciones COSO: ' + (e as Error).message));
             } else {
               // Standard (non-SMART) paper: append formatted text to the conclusion field

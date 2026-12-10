@@ -255,7 +255,10 @@ export class CommitteeService {
       const score = computeCosoAuditScore(p.auditId as string, byKey);
       return { ...score, auditTitle: p.audit.title };
     });
-    const evaluated = scores.filter(s => s.totalScore !== null);
+    // Solo entran al promedio y a los cortes por componente/principio las auditorías con
+    // los 5 componentes evaluados; las incompletas se listan aparte, marcadas, sin puntaje inventado.
+    const evaluated = scores.filter(s => s.complete && s.totalScore !== null);
+    const auditsIncomplete = scores.length - evaluated.length;
 
     const distribution: Record<string, number> = {};
     for (const s of scores) {
@@ -305,6 +308,7 @@ export class CommitteeService {
 
     return {
       auditsEvaluated: evaluated.length,
+      auditsIncomplete,
       auditsTotal: totalAuditsOrg,
       avgScore, globalBand,
       distribution,
@@ -312,6 +316,7 @@ export class CommitteeService {
       perPrinciple,
       byAudit: scores.map(s => ({
         auditId: s.auditId, auditTitle: s.auditTitle, totalScore: s.totalScore, band: s.band,
+        complete: s.complete, componentsEvaluated: s.componentsEvaluated, componentsTotal: s.componentsTotal,
         conclusionGlobal: s.conclusionGlobal, conclusionEnfoque: s.conclusionEnfoque,
       })),
     };

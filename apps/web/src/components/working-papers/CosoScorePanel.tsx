@@ -8,32 +8,10 @@ import {
 import { ShieldCheck, ChevronDown, ChevronRight, HelpCircle } from 'lucide-react';
 import type { PaperSection } from '@/hooks/useWorkingPaperGraph';
 import { SEMAFORO } from '@/lib/brand/semaforo';
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const ACCENT_MAP: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ñ: 'n', ü: 'u' };
-function normalize(s: string): string {
-  return s.toLowerCase().split('').map(ch => ACCENT_MAP[ch] ?? ch).join('');
-}
-function findKey(row: Record<string, unknown>, patterns: string[]): string | undefined {
-  const keys = Object.keys(row);
-  for (const p of patterns) {
-    const found = keys.find(k => normalize(k).includes(p));
-    if (found) return found;
-  }
-  return undefined;
-}
-function parseRows(value: unknown): Record<string, string>[] {
-  return Array.isArray(value) ? (value as Record<string, string>[]) : [];
-}
-/** "Sí" / "No" / "N-A" (or "N/A") answered per pregunta — anything else counts as unanswered. */
-function normAnswer(raw: unknown): 'si' | 'no' | 'na' | null {
-  const n = normalize(String(raw ?? '')).replace(/[^a-z]/g, '');
-  if (n === 'si') return 'si';
-  if (n === 'no') return 'no';
-  if (n === 'na') return 'na';
-  return null;
-}
+import {
+  COSO_BAND_DEFS, COSO_COMPONENTS, computeCosoComponent, computeCosoTotals,
+  type CosoComponentMeta, type CosoComponentResult,
+} from '@/lib/coso-score';
 
 // ─── Modelo de ponderación ──────────────────────────────────────────────────
 // Cada Principio se responde pregunta por pregunta (Sí/No/N-A, N-A excluido del
@@ -41,26 +19,20 @@ function normAnswer(raw: unknown): 'si' | 'no' | 'na' | null {
 // traduce a un "riesgo" continuo 1-4 (100%→1, 0%→4) para reutilizar exactamente
 // la misma matemática ponderada 25/25/20/15/15 que el instrumento original del
 // usuario (Excel real revisado) — total resultante 100-400, mismas bandas.
+// El cálculo vive en `@/lib/coso-score` (mismo que el servidor: coso-score.util.ts).
+// Un componente sin ninguna pregunta Sí/No contestada queda «sin evaluar»: no aporta
+// puntaje y, mientras falte alguno, no hay puntaje total ni banda.
 
-const COMPONENTS: { sectionKey: string; label: string; short: string; weight: number }[] = [
-  { sectionKey: 'S1', label: 'Entorno de Control',           short: 'Entorno',      weight: 25 },
-  { sectionKey: 'S2', label: 'Evaluación de Riesgos',         short: 'Riesgos',      weight: 25 },
-  { sectionKey: 'S3', label: 'Actividades de Control',        short: 'Controles',    weight: 20 },
-  { sectionKey: 'S4', label: 'Información y Comunicación',    short: 'Info/Com.',    weight: 15 },
-  { sectionKey: 'S5', label: 'Actividades de Monitoreo',      short: 'Monitoreo',    weight: 15 },
-];
 
-const BANDS = [
-  // Semáforo del manual de marca: relleno + tinta oscura (el amarillo nunca es texto); las cifras sueltas van en texto normal.
-  { min: 100, max: 175, confMin: 75, confMax: 100, label: 'Efectivo',      cls: 'bg-sem-verde',    text: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent', dot: 'bg-sem-verde' },
-  { min: 176, max: 250, confMin: 50, confMax: 74,  label: 'Confiable',        cls: 'bg-sem-amarillo', text: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-transparent', dot: 'bg-sem-amarillo' },
-  { min: 251, max: 325, confMin: 25, confMax: 49,  label: 'Poco Confiable',   cls: 'bg-sem-naranja',  text: 'text-sem-ink', bg: 'bg-sem-naranja',  border: 'border-transparent', dot: 'bg-sem-naranja' },
-  { min: 326, max: 400, confMin: 0,  confMax: 24,  label: 'No Confiable',     cls: 'bg-sem-rojo',     text: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-transparent', dot: 'bg-sem-rojo' },
-];
+// Semáforo del manual de marca: relleno + tinta oscura (el amarillo nunca es texto); las cifras sueltas van en texto normal.
+const BAND_STYLE: Record<string, { cls: string; text: string; bg: string; border: string; dot: string }> = {
+  'Efectivo':       { cls: 'bg-sem-verde',    text: 'text-sem-ink', bg: 'bg-sem-verde',    border: 'border-transparent', dot: 'bg-sem-verde' },
+  'Confiable':      { cls: 'bg-sem-amarillo', text: 'text-sem-ink', bg: 'bg-sem-amarillo', border: 'border-transparent', dot: 'bg-sem-amarillo' },
+  'Poco Confiable': { cls: 'bg-sem-naranja',  text: 'text-sem-ink', bg: 'bg-sem-naranja',  border: 'border-transparent', dot: 'bg-sem-naranja' },
+  'No Confiable':   { cls: 'bg-sem-rojo',     text: 'text-sem-ink', bg: 'bg-sem-rojo',     border: 'border-transparent', dot: 'bg-sem-rojo' },
+};
+const BANDS = COSO_BAND_DEFS.map(b => ({ ...b, ...BAND_STYLE[b.label] }));
 
-function bandFor(score: number) {
-  return BANDS.find(b => score >= b.min && score <= b.max) ?? BANDS[BANDS.length - 1];
-}
 function riskColor(confidencePct: number): string {
   if (confidencePct >= 75) return SEMAFORO.verde;
   if (confidencePct >= 50) return SEMAFORO.amarillo;
@@ -68,61 +40,8 @@ function riskColor(confidencePct: number): string {
   return SEMAFORO.rojo;
 }
 
-interface PrincipleResult {
-  principio: string;
-  short: string;
-  confidencePct: number | null;
-  risk: number | null;
-  answered: number;
-  total: number;
-}
-interface ComponentResult {
-  sectionKey: string; label: string; short: string; weight: number;
-  principles: PrincipleResult[];
-  avg: number | null;
-  puntaje: number | null;
-  confidencePct: number | null;
-  answeredPrinciples: number;
-  totalPrinciples: number;
-}
-
-/** Computa el resultado de UN componente a partir de las filas (una por pregunta) de su sección MATRIX. */
-function computeComponent(section: PaperSection | undefined, meta: { sectionKey: string; label: string; short: string; weight: number }): ComponentResult {
-  const rows = parseRows(section?.value);
-  const principioKey = rows.length > 0 ? findKey(rows[0], ['principio']) : undefined;
-  const respuestaKey = rows.length > 0 ? findKey(rows[0], ['respuesta']) : undefined;
-
-  const order: string[] = [];
-  const byPrincipio = new Map<string, { si: number; no: number; total: number }>();
-  for (const r of rows) {
-    const principio = principioKey ? String(r[principioKey] ?? '').trim() : '';
-    if (!principio) continue;
-    if (!byPrincipio.has(principio)) { byPrincipio.set(principio, { si: 0, no: 0, total: 0 }); order.push(principio); }
-    const stat = byPrincipio.get(principio)!;
-    stat.total += 1;
-    const ans = respuestaKey ? normAnswer(r[respuestaKey]) : null;
-    if (ans === 'si') stat.si += 1;
-    if (ans === 'no') stat.no += 1;
-  }
-
-  const principles: PrincipleResult[] = order.map(principio => {
-    const stat = byPrincipio.get(principio)!;
-    const answered = stat.si + stat.no;
-    const confidencePct = answered > 0 ? (stat.si / answered) * 100 : null;
-    const risk = confidencePct !== null ? 4 - (confidencePct / 100) * 3 : null;
-    const m = principio.match(/^(P\d+)/);
-    return { principio, short: m ? m[1] : principio, confidencePct, risk, answered, total: stat.total };
-  });
-
-  const scored = principles.filter((p): p is PrincipleResult & { risk: number } => p.risk !== null);
-  const avg = scored.length > 0 ? scored.reduce((s, p) => s + p.risk, 0) / scored.length : null;
-  const puntaje = avg !== null ? avg * meta.weight : null;
-  const confidencePct = avg !== null ? ((4 - avg) / 3) * 100 : null;
-
-  return {
-    ...meta, principles, avg, puntaje, confidencePct,
-    answeredPrinciples: scored.length, totalPrinciples: principles.length,
-  };
+function computeComponent(section: PaperSection | undefined, meta: CosoComponentMeta): CosoComponentResult {
+  return computeCosoComponent(section?.value, meta);
 }
 
 // ─── Matriz de bandas — siempre visible, para transparencia del método ───────
@@ -134,7 +53,7 @@ function BandMatrix() {
         <thead>
           <tr className="text-gray-400 border-b border-gray-100">
             <th className="text-left font-medium py-1.5 pr-2">Semáforo</th>
-            <th className="text-left font-medium py-1.5 pr-2">Puntos (100-400)</th>
+            <th className="text-left font-medium py-1.5 pr-2">Puntos (100 a 400)</th>
             <th className="text-left font-medium py-1.5 pr-2">Confianza</th>
             <th className="text-left font-medium py-1.5 pr-2">Resultado</th>
             <th className="text-left font-medium py-1.5">Implica para el enfoque de auditoría</th>
@@ -144,7 +63,7 @@ function BandMatrix() {
           {BANDS.map(b => (
             <tr key={b.label} className="border-b border-gray-50 last:border-0">
               <td className="py-1.5 pr-2"><span className={`inline-block w-2.5 h-2.5 rounded-full ${b.dot}`} /></td>
-              <td className="py-1.5 pr-2 tabular-nums text-gray-600">{b.min}–{b.max}</td>
+              <td className="py-1.5 pr-2 tabular-nums text-gray-600">{b.pointsLabel}</td>
               <td className="py-1.5 pr-2 tabular-nums text-gray-600">{b.confMin}%–{b.confMax}%</td>
               <td className="py-1.5 pr-2 font-semibold text-nc-text">{b.label}</td>
               <td className="py-1.5 text-gray-500">
@@ -209,12 +128,11 @@ interface Props {
 
 export function CosoScorePanel({ sections }: Props) {
   const byKey = new Map(sections.map(s => [s.sectionKey, s]));
-  const componentData = COMPONENTS.map(c => computeComponent(byKey.get(c.sectionKey), c));
-
-  const totalAnswered = componentData.reduce((s, c) => s + c.answeredPrinciples, 0);
-  const totalPrinciples = componentData.reduce((s, c) => s + c.totalPrinciples, 0);
+  const {
+    componentData, totalAnswered, totalPrinciples, anyData, complete, componentsEvaluated, componentsTotal,
+    totalScore, totalConfidencePct, band,
+  } = computeCosoTotals(key => byKey.get(key)?.value);
   const allComplete = componentData.every(c => c.totalPrinciples > 0 && c.answeredPrinciples === c.totalPrinciples);
-  const anyData = componentData.some(c => c.answeredPrinciples > 0);
 
   if (!anyData) {
     return (
@@ -229,10 +147,10 @@ export function CosoScorePanel({ sections }: Props) {
     );
   }
 
-  const totalScore = componentData.reduce((s, c) => s + (c.puntaje ?? 0), 0);
-  const band = bandFor(totalScore);
-  const pct = Math.min(100, Math.max(0, ((totalScore - 100) / 300) * 100));
-  const totalConfidencePct = Math.min(100, Math.max(0, ((400 - totalScore) / 300) * 100));
+  // Mientras falte algún componente: sin puntaje total, sin banda y sin línea de «resultado global».
+  const showTotal = complete && totalScore !== null && band !== null && totalConfidencePct !== null;
+  const pct = totalScore !== null ? Math.min(100, Math.max(0, ((totalScore - 100) / 300) * 100)) : 0;
+  const bandStyle = band ? BAND_STYLE[band.label] : null;
 
   const componentBarData = componentData.map(c => ({
     label: `${c.short} (${c.weight}%)`, confidencePct: c.confidencePct ?? 0, hasData: c.confidencePct !== null,
@@ -255,33 +173,46 @@ export function CosoScorePanel({ sections }: Props) {
           <p className="text-xs font-bold text-gray-600 uppercase tracking-wide">Puntaje Ponderado del SCI</p>
           {!allComplete && (
             <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-[3px]">
-              {totalAnswered}/{totalPrinciples} principios calificados — puntaje parcial
+              {totalAnswered}/{totalPrinciples} principios calificados
             </span>
           )}
         </div>
 
-        <div className="flex items-end gap-4 mb-4">
-          <div>
-            <p className="text-3xl font-bold tabular-nums text-nc-text">{totalScore.toFixed(0)}</p>
-            <p className="text-[10px] text-gray-400">de 100 a 400</p>
+        {showTotal && band && bandStyle ? (
+          <div className="flex items-end gap-4 mb-4">
+            <div>
+              <p className="text-3xl font-bold tabular-nums text-nc-text">{totalScore!.toFixed(1)}</p>
+              <p className="text-[10px] text-gray-400">de 100 a 400</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold tabular-nums text-nc-text">{totalConfidencePct!.toFixed(0)}%</p>
+              <p className="text-[10px] text-gray-400">confianza global</p>
+            </div>
+            <span className={`inline-flex items-center px-3 py-1 rounded-[3px] text-xs font-semibold ${bandStyle.bg} ${bandStyle.text} border ${bandStyle.border} mb-1`}>
+              {band.label}
+            </span>
           </div>
-          <div>
-            <p className="text-3xl font-bold tabular-nums text-nc-text">{totalConfidencePct.toFixed(0)}%</p>
-            <p className="text-[10px] text-gray-400">confianza global</p>
+        ) : (
+          <div className="mb-4 rounded-xl border border-dashed border-gray-300 bg-gray-50 p-3" data-testid="coso-evaluacion-incompleta">
+            <p className="text-sm font-bold text-nc-text">
+              Evaluación incompleta: faltan {componentsTotal - componentsEvaluated} de {componentsTotal} componentes
+            </p>
+            <p className="text-[11px] text-gray-500 mt-0.5">
+              El puntaje total y la banda aparecen cuando los {componentsTotal} componentes tienen al menos una pregunta contestada (Sí/No). Mientras tanto, abajo ve el avance de cada componente.
+            </p>
           </div>
-          <span className={`inline-flex items-center px-3 py-1 rounded-[3px] text-xs font-semibold ${band.bg} ${band.text} border ${band.border} mb-1`}>
-            {band.label}
-          </span>
-        </div>
+        )}
         <div className="relative h-3 rounded-full overflow-hidden flex mb-1">
           {BANDS.map(b => (
             <div key={b.label} className={`${b.cls} opacity-25`} style={{ width: `${((b.max - b.min + (b.min === 100 ? 1 : 0)) / 300) * 100}%` }} />
           ))}
-          <div
-            className="absolute top-0 h-3 w-1.5 bg-gray-800 rounded-full shadow"
-            style={{ left: `calc(${pct}% - 3px)` }}
-            title={`Puntaje: ${totalScore.toFixed(1)}`}
-          />
+          {showTotal && (
+            <div
+              className="absolute top-0 h-3 w-1.5 bg-gray-800 rounded-full shadow"
+              style={{ left: `calc(${pct}% - 3px)` }}
+              title={`Puntaje: ${totalScore!.toFixed(1)}`}
+            />
+          )}
         </div>
         <div className="flex justify-between text-[9px] text-gray-400 mb-4">
           <span>100 · Efectivo</span><span>175</span><span>250</span><span>325</span><span>400 · No Confiable</span>
@@ -315,14 +246,14 @@ export function CosoScorePanel({ sections }: Props) {
                 {componentData.map(c => (
                   <tr key={c.sectionKey} className="border-b border-gray-50 last:border-0">
                     <td className="py-1.5 text-gray-700">{c.label}</td>
-                    <td className="py-1.5 text-right tabular-nums text-gray-600">{c.confidencePct !== null ? `${c.confidencePct.toFixed(0)}%` : '—'}</td>
+                    <td className="py-1.5 text-right tabular-nums text-gray-600">{c.evaluated && c.confidencePct !== null ? `${c.confidencePct.toFixed(0)}%` : <span className="text-gray-400">sin evaluar</span>}</td>
                     <td className="py-1.5 text-right tabular-nums text-gray-400">{c.weight}%</td>
-                    <td className="py-1.5 text-right tabular-nums font-semibold text-gray-800">{c.puntaje !== null ? c.puntaje.toFixed(1) : '—'}</td>
+                    <td className="py-1.5 text-right tabular-nums font-semibold text-gray-800">{c.evaluated && c.puntaje !== null ? c.puntaje.toFixed(1) : '—'}</td>
                   </tr>
                 ))}
                 <tr className="font-bold">
                   <td className="py-1.5 text-gray-700" colSpan={3}>Total</td>
-                  <td className="py-1.5 text-right tabular-nums text-nc-text">{totalScore.toFixed(1)}</td>
+                  <td className="py-1.5 text-right tabular-nums text-nc-text">{totalScore !== null ? totalScore.toFixed(1) : '—'}</td>
                 </tr>
               </tbody>
             </table>
@@ -331,14 +262,14 @@ export function CosoScorePanel({ sections }: Props) {
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
-        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Nivel componente — confianza (%), línea punteada = resultado global</p>
+        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Nivel componente — confianza (%), línea punteada = resultado global (cuando están los 5 componentes)</p>
         <ResponsiveContainer width="100%" height={Math.max(140, componentBarData.length * 40)}>
           <BarChart data={componentBarData} layout="vertical" margin={{ top: 4, right: 32, bottom: 4, left: 4 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} />
             <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 9 }} unit="%" />
             <YAxis type="category" dataKey="label" width={140} tick={{ fontSize: 10 }} />
             <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} formatter={(v: number) => `${v.toFixed(0)}%`} />
-            <ReferenceLine x={totalConfidencePct} stroke="var(--nc-muted)" strokeDasharray="4 4" label={{ value: `${totalConfidencePct.toFixed(0)}% global`, fontSize: 9, fill: 'var(--nc-muted)', position: 'top' }} />
+            {showTotal && <ReferenceLine x={totalConfidencePct!} stroke="var(--nc-muted)" strokeDasharray="4 4" label={{ value: `${totalConfidencePct!.toFixed(0)}% global`, fontSize: 9, fill: 'var(--nc-muted)', position: 'top' }} />}
             <Bar dataKey="confidencePct" radius={[0, 4, 4, 0]}>
               {componentBarData.map((d, i) => <Cell key={i} fill={d.hasData ? riskColor(d.confidencePct) : 'var(--nc-line)'} />)}
               <LabelList dataKey="confidencePct" position="right" formatter={(v: number) => `${v.toFixed(0)}%`} style={{ fontSize: 9, fill: 'var(--nc-muted)' }} />
@@ -379,7 +310,7 @@ export function CosoScorePanel({ sections }: Props) {
 
 export function CosoPrincipleMiniChart({ section, componentMeta }: {
   section: PaperSection | undefined;
-  componentMeta: { sectionKey: string; label: string; short: string; weight: number };
+  componentMeta: CosoComponentMeta;
 }) {
   const result = computeComponent(section, componentMeta);
   const data = result.principles.filter(p => p.confidencePct !== null);
@@ -415,4 +346,4 @@ export function CosoPrincipleMiniChart({ section, componentMeta }: {
   );
 }
 
-export { COMPONENTS as COSO_COMPONENTS };
+export { COSO_COMPONENTS };

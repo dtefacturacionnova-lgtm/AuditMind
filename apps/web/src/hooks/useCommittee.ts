@@ -72,12 +72,18 @@ export interface CosoAuditRow {
   auditTitle: string;
   totalScore: number | null;
   band: string | null;
+  /** false = faltan componentes por evaluar: sin puntaje ni banda, fuera del promedio. */
+  complete?: boolean;
+  componentsEvaluated?: number;
+  componentsTotal?: number;
   conclusionGlobal: string | null;
   conclusionEnfoque: string | null;
 }
 
 export interface ControlInternoGlobal {
   auditsEvaluated: number;
+  /** Auditorías con PT-COSO a medias (menos de 5 componentes evaluados): no entran al promedio. */
+  auditsIncomplete?: number;
   auditsTotal: number;
   avgScore: number | null;
   globalBand: string | null;

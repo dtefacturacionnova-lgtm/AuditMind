@@ -242,7 +242,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
           <div className="space-y-2.5">
             <p className="text-xs text-gray-500 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              MINERVA tiene acceso al contexto completo de esta auditoría. Pregunta o elige:
+              MINERVA conoce el título y el tipo de esta auditoría y la normativa de consulta; no lee tus papeles ni hallazgos. Pregunta o elige:
             </p>
             {suggestions.map((s) => (
               <button

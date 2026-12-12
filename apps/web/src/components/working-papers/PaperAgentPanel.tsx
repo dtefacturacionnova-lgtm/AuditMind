@@ -291,8 +291,8 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
             <div className="pt-2 border-t border-gray-100">
               <p className="text-[10px] text-gray-400 leading-relaxed">
                 <span className="font-medium text-gray-500">{agent.agentName}</span>
-                {' '}tiene acceso al contexto completo de este papel y la auditoría.
-                Tus preguntas se responden con ese contexto inyectado automáticamente.
+                {' '}recibe el título y el tipo de la auditoría y la consulta de normativa; este chat no lee el contenido de tus papeles.
+                Para que la IA trabaje con los datos del papel, usa los botones de sugerencias del propio papel. Lo que escribes se envía a un proveedor de IA externo.
               </p>
             </div>
           </div>

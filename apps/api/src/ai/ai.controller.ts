@@ -74,6 +74,7 @@ export class AiController {
 
   // ─── Chat ──────────────────────────────────────────────────────────────────
   @Post('chat')
+  @Roles(UserRole.AUDITOR) // AUDITOR o superior; el auditado externo y el rol de solo lectura no usan el chat
   @ApiOperation({ summary: 'Chat con un agente de IA' })
   async chat(
     @Body() dto: ChatDto,
@@ -88,6 +89,7 @@ export class AiController {
       dto.history ?? [],
       dto.context ?? {},
       authorization,
+      user.organizationId, // viene del token, nunca del cuerpo de la petición
     );
   }
 

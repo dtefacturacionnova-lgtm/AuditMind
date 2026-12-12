@@ -5,7 +5,7 @@ import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
-// badge tiers: 'Flash' = gemini-2.5-flash standard | 'Flash ✦' = flash con reasoning depth (análisis complejo)
+// niveles de respuesta: 'Flash' = estándar | 'Flash ✦' = con más razonamiento (análisis complejo); el modelo real se define en el servidor
 const AGENTS = [
   {
     id: 'MINERVA',
@@ -130,7 +130,13 @@ interface Message {
   timestamp: Date;
 }
 
-// Gemini model badge styles
+// Etiqueta de nivel de respuesta (el modelo concreto lo define el servidor y puede cambiar; ya no se nombra aquí)
+const BADGE_LABELS: Record<string, string> = {
+  'Flash':   'Respuesta rápida',
+  'Flash ✦': 'Análisis profundo',
+};
+
+// Estilos de la etiqueta de nivel
 const BADGE_STYLES: Record<string, string> = {
   'Flash':   'bg-gray-100 text-gray-700 border border-gray-200',
   'Flash ✦': 'bg-gray-100 text-gray-700 border border-gray-200',
@@ -249,7 +255,7 @@ export default function AIPage() {
                   </div>
                   <span className="font-medium text-sm text-gray-800 truncate">{agent.name}</span>
                   <span className={`ml-auto px-1.5 py-0.5 rounded text-xs font-medium flex-shrink-0 ${BADGE_STYLES[agent.badge]}`}>
-                    {agent.badge}
+                    {BADGE_LABELS[agent.badge]}
                   </span>
                 </div>
                 <p className="text-xs text-gray-400 pl-7 leading-tight">{agent.role}</p>
@@ -277,7 +283,7 @@ export default function AIPage() {
               <div className="flex items-center gap-2">
                 <h1 className="font-semibold text-gray-800">{selectedAgent.name}</h1>
                 <span className={`px-2 py-0.5 rounded text-xs font-medium ${BADGE_STYLES[selectedAgent.badge]}`}>
-                  Gemini {selectedAgent.badge}
+                  {BADGE_LABELS[selectedAgent.badge]}
                 </span>
               </div>
               <p className="text-xs text-gray-400 truncate">{selectedAgent.role}</p>
@@ -367,6 +373,7 @@ export default function AIPage() {
             </div>
             <p className="text-xs text-gray-400 text-center mt-2">
               Las respuestas de IA son orientativas. Verifica siempre con las NIAs y normativa aplicable.
+              Este chat no lee los datos de tus encargos, y lo que escribes se envía a un proveedor de IA externo, sin anonimizar.
             </p>
           </div>
         </div>

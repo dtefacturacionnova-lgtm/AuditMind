@@ -41,6 +41,7 @@ export class AiService {
     history: { role: string; content: string }[],
     context: Record<string, unknown> = {},
     authorization: string,
+    organizationId?: string,
   ): Promise<{ response: string; model: string }> {
     // Build messages array for the AI service
     const messages = [
@@ -52,6 +53,8 @@ export class AiService {
       agent_type: agentType.toUpperCase(),
       messages,
       context: Object.keys(context).length > 0 ? context : undefined,
+      // Con la organización, el servicio de IA busca también en los documentos de la biblioteca de ESA organización (y en los globales).
+      organization_id: organizationId,
     };
 
     try {

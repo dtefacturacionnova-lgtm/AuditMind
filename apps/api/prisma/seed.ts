@@ -905,7 +905,7 @@ async function main() {
   console.log('Confirmac.   : 5  total (3 bancarias + 2 clientes)');
   console.log('Tick marks   : 13 total');
   console.log('Riesgos      : 3');
-  console.log('\nCredenciales demo (password: Auditoria2026$):');
+  console.log('\nUsuarios demo creados (la contraseña se define con DEMO_USERS_PASSWORD, no está en el código):');
   console.log('  cae@demo.cl      → CAE');
   console.log('  gerente@demo.cl  → AUDIT_MANAGER');
   console.log('  senior@demo.cl   → SENIOR_AUDITOR');

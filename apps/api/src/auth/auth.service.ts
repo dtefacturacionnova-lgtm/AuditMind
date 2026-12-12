@@ -178,12 +178,19 @@ export class AuthService {
 
   // DEV ONLY — remove before production
   async setupDemo() {
+    // La contraseña de los usuarios demo ya no vive en el código: se lee del entorno.
+    const demoPassword = process.env.DEMO_USERS_PASSWORD;
+    if (!demoPassword || demoPassword.length < 12) {
+      throw new BadRequestException(
+        'Define DEMO_USERS_PASSWORD (mínimo 12 caracteres) en el entorno local para sincronizar los usuarios demo',
+      );
+    }
     const demoUsers = [
-      { email: 'cae@demo.cl',      password: 'Auditoria2026$', role: 'CAE' },
-      { email: 'gerente@demo.cl',  password: 'Auditoria2026$', role: 'AUDIT_MANAGER' },
-      { email: 'senior@demo.cl',   password: 'Auditoria2026$', role: 'SENIOR_AUDITOR' },
-      { email: 'auditor@demo.cl',  password: 'Auditoria2026$', role: 'AUDITOR' },
-      { email: 'auditor2@demo.cl', password: 'Auditoria2026$', role: 'AUDITOR' },
+      { email: 'cae@demo.cl',      password: demoPassword, role: 'CAE' },
+      { email: 'gerente@demo.cl',  password: demoPassword, role: 'AUDIT_MANAGER' },
+      { email: 'senior@demo.cl',   password: demoPassword, role: 'SENIOR_AUDITOR' },
+      { email: 'auditor@demo.cl',  password: demoPassword, role: 'AUDITOR' },
+      { email: 'auditor2@demo.cl', password: demoPassword, role: 'AUDITOR' },
     ];
 
     const results: Array<{ email: string; status: string; supabaseUserId?: string }> = [];

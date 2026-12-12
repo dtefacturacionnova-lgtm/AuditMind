@@ -1,0 +1,136 @@
+import { utils, write, read } from 'xlsx';
+import { aoaToCsv, autoMap, parseCSVWithReport } from './trial-balance-parse';
+
+/**
+ * Importador de la balanza de comprobación (papel PT-FIN-B00) y clasificación por rangos de cuenta.
+ * Respaldo automático de las afirmaciones A73 (importación desde Excel/CSV) y A74 (clasificación por rangos, sin IA) del brief de Nova-AudiTech.
+ */
+const FILAS = [
+  ['Cuenta', 'Descripción', 'Saldo actual', 'Saldo anterior', 'Saldo anterior 2'],
+  ['1101', 'Caja general', 1500, 1200, 900],
+  ['1201', 'Clientes', 8000, 7000, 6500],
+  ['2101', 'Proveedores', -5000, -4800, -4000],
+  ['3101', 'Capital social', -4500, -3400, -3400],
+];
+
+describe('parseCSVWithReport', () => {
+  const csv = aoaToCsv(FILAS);
+
+  it('lee las cuentas con sus tres saldos', () => {
+    const r = parseCSVWithReport(csv);
+    expect(r.skipped).toHaveLength(0);
+    expect(r.valid).toHaveLength(4);
+    expect(r.valid[0]).toEqual({ cuenta: '1101', descripcion: 'Caja general', saldo_actual: 1500, saldo_anterior: 1200, saldo_anterior2: 900 });
+    expect(r.valid[2].saldo_actual).toBe(-5000);
+  });
+
+  it('con saldos firmados la suma neta es cero (la pantalla muestra «Cuadre verificado»)', () => {
+    const neto = parseCSVWithReport(csv).valid.reduce((s, r) => s + r.saldo_actual, 0);
+    expect(Math.abs(neto)).toBeLessThan(1);
+  });
+
+  it('una balanza que no cuadra queda con diferencia neta distinta de cero', () => {
+    const filas = FILAS.map(f => [...f]); filas[1][2] = 1600;
+    const neto = parseCSVWithReport(aoaToCsv(filas)).valid.reduce((s, r) => s + r.saldo_actual, 0);
+    expect(neto).toBe(100);
+  });
+
+  it('acepta separadores coma, punto y coma y tabulador', () => {
+    for (const sep of [',', ';', '\t']) {
+      const texto = FILAS.map(f => f.join(sep)).join('\n');
+      expect(parseCSVWithReport(texto).valid).toHaveLength(4);
+    }
+  });
+
+  it('interpreta negativos entre paréntesis y quita $ y comas de miles', () => {
+    const texto = 'Cuenta,Descripción,Saldo actual,Saldo anterior\n2101,Proveedores,"($5,000.50)","$4,000"';
+    const r = parseCSVWithReport(texto).valid[0];
+    expect(r.saldo_actual).toBe(-5000.5);
+    expect(r.saldo_anterior).toBe(4000);
+  });
+
+  it('encuentra el encabezado aunque haya filas de título arriba', () => {
+    const texto = 'Distribuidora Ejemplo, S.A. de C.V.\nBalanza de comprobación\n' + aoaToCsv(FILAS);
+    expect(parseCSVWithReport(texto).valid).toHaveLength(4);
+  });
+
+  it('informa las filas descartadas con su motivo en vez de perderlas en silencio', () => {
+    const texto = aoaToCsv([...FILAS, ['TOTAL', 'Suma', 0, 0, 0], ['Notas varias', 'texto', 1, 1, 1]]);
+    const r = parseCSVWithReport(texto);
+    expect(r.valid).toHaveLength(4);
+    expect(r.skipped.map(s => s.rawCuenta)).toEqual(['TOTAL', 'Notas varias']);
+    expect(r.skipped.every(s => s.reason.length > 0)).toBe(true);
+  });
+
+  it('un archivo sin filas de datos no devuelve nada', () => {
+    expect(parseCSVWithReport('Cuenta,Saldo')).toEqual({ valid: [], skipped: [] });
+  });
+
+  it('balanza con columnas Debe y Haber: el saldo actual es Debe − Haber', () => {
+    const texto = 'Cuenta,Descripción,Debe,Haber\n1101,Caja,1500,0\n2101,Proveedores,0,1500';
+    const r = parseCSVWithReport(texto).valid;
+    expect(r.map(x => x.saldo_actual)).toEqual([1500, -1500]);
+    expect(r.map(x => x.saldo_anterior)).toEqual([0, 0]);
+    expect(r.reduce((s, x) => s + x.saldo_actual, 0)).toBe(0);
+  });
+
+  it('Debe/Haber no se usa cuando el archivo ya trae una columna de saldo actual', () => {
+    const texto = 'Cuenta,Descripción,Debe,Haber,Saldo actual\n1101,Caja,9,9,1500';
+    expect(parseCSVWithReport(texto).valid[0].saldo_actual).toBe(1500);
+  });
+
+  it('sin encabezados reconocibles toma la tercera columna como saldo actual y la cuarta como anterior', () => {
+    const texto = 'Cuenta,Descripción,X,Y\n1101,Caja,1500,1200';
+    const r = parseCSVWithReport(texto).valid[0];
+    expect(r.saldo_actual).toBe(1500);
+    expect(r.saldo_anterior).toBe(1200);
+  });
+});
+
+describe('importación desde hojas de cálculo (la misma librería y conversión que usa la pantalla)', () => {
+  function leerComoLaPantalla(bookType: 'xlsx' | 'xls' | 'ods') {
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, utils.aoa_to_sheet(FILAS), 'Balanza');
+    const buf = write(wb, { type: 'array', bookType });
+    const libro = read(buf, { type: 'array' });
+    const aoa = utils.sheet_to_json<string[]>(libro.Sheets[libro.SheetNames[0]], { header: 1, defval: '' }) as string[][];
+    return parseCSVWithReport(aoaToCsv(aoa));
+  }
+
+  it.each(['xlsx', 'xls', 'ods'] as const)('lee un archivo .%s con las cuatro cuentas', (tipo) => {
+    const r = leerComoLaPantalla(tipo);
+    expect(r.skipped).toHaveLength(0);
+    expect(r.valid.map(v => v.cuenta)).toEqual(['1101', '1201', '2101', '3101']);
+    expect(r.valid.reduce((s, v) => s + v.saldo_actual, 0)).toBe(0);
+  });
+
+  it('solo lee la primera hoja del libro', () => {
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, utils.aoa_to_sheet(FILAS), 'Balanza');
+    utils.book_append_sheet(wb, utils.aoa_to_sheet([['Cuenta', 'Descripción', 'Saldo actual'], ['9999', 'Otra hoja', 1]]), 'Otra');
+    const libro = read(write(wb, { type: 'array', bookType: 'xlsx' }), { type: 'array' });
+    const aoa = utils.sheet_to_json<string[]>(libro.Sheets[libro.SheetNames[0]], { header: 1, defval: '' }) as string[][];
+    expect(parseCSVWithReport(aoaToCsv(aoa)).valid.map(v => v.cuenta)).not.toContain('9999');
+  });
+});
+
+describe('autoMap (clasificación por rangos de cuenta de El Salvador; reglas, no IA)', () => {
+  it.each([
+    ['1101', 'B-01a'], ['1250', 'B-01b'], ['1301', 'B-01c'], ['1401', 'B-01d'],
+    ['1501', 'B-02a'], ['1701', 'B-02b'], ['1901', 'B-02c'],
+    ['2101', 'B-03a'], ['2301', 'B-03b'], ['2501', 'B-03c'], ['2701', 'B-04a'],
+    ['3101', 'B-05a'], ['4101', 'B-06a'], ['5101', 'B-06b'], ['6101', 'B-06c'], ['7101', 'B-06d'],
+  ])('la cuenta %s va a la sub-sumaria %s', (cuenta, sub) => {
+    expect(autoMap(cuenta).sub).toBe(sub);
+  });
+
+  it('usa solo los cuatro primeros dígitos del código', () => {
+    expect(autoMap('1101-01-002').sub).toBe('B-01a');
+  });
+
+  it('LIMITACIÓN: los códigos fuera de los rangos quedan «sin asignar» para que el auditor los clasifique', () => {
+    for (const c of ['1000', '1050', '2000', '2050', '8000', '9100', 'ABC']) {
+      expect(autoMap(c).sub).toBe('SIN_ASIGNAR');
+    }
+  });
+});

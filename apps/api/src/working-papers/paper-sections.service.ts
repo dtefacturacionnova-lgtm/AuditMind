@@ -12,6 +12,7 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { reliabilityFactor } from './reliability-factor';
+import { evaluateMus } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
 
@@ -2552,39 +2553,12 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       }
 
       if (canEvaluateMUS) {
-        const interval = design!.interval as number;
-        const k = design!.k as number;
-        const riskLevel = Math.exp(-k); // k = RF(0, riesgo) = -ln(riesgo) — mismo factor ya usado en S1/S3
-        nivelConfianzaPct = Math.round((1 - riskLevel) * 100);
-
-        // Ítems "ciertos" (valor en libros ≥ intervalo — ya fueron examinados con
-        // certeza, su error entra 100%) vs "logical units" (< intervalo, sujetos
-        // a tainting y al margen de precisión por riesgo de muestreo).
-        const logicalTaintings: number[] = [];
-        let certainErrorSum = 0;
-        let logicalErrorSum = 0;
-        for (const it of items) {
-          if (it.diff === 0 || it.bookValue <= 0) continue;
-          if (it.bookValue >= interval) {
-            certainErrorSum += Math.abs(it.diff);
-          } else {
-            const tainting = Math.min(1, Math.abs(it.diff) / it.bookValue);
-            logicalTaintings.push(tainting);
-            logicalErrorSum += tainting * interval;
-          }
-        }
-        logicalTaintings.sort((a, b) => b - a);
-
-        errorMasProbable = certainErrorSum + logicalErrorSum;
-        precisionBasica  = k * interval;
-
-        let pgw = 0;
-        for (let j = 0; j < logicalTaintings.length; j++) {
-          const incremento = reliabilityFactor(j + 1, riskLevel) - reliabilityFactor(j, riskLevel);
-          pgw += incremento * logicalTaintings[j] * interval;
-        }
-        ampliacionPrecision = pgw;
-        limiteSuperiorError = precisionBasica + errorMasProbable + pgw;
+        const musEval = evaluateMus(items, design!.interval as number, design!.k as number);
+        nivelConfianzaPct = musEval.nivelConfianzaPct;
+        errorMasProbable = musEval.errorMasProbable;
+        precisionBasica = musEval.precisionBasica;
+        ampliacionPrecision = musEval.ampliacionPrecision;
+        limiteSuperiorError = musEval.limiteSuperiorError;
       }
 
       const valorComparado = canEvaluateMUS && limiteSuperiorError != null ? limiteSuperiorError : erroresEncontrados;

@@ -1,5 +1,6 @@
 import {
   Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException, Optional } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { mezclarContenido } from './content-merge';
 import { assertInOrg, assertCanSelfReview } from '../common/utils/tenant.util';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
@@ -372,6 +373,45 @@ export class WorkingPapersService {
     }
   }
 
+  /**
+   * Guarda un adjunto de evidencia. Lo recibido se conserva intacto (con su huella SHA-256): la copia con OCR y compresión es solo
+   * de trabajo, así un PDF con firma digital no pierde su validez en el expediente.
+   */
+  private async subirAdjunto(
+    carpeta: string,
+    original: { buffer: Buffer; originalname: string; mimetype: string; size: number },
+    user: AuthUser,
+  ) {
+    const copia = await this.preprocessUploadedFile(original);
+    const cambiado = !copia.buffer.equals(original.buffer);
+    await this.storageQuota?.assertCanUpload(user.organizationId, {
+      sizeBytes: copia.buffer.length + (cambiado ? original.buffer.length : 0), mimeType: original.mimetype, filename: original.originalname,
+    });
+
+    const nombre = `${Date.now()}_${original.originalname.replace(/[^\w.\-]/g, '_')}`;
+    const subir = async (path: string, buffer: Buffer) => {
+      const { error } = await this.supabaseAdmin.storage.from('audit-files').upload(path, buffer, {
+        contentType: original.mimetype || 'application/octet-stream', cacheControl: '3600', upsert: false,
+      });
+      if (error) throw new BadRequestException(`Error al subir archivo: ${error.message}`);
+      return this.supabaseAdmin.storage.from('audit-files').getPublicUrl(path).data.publicUrl;
+    };
+    const originalUrl = cambiado ? await subir(`${carpeta}/originales/${nombre}`, original.buffer) : undefined;
+    const url = await subir(`${carpeta}/${nombre}`, copia.buffer);
+
+    return {
+      id:           `att_${Date.now().toString(36)}`,
+      filename:     original.originalname,
+      url,
+      mimeType:     original.mimetype,
+      size:         copia.buffer.length,
+      uploadedAt:   new Date().toISOString(),
+      uploadedById: user.id,
+      sha256:       createHash('sha256').update(original.buffer).digest('hex'),
+      ...(originalUrl && { originalUrl, originalSize: original.buffer.length }),
+    };
+  }
+
   // ─── Adjuntar archivo de soporte a una SECCIÓN ─────────────────────────────
   async attachToSection(
     paperId: string,
@@ -380,35 +420,13 @@ export class WorkingPapersService {
     user: AuthUser,
   ) {
     await this.findEditable(paperId, user); // access guard
-    file = await this.preprocessUploadedFile(file);
-    await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
 
     const section = await this.prisma.paperSection.findFirst({
       where: { paperId, sectionKey },
     });
     if (!section) throw new NotFoundException('Sección no encontrada');
 
-    const safeName = file.originalname.replace(/[^\w.\-]/g, '_');
-    const path = `sections/${paperId}/${sectionKey}/${Date.now()}_${safeName}`;
-    const { error: upErr } = await this.supabaseAdmin.storage
-      .from('audit-files')
-      .upload(path, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
-        cacheControl: '3600',
-        upsert: false,
-      });
-    if (upErr) throw new BadRequestException(`Error al subir archivo: ${upErr.message}`);
-
-    const { data: urlData } = this.supabaseAdmin.storage.from('audit-files').getPublicUrl(path);
-
-    const attachment = {
-      id:        `att_${Date.now().toString(36)}`,
-      filename:  file.originalname,
-      url:       urlData.publicUrl,
-      mimeType:  file.mimetype,
-      size:      file.size,
-      uploadedAt: new Date().toISOString(),
-    };
+    const attachment = await this.subirAdjunto(`sections/${paperId}/${sectionKey}`, file, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const attachments = Array.isArray(section.attachments) ? (section.attachments as any[]) : [];
     attachments.push(attachment);
@@ -444,8 +462,6 @@ export class WorkingPapersService {
     user: AuthUser,
   ) {
     const wp = await this.findEditable(id, user);
-    file = await this.preprocessUploadedFile(file);
-    await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -453,28 +469,7 @@ export class WorkingPapersService {
     const idx = procedures.findIndex(p => p.id === procedureId);
     if (idx === -1) throw new NotFoundException('Procedimiento no encontrado');
 
-    // Upload to Supabase Storage
-    const safeName = file.originalname.replace(/[^\w.\-]/g, '_');
-    const path = `procedures/${id}/${procedureId}/${Date.now()}_${safeName}`;
-    const { error: upErr } = await this.supabaseAdmin.storage
-      .from('audit-files')
-      .upload(path, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
-        cacheControl: '3600',
-        upsert: false,
-      });
-    if (upErr) throw new BadRequestException(`Error al subir archivo: ${upErr.message}`);
-
-    const { data: urlData } = this.supabaseAdmin.storage.from('audit-files').getPublicUrl(path);
-
-    const attachment = {
-      id:        `att_${Date.now().toString(36)}`,
-      filename:  file.originalname,
-      url:       urlData.publicUrl,
-      mimeType:  file.mimetype,
-      size:      file.size,
-      uploadedAt: new Date().toISOString(),
-    };
+    const attachment = await this.subirAdjunto(`procedures/${id}/${procedureId}`, file, user);
     // Se relee al escribir: la subida tarda y mientras tanto el papel pudo cambiar.
     await this.editarContenido(id, actual => {
       const lista_ = lista(actual.procedures);
@@ -507,29 +502,7 @@ export class WorkingPapersService {
     user: AuthUser,
   ) {
     await this.findEditable(paperId, user);
-    file = await this.preprocessUploadedFile(file);
-    await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
-    const safeName = file.originalname.replace(/[^\w.\-]/g, '_');
-    const path     = `docevidence/${paperId}/${rowId}/${Date.now()}_${safeName}`;
-    const { error: upErr } = await this.supabaseAdmin.storage
-      .from('audit-files')
-      .upload(path, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
-        cacheControl: '3600',
-        upsert: false,
-      });
-    if (upErr) throw new BadRequestException(`Error al subir archivo: ${upErr.message}`);
-
-    const { data: urlData } = this.supabaseAdmin.storage.from('audit-files').getPublicUrl(path);
-
-    const attachment = {
-      id:         `att_${Date.now().toString(36)}`,
-      filename:   file.originalname,
-      url:        urlData.publicUrl,
-      mimeType:   file.mimetype,
-      size:       file.size,
-      uploadedAt: new Date().toISOString(),
-    };
+    const attachment = await this.subirAdjunto(`docevidence/${paperId}/${rowId}`, file, user);
     await this.editarContenido(paperId, content => {
       const rows = lista(content.documentEvidence);
       let row = rows.find(r => r.id === rowId);
@@ -568,29 +541,7 @@ export class WorkingPapersService {
     user: AuthUser,
   ) {
     await this.findEditable(paperId, user);
-    file = await this.preprocessUploadedFile(file);
-    await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
-    const safeName = file.originalname.replace(/[^\w.\-]/g, '_');
-    const path     = `acct-schedule/${paperId}/${rowId}/${Date.now()}_${safeName}`;
-    const { error: upErr } = await this.supabaseAdmin.storage
-      .from('audit-files')
-      .upload(path, file.buffer, {
-        contentType:  file.mimetype || 'application/octet-stream',
-        cacheControl: '3600',
-        upsert:       false,
-      });
-    if (upErr) throw new BadRequestException(`Error al subir archivo: ${upErr.message}`);
-
-    const { data: urlData } = this.supabaseAdmin.storage.from('audit-files').getPublicUrl(path);
-
-    const attachment = {
-      id:         `att_${Date.now().toString(36)}`,
-      filename:   file.originalname,
-      url:        urlData.publicUrl,
-      mimeType:   file.mimetype,
-      size:       file.size,
-      uploadedAt: new Date().toISOString(),
-    };
+    const attachment = await this.subirAdjunto(`acct-schedule/${paperId}/${rowId}`, file, user);
 
     await this.editarContenido(paperId, content => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -16,6 +16,7 @@ import { useWorkingPapersForAudit } from '@/hooks/useWorkingPapers';
 import { useUser } from '@/hooks/useUser';
 import { useCreateLibraryItem } from '@/hooks/usePaperLibrary';
 import { PaperLibraryItemForm, errorText } from './PaperLibraryItemForm';
+import { OriginalLink } from './OriginalLink';
 
 export interface ProcedureAttachment {
   id: string; filename: string; url: string; mimeType: string; size: number; uploadedAt: string;
@@ -173,6 +174,7 @@ function AttachmentsAndRefs({
               <FileText className="w-3 h-3 text-gray-400 shrink-0" />
               <a href={a.url} target="_blank" rel="noopener noreferrer"
                 className="text-gray-700 hover:text-gray-600 truncate flex-1">{a.filename}</a>
+              <OriginalLink att={a} />
               <span className="text-[10px] text-gray-400">{(a.size / 1024).toFixed(0)} KB</span>
               {!readonly && (
                 <button onClick={() => rmAttach.mutate({ paperId, procedureId: proc.id, attachmentId: a.id })}

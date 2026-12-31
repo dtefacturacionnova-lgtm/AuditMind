@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { OriginalLink } from './OriginalLink';
 import {
   Paperclip, Plus, Trash2, X, FileText, Image as ImageIcon,
   FileSpreadsheet, File as FileGeneric, Loader2, ChevronDown,
@@ -177,6 +178,7 @@ function EvidenceRow({ row, index, paperId, readOnly, onUpdate, onDelete }: RowP
               >
                 {att.filename}
               </a>
+              <OriginalLink att={att} />
               <span className="text-[10px] text-gray-400 ml-auto shrink-0 tabular-nums">
                 {fmtSize(att.size)}
               </span>

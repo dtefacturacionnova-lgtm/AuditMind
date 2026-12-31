@@ -13,6 +13,7 @@ import {
 } from '@/hooks/useWorkingPaperGraph';
 import type { TbAccount } from '@/hooks/useWorkingPaperGraph';
 import type { EvidenceAttachment } from './DocumentEvidencePanel';
+import { OriginalLink } from './OriginalLink';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -567,6 +568,7 @@ function ScheduleRow({ row, index, paperId, readOnly, onUpdate, onDelete }: RowP
               >
                 {att.filename}
               </a>
+              <OriginalLink att={att} />
               <span className="text-[10px] text-gray-400 shrink-0">
                 {fmtSize(att.size)}
               </span>

@@ -29,6 +29,7 @@ import type { FlowchartValue } from './FlowchartPanel';
 import { CaatsAnalysisPanel } from './CaatsAnalysisPanel';
 import type { CaatsAnalysisValue } from './CaatsAnalysisPanel';
 import { useLeaveWarning } from '@/hooks/useLeaveWarning';
+import { OriginalLink } from './OriginalLink';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -523,6 +524,7 @@ function SectionAttachments({
               >
                 {att.filename}
               </a>
+              <OriginalLink att={att} />
               {att.size ? <span className="text-[10px] text-gray-400 shrink-0">{formatBytes(att.size)}</span> : null}
               {!readonly && (
                 <button

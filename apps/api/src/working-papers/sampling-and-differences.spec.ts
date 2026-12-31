@@ -392,3 +392,74 @@ describe('muestreo: cobertura MUS y universo del muestreo aleatorio', () => {
     expect(r.area('Compras').errorMasProbable).toBeCloseTo(1538.46, 1);
   });
 });
+
+describe('etapa 2: diferencias que no se pierden ni se duplican', () => {
+  const filas = (value: any[], codigo = 'C-1') => ({ code: codigo, title: 'Sustantiva', paperCode: 'PT-FIN-C-SUST', sections: [{ sectionKey: 'S1', value }] });
+
+  it('lee la diferencia escrita en la tabla aunque la columna con «($)» venga vacía', async () => {
+    const { res } = await consolidate([filas([{ 'Área/Cuenta': 'Inventario', 'Diferencia ($)': '', Diferencia: '80,000' }])]);
+    expect(res.grandTotal).toBe(80_000);
+  });
+
+  it('avisa de las filas sin importe', async () => {
+    const { res } = await consolidate([filas([{ 'Área/Cuenta': 'Inventario', Diferencia: '' }])]);
+    expect(res.message).toMatch(/1 fila\(s\) sin importe/);
+  });
+
+  it('la misma confirmación en dos sustantivas se suma una vez', async () => {
+    const fila = { _confirmationId: 'c1', 'Área/Cuenta': 'Banco', 'Diferencia ($)': '12,000' };
+    const { res } = await consolidate([filas([fila], 'C-1'), filas([fila], 'C-2')]);
+    expect(res.grandTotal).toBe(12_000);
+  });
+
+  it('conserva y suma las filas escritas a mano en B-08, sin duplicar las generadas', async () => {
+    const primera = await consolidate([filas([{ 'Diferencia ($)': '10,000' }])]);
+    const manual = { '#': '', 'Papel de Origen': '', 'Área/Cuenta': 'Asiento de cierre', 'Diferencia $': '25,000', Estado: '' };
+    const segunda = await consolidate([filas([{ 'Diferencia ($)': '10,000' }])], MATERIALIDAD, [...primera.saved.S1, manual]);
+    expect(segunda.saved.S1).toHaveLength(2);
+    expect(segunda.res.grandTotal).toBe(35_000);
+    const tercera = await consolidate([filas([{ 'Diferencia ($)': '10,000' }])], MATERIALIDAD, segunda.saved.S1);
+    expect(tercera.saved.S1).toHaveLength(2);
+    expect(tercera.res.grandTotal).toBe(35_000);
+  });
+});
+
+describe('propagar ajustes a B-09', () => {
+  async function ajustes(b08: any[], adj: any[], libro: any[] = []) {
+    const saved: any[] = [];
+    const prisma = {
+      workingPaper: { findFirst: jest.fn().mockImplementation(({ where }) =>
+        ({ sections: [{ value: where.paperCode === 'PT-FIN-B08' ? b08 : adj }] })) },
+      paperSection: { findUnique: jest.fn().mockResolvedValue({ value: libro }), update: jest.fn().mockImplementation(({ data }) => saved.push(data.value)) },
+    };
+    const res: any = await service(prisma, 'PT-FIN-B09', MATERIALIDAD).propagateAjustes('wp1', user);
+    return { res, libro: saved.at(-1) };
+  }
+  const pierna = (naturaleza: string, cuenta: string, monto: string, estado = 'ACEPTADO_CLIENTE') =>
+    ({ '# AJE': 'AJE-002', Naturaleza: naturaleza, 'Cuenta Código': cuenta, 'Monto $': monto, Estado: estado });
+
+  it('trae lo escrito en pantalla, con encabezados abreviados o con la ayuda pegada', async () => {
+    const { res, libro } = await ajustes(
+      [{ '# AJE': 'AJE-001', 'Monto Debe': '100', 'Monto Haber': '100', 'Estado. # AJE con formato AJE-001': 'Aceptado' }],
+      [pierna('Dr', '1101', '50'), pierna('Cr', '4101', '50')],
+    );
+    expect(res.added).toBe(2);
+    expect(libro.map((r: any) => r['# AJE'])).toEqual(['AJE-001', 'AJE-002']);
+  });
+
+  it('un asiento de tres líneas no pierde ninguna y volver a propagar no duplica', async () => {
+    const piernas = [pierna('Dr', '1101', '30'), pierna('Dr', '1102', '20'), pierna('Cr', '4101', '50')];
+    const primera = await ajustes([], piernas);
+    expect(primera.libro).toHaveLength(2);
+    const segunda = await ajustes([], piernas, primera.libro);
+    expect(segunda.libro).toHaveLength(2);
+    expect(segunda.res.added).toBe(0);
+  });
+
+  it('lo rechazado después se marca en el libro', async () => {
+    const { res, libro } = await ajustes([], [pierna('Dr', '1101', '50', 'RECHAZADO'), pierna('Cr', '4101', '50', 'RECHAZADO')],
+      [{ '# AJE': 'AJE-002', Origen: 'PT-ADJ-RECLASIF', Estado: 'Propuesto' }]);
+    expect(libro[0].Estado).toBe('Rechazado');
+    expect(res.message).toMatch(/1 marcada\(s\) como rechazada/);
+  });
+});

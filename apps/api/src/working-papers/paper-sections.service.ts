@@ -12,12 +12,18 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { binomialUpperRate } from './reliability-factor';
+import { celda } from './matrix-cell';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
 
 /** Lo que el auditor escribe en «Estado» para sacar una diferencia de la suma. «No corregido» o «Pendiente de registrar» no cuentan. */
 // La frase completa tiene que decirlo: «Corregido parcialmente» o «Corregido: No» siguen sumando.
+// Papeles cuyas tablas pueden tener diferencias y que «Consolidar Diferencias» todavía no lee.
+const NO_LEIDOS: Record<string, string[]> = {
+  'PT-FIN-C-GEN': ['S2'], 'PT-FIN-C-ESTIM': ['S1'], 'PT-CIRC': ['S3', 'S5'], 'PT-ADJ-RECLASIF': ['S3'],
+};
+
 const DIFERENCIA_CERRADA =
   /^\s*(corregid[oa]|registrad[oa]|ajustad[oa]|explicad[oa]|no es (una )?incorrecci[oó]n)(\s+(totalmente|en su totalidad|por el cliente))?\s*\.?\s*$/i;
 /** Empieza como cerrada pero no lo dice completo: se avisa que se sigue sumando. */
@@ -1017,19 +1023,20 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       where:   { auditId: wp.auditId, paperCode: 'PT-FIN-B08' },
       include: { sections: { where: { sectionKey: 'S4' } } },
     });
-    const fromB08: AjeRow[] = asRows(b08?.sections[0]?.value)
-      .filter(r => isAccepted(norm(r['Estado'])))
+    const origenB08 = asRows(b08?.sections[0]?.value);
+    const fromB08: AjeRow[] = origenB08
+      .filter(r => isAccepted(celda(r, 'Estado')))
       .map(r => ({
-        '# AJE':              norm(r['# AJE']),
+        '# AJE':              celda(r, '# AJE'),
         'Origen':              'B-08',
-        'Cuenta Debe Código':  norm(r['Cuenta Debe Código']),
-        'Cuenta Debe Nombre':  norm(r['Cuenta Debe Nombre']),
-        'Monto Debe':          norm(r['Monto Debe']),
-        'Cuenta Haber Código': norm(r['Cuenta Haber Código']),
-        'Cuenta Haber Nombre': norm(r['Cuenta Haber Nombre']),
-        'Monto Haber':         norm(r['Monto Haber']),
-        'Descripción Técnica': norm(r['Descripción Técnica']),
-        'Base NIIF/NIA':       norm(r['Base NIIF/NIA']),
+        'Cuenta Debe Código':  celda(r, 'Cuenta Debe Código'),
+        'Cuenta Debe Nombre':  celda(r, 'Cuenta Debe Nombre'),
+        'Monto Debe':          celda(r, 'Monto Debe'),
+        'Cuenta Haber Código': celda(r, 'Cuenta Haber Código'),
+        'Cuenta Haber Nombre': celda(r, 'Cuenta Haber Nombre'),
+        'Monto Haber':         celda(r, 'Monto Haber'),
+        'Descripción Técnica': celda(r, 'Descripción Técnica'),
+        'Base NIIF/NIA':       celda(r, 'Base NIIF/NIA'),
         'Estado':              'Propuesto',
       }))
       .filter(r => r['# AJE']);
@@ -1039,12 +1046,12 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       where:   { auditId: wp.auditId, paperCode: 'PT-ADJ-RECLASIF' },
       include: { sections: { where: { sectionKey: 'S1' } } },
     });
-    const acceptedAdjLegs = asRows(adj?.sections[0]?.value)
-      .filter(r => norm(r['Estado']).toUpperCase().includes('ACEPTADO'));
+    const origenAdj = asRows(adj?.sections[0]?.value);
+    const acceptedAdjLegs = origenAdj.filter(r => celda(r, 'Estado').toUpperCase().includes('ACEPTADO'));
 
     const legsByAje = new Map<string, Record<string, unknown>[]>();
     for (const r of acceptedAdjLegs) {
-      const key = norm(r['# AJE']);
+      const key = celda(r, '# AJE');
       if (!key) continue;
       if (!legsByAje.has(key)) legsByAje.set(key, []);
       legsByAje.get(key)!.push(r);
@@ -1053,28 +1060,47 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const fromAdj: AjeRow[] = [];
     let skippedIncomplete = 0;
     for (const [aje, legs] of legsByAje) {
-      const dr = legs.find(l => /^d/i.test(norm(l['Naturaleza (Dr o Cr)'])));
-      const cr = legs.find(l => /^c/i.test(norm(l['Naturaleza (Dr o Cr)'])));
-      if (!dr || !cr) { skippedIncomplete++; continue; }
-      const desc = norm(dr['Descripción del asiento']) || norm(cr['Descripción del asiento']);
-      const ref  = norm(dr['Referencia PT soporte']) || norm(cr['Referencia PT soporte']);
-      fromAdj.push({
-        '# AJE':              aje,
-        'Origen':              'PT-ADJ-RECLASIF',
-        'Cuenta Debe Código':  norm(dr['Cuenta Código']),
-        'Cuenta Debe Nombre':  norm(dr['Cuenta Nombre']),
-        'Monto Debe':          norm(dr['Monto $']),
-        'Cuenta Haber Código': norm(cr['Cuenta Código']),
-        'Cuenta Haber Nombre': norm(cr['Cuenta Nombre']),
-        'Monto Haber':         norm(cr['Monto $']),
-        'Descripción Técnica': ref ? `${desc} (Ref: ${ref})` : desc,
-        'Base NIIF/NIA':       '',
-        'Estado':              'Propuesto',
-      });
+      const naturaleza = (l: Record<string, unknown>) => celda(l, 'Naturaleza (Dr o Cr)');
+      const debes = legs.filter(l => /^d/i.test(naturaleza(l)));
+      const haberes = legs.filter(l => /^c/i.test(naturaleza(l)));
+      if (debes.length === 0 || haberes.length === 0) { skippedIncomplete++; continue; }
+      // Un asiento de tres o más líneas ocupa varias filas con el mismo número: ninguna línea se pierde.
+      for (let i = 0; i < Math.max(debes.length, haberes.length); i++) {
+        const dr = debes[i] ?? {};
+        const cr = haberes[i] ?? {};
+        const desc = celda(dr, 'Descripción del asiento') || celda(cr, 'Descripción del asiento');
+        const ref  = celda(dr, 'Referencia PT soporte') || celda(cr, 'Referencia PT soporte');
+        fromAdj.push({
+          '# AJE':              aje,
+          'Origen':              'PT-ADJ-RECLASIF',
+          'Cuenta Debe Código':  celda(dr, 'Cuenta Código'),
+          'Cuenta Debe Nombre':  celda(dr, 'Cuenta Nombre'),
+          'Monto Debe':          celda(dr, 'Monto $'),
+          'Cuenta Haber Código': celda(cr, 'Cuenta Código'),
+          'Cuenta Haber Nombre': celda(cr, 'Cuenta Nombre'),
+          'Monto Haber':         celda(cr, 'Monto $'),
+          'Descripción Técnica': ref ? `${desc} (Ref: ${ref})` : desc,
+          'Base NIIF/NIA':       '',
+          'Estado':              'Propuesto',
+        });
+      }
     }
 
     const incoming = [...fromB08, ...fromAdj];
-    if (incoming.length === 0) {
+    // Lo que en la fuente quedó rechazado se marca en el libro (no se borra).
+    const rechazados = new Set<string>([
+      ...origenB08.filter(r => /rechaz/i.test(celda(r, 'Estado'))).map(r => `B-08::${celda(r, '# AJE')}`),
+      ...origenAdj.filter(r => /rechaz/i.test(celda(r, 'Estado'))).map(r => `PT-ADJ-RECLASIF::${celda(r, '# AJE')}`),
+    ]);
+
+    const s1 = await this.prisma.paperSection.findUnique({
+      where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } },
+    });
+    const existing = asRows(s1?.value) as AjeRow[];
+    const asientoDe = (r: AjeRow) => `${norm(r['Origen'])}::${celda(r, '# AJE')}`;
+    const retirados = existing.filter(r => rechazados.has(asientoDe(r)) && !/rechaz/i.test(celda(r, 'Estado')));
+
+    if (incoming.length === 0 && retirados.length === 0) {
       return {
         propagated: 0,
         added: 0,
@@ -1086,19 +1112,25 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       };
     }
 
-    // ── Merge con S1 existente ────────────────────────────────────────────────
-    const s1 = await this.prisma.paperSection.findUnique({
-      where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } },
-    });
-    const existing = asRows(s1?.value) as AjeRow[];
-    const keyOf = (r: AjeRow) => `${norm(r['Origen'])}::${norm(r['# AJE'])}`;
+    // ── Merge con S1 existente: cada línea de un asiento se reconoce por su número de orden ───
+    const conLinea = (filas: AjeRow[]) => {
+      const vistas = new Map<string, number>();
+      return (r: AjeRow) => {
+        const asiento = asientoDe(r);
+        const n = vistas.get(asiento) ?? 0;
+        vistas.set(asiento, n + 1);
+        return `${asiento}::${n}`;
+      };
+    };
+    const claveExistente = conLinea(existing);
+    const claveEntrante = conLinea(incoming);
+    const claves = existing.map(claveExistente);
 
     let added = 0;
     let updated = 0;
-    const merged = [...existing];
+    const merged = existing.map(r => (retirados.includes(r) ? { ...r, 'Estado': 'Rechazado' } : r));
     for (const inc of incoming) {
-      const key = keyOf(inc);
-      const idx = merged.findIndex(r => keyOf(r) === key);
+      const idx = claves.indexOf(claveEntrante(inc));
       if (idx === -1) {
         merged.push(inc);
         added++;
@@ -1134,7 +1166,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       updated,
       skippedIncomplete,
       total: merged.length,
-      message: `${added} AJE(s) nuevo(s), ${updated} actualizado(s)`
+      message: `${added} línea(s) de AJE nueva(s), ${updated} actualizada(s)`
+        + (retirados.length ? `, ${retirados.length} marcada(s) como rechazada(s)` : '')
         + (skippedIncomplete ? `, ${skippedIncomplete} omitido(s) por datos incompletos.` : '.'),
     };
   }
@@ -1170,10 +1203,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       if (!Number.isFinite(n)) return 0;
       return /^[\s$]*\(.*\)\s*$/.test(s) ? -Math.abs(n) : n; // (1,500.00) es negativo
     };
-    const firstOf = (r: Record<string, unknown>, keys: string[]): unknown => {
-      for (const k of keys) if (r[k] !== undefined) return r[k];
-      return undefined;
-    };
+    const firstOf = (r: Record<string, unknown>, keys: string[]): string => celda(r, ...keys);
 
     type Tipo = 'Factual' | 'Por Estimación' | 'Proyectada';
     type ConsolidatedRow = Record<string, string>;
@@ -1223,6 +1253,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const avisos: string[] = [];
     const conocidos: Array<{ area: string; monto: number; usado: boolean }> = []; // diferencias de sustantivas, por área
     let repetido = 0;
+    let sinImporte = 0;
+    const confirmacionesVistas = new Set<string>(); // la misma confirmación traída a dos sustantivas se suma una vez
 
     const normArea = (v: unknown): string => norm(v).toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+/g, ' ');
     const mismaArea = (a: string, b: string): boolean => a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a));
@@ -1234,25 +1266,34 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       if (p.paperCode === 'PT-FIN-C-SUST') {
         const rows = asRows(p.sections.find(s => s.sectionKey === 'S1')?.value);
         for (const r of rows) {
-          const diferencia = asNumber(r['Diferencia ($)'] ?? r['Diferencia']);
-          if (norm(r['_pendiente']) === 'true' && !diferencia && !DIFERENCIA_CERRADA.test(norm(r['Proponer AJE (Sí/No/Pendiente)']))) {
-            pendientes.push(`${origen}: ${norm(r['Área/Cuenta'])} sin evaluar (confirmación sin saldo o sin respuesta)`);
+          const confirmacion = norm(r['_confirmationId']);
+          if (confirmacion) {
+            if (confirmacionesVistas.has(confirmacion)) continue;
+            confirmacionesVistas.add(confirmacion);
           }
-          if (!diferencia) continue; // sin diferencia real, no acumular ruido
-          conocidos.push({ area: normArea(r['Área/Cuenta']), monto: Math.abs(diferencia), usado: false });
+          const importe = celda(r, 'Diferencia ($)', 'Diferencia');
+          const diferencia = asNumber(importe);
+          if (norm(r['_pendiente']) === 'true' && !diferencia && !DIFERENCIA_CERRADA.test(celda(r, 'Proponer AJE (Sí/No/Pendiente)'))) {
+            pendientes.push(`${origen}: ${celda(r, 'Área/Cuenta')} sin evaluar (confirmación sin saldo o sin respuesta)`);
+          }
+          if (!diferencia) { // sin diferencia real, no acumular ruido
+            if (!importe && norm(r['_pendiente']) !== 'true' && celda(r, 'Área/Cuenta')) sinImporte++;
+            continue;
+          }
+          conocidos.push({ area: normArea(celda(r, 'Área/Cuenta')), monto: Math.abs(diferencia), usado: false });
           seq++;
-          const naturaleza: string = norm(r['Naturaleza (Error/Estimación/Fraude/No ajustable)'] ?? r['Naturaleza']);
+          const naturaleza: string = celda(r, 'Naturaleza (Error/Estimación/Fraude/No ajustable)', 'Naturaleza');
           const tipo: Tipo = /estimaci/i.test(naturaleza) ? 'Por Estimación' : 'Factual';
           consolidated.push({
             '#':               String(seq),
             'Papel de Origen': origen,
-            'Área/Cuenta':     norm(r['Área/Cuenta']),
-            'Descripción':     norm(r['Descripción de la diferencia'] ?? r['Descripción']),
-            'Saldo s/Cliente': norm(r['Saldo según cliente ($)'] ?? r['Saldo según cliente']),
-            'Saldo s/Auditor': norm(r['Saldo según auditor ($)'] ?? r['Saldo según auditor']),
+            'Área/Cuenta':     celda(r, 'Área/Cuenta'),
+            'Descripción':     celda(r, 'Descripción de la diferencia', 'Descripción'),
+            'Saldo s/Cliente': celda(r, 'Saldo según cliente ($)', 'Saldo según cliente'),
+            'Saldo s/Auditor': celda(r, 'Saldo según auditor ($)', 'Saldo según auditor'),
             'Diferencia $':    diferencia.toFixed(2),
             'Tipo':            tipo,
-            'Estado':          norm(r['Proponer AJE (Sí/No/Pendiente)'] ?? r['Proponer AJE']) || 'Pendiente',
+            'Estado':          celda(r, 'Proponer AJE (Sí/No/Pendiente)', 'Proponer AJE') || 'Pendiente',
           });
         }
         continue;
@@ -1384,11 +1425,37 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       });
     }
 
-    // Lo que el auditor marcó en «Estado» (corregido, explicado) se conserva al volver a consolidar.
+    for (const row of consolidated) row['_origen'] = 'CONSOLIDADO';
+
+    // Las filas que el auditor escribió a mano en B-08 se conservan y se suman. Las generadas antes de marcarse se reconocen
+    // porque su papel de origen tiene la forma «código · título» o es el agregado de muestreo.
     const previa = await this.prisma.paperSection.findUnique({ where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } } });
+    const anteriores = asRows(previa?.value);
+    const esManual = (r: Record<string, unknown>) => !norm(r['_origen'])
+      && !/ · /.test(celda(r, 'Papel de Origen')) && celda(r, 'Papel de Origen') !== 'Muestreo'
+      && Object.entries(r).some(([k, v]) => !k.startsWith('_') && k !== '#' && norm(v) !== '');
+    const manuales = anteriores.filter(esManual);
+    for (const m of manuales) {
+      seq++;
+      const importe = celda(m, 'Diferencia $', 'Diferencia ($)', 'Diferencia');
+      if (!asNumber(importe)) sinImporte++;
+      const fila: ConsolidatedRow = {};
+      for (const [k, v] of Object.entries(m)) fila[k] = norm(v);
+      const tipo = celda(m, 'Tipo');
+      consolidated.push({
+        ...fila,
+        '#':               String(seq),
+        'Diferencia $':    importe,
+        'Tipo':            /estimaci/i.test(tipo) ? 'Por Estimación' : /proyect/i.test(tipo) ? 'Proyectada'
+          : /inform/i.test(tipo) ? 'Informativo' : 'Factual',
+        'Estado':          celda(m, 'Estado') || 'Pendiente',
+      });
+    }
+
+    // Lo que el auditor marcó en «Estado» (corregido, explicado) se conserva al volver a consolidar.
     const clave = (r: Record<string, unknown>) =>
       [r['Papel de Origen'], r['Área/Cuenta'], asNumber(r['Diferencia $']).toFixed(2)].map(norm).join('|');
-    const marcadas = asRows(previa?.value).filter(r => DIFERENCIA_CERRADA.test(norm(r['Estado'])));
+    const marcadas = anteriores.filter(r => !esManual(r) && DIFERENCIA_CERRADA.test(norm(r['Estado'])));
     for (const row of consolidated) {
       if (DIFERENCIA_CERRADA.test(row['Estado'])) continue;
       const i = marcadas.findIndex(r => clave(r) === clave(row));
@@ -1414,6 +1481,17 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const total = (rows: ConsolidatedRow[]) => rows.reduce((t, r) => t + Math.abs(asNumber(r['Diferencia $'])), 0);
     if (triviales.length > 0 && !trivialesAcumulados) {
       avisos.push(`${triviales.length} área(s) de muestreo quedaron por debajo de la UAE y no se acumularon.`);
+    }
+    if (manuales.length > 0) avisos.push(`${manuales.length} fila(s) escritas a mano en B-08 se conservaron.`);
+    if (sinImporte > 0) avisos.push(`${sinImporte} fila(s) sin importe de diferencia no se sumaron: complétalas si corresponde.`);
+    const sinLeer = (await this.prisma.workingPaper.findMany({
+      where:   { auditId: wp.auditId, paperCode: { in: Object.keys(NO_LEIDOS) } },
+      include: { sections: { where: { sectionKey: { in: [...new Set(Object.values(NO_LEIDOS).flat())] } } } },
+    })).filter(p => NO_LEIDOS[p.paperCode ?? '']
+      && p.sections.some(s => NO_LEIDOS[p.paperCode!].includes(s.sectionKey) && asRows(s.value).length > 0));
+    if (sinLeer.length > 0) {
+      avisos.push(`Este botón no lee ${sinLeer.map(p => norm(p.code)).join(', ')}: si tienen diferencias, agrégalas a mano en S1 `
+        + '(las filas escritas a mano se conservan).');
     }
     if (repetido > 0) avisos.push(`$${repetido.toFixed(2)} ya estaban en las pruebas sustantivas y no se sumaron dos veces.`);
     if (cerradas.length > 0) avisos.push(`${cerradas.length} diferencia(s) corregidas o explicadas ($${total(cerradas).toFixed(2)}) no se suman.`);

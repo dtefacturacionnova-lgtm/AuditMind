@@ -86,6 +86,11 @@ export class CreateFindingDto {
 }
 
 export class UpdateFindingDto {
+  @ApiPropertyOptional({ description: 'El texto incorpora una propuesta de IA' })
+  @IsOptional()
+  @StrictBoolean()
+  aiDraftUsed?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

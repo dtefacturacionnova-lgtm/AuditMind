@@ -90,6 +90,7 @@ export default function ConfirmationDetailPage() {
   const [responseContent,  setRespContent] = useState('');
   const [responseAmount,   setRespAmount]  = useState('');
   const [diffExplanation,  setDiffExp]     = useState('');
+  const [monto, setMonto] = useState('');
   const [altProcText,      setAltProc]     = useState('');
 
   if (isLoading || !conf) {
@@ -124,7 +125,16 @@ export default function ConfirmationDetailPage() {
 
   const handleReconcile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await reconcile.mutateAsync({ id: conf.id, differenceExplanation: diffExplanation || undefined });
+    try {
+      await reconcile.mutateAsync({
+        id: conf.id,
+        differenceExplanation: diffExplanation || undefined,
+        responseAmount: monto ? Number(monto) : undefined,
+      });
+    } catch (err) {
+      alert((err as Error).message);
+      return;
+    }
     setDiffExp('');
   };
 
@@ -207,7 +217,10 @@ export default function ConfirmationDetailPage() {
                       </span>
                     </div>
                   )}
-                  {conf.status === 'RECONCILED' && !hasDiff && (
+                  {conf.amount != null && conf.responseAmount == null && (conf.status === 'RECEIVED' || conf.status === 'RECONCILED') && (
+                    <p className="text-xs text-amber-700 mt-1">Monto confirmado no registrado</p>
+                  )}
+                  {conf.status === 'RECONCILED' && !hasDiff && conf.responseAmount != null && (
                     <div className="flex items-center gap-1.5 text-emerald-600 text-xs mt-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Sin diferencias
@@ -342,10 +355,18 @@ export default function ConfirmationDetailPage() {
                     Conciliar confirmación
                   </p>
                   <form onSubmit={handleReconcile} className="space-y-3">
-                    {hasDiff && (
+                    {conf.amount != null && conf.responseAmount == null && (
                       <div>
                         <label className="text-xs font-medium text-gray-600 block mb-1">
-                          Explicación de la diferencia de {formatAmount(Number(conf.difference))} *
+                          Monto confirmado (si no aplica, explica abajo por qué)
+                        </label>
+                        <input type="number" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className={textareaCls} />
+                      </div>
+                    )}
+                    {(hasDiff || (conf.amount != null && conf.responseAmount == null)) && (
+                      <div>
+                        <label className="text-xs font-medium text-gray-600 block mb-1">
+                          {hasDiff ? `Explicación de la diferencia de ${formatAmount(Number(conf.difference))} *` : 'Explicación'}
                         </label>
                         <textarea
                           rows={3} value={diffExplanation}
@@ -360,11 +381,6 @@ export default function ConfirmationDetailPage() {
                         className="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 disabled:opacity-60 flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {reconcile.isPending ? 'Conciliando...' : 'Marcar como conciliada'}
-                      </button>
-                      <button type="button"
-                        onClick={() => {/* open alt procedure section */}}
-                        className="px-4 py-2 border border-gray-200 text-gray-600 text-xs font-semibold rounded-lg hover:bg-gray-50">
-                        Aplicar proc. alternativo
                       </button>
                     </div>
                   </form>

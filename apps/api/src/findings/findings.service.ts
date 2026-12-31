@@ -65,6 +65,8 @@ const SEVERITY_ORDER: Record<string, number> = {
   CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFORMATIONAL: 4,
 };
 
+const TEXTO_APROBADO = ['title', 'severity', 'condition', 'criteria', 'cause', 'effect', 'risk', 'recommendation'] as const;
+
 /** Estados en los que un hallazgo está en seguimiento. */
 const SEGUIBLES: FindingStatus[] = [FindingStatus.APPROVED, FindingStatus.IN_PROGRESS, FindingStatus.OVERDUE];
 
@@ -157,6 +159,11 @@ export class FindingsService {
     if (existing.status === FindingStatus.CLOSED || existing.status === FindingStatus.APPROVED) {
       throw new ForbiddenException('No se puede editar un hallazgo cerrado o aprobado');
     }
+    // Al asignar responsable el hallazgo pasa a seguimiento: el texto aprobado sigue siendo el aprobado.
+    const enElaboracion = existing.status === FindingStatus.DRAFT || existing.status === FindingStatus.IN_REVIEW;
+    if (!enElaboracion && TEXTO_APROBADO.some(campo => dto[campo] !== undefined)) {
+      throw new ForbiddenException('El texto de un hallazgo aprobado no se modifica: registre la respuesta, las acciones o una nota.');
+    }
 
     const merged = {
       condition: dto.condition ?? existing.condition,
@@ -176,7 +183,7 @@ export class FindingsService {
         ...Object.fromEntries(
           Object.entries(dto).filter(([, v]) => v !== undefined),
         ),
-        risk: dto.risk ?? dto.effect ?? undefined,
+        risk: dto.risk ?? undefined, // editar el efecto no pisa el riesgo escrito
         qualityScore: score,
       },
     });

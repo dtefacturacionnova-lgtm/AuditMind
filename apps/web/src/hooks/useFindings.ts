@@ -176,7 +176,7 @@ export function useCreateFinding() {
 export function useUpdateFinding(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<CreateFindingData> & { managementResponse?: string }) =>
+    mutationFn: (data: Partial<CreateFindingData> & { managementResponse?: string; aiDraftUsed?: boolean }) =>
       apiClient.patch<Finding>(`/findings/${id}`, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['finding', id] });

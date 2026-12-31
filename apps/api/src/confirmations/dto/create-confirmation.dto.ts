@@ -70,6 +70,11 @@ export class ReconcileDto {
   @IsOptional()
   @IsString()
   differenceExplanation?: string;
+
+  @ApiPropertyOptional({ description: 'Monto confirmado, si no se anotó al registrar la respuesta' })
+  @IsOptional()
+  @IsNumber()
+  responseAmount?: number;
 }
 
 export class AltProcedureDto {

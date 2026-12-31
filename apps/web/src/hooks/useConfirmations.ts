@@ -174,8 +174,8 @@ export function useReceiveResponse() {
 export function useReconcileConfirmation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, differenceExplanation }: { id: string; differenceExplanation?: string }) =>
-      apiClient.post<ExternalConfirmation>(`/confirmations/${id}/reconcile`, { differenceExplanation }),
+    mutationFn: ({ id, differenceExplanation, responseAmount }: { id: string; differenceExplanation?: string; responseAmount?: number }) =>
+      apiClient.post<ExternalConfirmation>(`/confirmations/${id}/reconcile`, { differenceExplanation, responseAmount }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['confirmation', res.id] });
       qc.invalidateQueries({ queryKey: ['confirmations', 'org'] });

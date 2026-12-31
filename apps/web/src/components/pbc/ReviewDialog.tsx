@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal, Field, INPUT_CLS, BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from '@/components/billing/ui';
-import type { PbcItemView, PbcReviewDecision } from '@/hooks/usePbc';
+import { usePbcNoticesStatus, type PbcItemView, type PbcReviewDecision } from '@/hooks/usePbc';
 import { errorText, reasonRequired, salvadorDay } from '@/lib/pbc/items';
 
 const COPY: Record<PbcReviewDecision, { title: (n: number) => string; help: string; reasonLabel: string; reasonHelp: string; button: string }> = {
@@ -48,6 +48,8 @@ export function ReviewDialog({
   onClose: () => void;
 }) {
   const copy = COPY[decision];
+  const sinCorreo = usePbcNoticesStatus(true).data?.clientNoticesEnabled === false
+    && (decision === 'REJECT' || decision === 'REOPEN');
   const [reason, setReason] = useState('');
   const [newDueDate, setNewDueDate] = useState('');
   const [busy, setBusy] = useState(false);
@@ -76,6 +78,7 @@ export function ReviewDialog({
 
   return (
     <Modal title={copy.title(items.length)} subtitle={copy.help} onClose={busy ? () => undefined : onClose}>
+    {sinCorreo && <p className="text-sm text-amber-700">Los avisos por correo están apagados: el cliente NO recibirá ninguno. Avísale tú.</p>}
       <form onSubmit={(e) => void submit(e)} className="space-y-4">
         {items.length <= 6 ? (
           <ul className="space-y-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">

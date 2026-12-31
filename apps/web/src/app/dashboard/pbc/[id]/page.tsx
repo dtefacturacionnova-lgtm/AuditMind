@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { AlertTriangle, BookmarkPlus, ChevronLeft, FileSpreadsheet, ListPlus, Loader2, Paperclip, X } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Callout, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL } from '@/components/billing/ui';
-import { useAddAuditorMessage, usePbcRequest } from '@/hooks/usePbc';
+import { usePbcNoticesStatus, useAddAuditorMessage, usePbcRequest } from '@/hooks/usePbc';
 import type { PbcItemView, PbcReviewDecision } from '@/hooks/usePbc';
 import { useUser } from '@/hooks/useUser';
 import { useDeletePbcItem, usePbcEvents, useReorderPbcItems, useReviewPbcItems } from '@/hooks/usePbcItems';
@@ -41,9 +41,10 @@ type Dialog =
 
 const MAX_ITEMS = 300;
 
-const DONE_TEXT: Record<PbcReviewDecision, (n: number) => string> = {
+const DONE_TEXT: Record<PbcReviewDecision, (n: number, sinCorreo?: boolean) => string> = {
   ACCEPT: (n) => `${n === 1 ? 'Requerimiento aceptado' : `${n} requerimientos aceptados`}.`,
-  REJECT: (n) => `${n === 1 ? 'Se pidieron ajustes en el requerimiento' : `Se pidieron ajustes en ${n} requerimientos`}. El cliente recibirá un correo.`,
+  REJECT: (n, sinCorreo) => `${n === 1 ? 'Se pidieron ajustes en el requerimiento' : `Se pidieron ajustes en ${n} requerimientos`}. ${
+    sinCorreo ? 'No se envió correo (avisos apagados): avísale al cliente.' : 'Se intentará avisar al cliente por correo.'}`,
   NOT_APPLICABLE: (n) => `${n === 1 ? 'Requerimiento marcado' : `${n} requerimientos marcados`} como «no aplica».`,
   REOPEN: (n) => `${n === 1 ? 'Requerimiento reabierto' : `${n} requerimientos reabiertos`}.`,
 };
@@ -52,6 +53,7 @@ function Board() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const search = useSearchParams();
+  const noticesStatus = usePbcNoticesStatus(true);
   const { data: pkg, isLoading, isError, error, refetch } = usePbcRequest(id);
   const { hasRole } = useUser();
   const canWrite = hasRole(['AUDITOR']);
@@ -110,7 +112,7 @@ function Board() {
   const runReview = async (decision: PbcReviewDecision, ids: string[], extra: { reason?: string; newDueDate?: string }) => {
     await review.mutateAsync({ itemIds: ids, decision, ...extra });
     setSelected((s) => { const n = new Set(s); ids.forEach((x) => n.delete(x)); return n; });
-    setNotice({ tone: 'success', text: DONE_TEXT[decision](ids.length) });
+    setNotice({ tone: 'success', text: DONE_TEXT[decision](ids.length, noticesStatus.data?.clientNoticesEnabled === false) });
   };
 
   const runDelete = async (ids: string[]) => {

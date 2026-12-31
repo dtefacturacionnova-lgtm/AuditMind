@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SignatureRequestsService } from '../signatures/signature-requests.service';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
@@ -215,11 +215,24 @@ export class ConfirmationsService {
     if (conf.status !== ConfirmationStatus.RECEIVED) {
       throw new ForbiddenException('Solo se puede conciliar desde estado RECEIVED');
     }
+    // Sin monto confirmado no hay «sin diferencias»: se pide el monto o se explica por qué no aplica.
+    const confirmado = dto.responseAmount ?? (conf.responseAmount != null ? Number(conf.responseAmount) : null);
+    const libros = conf.amount != null ? Number(conf.amount) : null;
+    const difference = libros != null && confirmado != null ? Math.abs(libros - confirmado) : null;
+    const explicacion = dto.differenceExplanation?.trim() || conf.differenceExplanation?.trim();
+    if (!explicacion && difference != null && difference >= 0.005) {
+      throw new BadRequestException('Explique la diferencia antes de conciliar.');
+    }
+    if (!explicacion && libros != null && confirmado == null) {
+      throw new BadRequestException('Registre el monto confirmado o explique por qué no aplica.');
+    }
     return this.prisma.externalConfirmation.update({
       where: { id },
       data: {
         status: ConfirmationStatus.RECONCILED,
         ...(dto.differenceExplanation && { differenceExplanation: dto.differenceExplanation }),
+        ...(dto.responseAmount != null && { responseAmount: dto.responseAmount }),
+        ...(difference != null && { difference }),
       },
       include: INCLUDE_FULL,
     });

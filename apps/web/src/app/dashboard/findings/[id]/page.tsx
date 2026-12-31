@@ -66,6 +66,7 @@ function ImproveWithAIModal({
 }) {
   const [result, setResult] = useState<{ improved: ImprovedFinding; model: string; tokens_used: number } | null>(null);
   const [expandedField, setExpandedField] = useState<string | null>(null);
+  const [omitidos, setOmitidos] = useState<string[]>([]);
 
   const improveMutation = useMutation({
     mutationFn: () =>
@@ -90,6 +91,7 @@ function ImproveWithAIModal({
   });
 
   const FIELDS: { key: keyof ImprovedFinding; label: string }[] = [
+    { key: 'title',          label: 'Título' },
     { key: 'condition',      label: 'Condición' },
     { key: 'criteria',       label: 'Criterio' },
     { key: 'cause',          label: 'Causa' },
@@ -99,6 +101,7 @@ function ImproveWithAIModal({
   ];
 
   const original: Record<string, string | undefined> = {
+    title:          finding.title,
     condition:      finding.condition,
     criteria:       finding.criteria,
     cause:          finding.cause,
@@ -210,6 +213,16 @@ function ImproveWithAIModal({
                       {isExpanded ? <ChevronUp className="h-3.5 w-3.5 text-gray-400" /> : <ChevronDown className="h-3.5 w-3.5 text-gray-400" />}
                     </button>
 
+                    {changed && (
+                      <label className="flex items-center gap-2 px-4 py-1.5 text-xs text-gray-600 border-t border-gray-100">
+                        <input
+                          type="checkbox"
+                          checked={!omitidos.includes(key)}
+                          onChange={() => setOmitidos(o => (o.includes(key) ? o.filter(k => k !== key) : [...o, key]))}
+                        />
+                        Usar el texto mejorado
+                      </label>
+                    )}
                     {isExpanded && (
                       <div className="p-4 space-y-3">
                         {orig && (
@@ -255,11 +268,14 @@ function ImproveWithAIModal({
               </button>
             ) : (
               <button
-                onClick={() => { onApply(result.improved); onClose(); }}
+                onClick={() => {
+                  onApply(Object.fromEntries(Object.entries(result.improved).filter(([k]) => !omitidos.includes(k))) as ImprovedFinding);
+                  onClose();
+                }}
                 className="flex items-center gap-2 px-5 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700 transition-colors"
               >
                 <Check className="h-4 w-4" />
-                Aplicar mejoras al hallazgo
+                Aplicar lo seleccionado
               </button>
             )}
           </div>
@@ -304,7 +320,7 @@ function Section({ label, value, editable, onSave }: {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
-  if (!value) return null;
+  if (!value && !editable) return null;
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
@@ -337,7 +353,11 @@ function Section({ label, value, editable, onSave }: {
           </div>
         </div>
       ) : (
-        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{value}</p>
+        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+          {value || (
+            <button onClick={() => { setDraft(''); setEditing(true); }} className="text-blue-600 hover:underline">Agregar</button>
+          )}
+        </p>
       )}
     </div>
   );
@@ -953,7 +973,7 @@ export default function FindingDetailPage() {
   };
 
   const handleApplyImproved = (improved: ImprovedFinding) => {
-    const patch: Record<string, string> = {};
+    const patch: Record<string, string | boolean> = {};
     if (improved.title)          patch.title          = improved.title;
     if (improved.condition)      patch.condition      = improved.condition;
     if (improved.criteria)       patch.criteria       = improved.criteria;
@@ -961,7 +981,7 @@ export default function FindingDetailPage() {
     if (improved.effect)         patch.effect         = improved.effect;
     if (improved.risk)           patch.risk           = improved.risk;
     if (improved.recommendation) patch.recommendation = improved.recommendation;
-    if (Object.keys(patch).length > 0) updateFinding.mutate(patch);
+    if (Object.keys(patch).length > 0) updateFinding.mutate({ ...patch, aiDraftUsed: true }, { onError: err => alert((err as Error).message) });
   };
 
   return (
@@ -1038,14 +1058,14 @@ export default function FindingDetailPage() {
                       {tab === 'detail' ? 'C·C·C·E·R·R' : tab === 'actions' ? `Seguimiento (${finding.actions?.length ?? 0})` : `Notas (${finding.comments?.length ?? 0})`}
                     </button>
                   ))}
-                  {/* AI improve button — always visible, works on any status */}
-                  <button
+                  {/* La propuesta de IA solo se aplica a un borrador */}
+                  {isEditable && <button
                     onClick={() => setShowImproveModal(true)}
                     className="ml-auto flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-lg text-xs font-medium bg-nc-accent text-white hover:bg-nc-accent-hover transition-colors"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Mejorar con IA
-                  </button>
+                  </button>}
                 </div>
 
                 <div className="pt-5 space-y-6">

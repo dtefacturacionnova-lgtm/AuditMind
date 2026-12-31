@@ -46,6 +46,11 @@ export class InvestigationReportService {
       throw new BadRequestException('El objetivo del análisis es obligatorio.');
     }
 
+    // Se genera en segundo plano: si el API se reinició a medias quedaba «en curso» para siempre.
+    await this.prisma.investigationReport.updateMany({
+      where: { auditId, status: 'RUNNING', startedAt: { lt: new Date(Date.now() - 30 * 60_000) } },
+      data: { status: 'FAILED', errorMsg: 'La generación se interrumpió. Vuelva a solicitar el informe.', completedAt: new Date() },
+    });
     const yaCorriendo = await this.prisma.investigationReport.findFirst({
       where: { auditId, status: 'RUNNING' },
     });

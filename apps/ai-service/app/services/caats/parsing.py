@@ -2,21 +2,27 @@
 
 Formato de El Salvador: coma de miles, punto decimal («1,234.56») y fechas día/mes/año. La regla de oro: lo que no se pueda interpretar con
 seguridad NO se convierte en cero ni se adivina; queda fuera de sumas y pruebas (NaN / NaT) y se avisa en `data_warnings`. Si en una columna
-indispensable lo ilegible pasa de `MAX_UNREADABLE_RATIO`, el análisis no se ejecuta (ValueError → 422).
+indispensable lo ilegible (y, en las de monto, también lo vacío) pasa de `MAX_UNREADABLE_RATIO`, el análisis no se ejecuta (ValueError → 422).
+Si algún monto quedó fuera, o una celda indispensable venía vacía y se tomó como 0, el primer aviso dice que el resultado es PARCIAL.
 
 Los números y fechas reales (Excel) y las fechas ISO (AAAA-MM-DD) se respetan tal cual.
 """
 import math
 import numbers
 import re
+import unicodedata
 from datetime import date, datetime
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-# Proporción de valores ilegibles (sobre las celdas con algo escrito) a partir de la cual una columna indispensable bloquea el análisis
+# Proporción de valores ilegibles o vacíos a partir de la cual una columna indispensable bloquea el análisis
 MAX_UNREADABLE_RATIO = 0.20
+
+PARTIAL_PREFIX = "RESULTADO PARCIAL"
+PARTIAL_NOTICE = (f"{PARTIAL_PREFIX}: hay montos que quedaron fuera o celdas indispensables vacías; no lo lea como el análisis completo del "
+                  "archivo. Vea el detalle en los avisos.")
 
 UNREADABLE = object()
 
@@ -33,6 +39,13 @@ _NUMERIC_DATE = re.compile(r"(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})" + _TIME, 
 _TEXT_DATE = re.compile(r"(\d{1,2})(?:\s*[-/]\s*|\s+(?:de\s+)?)([a-z]+)\.?(?:\s*[-/]\s*|\s+(?:del?\s+)?)(\d{4}|\d{2})" + _TIME, re.IGNORECASE)
 _ENGLISH_DATE = re.compile(r"([a-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})" + _TIME, re.IGNORECASE)
 _COMPACT_DATE = re.compile(r"((?:19|20)\d{2})(\d{2})(\d{2})")
+
+# «1.100» escrito como texto: con punto decimal es 1.10, pero puede ser mil cien escrito con punto de miles. Solo se avisa.
+_THREE_DECIMALS = re.compile(r"(?<![\d.,])[1-9]\d{0,2}\.\d{3}(?![\d.,])")
+
+# Archivos con débito y crédito en columnas separadas: en cada fila una de las dos viene vacía por diseño
+_DEBIT_NAME = re.compile(r"(?<![a-z])(?:debe|debitos?|debits?|cargos?)(?![a-z])")
+_CREDIT_NAME = re.compile(r"(?<![a-z])(?:haber|creditos?|credits?|abonos?)(?![a-z])")
 
 _MONTHS = {
     name: number
@@ -57,6 +70,38 @@ def _is_missing(value: Any) -> bool:
 
 def _clean_text(value: Any) -> str:
     return str(value).replace("\u00a0", " ").replace("\u202f", " ").replace("−", "-").strip()
+
+
+def has_three_decimals(value: Any) -> bool:
+    """Texto como «1.100» o «$ 12.345»: tres dígitos después del punto y sin coma."""
+    return isinstance(value, str) and "," not in value and bool(_THREE_DECIMALS.search(value))
+
+
+def _opposite_side(column: str) -> re.Pattern | None:
+    name = unicodedata.normalize("NFD", str(column).lower()).encode("ascii", "ignore").decode()
+    debit, credit = bool(_DEBIT_NAME.search(name)), bool(_CREDIT_NAME.search(name))
+    if debit == credit:
+        return None
+    return _CREDIT_NAME if debit else _DEBIT_NAME
+
+
+def _filled_on_opposite_side(df: pd.DataFrame, column: str) -> pd.Series:
+    """Filas que traen un monto en la columna contraria (Haber si se analiza Debe, y al revés)."""
+    filled = pd.Series(False, index=df.index)
+    pattern = _opposite_side(column)
+    if pattern is None:
+        return filled
+    for other in df.columns:
+        name = unicodedata.normalize("NFD", str(other).lower()).encode("ascii", "ignore").decode()
+        if other != column and not str(other).startswith("_") and pattern.search(name):
+            filled |= df[other].map(lambda v: isinstance(parse_amount(v), float) and parse_amount(v) != 0)
+    return filled
+
+
+def empty_rows(df: pd.DataFrame) -> pd.Series:
+    """Filas sin nada escrito (p. ej. «,,,» al final de un CSV): no son registros a los que les falte el monto."""
+    original = df[[c for c in df.columns if not str(c).startswith("_")]]
+    return original.apply(lambda row: all(_is_missing(v) or (isinstance(v, str) and not v.strip()) for v in row), axis=1)
 
 
 def parse_amount(value: Any) -> Any:
@@ -167,19 +212,31 @@ class DataQuality:
     def add(self, message: str) -> None:
         self.warnings.append(message)
 
-    def _block_if_too_many(self, column: str, kind: str, raw: list, parsed: list, help_text: str) -> None:
+    def mark_partial(self) -> None:
+        """Antepone una sola vez el aviso de resultado parcial: es lo primero que debe leer el auditor."""
+        if PARTIAL_NOTICE not in self.warnings:
+            self.warnings.insert(0, PARTIAL_NOTICE)
+
+    def _block_if_too_many(self, column: str, kind: str, raw: list, parsed: list, help_text: str, missing: int = 0) -> None:
         unreadable = sum(1 for p in parsed if p is UNREADABLE)
-        filled = sum(1 for p in parsed if p is not None)
-        if unreadable and unreadable / filled > MAX_UNREADABLE_RATIO:
+        total = sum(1 for p in parsed if p is not None) + missing
+        bad = unreadable + missing
+        if bad and bad / total > MAX_UNREADABLE_RATIO:
+            problem = f"vienen vacíos o no se pudieron leer como {kind}" if missing else f"no se pudieron leer como {kind}"
+            examples = _examples(raw, parsed)
             raise ValueError(
-                f"No se ejecutó el análisis: {unreadable} de {filled} valores de la columna «{column}» no se pudieron leer como {kind} "
-                f"({_examples(raw, parsed)}). {help_text}"
+                f"No se ejecutó el análisis: {bad} de {total} valores de la columna «{column}» {problem}"
+                f"{f' ({examples})' if examples else ''}. {help_text}"
             )
 
     def amounts(
         self, df: pd.DataFrame, column: str, *, required: bool = False, blank: float = 0.0, kind: str = "monto",
+        blanks_count: bool = True,
     ) -> pd.Series:
-        """Columna numérica. Vacío → `blank` (se avisa); ilegible → NaN (se avisa). Columna ausente: error si es indispensable."""
+        """Columna numérica. Vacío → `blank` (se avisa); ilegible → NaN (se avisa). Columna ausente: error si es indispensable.
+
+        En una columna indispensable los vacíos cuentan para el bloqueo y marcan el resultado como parcial, salvo `blanks_count=False`
+        (columnas que por naturaleza no aplican a todas las filas) y las filas sin nada escrito."""
         if column not in df.columns:
             if required:
                 raise ValueError(f"Falta la columna de {kind} «{column}»: indique qué columna del archivo corresponde a ese campo")
@@ -191,8 +248,21 @@ class DataQuality:
                 UNREADABLE if isinstance(v, str) and _AMBIGUOUS_WITH_DECIMAL_COMMA.search(_clean_text(v)) else p
                 for v, p in zip(raw, parsed)
             ]
+        is_blank = pd.Series([p is None for p in parsed], index=df.index, dtype=bool)
+        if is_blank.any():
+            is_blank &= ~empty_rows(df)
+        # Vacío aquí pero con monto en la columna contraria (débito/crédito): es el formato del archivo, no un dato que falte
+        other_side = is_blank & _filled_on_opposite_side(df, column) if is_blank.any() else is_blank
+        missing = int((is_blank & ~other_side).sum()) if required and blanks_count else 0
         if required:
-            self._block_if_too_many(column, kind, raw, parsed, "Use punto para los decimales y coma para los miles (por ejemplo 1,234.56).")
+            self._block_if_too_many(column, kind, raw, parsed, "Use punto para los decimales y coma para los miles (por ejemplo 1,234.56).",
+                                    missing)
+
+        three = [str(v).strip() for v, p in zip(raw, parsed) if isinstance(p, float) and has_three_decimals(v)]
+        if three:
+            self.add(f"«{column}»: {len(three)} valor(es) escritos con punto y exactamente 3 decimales; «{three[0][:30]}» se leyó como "
+                     f"{parse_amount(three[0]):,.2f}. Si el punto separa los miles en el archivo, las cifras están mal leídas: "
+                     f"corríjalo (1,100.00) y vuelva a ejecutar.")
 
         unreadable = sum(1 for p in parsed if p is UNREADABLE)
         if unreadable:
@@ -202,6 +272,11 @@ class DataQuality:
         if empty:
             treatment = "se tomaron como 0" if blank == 0 else "no se evaluaron con esa columna"
             self.add(f"«{column}»: {empty} registro(s) sin {kind}; {treatment}.")
+        if other_side.any() and required:
+            self.add(f"«{column}»: {int(other_side.sum())} de esos registros traen el monto en la columna contraria (débito/crédito); "
+                     f"este análisis solo cubre «{column}».")
+        if unreadable or (required and blanks_count and is_blank.any()):
+            self.mark_partial()
 
         values = [np.nan if p is UNREADABLE else blank if p is None else p for p in parsed]
         return pd.Series(values, index=df.index, dtype=float)

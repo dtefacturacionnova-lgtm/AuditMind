@@ -4,6 +4,7 @@ import {
 import { RefType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
+import { assertPaperEditable } from '../common/utils/paper-lock.util';
 import { assertAuditVisible, assertInvestigationAccess, AUDIT_ACCESS_SELECT } from '../common/utils/investigation-scope.util';
 
 // ─── DTOs ─────────────────────────────────────────────────────────────────────
@@ -84,13 +85,14 @@ export class PaperReferencesService {
     // Verify source paper belongs to org
     const sourcePaper = await this.prisma.workingPaper.findFirst({
       where:  { id: sourcePaperId },
-      select: { id: true, auditId: true, audit: { select: AUDIT_ACCESS_SELECT } },
+      select: { id: true, auditId: true, status: true, signedOffAt: true, audit: { select: AUDIT_ACCESS_SELECT } },
     });
     if (!sourcePaper)
       throw new NotFoundException('Papel origen no encontrado');
     if (sourcePaper.audit.organizationId !== user.organizationId)
       throw new ForbiddenException('Sin acceso');
     assertInvestigationAccess(sourcePaper.audit, user);
+    assertPaperEditable(sourcePaper);
 
     // Verify target paper belongs to same org
     const targetPaper = await this.prisma.workingPaper.findFirst({

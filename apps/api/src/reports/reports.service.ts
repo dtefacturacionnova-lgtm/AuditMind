@@ -314,14 +314,17 @@ export class ReportsService {
    * dice «Sin calificación»: nunca se deduce de los hallazgos.
    */
   private async resolveOpinion(auditId: string, auditOpinion: string | null) {
-    if (auditOpinion) return { overallOpinion: auditOpinion, opinionSource: 'AUDIT', opinionDraft: false };
     const dictamen = await this.prisma.workingPaper.findFirst({
-      where:  { auditId, paperCode: 'PT-FIN-DICT' },
+      where:   { auditId, paperCode: 'PT-FIN-DICT' },
+      orderBy: { updatedAt: 'desc' },
       select: { status: true, signedOffAt: true, sections: { where: { sectionKey: 'S6' }, select: { value: true } } },
     });
     const opinion = DICTAMEN_OPINION[String(dictamen?.sections[0]?.value ?? '')];
+    // El dictamen firmado manda; la calificación guardada en la auditoría, antes que un dictamen en borrador.
+    const firmado = !!dictamen && !!opinion && isPaperLocked(dictamen);
+    if (auditOpinion && !firmado) return { overallOpinion: auditOpinion, opinionSource: 'AUDIT', opinionDraft: false };
     if (!dictamen || !opinion) return { overallOpinion: 'NOT_RATED', opinionSource: 'NONE', opinionDraft: false };
-    return { overallOpinion: opinion, opinionSource: 'DICTAMEN', opinionDraft: !isPaperLocked(dictamen) };
+    return { overallOpinion: opinion, opinionSource: 'DICTAMEN', opinionDraft: !firmado };
   }
 
   /** Semáforo automático por la gravedad de los hallazgos abiertos. Es un indicador, no una opinión. */

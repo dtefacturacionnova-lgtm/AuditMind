@@ -123,9 +123,11 @@ def analyze_gl(
     # TEST 3 — Duplicate amounts by user (mismo monto, mismo usuario)
     # ─────────────────────────────────────────────────────────────────────────
     if user_field in df.columns:
-        dup_cols = [c for c in [user_field, amount_field] if c in df.columns]
-        if dup_cols:
-            dups = df[df.duplicated(subset=dup_cols, keep=False)]
+        if amount_field in df.columns:
+            # Se compara el monto ya leído («1,234.56» = «1234.56»); lo ilegible, vacío o en 0 no cuenta como repetido
+            posted = df[df["_amount"].notna() & (df["_amount"] != 0)]
+            keys = pd.DataFrame({"user": posted[user_field], "cents": posted["_amount"].round(2)})
+            dups = posted[keys.duplicated(keep=False)]
             if len(dups) > 0:
                 risk = "HIGH" if len(dups) > 20 else "MEDIUM"
                 findings.append(GLFinding(

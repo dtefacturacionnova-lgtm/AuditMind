@@ -18,7 +18,7 @@ function esc(s: unknown): string {
 const FIELD_LABELS: Record<string, string> = {
   total_entries: 'Total de Asientos', total_amount: 'Monto Total',
   period_start: 'Inicio del Período', period_end: 'Fin del Período',
-  closing_date: 'Cierre del Período', end_of_period_note: 'Fin de Período',
+  closing_date: 'Cierre del Período', partial: 'Resultado Parcial', end_of_period_note: 'Fin de Período',
   risk_score: 'Puntaje de Riesgo', total_invoices: 'Total de Facturas',
   vendor_count: 'Cantidad de Proveedores', total_employees: 'Total de Empleados',
   total_payroll: 'Total de Nómina', period: 'Período',
@@ -53,6 +53,7 @@ const RISK_LABEL: Record<string, string> = { CRITICAL: 'Crítico', HIGH: 'Alto',
 const RISK_BADGE: Record<string, string> = { CRITICAL: 'badge-critical', HIGH: 'badge-high', MEDIUM: 'badge-medium', LOW: 'badge-low' };
 const CONFORMITY_LABEL: Record<string, string> = {
   CLOSE: 'Muy Cercano a Benford', ACCEPTABLE: 'Aceptable', SUSPECT: 'Sospechoso', NON_CONFORMING: 'No Conforme',
+  INSUFFICIENT_SAMPLE: 'Muestra insuficiente (orientativo)',
 };
 
 function label(key: string): string {
@@ -122,10 +123,15 @@ export function renderCaatsPdfBody(type: string, result: Record<string, unknown>
   let body = `<h1>Resultados — ${esc(label_)}</h1>`;
   body += kpiGrid(kpiEntries);
 
+  // Guardado antes de que la muestra pequeña se tratara aparte: no se imprime su clasificación ni su texto.
+  const outdated = !!result.conformity && !result.assessment && Number(result.valid_records) < 500;
   if (result.conformity) {
-    body += `<div class="meta-strip"><dt>Conformidad</dt><dd style="font-size:12pt;font-weight:700;">${esc(CONFORMITY_LABEL[result.conformity as string] ?? String(result.conformity))}</dd></div>`;
+    const conformity = outdated
+      ? 'Resultado anterior con menos de 500 montos: vuelva a ejecutar el análisis'
+      : CONFORMITY_LABEL[result.conformity as string] ?? String(result.conformity);
+    body += `<div class="meta-strip"><dt>Conformidad</dt><dd style="font-size:12pt;font-weight:700;">${esc(conformity)}</dd></div>`;
   }
-  if (result.interpretation) {
+  if (result.interpretation && !outdated) {
     body += `<blockquote>${esc(result.interpretation)}</blockquote>`;
   }
 

@@ -10,6 +10,7 @@ export const FIELD_LABELS: Record<string, string> = {
   period_start: 'Inicio del Período',
   period_end: 'Fin del Período',
   closing_date: 'Cierre del Período',
+  partial: 'Resultado Parcial',
   end_of_period_note: 'Fin de Período',
   findings_count: 'Cantidad de Hallazgos',
   high_risk_count: 'Hallazgos de Alto Riesgo',
@@ -240,7 +241,7 @@ export const RISK_LEVEL_COLORS: Record<string, { bg: string; text: string; dot: 
 
 export const CONFORMITY_LABELS: Record<string, string> = {
   CLOSE: 'Muy Cercano a Benford', ACCEPTABLE: 'Aceptable',
-  SUSPECT: 'Sospechoso', NON_CONFORMING: 'No Conforme',
+  SUSPECT: 'Sospechoso', NON_CONFORMING: 'No Conforme', INSUFFICIENT_SAMPLE: 'Muestra insuficiente (orientativo)',
 };
 
 export const CONFORMITY_COLORS: Record<string, { bg: string; text: string }> = {
@@ -249,6 +250,8 @@ export const CONFORMITY_COLORS: Record<string, { bg: string; text: string }> = {
   ACCEPTABLE:     { bg: 'bg-sem-amarillo', text: 'text-sem-ink' },
   SUSPECT:        { bg: 'bg-sem-naranja',  text: 'text-sem-ink' },
   NON_CONFORMING: { bg: 'bg-sem-rojo',     text: 'text-sem-ink' },
+  // Gris = sin evaluar
+  INSUFFICIENT_SAMPLE: { bg: 'bg-sem-gris', text: 'text-sem-ink' },
 };
 
 // ─── Clasificación por área de auditoría (AuditArea en caats-methodology.ts) ──

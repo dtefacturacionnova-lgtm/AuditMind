@@ -56,6 +56,30 @@ export function assertPaperDeletable(paper: LockablePaper, now: Date = new Date(
   }
 }
 
+/** Firmar, cerrar o archivar un papel es un acto de gerencia: después de eso ya no se edita. */
+export function assertCanFinalize(next: string, role: string): void {
+  const finales: string[] = [WorkingPaperStatus.SIGNED_OFF, WorkingPaperStatus.CLOSED, WorkingPaperStatus.ARCHIVED];
+  if (finales.includes(next) && !REOPEN_ROLES.has(role)) {
+    throw new ForbiddenException('Solo un gerente de auditoría o superior puede firmar, cerrar o archivar un papel.');
+  }
+}
+
+/**
+ * Una firma ya puesta no se sobrescribe. Con la firma final no se firma nada más; en un papel aprobado o cerrado solo se completa
+ * lo que falte.
+ */
+export function assertCanSign(
+  paper: LockablePaper & { preparedAt?: Date | null; reviewedAt?: Date | null },
+  level: 'prepare' | 'review' | 'signoff',
+): void {
+  const yaFirmado = level === 'prepare' ? paper.preparedAt : level === 'review' ? paper.reviewedAt : null;
+  if (paper.signedOffAt || (isLockedStatus(paper.status) && yaFirmado)) {
+    throw new BadRequestException(
+      'Este papel ya está firmado. Para volver a firmarlo, un gerente de auditoría o superior debe reabrirlo indicando el motivo.',
+    );
+  }
+}
+
 /**
  * ¿Este cambio de estado reabre un papel bloqueado? Si es así, exige gerente o superior y un motivo.
  * Devuelve `true` cuando es una reapertura.

@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api-client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type BenfordConformity = 'CLOSE' | 'ACCEPTABLE' | 'SUSPECT' | 'NON_CONFORMING';
+export type BenfordConformity = 'CLOSE' | 'ACCEPTABLE' | 'SUSPECT' | 'NON_CONFORMING' | 'INSUFFICIENT_SAMPLE';
 
 export interface BenfordDigit {
   digit:         number;
@@ -30,6 +30,8 @@ export interface BenfordResultData {
     amount: number;
   }>;
   interpretation: string;
+  /** No viene en los resultados guardados por versiones anteriores. */
+  assessment?:    { sample_size_sufficient: boolean; requires_review: boolean };
 }
 
 export interface BenfordRunResponse {

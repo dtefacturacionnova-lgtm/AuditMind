@@ -31,6 +31,8 @@ export type { CaatsAnalysisValue };
 
 // Motores que miden contra el cierre del período: aquí la fecha se exige (el motor nunca la saca del archivo).
 const CUTOFF_ENGINES: ReadonlySet<AnalysisId> = new Set(['ar_aging', 'fixed_assets', 'revenue_cutoff']);
+// En el Diario Mayor la fecha es opcional: sin ella solo queda sin evaluar la prueba de asientos de fin de período.
+const OPTIONAL_CUTOFF_ENGINES: ReadonlySet<AnalysisId> = new Set(['gl']);
 
 interface Props {
   paperId:      string;
@@ -92,6 +94,7 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
   const savedClosingDate = (value?.result?.summary as { closing_date?: string | null } | undefined)?.closing_date;
   const closingDate = closingDateInput ?? savedClosingDate ?? audit.data?.auditPeriodEnd?.slice(0, 10) ?? '';
   const needsCutoff = !!engine && CUTOFF_ENGINES.has(engine);
+  const usesCutoff = needsCutoff || (!!engine && OPTIONAL_CUTOFF_ENGINES.has(engine));
 
   const isJsonEngine = !!engine && JSON_UPLOAD_ENGINES.has(engine);
   const fieldDefs = engine ? FIELD_DEFS[engine] : undefined;
@@ -218,7 +221,7 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
           savedMapping = { fieldMapping: mapping };
         } else {
           const built = buildCaatsRunPayload({ engine, rows: p.rows, fieldMapping, benfordColumn, anomalyColumns });
-          payload = needsCutoff ? { ...(built.payload as Record<string, unknown>), closing_date: closingDate } : built.payload;
+          payload = usesCutoff && closingDate ? { ...(built.payload as Record<string, unknown>), closing_date: closingDate } : built.payload;
           savedMapping = built.savedMapping;
         }
       }
@@ -472,10 +475,10 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
                   ))}
                 </div>
               )}
-              {needsCutoff && (
+              {usesCutoff && (
                 <div className="flex items-center gap-2 mt-3 flex-wrap">
                   <label className="text-xs text-gray-600 w-40 shrink-0" htmlFor={`closing-date-${sectionKey}`}>
-                    Fecha de cierre del período <span className="text-red-500">*</span>
+                    Fecha de cierre del período {needsCutoff ? <span className="text-red-500">*</span> : '(opcional)'}
                   </label>
                   <input
                     id={`closing-date-${sectionKey}`}
@@ -484,7 +487,7 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
                     onChange={e => setClosingDateInput(e.target.value)}
                     className={cn(
                       'rounded-lg border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500',
-                      closingDate ? 'border-gray-200' : 'border-red-200',
+                      closingDate || !needsCutoff ? 'border-gray-200' : 'border-red-200',
                     )}
                   />
                   <span className="text-[11px] text-gray-400">

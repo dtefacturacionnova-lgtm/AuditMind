@@ -9,7 +9,7 @@ import pandas as pd
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
-from app.services.caats.parsing import DataQuality
+from app.services.caats.parsing import MAX_UNREADABLE_RATIO, DataQuality, empty_rows, parse_amount
 
 
 @dataclass
@@ -63,7 +63,18 @@ def detect_anomalies(
 
     # Las filas con algún valor ilegible no entran al modelo (antes entraban como 0 y podían salir como «anómalas»)
     quality = DataQuality()
-    values = pd.DataFrame({f: quality.amounts(df, f, required=True, kind="número") for f in available_fields})
+    # Con varias variables, que una venga vacía en parte de las filas es normal (débito/crédito, descuentos): se bloquea o se marca como
+    # parcial solo si la fila no trae ninguna.
+    several = len(available_fields) > 1
+    values = pd.DataFrame({f: quality.amounts(df, f, required=True, kind="número", blanks_count=not several) for f in available_fields})
+    if several:
+        all_blank = df[available_fields].apply(lambda row: all(parse_amount(v) is None for v in row), axis=1)
+        nothing = int((all_blank & ~empty_rows(df)).sum())
+        if nothing / len(df) > MAX_UNREADABLE_RATIO:
+            raise ValueError(f"No se ejecutó el análisis: {nothing} de {len(df)} registros no traen ningún número en las columnas elegidas.")
+        if nothing:
+            quality.add(f"{nothing} registro(s) sin ningún número en las columnas elegidas; se tomaron como 0.")
+            quality.mark_partial()
     values = values.dropna()
     X = values.values
 

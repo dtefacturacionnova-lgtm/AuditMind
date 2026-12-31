@@ -68,6 +68,8 @@ def analyze_missing_trader(
     quality = DataQuality()
     df["_amount"] = quality.amounts(df, amount_field, required=True)
     df["_date"] = quality.dates(df, date_field, required=True)
+    if ((df["_date"].isna()) & (df["_amount"] != 0)).any():
+        quality.mark_partial()   # sus montos salen de todas las pruebas
     df = df[df["_date"].notna()]
     if df.empty:
         raise ValueError("No se pudo interpretar ninguna fecha de transacción")

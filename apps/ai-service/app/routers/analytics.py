@@ -22,12 +22,14 @@ Tareas 2.1–2.16:
 """
 import dataclasses
 import math
+import pandas as pd
 from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, Field
 from typing import Any, Optional
 
 from app.config import settings
 from app.services.auth import verify_internal_key
+from app.services.caats.parsing import PARTIAL_PREFIX, DataQuality
 from app.services.caats.gl_analysis import analyze_gl
 from app.services.caats.ap_analysis import analyze_ap
 from app.services.caats.payroll_analysis import analyze_payroll
@@ -74,10 +76,13 @@ def _serialize(obj: Any) -> Any:
 
 
 def _respond(report: Any) -> dict:
-    """Serializa el informe y antepone a `interpretation` los avisos de datos (`data_warnings`): así los muestran la pantalla y el PDF."""
+    """Serializa el informe y antepone a `interpretation` los avisos de datos (`data_warnings`): así los muestran la pantalla y el PDF.
+    Si el primer aviso es el de resultado parcial, además se marca `partial`."""
     data = _serialize(report)
     warnings = data.get("data_warnings")
     if warnings:
+        if warnings[0].startswith(PARTIAL_PREFIX):
+            data["partial"] = True
         data["interpretation"] = " ".join([*warnings, data.get("interpretation") or ""]).strip()
     return data
 
@@ -107,7 +112,7 @@ class DteValidationRequest(RecordsRequest):
 
 
 class AmountsRequest(BaseModel):
-    amounts: list[float] = Field(..., description="Lista de montos monetarios")
+    amounts: list[Any] = Field(..., description="Montos tal como vienen en el archivo (número o texto)")
     records: Optional[list[dict[str, Any]]] = Field(None, description="Registros originales (opcional, para muestreo)")
 
 
@@ -210,13 +215,19 @@ async def benford_analysis(
     """Tarea 2.4 — Análisis de Ley de Benford."""
     verify_internal_key(x_internal_key)
     try:
+        # Los montos se leen aquí, con las mismas reglas que el resto de análisis: lo ilegible se avisa, no se adivina
+        quality = DataQuality()
+        column = pd.DataFrame({"monto": pd.Series(request.amounts, dtype=object)})
+        values = quality.amounts(column, "monto", required=True)
         result = analyze_benford(
-            amounts=request.amounts,
+            amounts=values.fillna(0).tolist(),
             raw_records=request.records,
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    data = _serialize(result)
+    data["data_warnings"] = quality.warnings
+    return _respond(data)
 
 
 # ─── Anomaly Detection ────────────────────────────────────────────────────────

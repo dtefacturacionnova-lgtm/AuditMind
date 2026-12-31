@@ -47,7 +47,7 @@ import { formatDate, formatRelativeTime } from '@/lib/utils';
 import type { WorkingPaper, TickMarkEntry } from '@/hooks/useWorkingPapers';
 import { useSignOff, usePbcLinks, useLinkPbc, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
 import type { SignOffLevel } from '@/hooks/useWorkingPaperSignOff';
-import { canReopenPaper, isPaperLocked } from '@/lib/paper-lock';
+import { canReopenPaper, isLockedStatus, isPaperLocked } from '@/lib/paper-lock';
 import { useUser } from '@/hooks/useUser';
 import { useCheckout, useCheckin } from '@/hooks/useCheckout';
 import { useSetPaperHelpContext } from '@/contexts/ContextualHelpContext';
@@ -1475,7 +1475,7 @@ export default function WpDetailPage() {
                   Word
                 </button>
               )}
-              {nextStatus && (
+              {nextStatus && (!isLocked || isLockedStatus(nextStatus)) && (
                 <button
                   onClick={() => handleStatusChange(nextStatus)}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-medium rounded-lg hover:bg-nc-accent-hover"
@@ -1484,7 +1484,7 @@ export default function WpDetailPage() {
                   {STATUS_ACTIONS[wp.status] ?? 'Avanzar estado'}
                 </button>
               )}
-              {STATUS_RETURN[wp.status] && (
+              {STATUS_RETURN[wp.status] && !isLocked && (
                 <button
                   onClick={() => handleStatusChange(STATUS_RETURN[wp.status]!)}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-red-200 text-red-700 text-xs font-medium rounded-lg hover:bg-red-50"

@@ -36,7 +36,7 @@ class BenfordReport:
     chi2_statistic: float
     chi2_pvalue: float
     mad: float                  # Mean Absolute Deviation
-    conformity: str             # CLOSE | ACCEPTABLE | SUSPECT | NON_CONFORMING
+    conformity: str             # CLOSE | ACCEPTABLE | SUSPECT | NON_CONFORMING | INSUFFICIENT_SAMPLE
     risk_score: float           # 0-100
     digits: list[BenfordResult]
     top_anomalous_amounts: list[dict]
@@ -106,11 +106,12 @@ def analyze_benford(
     mad = float(np.mean(np.abs(observed_probs.values - expected_probs.values)))
 
     # ── Conformity classification ────────────────────────────────────────────
-    # Solo se marca lo que el chi-cuadrado distingue del azar. Con muestra pequeña no se usa la escala MAD y nunca se dice «no conforme».
+    # Solo se marca lo que el chi-cuadrado distingue del azar. Con muestra pequeña no se usa la escala MAD y nunca se dice «no conforme»
+    # ni «aceptable»: sin desviación significativa queda como muestra insuficiente (no hallar nada no es conformidad).
     large_sample = n >= MIN_RECORDS_FOR_MAD
     significant = bool(chi2_p < alpha)
     if not large_sample:
-        conformity = "SUSPECT" if significant else "ACCEPTABLE"
+        conformity = "SUSPECT" if significant else "INSUFFICIENT_SAMPLE"
     elif mad < mad_threshold_close:
         conformity = "CLOSE"
     elif mad < mad_threshold_acceptable or not significant:
@@ -167,6 +168,7 @@ def analyze_benford(
         "ACCEPTABLE":      "No se observan desviaciones relevantes respecto a Benford. Esto no descarta errores ni irregularidades.",
         "SUSPECT":         f"Hay desviaciones respecto a Benford que merecen revisión de las partidas con los dígitos señalados. {caveat}",
         "NON_CONFORMING":  f"Hay desviaciones marcadas respecto a Benford que merecen revisión de las partidas con los dígitos señalados. {caveat}",
+        "INSUFFICIENT_SAMPLE": "",   # el texto se arma abajo, con el tamaño de la muestra
     }
     interpretation = interp_map[conformity]
     if not large_sample:

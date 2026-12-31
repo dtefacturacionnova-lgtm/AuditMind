@@ -245,15 +245,14 @@ export function TrialBalanceImporter({
         <div className="border border-gray-200 rounded-lg px-3 py-2 mb-3 text-xs text-gray-600 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
             <span>Saldo actual ← <strong>{result.columnas.actual}</strong></span>
-            {result.actualIndex !== null && (
-              <label className="flex items-center gap-1">
-                <span className="text-gray-400">cambiar:</span>
-                <select value={result.actualIndex} onChange={e => applyText(sourceText, Number(e.target.value))}
-                  className="border border-gray-200 rounded px-1.5 py-0.5 bg-white">
-                  {result.headers.map((h, i) => <option key={i} value={i}>{h || `columna ${i + 1}`}</option>)}
-                </select>
-              </label>
-            )}
+            <label className="flex items-center gap-1">
+              <span className="text-gray-400">cambiar:</span>
+              <select value={result.actualIndex ?? ''} onChange={e => applyText(sourceText, e.target.value === '' ? undefined : Number(e.target.value))}
+                className="border border-gray-200 rounded px-1.5 py-0.5 bg-white">
+                <option value="">automático</option>
+                {result.headers.map((h, i) => <option key={i} value={i}>{h || `columna ${i + 1}`}</option>)}
+              </select>
+            </label>
             {result.columnas.anterior && <span>· Año anterior ← <strong>{result.columnas.anterior}</strong></span>}
           </div>
           {result.agrupadoras.length > 0 && (

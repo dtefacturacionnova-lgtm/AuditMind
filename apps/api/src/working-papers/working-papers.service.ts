@@ -23,7 +23,7 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { PdfToolsService } from '../pdf-tools/pdf-tools.service';
 import { SigningIdentityService } from '../pdf-tools/signing-identity.service';
 import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
-import { assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
+import { assertCanFinalize, assertCanSign, assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -832,6 +832,7 @@ export class WorkingPapersService {
     const wp = await this.findOne(id, user);
 
     const reopening = assertStatusChange(wp, dto.status, user.role, dto.reviewNotes);
+    assertCanFinalize(dto.status, user.role);
 
     if (dto.status === WorkingPaperStatus.APPROVED) {
       const approverRoles: string[] = [UserRole.AUDIT_MANAGER, UserRole.CAE, UserRole.SENIOR_AUDITOR];
@@ -1219,6 +1220,7 @@ export class WorkingPapersService {
     user: AuthUser,
   ) {
     const wp = await this.findOne(id, user);
+    assertCanSign(wp, level);
 
     if (level === 'review' || level === 'signoff') {
       const managerRoles: string[] = [

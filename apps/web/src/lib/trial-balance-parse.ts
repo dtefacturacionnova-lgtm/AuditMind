@@ -143,24 +143,41 @@ export function parseCSVWithReport(text: string, options: { actualIndex?: number
     h.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s_\-\.]+/g, '').replace(/\(.*?\)/g, ''),
   );
 
-  function col(patterns: string[]): number {
+  const esSaldoPartido = (h: string) => h.includes('deudor') || h.includes('acreedor');
+  function col(patterns: string[], omitir: (h: string) => boolean = () => false): number {
     for (const p of patterns) {
-      const i = hdr.findIndex(h => h.includes(p));
+      const i = hdr.findIndex(h => h.includes(p) && !omitir(h));
       if (i >= 0) return i;
     }
     return -1;
   }
   const iCuenta = col(['cuenta', 'codigo', 'code', 'cta', 'num', 'nro']);
   const iDesc   = col(['descripcion', 'nombre', 'concepto', 'name', 'desc', 'detalle', 'detail']);
-  let iActual   = col(['actual', 'current', 'saldoactual', 'corriente', 'periodo1', 'ano1', 'saldo1', 'saldofinal', 'final']);
-  let iAnt      = col(['anterior', 'prior', 'saldoanterior', 'periodo2', 'ano2', 'saldo2', 'saldoinicial', 'inicial']);
-  let iAnt2     = col(['anterior2', 'prev2', 'periodo3', 'ano3', 'saldo3', 'anteriordos']);
+  let iActual   = col(['actual', 'current', 'saldoactual', 'corriente', 'periodo1', 'ano1', 'saldo1', 'saldofinal', 'final'], esSaldoPartido);
+  let iAnt      = col(['anterior', 'prior', 'saldoanterior', 'saldoant', 'periodo2', 'ano2', 'saldo2', 'saldoinicial', 'inicial'], esSaldoPartido);
+  let iAnt2     = col(['anterior2', 'prev2', 'periodo3', 'ano3', 'saldo3', 'anteriordos'], esSaldoPartido);
 
-  // «Saldo al 31/12/2025 | Saldo al 31/12/2024»: el año más reciente es el saldo actual.
-  if (iActual < 0) {
+  // Columnas «deudor» y «acreedor»: el saldo final es su diferencia. Si el archivo trae también el inicial, va como anterior.
+  const columnasCon = (p: string) => hdr.map((h, i) => (h.includes(p) ? i : -1)).filter(i => i >= 0);
+  const deudores = columnasCon('deudor');
+  const acreedores = columnasCon('acreedor');
+  const delFinal = (lista: number[]) => lista.find(i => /final|actual/.test(hdr[i])) ?? lista[lista.length - 1] ?? -1;
+  const delInicio = (lista: number[]) => lista.find(i => /inicial|anterior/.test(hdr[i])) ?? (lista.length > 1 ? lista[0] : -1);
+  const iDeudor = delFinal(deudores);
+  const iAcreedor = delFinal(acreedores);
+  const iDeudorIni = delInicio(deudores);
+  const iAcreedorIni = delInicio(acreedores);
+  const usaSaldos = iActual < 0 && iDeudor >= 0 && iAcreedor >= 0;
+
+  // Una columna llamada solo «Saldo».
+  if (iActual < 0 && !usaSaldos) iActual = hdr.findIndex(h => h === 'saldo' || h === 'saldos');
+
+  // «Saldo al 31/12/2025 | Saldo al 31/12/2024» o «Dic 2024 | Dic 2025»: el año más reciente es el saldo actual.
+  if (iActual < 0 && !usaSaldos) {
     const fechadas = hdr
-      .map((h, i) => ({ i, al: h.includes('saldoal') && !h.includes('saldoacreedor'), year: Number(h.match(/20\d\d/)?.[0] ?? 0) }))
-      .filter(x => x.al)
+      .map((h, i) => ({ i, h, year: Number(h.match(/(19|20)\d\d/)?.[0] ?? 0) }))
+      .filter(x => x.year > 0 && x.i !== iCuenta && x.i !== iDesc && !esSaldoPartido(x.h)
+        && !/debe|haber|cargo|abono|debit|credit|movimiento|anterior|inicial/.test(x.h))
       .sort((a, b) => b.year - a.year);
     if (fechadas.length > 0) {
       iActual = fechadas[0].i;
@@ -170,17 +187,23 @@ export function parseCSVWithReport(text: string, options: { actualIndex?: number
   }
   if (options.actualIndex !== undefined) iActual = options.actualIndex;
 
-  // Sin columna de saldo: Saldo deudor − Saldo acreedor, o Debe − Haber (deudor positivo, acreedor negativo).
-  const iDeudor   = col(['deudor']);
-  const iAcreedor = col(['acreedor']);
-  const iDebe     = col(['debe', 'debito', 'debit', 'cargo']);
-  const iHaber    = col(['haber', 'credito', 'credit', 'abono']);
-  const usaSaldos    = iActual < 0 && iDeudor >= 0 && iAcreedor >= 0;
-  const usaDebeHaber = iActual < 0 && !usaSaldos && iDebe >= 0 && iHaber >= 0 && iDebe !== iHaber;
-  const [iMas, iMenos] = usaSaldos ? [iDeudor, iAcreedor] : [iDebe, iHaber];
-  const usaDosColumnas = usaSaldos || usaDebeHaber;
+  // Solo si no hay ninguna columna de saldo: Debe − Haber (deudor positivo, acreedor negativo).
+  const iDebe   = col(['debe', 'debito', 'debit', 'cargo']);
+  const iHaber  = col(['haber', 'credito', 'credit', 'abono']);
+  const usaPar  = usaSaldos && options.actualIndex === undefined;
+  const usaDebeHaber = iActual < 0 && !usaPar && iDebe >= 0 && iHaber >= 0 && iDebe !== iHaber;
+  const [iMas, iMenos] = usaPar ? [iDeudor, iAcreedor] : [iDebe, iHaber];
+  const usaDosColumnas = usaPar || usaDebeHaber;
+  const antPartido = usaPar && iAnt < 0 && iDeudorIni >= 0 && iAcreedorIni >= 0 && iDeudorIni !== iDeudor;
+  // Por posición solo cuando el encabezado no dice nada: con encabezados reconocidos, una columna que falta queda en 0.
+  const porPosicion = iActual < 0 && !usaDosColumnas;
 
-  const g = (cells: string[], i: number, fb: number) => cells[i >= 0 ? i : fb] ?? '';
+  // «1.234» es ambiguo en un archivo con coma decimal: podría ser mil doscientos treinta y cuatro.
+  const comaDecimal = lines.slice(headerIdx + 1).some(line => splitLine(line, delimiter)
+    .some((v, i) => i !== iCuenta && i !== iDesc && /^[\s$(-]*\d{1,3}(\.\d{3})*,\d{1,2}[\s)-]*$/.test(v)));
+  const ambiguo = (raw: string) => comaDecimal && /^[\s$(-]*\d{1,3}\.\d{3}[\s)-]*$/.test(raw);
+
+  const g = (cells: string[], i: number, fb: number) => (i >= 0 ? cells[i] : fb >= 0 ? cells[fb] : '') ?? '';
 
   const valid:   TrialBalanceRow[] = [];
   const skipped: SkippedRow[]      = [];
@@ -194,11 +217,11 @@ export function parseCSVWithReport(text: string, options: { actualIndex?: number
     const malas: string[] = [];
     const num = (i: number, fb: number) => {
       const raw = g(c, i, fb);
-      const n = parseAmount(raw);
+      const n = ambiguo(raw) ? null : parseAmount(raw);
       if (n === null) malas.push(raw);
       return n ?? 0;
     };
-    const actual = usaDosColumnas ? num(iMas, 2) - num(iMenos, 3) : num(iActual, 2);
+    const actual = usaDosColumnas ? num(iMas, -1) - num(iMenos, -1) : num(iActual, 2);
 
     // Silently skip fully blank rows
     if (!rawCuenta && actual === 0) return;
@@ -213,8 +236,8 @@ export function parseCSVWithReport(text: string, options: { actualIndex?: number
       cuenta:          rawCuenta,
       descripcion:     g(c, iDesc, 1),
       saldo_actual:    actual,
-      saldo_anterior:  usaDosColumnas && iAnt < 0 ? 0 : num(iAnt, 3),
-      saldo_anterior2: usaDosColumnas && iAnt2 < 0 ? 0 : num(iAnt2, 4),
+      saldo_anterior:  antPartido ? num(iDeudorIni, -1) - num(iAcreedorIni, -1) : num(iAnt, porPosicion ? 3 : -1),
+      saldo_anterior2: num(iAnt2, porPosicion ? 4 : -1),
     };
     valid.push(row);
     for (const mala of malas) ilegibles.push(`Fila ${lineNum}: «${mala}» no es un monto legible; quedó en 0.`);
@@ -228,19 +251,27 @@ export function parseCSVWithReport(text: string, options: { actualIndex?: number
     }
   });
 
+  // Una cuenta es de mayor si su saldo es la suma de sus subcuentas; si no coincide se importa y se avisa (puede ser una cuenta plana).
   const codes = valid.map(v => v.cuenta.trim());
-  const agrupadoras = codes.filter(parent => codes.some(child => isSubAccount(child, parent)));
+  const conHijas = codes.filter(parent => codes.some(child => isSubAccount(child, parent)));
+  const comparadas = conHijas.map(parent => {
+    const hojas = valid.filter(v => isSubAccount(v.cuenta.trim(), parent) && !conHijas.includes(v.cuenta.trim()));
+    const suma = hojas.reduce((s, v) => s + v.saldo_actual, 0);
+    return { parent, suma, mayor: valid.find(v => v.cuenta.trim() === parent)!.saldo_actual };
+  });
+  const agrupadoras = comparadas.filter(c => Math.abs(c.suma - c.mayor) <= 1).map(c => c.parent);
 
   const avisos: string[] = [...ilegibles.slice(0, 10)];
   if (ilegibles.length > 10) avisos.push(`Y ${ilegibles.length - 10} montos ilegibles más.`);
   if (noCuadran > 0) avisos.push(`${noCuadran} cuenta(s) donde saldo inicial, Debe y Haber no dan el saldo final.`);
-  for (const parent of agrupadoras) {
-    const hojas = valid.filter(v => isSubAccount(v.cuenta.trim(), parent) && !agrupadoras.includes(v.cuenta.trim()));
-    const suma = hojas.reduce((s, v) => s + v.saldo_actual, 0);
-    const mayor = valid.find(v => v.cuenta.trim() === parent)!.saldo_actual;
+  for (const { parent, suma, mayor } of comparadas) {
     if (Math.abs(suma - mayor) > 1) {
-      avisos.push(`La cuenta de mayor ${parent} (${mayor.toFixed(2)}) no coincide con la suma de sus subcuentas (${suma.toFixed(2)}).`);
+      avisos.push(`La cuenta ${parent} (${mayor.toFixed(2)}) no coincide con la suma de sus subcuentas (${suma.toFixed(2)}): `
+        + 'se importa; revisa que no quede sumada dos veces.');
     }
+  }
+  if (valid.length > 0 && !porPosicion && iAnt < 0 && !antPartido && headers.length > 3) {
+    avisos.push('No se identificó una columna de saldo del año anterior: quedó en 0.');
   }
 
   const nombre = (i: number, fb: number) => (i >= 0 ? headers[i] : `columna ${fb + 1} (encabezado no reconocido)`);
@@ -250,7 +281,8 @@ export function parseCSVWithReport(text: string, options: { actualIndex?: number
     headers,
     columnas: {
       actual:   usaDosColumnas ? `${headers[iMas]} − ${headers[iMenos]}` : nombre(iActual, 2),
-      anterior: usaDosColumnas && iAnt < 0 ? null : nombre(iAnt, 3),
+      anterior: antPartido ? `${headers[iDeudorIni]} − ${headers[iAcreedorIni]}`
+        : iAnt >= 0 || porPosicion ? nombre(iAnt, 3) : null,
     },
     actualIndex: usaDosColumnas ? null : iActual >= 0 ? iActual : 2,
     agrupadoras,

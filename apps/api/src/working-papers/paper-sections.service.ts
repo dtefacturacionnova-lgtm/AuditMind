@@ -11,10 +11,22 @@ import { PaperGraphService } from './paper-graph.service';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
-import { reliabilityFactor } from './reliability-factor';
+import { binomialUpperRate } from './reliability-factor';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
+
+/** Lo que el auditor escribe en «Estado» para sacar una diferencia de la suma. «No corregido» o «Pendiente de registrar» no cuentan. */
+const DIFERENCIA_CERRADA = /^\s*(corregid[oa]|registrad[oa]|ajustad[oa]|explicad[oa]|no es (una )?incorrecci[oó]n)/i;
+/** Resultados de muestreo con los que todavía no se puede concluir. */
+const PENDIENTE_LABEL: Record<string, string> = {
+  MUESTRA_INCOMPLETA: 'muestra incompleta',
+  SIN_EVALUAR:        'sin evaluar',
+  AMPLIAR_MUESTRA:    'falta ampliar la muestra',
+  MODIFICAR_OPINION:  'el límite superior supera la materialidad',
+};
+/** Papeles cuyos importes se muestran en la hoja de diferencias pero no son incorrecciones. */
+const NO_SE_SUMA: ReadonlySet<string> = new Set(['PT-NIA550', 'PT-NIA570']);
 
 @Injectable()
 export class PaperSectionsService {
@@ -1192,12 +1204,25 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       where:   { auditId: wp.auditId, paperCode: { in: ['PT-FIN-C-SUST', 'PT-NIA530', ...GENERIC_SOURCES.map(s => s.paperCode)] } },
       include: { sections: { where: { sectionKey: { in: ['S1', 'S2', 'S4', 'S5'] } } } },
     });
+    // Primero las sustantivas: lo ya registrado allí no se vuelve a sumar desde el muestreo.
+    execPapers.sort((a, b) => Number(b.paperCode === 'PT-FIN-C-SUST') - Number(a.paperCode === 'PT-FIN-C-SUST'));
 
-    const { mg, uae } = await this.getMaterialidadByAudit(wp.auditId, user);
+    const { mg, me, uae } = await this.getMaterialidadByAudit(wp.auditId, user);
+    // Un umbral de errores triviales que no es menor que la materialidad de ejecución está mal digitado: no se descarta nada con él.
+    const uaeInvalida = uae != null && me != null && uae >= me;
+    const pisoUae = uae != null && !uaeInvalida ? uae : null;
 
     const consolidated: ConsolidatedRow[] = [];
     let seq = 0;
-    let bajoUae = 0; // áreas de muestreo con error claramente trivial (no se acumulan)
+    const triviales: Array<{ monto: number; proyectado: boolean }> = [];
+    const pendientes: string[] = []; // lo que impide dar un semáforo verde
+    const avisos: string[] = [];
+    const conocidos: Array<{ area: string; monto: number; usado: boolean }> = []; // diferencias de sustantivas, por área
+    let repetido = 0;
+
+    const normArea = (v: unknown): string => norm(v).toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+/g, ' ');
+    const mismaArea = (a: string, b: string): boolean => a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a));
+    if (execPapers.length === 0) pendientes.push('no hay papeles de ejecución que consolidar');
 
     for (const p of execPapers) {
       const origen = `${norm(p.code)} · ${norm(p.title)}`;
@@ -1206,7 +1231,11 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         const rows = asRows(p.sections.find(s => s.sectionKey === 'S1')?.value);
         for (const r of rows) {
           const diferencia = asNumber(r['Diferencia ($)'] ?? r['Diferencia']);
+          if (r['_pendiente'] && !diferencia && !DIFERENCIA_CERRADA.test(norm(r['Proponer AJE (Sí/No/Pendiente)']))) {
+            pendientes.push(`${origen}: ${norm(r['Área/Cuenta'])} sin evaluar (confirmación sin saldo o sin respuesta)`);
+          }
           if (!diferencia) continue; // sin diferencia real, no acumular ruido
+          conocidos.push({ area: normArea(r['Área/Cuenta']), monto: Math.abs(diferencia), usado: false });
           seq++;
           const naturaleza: string = norm(r['Naturaleza (Error/Estimación/Fraude/No ajustable)'] ?? r['Naturaleza']);
           const tipo: Tipo = /estimaci/i.test(naturaleza) ? 'Por Estimación' : 'Factual';
@@ -1230,31 +1259,72 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         // NIA 450: se acumula todo error proyectado o encontrado que no sea claramente trivial (≥ UAE),
         // aunque por sí solo no llegue a la materialidad de ejecución: sumados pueden superar MG.
         // Lo que es riesgo de muestreo (el margen sobre el error) no se acumula.
-        const s4Val = p.sections.find(s => s.sectionKey === 'S4')?.value;
-        const filas = s4Val && typeof s4Val === 'object' && Array.isArray((s4Val as Record<string, unknown>)['filas'])
-          ? (s4Val as { filas: Record<string, unknown>[] }).filas
-          : [];
-        for (const f of filas) {
+        const s4 = p.sections.find(s => s.sectionKey === 'S4');
+        const s5 = p.sections.find(s => s.sectionKey === 'S5');
+        const s4Val = s4?.value as Record<string, unknown> | null | undefined;
+        if (!s4Val || typeof s4Val !== 'object' || !Array.isArray(s4Val['filas'])) {
+          pendientes.push(`${origen}: el muestreo no se ha evaluado`);
+          continue;
+        }
+        const calculadoEn = new Date(norm(s4Val['calculadoEn'])).getTime();
+        if (Number(s4Val['version'] ?? 1) < 2) pendientes.push(`${origen}: la evaluación usa la fórmula anterior; recalcúlala`);
+        else if (s4!.isStale || (s5?.updatedAt && s5.updatedAt.getTime() > calculadoEn)) {
+          pendientes.push(`${origen}: hay cambios en la selección después de evaluar; recalcula`);
+        }
+        const registro = asRows(s5?.value);
+
+        for (const f of s4Val['filas'] as Record<string, unknown>[]) {
           const accion = norm(f['accion']);
-          if (f['esAtributos']) continue; // pruebas de control: desviaciones, no montos
+          const area = norm(f['area']);
+          if (f['esAtributos']) { // pruebas de control: desviaciones, no montos
+            if (accion === 'CONTROL_NO_EFECTIVO') avisos.push(`Control no efectivo en ${area}: revisa el alcance de las pruebas sustantivas.`);
+            else if (PENDIENTE_LABEL[accion]) pendientes.push(`${origen}: ${area} (${PENDIENTE_LABEL[accion]})`);
+            continue;
+          }
           const mle = f['errorMasProbable'];
           const proyectado = typeof mle === 'number';
-          const diferencia = proyectado ? mle : asNumber(f['erroresEncontrados']);
+          let diferencia = proyectado ? mle : asNumber(f['erroresEncontrados']);
+          if (PENDIENTE_LABEL[accion] && !(accion === 'MODIFICAR_OPINION' && mg != null && Math.abs(diferencia) >= mg)) {
+            pendientes.push(`${origen}: ${area} (${PENDIENTE_LABEL[accion]})`);
+          }
           if (!diferencia) continue;
-          if (uae != null && Math.abs(diferencia) < uae) { bajoUae++; continue; }
+
+          // Los errores de la muestra que ya están en una sustantiva (misma área y mismo monto) no se suman otra vez.
+          let yaRegistrado = 0;
+          for (const item of registro) {
+            if (normArea(item['area']) !== normArea(area)) continue;
+            if (item['auditedValue'] == null || item['auditedValue'] === '') continue;
+            const error = Math.abs(asNumber(item['bookValue']) - asNumber(item['auditedValue']));
+            if (!error) continue;
+            const igual = conocidos.find(c => !c.usado && Math.abs(c.monto - error) < 0.5 && mismaArea(c.area, normArea(area)));
+            if (igual) { igual.usado = true; yaRegistrado += igual.monto; }
+          }
+          if (yaRegistrado > 0) {
+            repetido += Math.min(yaRegistrado, Math.abs(diferencia));
+            diferencia = Math.sign(diferencia) * Math.max(0, Math.abs(diferencia) - yaRegistrado);
+            if (Math.abs(diferencia) < 0.005) continue;
+          }
+
+          const material = accion === 'PROPONER_AJUSTE' || accion === 'MODIFICAR_OPINION';
+          if (pisoUae != null && Math.abs(diferencia) < pisoUae && !material) {
+            triviales.push({ monto: Math.abs(diferencia), proyectado });
+            continue;
+          }
           const alcance = accion === 'MODIFICAR_OPINION' ? 'supera MG'
             : accion === 'PROPONER_AJUSTE' ? 'supera ME'
             : accion === 'MUESTRA_INCOMPLETA' ? 'muestra incompleta'
             : accion === 'SIN_EVALUAR' ? 'área sin evaluar'
             : 'no llega a ME, pero se acumula';
+          const origenError = !proyectado ? 'Errores encontrados en muestreo no estadístico'
+            : norm(f['proyeccion']) === 'RAZON' ? 'Error proyectado por razón (muestreo aleatorio o sistemático)'
+            : `Error más probable proyectado por muestreo (MUS, IC ${norm(f['nivelConfianzaPct'])}%)`;
           seq++;
           consolidated.push({
             '#':               String(seq),
             'Papel de Origen': origen,
-            'Área/Cuenta':     norm(f['area']),
-            'Descripción':     (proyectado
-              ? `Error más probable proyectado por muestreo (MUS, IC ${norm(f['nivelConfianzaPct'])}%)`
-              : 'Errores encontrados en muestreo no estadístico') + ` — ${alcance}`,
+            'Área/Cuenta':     area,
+            'Descripción':     `${origenError} — ${alcance}`
+              + (yaRegistrado > 0 ? `; neto de $${yaRegistrado.toFixed(2)} ya registrados en la prueba sustantiva` : ''),
             'Saldo s/Cliente': 'N/A',
             'Saldo s/Auditor': 'N/A',
             'Diferencia $':    diferencia.toFixed(2),
@@ -1280,10 +1350,40 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           'Saldo s/Cliente': 'N/A',
           'Saldo s/Auditor': 'N/A',
           'Diferencia $':    diferencia.toFixed(2),
-          'Tipo':            'Factual',
+          // El monto de una transacción con partes relacionadas o el impacto posible de un indicador no es una incorrección.
+          'Tipo':            NO_SE_SUMA.has(p.paperCode!) ? 'Informativo' : 'Factual',
           'Estado':          norm(firstOf(r, cfg.estadoKeys)) || 'Pendiente',
         });
       }
+    }
+
+    // Errores de muestreo triviales uno por uno: si juntos alcanzan la UAE ya no son triviales (NIA 450).
+    const sumaTrivial = triviales.reduce((t, x) => t + x.monto, 0);
+    const trivialesAcumulados = pisoUae != null && sumaTrivial >= pisoUae;
+    if (trivialesAcumulados) {
+      seq++;
+      consolidated.push({
+        '#':               String(seq),
+        'Papel de Origen': 'Muestreo',
+        'Área/Cuenta':     `Errores pequeños de ${triviales.length} área(s)`,
+        'Descripción':     'Cada uno está bajo la UAE, pero juntos la alcanzan: se acumulan',
+        'Saldo s/Cliente': 'N/A',
+        'Saldo s/Auditor': 'N/A',
+        'Diferencia $':    sumaTrivial.toFixed(2),
+        'Tipo':            triviales.every(x => x.proyectado) ? 'Proyectada' : 'Factual',
+        'Estado':          'Pendiente',
+      });
+    }
+
+    // Lo que el auditor marcó en «Estado» (corregido, explicado) se conserva al volver a consolidar.
+    const previa = await this.prisma.paperSection.findUnique({ where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } } });
+    const clave = (r: Record<string, unknown>) =>
+      [r['Papel de Origen'], r['Área/Cuenta'], asNumber(r['Diferencia $']).toFixed(2)].map(norm).join('|');
+    const marcadas = asRows(previa?.value).filter(r => DIFERENCIA_CERRADA.test(norm(r['Estado'])));
+    for (const row of consolidated) {
+      if (DIFERENCIA_CERRADA.test(row['Estado'])) continue;
+      const i = marcadas.findIndex(r => clave(r) === clave(row));
+      if (i >= 0) row['Estado'] = norm(marcadas.splice(i, 1)[0]['Estado']);
     }
 
     // ── S1: consolidado ────────────────────────────────────────────────────
@@ -1295,16 +1395,48 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     await this.graphService.onSectionUpdated(paperId, 'S1', consolidated);
 
     // ── S2/S3: totales por categoría vs materialidad ──────────────────────
-    const trivialNote = bajoUae > 0
-      ? ` ${bajoUae} área(s) de muestreo quedaron por debajo de la UAE y no se acumularon.`
-      : '';
+    const sumables = consolidated.filter(r => r['Tipo'] !== 'Informativo' && !DIFERENCIA_CERRADA.test(r['Estado']));
+    const cerradas = consolidated.filter(r => r['Tipo'] !== 'Informativo' && DIFERENCIA_CERRADA.test(r['Estado']));
+    const informativas = consolidated.filter(r => r['Tipo'] === 'Informativo' && !DIFERENCIA_CERRADA.test(r['Estado']));
+    for (const r of informativas) {
+      if (mg != null && Math.abs(asNumber(r['Diferencia $'])) >= mg) pendientes.push(`${r['Papel de Origen']}: evaluar la revelación de ${r['Área/Cuenta']}`);
+    }
+
+    const total = (rows: ConsolidatedRow[]) => rows.reduce((t, r) => t + Math.abs(asNumber(r['Diferencia $'])), 0);
+    if (triviales.length > 0 && !trivialesAcumulados) {
+      avisos.push(`${triviales.length} área(s) de muestreo quedaron por debajo de la UAE y no se acumularon.`);
+    }
+    if (uaeInvalida) avisos.push('La UAE de PT-A4 no es menor que la materialidad de ejecución: revísala.');
+    if (repetido > 0) avisos.push(`$${repetido.toFixed(2)} ya estaban en las pruebas sustantivas y no se sumaron dos veces.`);
+    if (cerradas.length > 0) avisos.push(`${cerradas.length} diferencia(s) corregidas o explicadas ($${total(cerradas).toFixed(2)}) no se suman.`);
+    if (informativas.length > 0) {
+      avisos.push(`${informativas.length} importe(s) de partes relacionadas o negocio en marcha ($${total(informativas).toFixed(2)}) no son incorrecciones y no se suman.`);
+    }
+    if (sumables.length > 0) avisos.push('Si una diferencia ya se corrigió o está explicada, escribe «Corregido» o «Explicada» en Estado y vuelve a consolidar.');
+    const cola = () => (pendientes.length > 0
+      ? ` Pendiente antes de concluir: ${pendientes.slice(0, 6).join('; ')}${pendientes.length > 6 ? ` y ${pendientes.length - 6} más` : ''}.`
+      : '') + (avisos.length > 0 ? ` ${avisos.join(' ')}` : '');
+
+    const guardar = async (sectionKey: 'S2' | 'S3', value: unknown) => {
+      await this.prisma.paperSection.update({
+        where: { paperId_sectionKey: { paperId, sectionKey } },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data:  { value: value as any, isStale: false, staleSince: null, staleReason: null },
+      });
+      await this.graphService.onSectionUpdated(paperId, sectionKey, value);
+    };
 
     if (mg == null) {
+      // Sin materialidad no queda a la vista un semáforo calculado antes.
+      await guardar('S2', []);
+      await guardar('S3', 'GRIS_SIN_CONCLUIR');
       return {
         consolidated: consolidated.length,
         sourcePapers: execPapers.length,
+        semaforo: 'GRIS_SIN_CONCLUIR',
+        pendientes,
         message: `${consolidated.length} diferencia(s) consolidadas desde ${execPapers.length} papel(es) de ejecución. `
-          + 'S2 y S3 no se calcularon: defina la materialidad en A-06 (PT-A4) primero.' + trivialNote,
+          + 'S2 y S3 no se calcularon: defina la materialidad en A-06 (PT-A4) primero.' + cola(),
       };
     }
 
@@ -1313,20 +1445,20 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       'Por Estimación': { total: 0, count: 0 },
       'Proyectada':     { total: 0, count: 0 },
     };
-    for (const r of consolidated) {
+    for (const r of sumables) {
       const b = buckets[r['Tipo'] as Tipo];
       b.total += Math.abs(asNumber(r['Diferencia $'])); // sin compensar signos
       b.count++;
     }
     const grandTotal = buckets['Factual'].total + buckets['Por Estimación'].total + buckets['Proyectada'].total;
-    const netTotal = consolidated.reduce((s, r) => s + asNumber(r['Diferencia $']), 0);
-    const largest = consolidated.reduce((m, r) => Math.max(m, Math.abs(asNumber(r['Diferencia $']))), 0);
+    const netTotal = sumables.reduce((s, r) => s + asNumber(r['Diferencia $']), 0);
+    const largest = sumables.reduce((m, r) => Math.max(m, Math.abs(asNumber(r['Diferencia $']))), 0);
     const supera = (v: number, threshold: number | null): string =>
       threshold == null ? 'N/A' : (v >= threshold ? 'Sí' : 'No');
     const catRow = (categoria: string, total: number, count: number): ConsolidatedRow => ({
       'Categoría':                categoria,
       'Total Acumulado':          total.toFixed(2),
-      'UAE (50% MG)':             uae != null ? uae.toFixed(2) : 'N/A',
+      'UAE':                      uae != null ? uae.toFixed(2) : 'N/A',
       'Materialidad Global (MG)': mg.toFixed(2),
       '¿Supera UAE?':             supera(total, uae),
       '¿Supera MG?':              supera(total, mg),
@@ -1337,29 +1469,20 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       catRow('Factual', buckets['Factual'].total, buckets['Factual'].count),
       catRow('Por Estimación', buckets['Por Estimación'].total, buckets['Por Estimación'].count),
       catRow('Proyectada', buckets['Proyectada'].total, buckets['Proyectada'].count),
-      catRow('Total', grandTotal, consolidated.length),
+      catRow('Total', grandTotal, sumables.length),
       // Informativo: el semáforo usa el total sin compensar (una diferencia a favor no anula otra en contra).
-      { ...catRow('Neto (compensando signos)', Math.abs(netTotal), consolidated.length), 'Total Acumulado': netTotal.toFixed(2) },
+      { ...catRow('Neto (compensando signos)', Math.abs(netTotal), sumables.length), 'Total Acumulado': netTotal.toFixed(2) },
     ];
 
-    await this.prisma.paperSection.update({
-      where: { paperId_sectionKey: { paperId, sectionKey: 'S2' } },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      data:  { value: s2Rows as any, isStale: false, staleSince: null, staleReason: null },
-    });
-    await this.graphService.onSectionUpdated(paperId, 'S2', s2Rows);
+    await guardar('S2', s2Rows);
 
+    // Verde solo si además no queda nada sin concluir.
     const semaforo = grandTotal >= mg
       ? 'ROJO_SALVEDAD_O_ADVERSA'
       : (uae != null && grandTotal >= uae)
         ? 'AMARILLO_EVALUAR_SALVEDAD'
-        : 'VERDE_OPINION_SIN_SALVEDADES';
-
-    await this.prisma.paperSection.update({
-      where: { paperId_sectionKey: { paperId, sectionKey: 'S3' } },
-      data:  { value: semaforo, isStale: false, staleSince: null, staleReason: null },
-    });
-    await this.graphService.onSectionUpdated(paperId, 'S3', semaforo);
+        : pendientes.length > 0 ? 'GRIS_SIN_CONCLUIR' : 'VERDE_OPINION_SIN_SALVEDADES';
+    await guardar('S3', semaforo);
 
     return {
       consolidated: consolidated.length,
@@ -1367,9 +1490,10 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       grandTotal,
       netTotal,
       semaforo,
+      pendientes,
       message: `${consolidated.length} diferencia(s) consolidadas desde ${execPapers.length} papel(es) de ejecución. `
         + `Total sin compensar signos: $${grandTotal.toFixed(2)} (neto: $${netTotal.toFixed(2)}; mayor partida: $${largest.toFixed(2)}) `
-        + `— semáforo preliminar: ${semaforo.replace(/_/g, ' ')}.` + trivialNote,
+        + `— semáforo preliminar: ${semaforo.replace(/_/g, ' ')}.` + cola(),
     };
   }
 
@@ -1552,6 +1676,9 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     const nuevas: Array<Record<string, unknown>> = [];
     let seq = conservadas.length;
+    const previas = new Map(existentes.filter(r => r['_origen'] === MARCA_ORIGEN).map(r => [r['_confirmationId'], r]));
+    const NATURALEZA = 'Naturaleza (Error/Estimación/Fraude/No ajustable)';
+    const AJE = 'Proponer AJE (Sí/No/Pendiente)';
 
     for (const conf of confirmaciones) {
       const etiqueta = TIPO_LABEL[conf.type];
@@ -1563,14 +1690,33 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       const esAlternativo = conf.status === ConfirmationStatus.ALT_PROCEDURE;
       const alternativo = conf.alternativeProcedure ?? 'sin detalle registrado';
 
-      if (conf.status !== ConfirmationStatus.NO_RESPONSE && respondio) {
+      // Contestó sin indicar saldo (p. ej. «no coincide», solo en texto): no hay cifra, pero tampoco se puede omitir.
+      if (conf.status !== ConfirmationStatus.NO_RESPONSE && conf.status !== ConfirmationStatus.RECONCILED
+        && respondio && conf.responseAmount == null && conf.difference == null) {
+        seq++;
+        nuevas.push({
+          '_origen':         MARCA_ORIGEN,
+          '_confirmationId': conf.id,
+          '_pendiente':      true,
+          'N°':               String(seq),
+          'Área/Cuenta':      `${etiqueta} — ${nombre}`,
+          'Descripción de la diferencia':
+            `${nombre} (${conf.accountRef ?? 'sin ref.'}) respondió la confirmación sin indicar saldo: evalúa la respuesta.`
+            + (esAlternativo ? ` Procedimiento alternativo aplicado: ${alternativo}.` : ''),
+          'Saldo según cliente ($)':  conf.amount != null ? Number(conf.amount).toFixed(2) : '',
+          'Saldo según auditor ($)':  '',
+          'Diferencia ($)':           '',
+          [NATURALEZA]: '',
+          [AJE]:        'Pendiente',
+        });
+      } else if (conf.status !== ConfirmationStatus.NO_RESPONSE && respondio) {
         const saldoLibros = conf.amount != null ? Number(conf.amount) : null;
         const saldoConfirmado = conf.responseAmount != null ? Number(conf.responseAmount) : null;
         const diferencia = conf.difference != null ? Number(conf.difference)
           : saldoLibros != null && saldoConfirmado != null ? Math.abs(saldoLibros - saldoConfirmado) : 0;
         if (Math.abs(diferencia) < 0.01) continue; // respondida sin diferencia — nada que reportar
 
-        const situacion = conf.status === ConfirmationStatus.RECONCILED ? 'con diferencia no conciliada'
+        const situacion = conf.status === ConfirmationStatus.RECONCILED ? 'con diferencia conciliada por el auditor'
           : esAlternativo ? 'con diferencia'
           : 'con diferencia pendiente de conciliar';
         seq++;
@@ -1598,6 +1744,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         nuevas.push({
           '_origen':         MARCA_ORIGEN,
           '_confirmationId': conf.id,
+          '_pendiente':      conf.status === ConfirmationStatus.NO_RESPONSE,
           'N°':               String(seq),
           'Área/Cuenta':      `${etiqueta} — ${nombre}`,
           'Descripción de la diferencia': conf.status === ConfirmationStatus.NO_RESPONSE
@@ -1610,6 +1757,13 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           'Proponer AJE (Sí/No/Pendiente)': 'No',
         });
       }
+    }
+
+    // La naturaleza y el «Proponer AJE» que el auditor ajustó se conservan mientras la diferencia sea la misma.
+    for (const fila of nuevas) {
+      const previa = previas.get(fila['_confirmationId']);
+      if (!previa || previa['Diferencia ($)'] !== fila['Diferencia ($)']) continue;
+      for (const campo of [NATURALEZA, AJE]) if (previa[campo]) fila[campo] = previa[campo];
     }
 
     const value = [...conservadas, ...nuevas];
@@ -2408,7 +2562,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         if (!area) continue;
         tipoByArea.set(area, tipoKey ? norm(r[tipoKey]) : '');
         s2AreaLabel.set(area, norm(r[areaKey!]));
-        const planned = plannedKey ? asNumber(r[plannedKey]) : null;
+        // «100%» describe el alcance, no un número de partidas
+        const planned = plannedKey && !String(r[plannedKey] ?? '').includes('%') ? asNumber(r[plannedKey]) : null;
         if (planned != null && planned > 0) plannedByArea.set(area, planned);
         const u = universoKey ? asNumber(r[universoKey]) : null;
         if (u != null && u > 0) universoByArea.set(area, u);
@@ -2498,6 +2653,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       accion: Accion; semaforo: Semaforo;
       ampliacionSugerida: { itemsAdicionales: number; muestraTotalSugerida: number } | null;
       nota: string | null;
+      /** Cómo se obtuvo el error más probable: unidad monetaria o razón (muestreo aleatorio o sistemático). */
+      proyeccion: 'MUS' | 'RAZON' | null;
     }
 
     const filas: AreaResult[] = [];
@@ -2543,19 +2700,17 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         } else {
           tasaDesviacionMuestra = (itemsConDesviacion / itemsExaminados) * 100;
           const riskLevel = 1 - clPct / 100;
-          // Mismo factor de confiabilidad Poisson que MUS, aplicado a una TASA (÷ n)
-          // en vez de a un monto (× intervalo) — es la forma estándar de la cota
-          // superior de desviación (AICPA/NIA 530) para muestreo de atributos.
-          limiteSuperiorDesviacion = (reliabilityFactor(itemsConDesviacion, riskLevel) / itemsExaminados) * 100;
+          // Cota binomial exacta: la misma base de la tabla con la que se calculó el tamaño de muestra.
+          limiteSuperiorDesviacion = binomialUpperRate(itemsConDesviacion, itemsExaminados, riskLevel, universoN) * 100;
 
           if (tdt == null) {
             accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
             nota = (nota ? nota + ' ' : '') + 'Sin Tasa de Desviación Tolerable (TDT) definida en S2 para esta área — no es posible evaluar contra un umbral; se muestra solo la tasa de desviación observada.';
-          } else if (limiteSuperiorDesviacion >= tdt && tasaDesviacionMuestra >= tdt) {
+          } else if (limiteSuperiorDesviacion > tdt && tasaDesviacionMuestra >= tdt) {
             accion = 'CONTROL_NO_EFECTIVO'; semaforo = 'ROJO';
-          } else if (limiteSuperiorDesviacion >= tdt) {
+          } else if (limiteSuperiorDesviacion > tdt) {
             accion = 'AMPLIAR_MUESTRA'; semaforo = 'AMARILLO';
-          } else if (tdt > 0 && limiteSuperiorDesviacion >= tdt * 0.75) {
+          } else if (itemsConDesviacion > 0 && limiteSuperiorDesviacion >= tdt * 0.75) {
             accion = 'CERCA_DEL_LIMITE'; semaforo = 'AMARILLO';
           }
 
@@ -2594,11 +2749,12 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           accion, semaforo,
           ampliacionSugerida,
           nota,
+          proyeccion: null,
         });
         continue;
       }
 
-      // ── MUS / Dirigido / 100% — lógica original sin cambios ──
+      // ── MUS / aleatorio / dirigido / 100 % ──
       const items = itemsByArea.get(area) ?? [];
 
       const itemsExaminados = items.length;
@@ -2629,33 +2785,56 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         limiteSuperiorError = musEval.limiteSuperiorError;
       }
 
-      const valorComparado = canEvaluateMUS && limiteSuperiorError != null ? limiteSuperiorError : erroresEncontrados;
+      // Muestreo aleatorio o sistemático: el error se proyecta por razón a todo el universo (NIA 530.14). La selección dirigida y el
+      // examen del 100 % no se proyectan.
+      const esAleatorio = !esMUS && /aleatori|sistem/i.test(tipoRaw);
+      const valorExaminado = items.reduce((s, i) => s + Math.abs(i.bookValue), 0);
+      let proyeccionImposible = false;
+      if (esAleatorio && itemsExaminados > 0) {
+        if (erroresEncontrados === 0) errorMasProbable = 0;
+        else if (universoN != null && valorExaminado > 0 && universoN >= valorExaminado) {
+          errorMasProbable = Math.max(erroresEncontrados, (erroresEncontrados * universoN) / valorExaminado);
+          nota = `Error proyectado por razón: $${erroresEncontrados.toFixed(2)} en $${valorExaminado.toFixed(2)} examinados, `
+            + `sobre un universo de $${universoN.toFixed(2)}.`;
+        } else proyeccionImposible = true;
+      }
+      const proyeccion: AreaResult['proyeccion'] = canEvaluateMUS ? 'MUS' : esAleatorio && errorMasProbable != null ? 'RAZON' : null;
+
+      const valorComparado = canEvaluateMUS && limiteSuperiorError != null
+        ? limiteSuperiorError
+        : (errorMasProbable ?? erroresEncontrados);
+      // El límite superior de una muestra bien dimensionada cae justo en la materialidad de ejecución: eso es aceptable, y se tolera
+      // el redondeo del intervalo. Un error real (encontrado o proyectado) que la iguala sí cuenta.
+      const excede = (t: number): boolean => (canEvaluateMUS ? valorComparado > t * 1.005 : valorComparado >= t);
       const superaUAE = uae != null && valorComparado >= uae;
-      const superaME  = me  != null && valorComparado >= me;
-      const superaMG  = mg  != null && valorComparado >= mg;
+      const superaME  = me  != null && excede(me);
+      const superaMG  = mg  != null && excede(mg);
 
       let accion: Accion = 'NINGUNA';
       let semaforo: Semaforo = 'VERDE';
-      if (mg != null && valorComparado >= mg) {
+      if (mg != null && excede(mg)) {
         accion = 'MODIFICAR_OPINION'; semaforo = 'ROJO';
       } else if (me != null && errorMasProbable != null && errorMasProbable >= me) {
         // El punto estimado (no solo el margen de riesgo) ya supera la materialidad — error real, no solo riesgo de muestreo.
         accion = 'PROPONER_AJUSTE'; semaforo = 'NARANJA';
       } else if (me != null && !canEvaluateMUS && erroresEncontrados >= me) {
         accion = 'PROPONER_AJUSTE'; semaforo = 'NARANJA';
-      } else if (me != null && valorComparado >= me) {
+      } else if (me != null && excede(me)) {
         // Solo el UEL (margen de riesgo de muestreo) supera ME — primero intentar ampliar la muestra.
         accion = 'AMPLIAR_MUESTRA'; semaforo = 'AMARILLO';
-      } else if (me != null && me > 0 && valorComparado >= me * 0.75) {
+      } else if (me != null && me > 0 && itemsConError > 0 && valorComparado >= me * 0.75) {
         accion = 'CERCA_DEL_LIMITE'; semaforo = 'AMARILLO';
       }
 
-      // En MUS una partida grande recibe varios «aciertos» de la selección: se cuenta lo que cubre, no las filas.
+      // En MUS una partida grande recibe varios «aciertos» de la selección: se cuenta el valor que cubre, sin redondear hacia arriba,
+      // y las partidas sin saldo positivo no son unidades de la población.
       const interval = canEvaluateMUS ? (design!.interval as number) : null;
-      const covered = items.reduce((s, i) => s + (interval ? Math.max(1, Math.ceil(i.bookValue / interval)) : 1), 0);
+      const covered = interval
+        ? items.reduce((s, i) => s + (i.bookValue > 0 ? Math.max(1, i.bookValue / interval) : 0), 0)
+        : items.length;
       const planned = (esMUS ? design?.nPlanned : null) ?? plannedByArea.get(area) ?? null;
       const pending = pendingByArea.get(area) ?? 0;
-      const incomplete = pending > 0 || (planned != null && covered < planned);
+      const incomplete = pending > 0 || (planned != null && Math.ceil(planned) - covered >= 1 - 1e-9);
       const alreadyMaterial = accion === 'PROPONER_AJUSTE' || accion === 'MODIFICAR_OPINION';
 
       if (!alreadyMaterial) {
@@ -2668,6 +2847,9 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         } else if (esMUS && !canEvaluateMUS) {
           accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
           nota = 'Falta el intervalo o el factor k del diseño MUS (S3): el error no se puede proyectar.';
+        } else if (proyeccionImposible) {
+          accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
+          nota = 'Hay errores y no se pueden proyectar: registra en S2 el universo en dólares (no menor que el valor examinado).';
         } else if (incomplete) {
           accion = 'MUESTRA_INCOMPLETA'; semaforo = 'GRIS';
           nota = incompleteNote(itemsExaminados, planned, pending, 0);
@@ -2711,6 +2893,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         accion, semaforo,
         ampliacionSugerida,
         nota,
+        proyeccion,
       });
     }
 
@@ -2914,10 +3097,16 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const s4 = paper.sections.find(s => s.sectionKey === 'S4');
     const s5 = paper.sections.find(s => s.sectionKey === 'S5');
 
+    // Vacía, cero o ilegible es «sin definir»: con 0 todo saldría en rojo y con un texto, en verde.
+    const positive = (v: unknown): number | null => {
+      const n = typeof v === 'string' ? Number(v.replace(/[,$\s]/g, '')) : Number(v);
+      return v != null && Number.isFinite(n) && n > 0 ? n : null;
+    };
+
     return {
-      mg:      s3?.value != null ? Number(s3.value) : null,
-      me:      s4?.value != null ? Number(s4.value) : null,
-      uae:     s5?.value != null ? Number(s5.value) : null,
+      mg:      positive(s3?.value),
+      me:      positive(s4?.value),
+      uae:     positive(s5?.value),
       paperId: paper.id,
     };
   }

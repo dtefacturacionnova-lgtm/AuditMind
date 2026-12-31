@@ -66,8 +66,10 @@ def analyze_ap(
     # ─────────────────────────────────────────────────────────────────────────
     dup_cols = [c for c in [vendor_field, amount_field, invoice_no_field] if c in df.columns]
     if len(dup_cols) >= 2:
-        dup_subset = [vendor_field, amount_field] if vendor_field in df.columns else [amount_field]
-        readable = df[df["_amount"].notna()]   # un monto ilegible no prueba un pago doble
+        dup_subset = [vendor_field, "_cents"] if vendor_field in df.columns else ["_cents"]
+        # Se compara el monto ya leído («1,234.56» = «1234.56»). Un monto ilegible, vacío o en 0 no prueba un pago doble.
+        readable = df[df["_amount"].notna() & (df["_amount"] != 0)].copy()
+        readable["_cents"] = readable["_amount"].round(2)
         dups = readable[readable.duplicated(subset=dup_subset, keep=False)]
         if len(dups) > 0:
             # El impacto de un pago doble es lo que se pagó DE MÁS: en cada grupo repetido, todas las copias menos la primera. Sumar también
@@ -79,7 +81,7 @@ def analyze_ap(
                 record_count=len(dups),
                 description=f"{len(dups)} facturas con el mismo proveedor y monto (posible pago doble; {len(extras)} copia(s) de más). "
                             f"Impacto potencial (solo las copias de más): ${extras['_amount'].sum():,.0f}",
-                sample_records=dups.head(10).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
+                sample_records=dups.head(10).drop(columns=["_amount", "_date", "_cents"], errors="ignore").to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────

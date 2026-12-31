@@ -90,9 +90,15 @@ describe('evaluateMus (error más probable, precisión y límite superior de err
     expect(r.errorMasProbable).toBeCloseTo(intervalo, 6);
   });
 
-  it('ignora partidas con valor en libros ≤ 0', () => {
-    const r = evaluateMus([{ bookValue: 0, diff: 500 }, { bookValue: -100, diff: 50 }], intervalo, k95);
-    expect(r.errorMasProbable).toBe(0);
+  it('un error en una partida con saldo cero o negativo entra completo (no se descarta)', () => {
+    const r = evaluateMus([{ bookValue: 0, diff: -80_000 }, { bookValue: -100, diff: 50 }], intervalo, k95);
+    expect(r.errorMasProbable).toBe(80_050);
+    expect(r.limiteSuperiorError).toBeCloseTo(r.precisionBasica + 80_050, 6);
+  });
+
+  it('nunca proyecta menos de lo encontrado: una subvaluación de 80,000 sobre libros 1,000', () => {
+    const r = evaluateMus([{ bookValue: 1_000, diff: -80_000 }], intervalo, k95);
+    expect(r.errorMasProbable).toBe(80_000);
   });
 
   it('el límite superior crece con cada error adicional', () => {

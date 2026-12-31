@@ -36,7 +36,13 @@ describe('Opinión del reporte de auditoría', () => {
     expect(r).toMatchObject({ overallOpinion: 'NOT_RATED', findingsIndicator: 'CRITICAL' });
   });
 
-  it('la calificación guardada en la auditoría tiene prioridad', async () => {
+  it('un dictamen firmado manda sobre la calificación guardada en la auditoría', async () => {
+    const firmado = { ...dictamen('OPINION_ADVERSA'), signedOffAt: new Date() };
+    const r = await report({ auditOpinion: 'SATISFACTORY', dictamen: firmado });
+    expect(r).toMatchObject({ overallOpinion: 'OPINION_ADVERSA', opinionSource: 'DICTAMEN', opinionDraft: false });
+  });
+
+  it('la calificación guardada en la auditoría tiene prioridad sobre un borrador', async () => {
     const r = await report({ auditOpinion: 'NEEDS_IMPROVEMENT', dictamen: dictamen('OPINION_ADVERSA') });
     expect(r).toMatchObject({ overallOpinion: 'NEEDS_IMPROVEMENT', opinionSource: 'AUDIT' });
   });

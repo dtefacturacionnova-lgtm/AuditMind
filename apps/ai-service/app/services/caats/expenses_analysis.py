@@ -137,8 +137,12 @@ def analyze_expenses(
     # ─────────────────────────────────────────────────────────────────────
     dup_cols = [c for c in [employee_name_field, amount_field, date_field] if c in df.columns]
     if len(dup_cols) >= 2:
-        readable = df[df["_amount"].notna()]
-        dups = readable[readable.duplicated(subset=dup_cols, keep=False)]
+        # Se compara el monto ya leído («1,234.56» = «1234.56»), no el texto
+        readable = df[df["_amount"].notna() & (df["_amount"] != 0)]
+        keys = readable[dup_cols].copy()
+        if amount_field in keys.columns:
+            keys[amount_field] = readable["_amount"].round(2)
+        dups = readable[keys.duplicated(keep=False)]
         if len(dups) > 0:
             findings.append(ExpenseFinding(
                 test_name="DUPLICATE_EXPENSES",

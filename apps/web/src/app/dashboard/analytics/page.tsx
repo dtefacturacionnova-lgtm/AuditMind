@@ -28,7 +28,7 @@ import { ejecutarValidacionDte } from '@/lib/dte-mh';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
   normColName, autoMatchColumn, autoDetectNumericColumns,
-  CLOSING_DATE_ENGINES,
+  CLOSING_DATE_ENGINES, benfordAmounts,
 } from '@/lib/caats-fields';
 
 // ─── Analysis types ───────────────────────────────────────────────────────────
@@ -858,10 +858,7 @@ export default function AnalyticsPage() {
       } else if (!parsed) {
         throw new Error('Primero sube un archivo');
       } else if (selected.id === 'benford') {
-        const amounts = parsed.rows
-          .map(r => Number(String(r[benfordColumn] ?? '').replace(/[^0-9.-]/g, '')))
-          .filter(n => Number.isFinite(n) && n !== 0);
-        payload = { amounts };
+        payload = { amounts: benfordAmounts(parsed.rows, benfordColumn) };
       } else if (selected.id === 'anomaly') {
         payload = { records: parsed.rows, numeric_fields: anomalyColumns, contamination: anomalyContamination };
       } else {

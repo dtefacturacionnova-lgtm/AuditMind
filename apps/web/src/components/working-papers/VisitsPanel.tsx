@@ -31,7 +31,7 @@ function safeArray<T>(value: unknown): T[] {
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo completar la operación.');
 
 /** Lee un Excel/CSV de saldos con el mismo lector de S1 (columnas: Cuenta, Descripción, Saldo). */
-async function readBalanceFile(file: File): Promise<{ accounts: VisitAccountInput[]; skipped: number }> {
+async function readBalanceFile(file: File): Promise<{ accounts: VisitAccountInput[]; skipped: number; lectura: string[] }> {
   let text: string;
   if (/\.(xlsx?|ods)$/i.test(file.name)) {
     const { read, utils } = await import('xlsx');
@@ -51,8 +51,15 @@ async function readBalanceFile(file: File): Promise<{ accounts: VisitAccountInpu
         : 'No se encontraron cuentas válidas. Revisa el formato del archivo.',
     );
   }
-  if (parsed.valid.length > MAX_VISIT_ACCOUNTS) throw new Error(`El balance tiene ${parsed.valid.length} cuentas; el máximo es ${MAX_VISIT_ACCOUNTS}.`);
-  return { accounts: toVisitAccounts(parsed.valid), skipped: parsed.skipped.length };
+  // Las cuentas de mayor no se importan junto con sus subcuentas: se sumarían dos veces.
+  const cuentas = parsed.valid.filter(r => !parsed.agrupadoras.includes(r.cuenta.trim()));
+  if (cuentas.length > MAX_VISIT_ACCOUNTS) throw new Error(`El balance tiene ${cuentas.length} cuentas; el máximo es ${MAX_VISIT_ACCOUNTS}.`);
+  const lectura = [
+    `Saldo tomado de: ${parsed.columnas.actual}.`,
+    ...(parsed.agrupadoras.length > 0 ? [`${parsed.agrupadoras.length} cuenta(s) de mayor no se importan: ya están en sus subcuentas.`] : []),
+    ...parsed.avisos,
+  ];
+  return { accounts: toVisitAccounts(cuentas), skipped: parsed.skipped.length, lectura };
 }
 
 type Tone = 'ok' | 'warn' | 'error';
@@ -122,7 +129,7 @@ export function VisitsPanel({ auditId, s1Section, s2Section, readonly, onSaveSec
   const [notice, setNotice] = useState<{ tone: Tone; lines: string[] } | null>(null);
   const [dates, setDates] = useState(() => defaultCutoffs(new Date().getFullYear()));
   const [reading, setReading] = useState(false);
-  const [preview, setPreview] = useState<{ visitId: string; filename: string; accounts: VisitAccountInput[]; skipped: number } | null>(null);
+  const [preview, setPreview] = useState<{ visitId: string; filename: string; accounts: VisitAccountInput[]; skipped: number; lectura: string[] } | null>(null);
   const [editDate, setEditDate] = useState<{ visitId: string; value: string } | null>(null);
   const [confirmBase, setConfirmBase] = useState<string | null>(null);
   const [busyBase, setBusyBase] = useState(false);
@@ -182,8 +189,8 @@ export function VisitsPanel({ auditId, s1Section, s2Section, readonly, onSaveSec
     setNotice(null);
     setReading(true);
     try {
-      const { accounts, skipped } = await readBalanceFile(file);
-      setPreview({ visitId, filename: file.name, accounts, skipped });
+      const { accounts, skipped, lectura } = await readBalanceFile(file);
+      setPreview({ visitId, filename: file.name, accounts, skipped, lectura });
     } catch (err) {
       setPreview(null);
       setNotice({ tone: 'error', lines: [errText(err)] });
@@ -392,6 +399,7 @@ export function VisitsPanel({ auditId, s1Section, s2Section, readonly, onSaveSec
                         {totals.balanced ? '✓ Cuadra' : `⚠ No cuadra: débitos ${money(totals.totalDebit)} · créditos ${money(totals.totalCredit)}`}
                       </p>
                       {pv.skipped > 0 && <p className="text-amber-700">{pv.skipped} fila{pv.skipped > 1 ? 's' : ''} omitida{pv.skipped > 1 ? 's' : ''} por no ser código de cuenta.</p>}
+                      <ul className="text-gray-600 space-y-0.5">{pv.lectura.map((a, i) => <li key={i}>{a}</li>)}</ul>
                       <div className="flex gap-1.5 pt-0.5">
                         <button type="button" onClick={onConfirmImport} disabled={importBalance.isPending}
                           className="flex items-center gap-1 px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[11px] font-semibold hover:bg-emerald-700 disabled:opacity-50">

@@ -8,6 +8,7 @@ Endpoints:
 """
 import httpx
 
+from app.services.caats.parsing import has_three_decimals
 from app.services.url_guard import UnsafeUrlError, safe_get
 import io
 import csv
@@ -429,6 +430,15 @@ async def parse_file(
             status_code=422,
             detail=f"No se encontraron filas de datos después de la fila {idx + 1}",
         )
+
+    # pandas convierte el texto «1.100» en el número 1.1 y ya no se puede avisar que quizá eran miles: esas columnas se dejan como texto
+    if ext == "csv":
+        as_written = pd.read_csv(io.StringIO(remaining), dtype=str)
+    else:
+        as_written = pd.read_excel(io.BytesIO(content), skiprows=idx, dtype=object)
+    for i in range(df.shape[1]):
+        if as_written.iloc[:, i].map(has_three_decimals).any():
+            df.isetitem(i, as_written.iloc[:, i])
 
     df.columns = [_clean_col(c, i) for i, c in enumerate(df.columns)]
 

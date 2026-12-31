@@ -296,6 +296,11 @@ export interface CaatsAnalysisValue {
 /** Motores que comparan contra el cierre del período: la fecha la indica el auditor, nunca se deduce del archivo. */
 export const CLOSING_DATE_ENGINES: AnalysisId[] = ['gl', 'ar_aging', 'fixed_assets', 'revenue_cutoff'];
 
+/** Montos de Benford tal como vienen en el archivo: los lee el servicio, que entiende «1.234,56» o «(100)» y avisa lo ilegible. */
+export function benfordAmounts(rows: Record<string, unknown>[], column: string): unknown[] {
+  return rows.map(r => r[column]).filter(v => v !== null && v !== undefined && String(v).trim() !== '');
+}
+
 // Extraído de CaatsAnalysisPanel.runAnalysis() — SOLO las 3 ramas que
 // aplican a los 15 motores de AUTO_RUN_ELIGIBLE_ENGINES (benford / anomaly /
 // standard con field_mapping). Deliberadamente NO cubre las ramas de
@@ -316,10 +321,7 @@ export function buildCaatsRunPayload(params: {
 
   if (engine === 'benford') {
     const col = benfordColumn ?? '';
-    const amounts = rows
-      .map(r => Number(String(r[col] ?? '').replace(/[^0-9.-]/g, '')))
-      .filter(n => Number.isFinite(n) && n !== 0);
-    return { payload: { amounts }, savedMapping: { benfordColumn: col } };
+    return { payload: { amounts: benfordAmounts(rows, col) }, savedMapping: { benfordColumn: col } };
   }
 
   if (engine === 'anomaly') {

@@ -183,3 +183,47 @@ describe('autoMap (clasificación por rangos de cuenta de El Salvador; reglas, n
     }
   });
 });
+
+describe('columnas de saldo en formatos comunes', () => {
+  const uno = (texto: string) => parseCSVWithReport(texto);
+
+  it('usa «Saldo» antes que Cargos − Abonos', () => {
+    const r = uno('Cuenta,Saldo mes anterior,Cargos,Abonos,Saldo\n1101,100,50,20,130');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 130, saldo_anterior: 100, saldo_anterior2: 0 });
+    expect(r.columnas.actual).toBe('Saldo');
+  });
+
+  it('«Saldo final deudor | Saldo final acreedor» da el saldo con signo y deja el anterior en 0', () => {
+    const r = uno('Cuenta,Saldo final deudor,Saldo final acreedor\n2101,0,500');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: -500, saldo_anterior: 0 });
+    expect(r.actualIndex).toBeNull();
+  });
+
+  it('con saldos inicial y final partidos toma cada par', () => {
+    const r = uno('Cuenta,Saldo inicial deudor,Saldo inicial acreedor,Debe,Haber,Saldo final deudor,Saldo final acreedor\n1101,100,0,50,20,130,0');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 130, saldo_anterior: 100, saldo_anterior2: 0 });
+  });
+
+  it('no rellena por posición una columna que no existe', () => {
+    const r = uno('Cuenta,Inicial,Debe,Haber,Final\n1101,100,50,20,130');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 130, saldo_anterior: 100, saldo_anterior2: 0 });
+  });
+
+  it('con encabezados de mes y año el más reciente es el actual', () => {
+    const r = uno('Cuenta,Dic 2024,Dic 2025\n1101,100,130');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 130, saldo_anterior: 100 });
+  });
+
+  it('en un archivo con coma decimal «1.234» es ambiguo y se avisa', () => {
+    const r = uno('Cuenta;Saldo actual\n1101;1.500,25\n1102;1.234');
+    expect(r.valid[0].saldo_actual).toBe(1500.25);
+    expect(r.valid[1].saldo_actual).toBe(0);
+    expect(r.avisos.join(' ')).toMatch(/1\.234/);
+  });
+
+  it('cuentas planas cuyo saldo no es la suma no se excluyen', () => {
+    const r = uno('Cuenta,Saldo actual\n11,500\n110,200');
+    expect(r.agrupadoras).toEqual([]);
+    expect(r.avisos.join(' ')).toMatch(/no coincide con la suma/);
+  });
+});

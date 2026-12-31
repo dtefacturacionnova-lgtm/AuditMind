@@ -45,3 +45,32 @@ export function confidenceFromK(k: number): number {
 export function riskFromK(k: number): number {
   return Math.exp(-k);
 }
+
+/**
+ * Cota superior exacta (binomial) de la tasa de desviación de un muestreo por atributos, como proporción 0-1. Es la misma base de la
+ * tabla con la que se calcula el tamaño de muestra (59 ítems sin desviaciones al 95 % → 4.95 %). Sin desviaciones y con población
+ * pequeña aplica la misma corrección por población finita que usa la calculadora.
+ */
+export function binomialUpperRate(deviations: number, n: number, riskLevel: number, population?: number | null): number {
+  if (!(n > 0) || !(riskLevel > 0) || !(riskLevel < 1)) return NaN;
+  if (deviations >= n) return 1;
+  if (population != null && n >= population) return deviations / n;
+  let size = n;
+  if (deviations === 0 && population != null) {
+    const effective = (n * population) / (population - n);
+    if (population < effective * 10) size = effective;
+  }
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const p = (lo + hi) / 2;
+    let term = Math.pow(1 - p, size);
+    let cdf = term;
+    for (let x = 1; x <= deviations; x++) {
+      term *= ((size - x + 1) / x) * (p / (1 - p));
+      cdf += term;
+    }
+    if (cdf > riskLevel) lo = p; else hi = p;
+  }
+  return (lo + hi) / 2;
+}

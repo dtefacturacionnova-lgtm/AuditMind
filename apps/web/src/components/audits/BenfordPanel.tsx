@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   Sparkles, AlertTriangle, CheckCircle2, Loader2, RefreshCw, ExternalLink,
-  TrendingDown, ShieldAlert,
+  TrendingDown, ShieldAlert, Info,
 } from 'lucide-react';
 import { useBenfordResult, useRunBenford, useCreateBenfordFinding, type BenfordResultData, type BenfordConformity } from '@/hooks/useBenford';
 import { SEMAFORO } from '@/lib/brand/semaforo';
@@ -17,7 +17,14 @@ const CONFORMITY_STYLE: Record<BenfordConformity, { bg: string; text: string; bo
   ACCEPTABLE:     { bg: 'bg-sem-amarillo', text: 'text-sem-ink', border: 'border-transparent', icon: CheckCircle2, label: 'Conformidad aceptable' },
   SUSPECT:        { bg: 'bg-sem-naranja',  text: 'text-sem-ink', border: 'border-transparent', icon: AlertTriangle, label: 'Desviación moderada — revisar' },
   NON_CONFORMING: { bg: 'bg-sem-rojo',     text: 'text-sem-ink', border: 'border-transparent', icon: ShieldAlert, label: 'Desviación alta — revisar' },
+  // Gris = sin evaluar: con pocos montos, no encontrar desviación no es conformidad.
+  INSUFFICIENT_SAMPLE: { bg: 'bg-sem-gris', text: 'text-sem-ink', border: 'border-transparent', icon: Info, label: 'Muestra insuficiente — orientativo' },
 };
+
+// Guardado antes de que la muestra pequeña se tratara aparte: su clasificación y su texto ya no valen.
+const OUTDATED_STYLE = { ...CONFORMITY_STYLE.INSUFFICIENT_SAMPLE, label: 'Resultado anterior — vuelva a ejecutar' };
+const OUTDATED_TEXT = 'Este análisis se guardó con una versión anterior y usó menos de 500 montos, así que su clasificación no es válida. '
+  + 'Vuelva a ejecutarlo.';
 
 // ─── Distribution chart (SVG bar chart) ──────────────────────────────────────
 
@@ -91,11 +98,11 @@ function DigitDistributionChart({ digits }: { digits: BenfordResultData['digits'
 
 // ─── Score ring ──────────────────────────────────────────────────────────────
 
-function RiskRing({ score }: { score: number }) {
+function RiskRing({ score, neutral }: { score: number; neutral?: boolean }) {
   const r = 30;
   const C = 2 * Math.PI * r;
   const offset = C - (score / 100) * C;
-  const color = score >= 70 ? SEMAFORO.rojo : score >= 40 ? SEMAFORO.amarillo : SEMAFORO.verde;
+  const color = neutral ? SEMAFORO.gris : score >= 70 ? SEMAFORO.rojo : score >= 40 ? SEMAFORO.amarillo : SEMAFORO.verde;
 
   return (
     <svg viewBox="0 0 80 80" className="w-20 h-20">
@@ -172,7 +179,10 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
     );
   }
 
-  const style = CONFORMITY_STYLE[result.conformity];
+  const outdated = !result.assessment && result.valid_records < 500;
+  const inconclusive = outdated || result.conformity === 'INSUFFICIENT_SAMPLE';
+  const flagged = !outdated && (result.conformity === 'SUSPECT' || result.conformity === 'NON_CONFORMING');
+  const style = outdated ? OUTDATED_STYLE : CONFORMITY_STYLE[result.conformity];
   const StyleIcon = style.icon;
 
   return (
@@ -181,13 +191,13 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
       {/* ── Header / verdict ── */}
       <div className={`${style.bg} ${style.border} border-2 rounded-2xl p-5`}>
         <div className="flex items-start gap-5">
-          <RiskRing score={result.risk_score} />
+          {!outdated && <RiskRing score={result.risk_score} neutral={inconclusive} />}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <StyleIcon className={`w-5 h-5 ${style.text}`} />
               <h3 className={`text-lg font-bold ${style.text}`}>{style.label}</h3>
             </div>
-            <p className="text-sm text-gray-700 leading-relaxed">{result.interpretation}</p>
+            <p className="text-sm text-gray-700 leading-relaxed">{outdated ? OUTDATED_TEXT : result.interpretation}</p>
 
             <div className="flex items-center gap-4 mt-3 flex-wrap text-xs">
               <Stat label="MAD" value={result.mad.toFixed(4)} />
@@ -210,7 +220,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
         </div>
       </div>
 
-      {!findingId && (result.conformity === 'SUSPECT' || result.conformity === 'NON_CONFORMING') && (
+      {!findingId && flagged && (
         <div className="bg-white border border-gray-200 rounded-2xl px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-gray-600">
             Revisa las cuentas señaladas. Si amerita, crea un borrador de hallazgo.
@@ -224,7 +234,20 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
       )}
 
       {/* ── Finding banner ── */}
-      {findingId && (
+      {findingId && !flagged && (
+        <div className="bg-white border border-gray-200 rounded-2xl px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-xs text-gray-600">
+            {outdated
+              ? 'Hay un hallazgo vinculado a un análisis anterior. Vuelva a ejecutar el análisis y revise si se mantiene.'
+              : 'El último análisis ya no señala una desviación. El hallazgo vinculado viene de una corrida anterior: revíselo y decida si se mantiene.'}
+          </p>
+          <Link href={`/dashboard/findings/${findingId}`} className="flex items-center gap-1.5 text-xs font-semibold text-nc-text hover:underline shrink-0">
+            Ver hallazgo
+            <ExternalLink className="w-3 h-3" />
+          </Link>
+        </div>
+      )}
+      {findingId && flagged && (
         <div className="bg-red-50 border border-red-200 rounded-2xl px-5 py-3 flex items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
@@ -248,7 +271,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
       {/* ── Distribution chart ── */}
       <div className="bg-white rounded-2xl border border-gray-200 p-5">
         <h4 className="text-sm font-bold text-gray-900 mb-3">Distribución del primer dígito</h4>
-        <DigitDistributionChart digits={result.digits} />
+        <DigitDistributionChart digits={outdated ? result.digits.map(d => ({ ...d, is_anomalous: false })) : result.digits} />
       </div>
 
       {/* ── Per-digit table ── */}
@@ -278,7 +301,9 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
                   {d.deviation_pct > 0 ? '+' : ''}{d.deviation_pct.toFixed(1)}%
                 </td>
                 <td className="px-5 py-2 text-center">
-                  {d.is_anomalous ? (
+                  {inconclusive ? (
+                    <span className="text-gray-400 text-[10px]">Sin concluir</span>
+                  ) : d.is_anomalous ? (
                     <span className="inline-flex items-center gap-1 text-orange-700 bg-orange-100 px-2 py-0.5 rounded-[3px] text-[10px] font-medium">
                       <AlertTriangle className="w-2.5 h-2.5" /> Anómalo
                     </span>
@@ -295,7 +320,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
       </div>
 
       {/* ── Top anomalous accounts ── */}
-      {result.top_anomalous_amounts.length > 0 && (
+      {!outdated && result.top_anomalous_amounts.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
           <div className="px-5 py-3 border-b border-gray-100">
             <h4 className="text-sm font-bold text-gray-900">

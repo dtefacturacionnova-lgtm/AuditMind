@@ -70,13 +70,16 @@ def analyze_fixed_assets(
                     "del período. Indíquela para completar el análisis.")
 
     df["_cost"] = quality.amounts(df, cost_field, required=True)
-    df["_useful_life"] = quality.amounts(df, useful_life_field, required=True, blank=float("nan"), kind="número de años")
+    # Terrenos y obras en proceso no tienen vida útil: sus vacíos no bloquean
+    df["_useful_life"] = quality.amounts(df, useful_life_field, required=True, blank=float("nan"), kind="número de años", blanks_count=False)
     df["_acq_date"] = quality.dates(df, acquisition_date_field, required=True).dt.normalize()
     if accumulated_depreciation_field in df.columns:
         df["_accum_dep"] = quality.amounts(df, accumulated_depreciation_field)
     else:
         df["_accum_dep"] = float("nan")
         quality.add("No se indicó la columna de depreciación acumulada: no se evaluaron la depreciación ni los activos totalmente depreciados.")
+    if (df["_useful_life"].isna() & (df["_accum_dep"] > 0)).any():
+        quality.mark_partial()   # se deprecian, pero sin vida útil no se pudo comprobar
 
     if closing_ts is not None:
         later = df["_acq_date"] > closing_ts

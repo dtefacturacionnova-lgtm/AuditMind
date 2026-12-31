@@ -43,6 +43,7 @@ export interface SamplingEvalAreaResult {
   semaforo:             SamplingSemaforo;
   ampliacionSugerida:   { itemsAdicionales: number; muestraTotalSugerida: number } | null;
   nota:                 string | null;
+  proyeccion?:          'MUS' | 'RAZON' | null; // RAZON = muestreo aleatorio o sistemático
 }
 
 export interface SamplingEvaluationValue {
@@ -108,6 +109,12 @@ function explainPlain(f: SamplingEvalAreaResult): string {
   const errores = f.itemsConError === 0
     ? `no se encontró ningún error en los ${f.itemsExaminados} ítems examinados`
     : `se encontraron ${f.itemsConError} ítem${f.itemsConError === 1 ? '' : 's'} con diferencia de ${f.itemsExaminados} examinados`;
+
+  if (f.proyeccion === 'RAZON') {
+    if (f.itemsConError === 0) return `En ${f.area}, ${errores}: el error proyectado es cero.`;
+    return `En ${f.area}, ${errores}, por un total de ${fmtUSD(f.erroresEncontrados)}. Proyectado por razón a todo el universo, `
+      + `el error estimado es de ${fmtUSD(f.errorMasProbable ?? 0)}. ${accionPlain(f)}`;
+  }
 
   if (!f.esMUS) {
     const total = fmtUSD(f.erroresEncontrados);
@@ -241,8 +248,8 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
             <p className="font-semibold text-gray-700 mb-1">Semáforo y acción sugerida</p>
             <table className="w-full text-[11px]">
               <tbody>
-                <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5" />Verde</td><td className="py-1 text-gray-500">UEL por debajo de ME — sin acción.</td></tr>
-                <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 mr-1.5" />Ámbar</td><td className="py-1 text-gray-500">UEL cerca o sobre ME, pero el error más probable sigue bajo — ampliar muestra.</td></tr>
+                <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5" />Verde</td><td className="py-1 text-gray-500">UEL dentro de ME — sin acción (una muestra sin errores bien dimensionada queda justo en ME).</td></tr>
+                <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 mr-1.5" />Ámbar</td><td className="py-1 text-gray-500">UEL sobre ME (o cerca, habiendo errores), pero el error más probable sigue bajo — ampliar muestra o vigilar.</td></tr>
                 <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-orange-500 mr-1.5" />Naranja</td><td className="py-1 text-gray-500">El error más probable ya supera ME — proponer ajuste.</td></tr>
                 <tr><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500 mr-1.5" />Rojo</td><td className="py-1 text-gray-500">Supera MG — riesgo de modificar la opinión.</td></tr>
                 <tr><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-400 mr-1.5" />Gris</td><td className="py-1 text-gray-500">Sin concluir: muestra incompleta, o falta la materialidad, el diseño o la tasa tolerable.</td></tr>
@@ -251,18 +258,17 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="text-[11px] text-gray-400 border-t border-gray-100 pt-2">
-            Áreas Dirigidas o de examen 100% no usan esta proyección estadística — su "UEL" es directamente
-            la suma de las diferencias encontradas, porque no hay población sin examinar que proyectar.
+            En muestreo aleatorio o sistemático, el error se proyecta por razón: diferencias ÷ valor examinado × universo
+            en dólares (S2). Las áreas dirigidas o de examen 100% no se proyectan: se comparan las diferencias encontradas.
           </div>
 
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
             <p className="font-semibold text-gray-700 mb-1">Áreas de Atributos (pruebas de control)</p>
             <p>
-              Aquí no hay montos: cada ítem se marca Cumple/No cumple (S5). La tasa de desviación de la
-              muestra se proyecta al mismo estilo que MUS — con el mismo método Poisson, pero aplicado a una
-              tasa (÷ n) en vez de a un monto (× intervalo) — dando un límite superior de desviación que se
-              compara contra la Tasa de Desviación Tolerable (TDT) declarada en S2. Si el límite superior y la
-              tasa observada superan la TDT, el control se marca como no efectivo.
+              Aquí no hay montos: cada ítem se responde ¿Desviación? (S5). Con la tasa observada se calcula el límite
+              superior de desviación por la distribución binomial, la misma base de la tabla de tamaños de muestra, y se
+              compara contra la Tasa de Desviación Tolerable (TDT) de S2. Si el límite y la tasa observada la superan, el
+              control se marca como no efectivo.
             </p>
           </div>
 
@@ -401,6 +407,7 @@ function AreaCard({ f }: { f: SamplingEvalAreaResult }) {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-1.5 mt-2.5">
+          {f.proyeccion === 'RAZON' && <MetricTile label="Error proyectado al universo" value={fmtUSD(f.errorMasProbable ?? 0)} />}
           <MetricTile label="Diferencias encontradas" value={fmtUSD(f.erroresEncontrados)} />
           <MetricTile label="Nivel de confianza" value={f.nivelConfianzaPct != null ? `${f.nivelConfianzaPct}%` : '—'} />
         </div>

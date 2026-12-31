@@ -157,14 +157,17 @@ class LoIlegibleSeAvisa(unittest.TestCase):
             analyze_ap([{"vendor_id": "A", "total": "10"}])
 
     def test_el_monto_vacio_se_avisa(self):
-        r = analyze_ap([{"vendor_id": "A", "amount": "10"}, {"vendor_id": "B", "amount": None}])
+        r = analyze_ap([{"vendor_id": f"V{i}", "amount": "10"} for i in range(9)] + [{"vendor_id": "B", "amount": None}])
         self.assertIn("1 registro(s) sin monto; se tomaron como 0", _avisos(r))
+        self.assertTrue(r.data_warnings[0].startswith("RESULTADO PARCIAL"))
 
     def test_la_ruta_pone_los_avisos_donde_la_pantalla_los_muestra(self):
         codigo, cuerpo = _ruta("ap", {"records": self._facturas(["N/D"])})
         self.assertEqual(codigo, 200)
-        self.assertEqual(len(cuerpo["data_warnings"]), 1)
-        self.assertEqual(cuerpo["interpretation"], cuerpo["data_warnings"][0])
+        self.assertIs(cuerpo["partial"], True)
+        self.assertEqual(len(cuerpo["data_warnings"]), 2)
+        self.assertTrue(cuerpo["interpretation"].startswith("RESULTADO PARCIAL"))
+        self.assertEqual(cuerpo["interpretation"], " ".join(cuerpo["data_warnings"]))
 
     def test_una_columna_mes_dia_se_detecta_y_se_avisa(self):
         r = analyze_gl([{"amount": 10, "date": "03/25/2026"}, {"amount": 20, "date": "04/05/2026"}])
@@ -196,6 +199,98 @@ class LoIlegibleSeAvisa(unittest.TestCase):
         self.assertEqual(r.top_anomalies[0].record["monto"], "900,000.00")
         self.assertNotIn(0, [a.index for a in r.top_anomalies])
         self.assertIn("«monto»: 1 valor(es)", " ".join(r.data_warnings))
+
+
+class VaciosYResultadoParcial(unittest.TestCase):
+    def test_nueve_de_diez_montos_vacios_no_se_ejecuta(self):
+        filas = [{"vendor_id": f"V{i}", "amount": "100" if i == 0 else None} for i in range(10)]
+        with self.assertRaisesRegex(ValueError, "No se ejecutó el análisis: 9 de 10 .* vienen vacíos"):
+            analyze_ap(filas)
+        codigo, _ = _ruta("ap", {"records": filas})
+        self.assertEqual(codigo, 422)
+
+    def test_completo_no_se_marca_como_parcial(self):
+        codigo, cuerpo = _ruta("ap", {"records": [{"vendor_id": "A", "amount": "10"}, {"vendor_id": "B", "amount": "20"}]})
+        self.assertEqual(codigo, 200)
+        self.assertNotIn("partial", cuerpo)
+
+    def test_las_filas_sin_nada_escrito_no_son_montos_que_falten(self):
+        filas = [{"vendor_id": "A", "amount": "10"}] + [{"vendor_id": None, "amount": None}] * 5
+        r = analyze_ap(filas)
+        self.assertNotIn("PARCIAL", _avisos(r))
+
+    def test_debito_y_credito_separados_no_bloquean_pero_se_dice_que_solo_cubre_un_lado(self):
+        filas = [{"Debe": "100.00", "Haber": None, "posted_by": "u"} if i % 2 else {"Debe": None, "Haber": "100.00", "posted_by": "u"}
+                 for i in range(10)]
+        r = analyze_gl(filas, amount_field="Debe")
+        self.assertEqual(r.total_amount, 500.0)
+        self.assertIn("solo cubre «Debe»", _avisos(r))
+        self.assertTrue(r.data_warnings[0].startswith("RESULTADO PARCIAL"))
+
+    def test_debe_y_haber_vacios_a_la_vez_si_cuentan(self):
+        filas = [{"monto_debe": "100", "monto_haber": None}] + [{"monto_debe": None, "monto_haber": None, "cuenta": "1101"}] * 9
+        with self.assertRaisesRegex(ValueError, "9 de 10"):
+            analyze_gl(filas, amount_field="monto_debe")
+
+    def test_un_terreno_sin_vida_util_no_bloquea_ni_marca_parcial(self):
+        terreno = {"asset_name": "Terreno", "cost": "5,000.00", "acquisition_date": "01/01/2020", "useful_life_years": None,
+                   "accumulated_depreciation": None}
+        r = analyze_fixed_assets([terreno] * 3 + [CorteDeActivoFijo.FILAS[0]], closing_date="2025-12-31")
+        self.assertNotIn("PARCIAL", _avisos(r))
+        sin_vida = {**CorteDeActivoFijo.FILAS[0], "useful_life_years": None}
+        r = analyze_fixed_assets([sin_vida, CorteDeActivoFijo.FILAS[0]], closing_date="2025-12-31")
+        self.assertIn("PARCIAL", _avisos(r))
+
+    def test_anomalias_con_varias_variables_tolera_la_que_no_aplica_a_todas(self):
+        filas = [{"monto": str(100 + i), "descuento": "5" if i == 0 else None} for i in range(20)]
+        self.assertNotIn("PARCIAL", " ".join(detect_anomalies(filas, ["monto", "descuento"]).data_warnings))
+        vacias = [{"monto": str(100 + i), "cuenta": "x"} for i in range(10)] + [{"monto": None, "cuenta": "x"}] * 20
+        for columnas in (["monto"], ["monto", "descuento"]):
+            with self.assertRaisesRegex(ValueError, "No se ejecutó el análisis: 20 de 30"):
+                detect_anomalies([{"descuento": None, **f} for f in vacias], columnas)
+
+    def test_una_transaccion_sin_fecha_saca_su_monto_y_el_resultado_es_parcial(self):
+        filas = [{"vendor_name": f"P{i}", "amount": "100", "date": "05/03/2026"} for i in range(9)]
+        codigo, cuerpo = _ruta("missing_trader", {"records": filas + [{"vendor_name": "X", "amount": "900", "date": "pendiente"}]})
+        self.assertEqual((codigo, cuerpo["partial"]), (200, True))
+
+
+class MilesEscritosConPunto(unittest.TestCase):
+    def test_tres_decimales_en_texto_se_avisan(self):
+        r = analyze_ap([{"vendor_id": "A", "amount": "1.100"}, {"vendor_id": "B", "amount": "1.101"}])
+        self.assertIn("2 valor(es) escritos con punto y exactamente 3 decimales; «1.100» se leyó como 1.10", _avisos(r))
+
+    def test_no_se_avisa_de_lo_que_no_puede_ser_miles(self):
+        r = analyze_ap([{"vendor_id": v, "amount": m} for v, m in (("A", "0.500"), ("B", "1,100.000"), ("C", "1234.567"), ("D", 1.101))])
+        self.assertNotIn("3 decimales", _avisos(r))
+
+    def test_el_archivo_subido_conserva_el_texto_para_poder_avisar(self):
+        filas = _subir("mayor.csv", b"cuenta,monto\nA,1.100\nB,1.101\nC,25\n")["rows"]
+        self.assertEqual([f["monto"] for f in filas], ["1.100", "1.101", "25"])
+
+        from openpyxl import Workbook
+
+        wb = Workbook()
+        for fila in (["cuenta", "texto", "numero"], ["A", "1.100", 1.101], ["B", "2.500", 2.5]):
+            wb.active.append(fila)
+        buf = io.BytesIO()
+        wb.save(buf)
+        filas = _subir("mayor.xlsx", buf.getvalue())["rows"]
+        self.assertEqual([(f["texto"], f["numero"]) for f in filas], [("1.100", 1.101), ("2.500", 2.5)])
+
+
+class DuplicadosPorMontoLeido(unittest.TestCase):
+    def test_pago_doble_aunque_el_texto_del_monto_difiera(self):
+        r = analyze_ap([{"vendor_id": "A", "invoice_number": "F1", "amount": "1,234.56"},
+                        {"vendor_id": "A", "invoice_number": "F1", "amount": "1234.56"},
+                        {"vendor_id": "B", "invoice_number": "F2", "amount": "10"}])
+        self.assertEqual(next(f for f in r.findings if f.test_name == "DUPLICATE_INVOICES").record_count, 2)
+
+    def test_mayor_y_gastos_tambien_comparan_el_monto(self):
+        r = analyze_gl([{"amount": "1,234.56", "posted_by": "u"}, {"amount": 1234.56, "posted_by": "u"}, {"amount": "7", "posted_by": "u"}])
+        self.assertEqual(next(f for f in r.findings if f.test_name == "DUPLICATE_AMOUNT_USER").record_count, 2)
+        codigo, cuerpo = _ruta("expenses", {"records": [{"employee_name": "E", "date": "05/03/2026", "amount": m} for m in ("1,200.00", "1200")]})
+        self.assertIn("DUPLICATE_EXPENSES", {f["test_name"] for f in cuerpo["findings"]})
 
 
 class CorteDeCartera(unittest.TestCase):
@@ -307,6 +402,8 @@ class BenfordConMuestraPequena(unittest.TestCase):
             for r in resultados:
                 self.assertFalse(r.assessment["sample_size_sufficient"])
                 self.assertIn("Muestra pequeña", r.interpretation)
+                self.assertEqual(r.conformity, "SUSPECT" if r.assessment["statistically_significant"] else "INSUFFICIENT_SAMPLE")
+            self.assertIn("INSUFFICIENT_SAMPLE", {r.conformity for r in resultados}, n)
 
     def test_datos_limpios_grandes_casi_nunca_se_marcan(self):
         resultados = [analyze_benford(_montos_benford(600, s)) for s in range(200)]
@@ -335,3 +432,22 @@ class BenfordConMuestraPequena(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BenfordLeeLosMontos(unittest.TestCase):
+    """La pantalla manda los montos como vienen en el archivo: el servicio los lee y avisa lo ilegible."""
+
+    def test_montos_salvadorenos_como_texto(self):
+        status, body = _ruta("benford", {"amounts": ["1,234.56", "$2,000.00", "(350.00)", 4500, 120.5] * 12})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["total_records"], 60)
+
+    def test_demasiados_ilegibles_no_se_analiza(self):
+        status, body = _ruta("benford", {"amounts": ["1,234.56"] * 60 + ["sin dato"] * 40})
+        self.assertEqual(status, 422)
+        self.assertIn("No se ejecutó", body["detail"])
+
+    def test_pocos_ilegibles_marcan_el_resultado_como_parcial(self):
+        status, body = _ruta("benford", {"amounts": ["1,234.56"] * 95 + ["sin dato"] * 5})
+        self.assertEqual(status, 200, body)
+        self.assertTrue(body["partial"])

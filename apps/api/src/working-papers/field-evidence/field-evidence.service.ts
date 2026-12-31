@@ -982,7 +982,7 @@ export class FieldEvidenceService {
   // volver a disparar el pipeline. procesarEvidenciaBackground ya sabe descargar
   // el original de Storage cuando no recibe un buffer en memoria (línea ~204).
   async reintentar(paperId: string, evidenceId: string, user: AuthUser) {
-    await this.assertPaperAccess(paperId, user);
+    assertPaperEditable(await this.assertPaperAccess(paperId, user));
 
     const evidencia = await this.prisma.fieldEvidence.findUnique({ where: { id: evidenceId } });
     if (!evidencia || evidencia.paperId !== paperId) throw new NotFoundException('Evidencia no encontrada');
@@ -1049,7 +1049,7 @@ export class FieldEvidenceService {
   // ─── Eliminar (SENIOR_AUDITOR — acto de custodia, no de edición) ─────────
 
   async eliminar(paperId: string, evidenceId: string, user: AuthUser) {
-    await this.assertPaperAccess(paperId, user);
+    assertPaperEditable(await this.assertPaperAccess(paperId, user));
 
     const evidencia = await this.prisma.fieldEvidence.findUnique({ where: { id: evidenceId } });
     if (!evidencia || evidencia.paperId !== paperId) throw new NotFoundException('Evidencia no encontrada');
@@ -1296,6 +1296,7 @@ export class FieldEvidenceService {
 
   async descartar(paperId: string, findingId: string, user: AuthUser) {
     const finding = await this.obtenerFindingDelPapel(paperId, findingId, user);
+    assertPaperEditable(await this.assertPaperAccess(paperId, user));
     if (finding.disposition !== 'PENDING') {
       throw new BadRequestException('Este hallazgo ya fue revisado.');
     }

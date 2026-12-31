@@ -2,7 +2,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { FakeDb } from '../signatures/testing/fake-db';
 import { user } from '../signatures/testing/harness';
-import { assertPaperDeletable, isPaperLocked } from '../common/utils/paper-lock.util';
+import { assertCanSign, assertPaperDeletable, isPaperLocked } from '../common/utils/paper-lock.util';
 import { PaperSectionsService } from './paper-sections.service';
 import { WorkingPapersService } from './working-papers.service';
 
@@ -73,9 +73,25 @@ describe('Papeles firmados o cerrados', () => {
 
   it('pasar de firmado a cerrado no es reapertura', async () => {
     const { papers, row } = setup({ status: 'SIGNED_OFF', signedOffAt: new Date('2026-12-01') });
-    await papers.updateStatus('wp1', { status: 'CLOSED' } as any, auditor);
+    await papers.updateStatus('wp1', { status: 'CLOSED' } as any, manager);
     expect(row()!.status).toBe('CLOSED');
     expect(row()!.signedOffAt).not.toBeNull();
+  });
+
+  it.each(['SIGNED_OFF', 'CLOSED', 'ARCHIVED'])('un auditor no pone un papel en %s', async status => {
+    const { papers, row } = setup({ status: 'REVIEWED' });
+    await expect(papers.updateStatus('wp1', { status } as any, auditor)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(row()!.status).toBe('REVIEWED');
+  });
+
+  it('una firma ya puesta no se sobrescribe', async () => {
+    const firmado = setup({ status: 'IN_PROGRESS', signedOffAt: new Date('2026-12-01'), signedOffById: 'u-manager' });
+    for (const level of ['prepare', 'review', 'signoff'] as const) {
+      await expect(firmado.papers.signOff('wp1', level, manager)).rejects.toThrow(/ya está firmado/);
+    }
+    const aprobado = setup({ status: 'APPROVED', reviewedAt: new Date('2026-12-01') });
+    await expect(aprobado.papers.signOff('wp1', 'review', manager)).rejects.toThrow(/ya está firmado/);
+    expect(() => assertCanSign({ status: 'SIGNED_OFF' }, 'signoff')).not.toThrow();
   });
 
   it('reglas puras', () => {

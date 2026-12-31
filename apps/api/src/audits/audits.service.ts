@@ -29,6 +29,11 @@ const EXTERNAL_AUDIT_TYPES: ReadonlySet<AuditType> = new Set([AuditType.EXTERNAL
 const AUDIT_RISK_TARGET = 0.05;
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+const BENFORD_LABEL: Record<string, string> = {
+  CLOSE: 'Muy cercano a Benford', ACCEPTABLE: 'Aceptable', SUSPECT: 'Desviación moderada', NON_CONFORMING: 'Desviación alta',
+  INSUFFICIENT_SAMPLE: 'Muestra insuficiente (orientativo)',
+};
+
 @Injectable()
 export class AuditsService {
   private readonly logger = new Logger(AuditsService.name);
@@ -609,7 +614,7 @@ export class AuditsService {
       chi2_statistic: number;
       chi2_pvalue: number;
       mad: number;
-      conformity: 'CLOSE' | 'ACCEPTABLE' | 'SUSPECT' | 'NON_CONFORMING';
+      conformity: 'CLOSE' | 'ACCEPTABLE' | 'SUSPECT' | 'NON_CONFORMING' | 'INSUFFICIENT_SAMPLE';
       risk_score: number;
       digits: Array<{ digit: number; observed_pct: number; expected_pct: number; deviation_pct: number; is_anomalous: boolean }>;
       top_anomalous_amounts: Array<{ code: string; name: string; amount: number }>;
@@ -618,7 +623,7 @@ export class AuditsService {
 
     // La prueba solo señala: el borrador de hallazgo lo crea el auditor si lo decide (createBenfordFinding).
     const now = new Date();
-    const findingId = tb.benfordFindingId ?? null;
+    const findingId = await this.linkedFindingId(tb.benfordFindingId, user.organizationId);
 
     await this.prisma.trialBalance.update({
       where: { id: tbId },
@@ -638,7 +643,14 @@ export class AuditsService {
     if (tb.orgId !== user.organizationId) throw new ForbiddenException();
     await assertAuditVisible(this.prisma, tb.auditId, user); // modo investigación
 
-    const result = tb.benfordResult as unknown as Parameters<AuditsService['buildBenfordFindingPayload']>[1] | null;
+    const result = tb.benfordResult as unknown as
+      (Parameters<AuditsService['buildBenfordFindingPayload']>[1] & { assessment?: unknown }) | null;
+    // Los resultados sin `assessment` son de antes de tratar aparte la muestra pequeña: con menos de 500 montos su clasificación no vale.
+    if (result && !result.assessment && result.valid_records < 500) {
+      throw new BadRequestException(
+        'El análisis Benford guardado es de una versión anterior y usó menos de 500 montos. Vuelva a ejecutarlo antes de crear un hallazgo.',
+      );
+    }
     if (!result || (result.conformity !== 'SUSPECT' && result.conformity !== 'NON_CONFORMING')) {
       throw new BadRequestException('El último análisis Benford no señala desviaciones que justifiquen un hallazgo.');
     }
@@ -707,7 +719,7 @@ export class AuditsService {
         const res = await this.runBenfordOnTrialBalance(tb.id, user);
         tests.push({
           kind: 'BENFORD', target: tb.id, label, status: 'SUCCESS',
-          message: `${res.result.conformity} · score ${res.result.risk_score}/100 · revisa el resultado antes de crear un hallazgo`,
+          message: `${BENFORD_LABEL[res.result.conformity] ?? res.result.conformity} · score ${res.result.risk_score}/100 · revisa el resultado antes de crear un hallazgo`,
           findingId: res.findingId,
           meta: {
             conformity: res.result.conformity,
@@ -858,8 +870,15 @@ export class AuditsService {
     return {
       result:    tb.benfordResult,
       runAt:     tb.benfordRunAt?.toISOString() ?? null,
-      findingId: tb.benfordFindingId,
+      findingId: await this.linkedFindingId(tb.benfordFindingId, user.organizationId),
     };
+  }
+
+  /** El hallazgo vinculado solo si todavía existe en la organización: si lo borraron, el auditor puede crear otro. */
+  private async linkedFindingId(findingId: string | null, organizationId: string): Promise<string | null> {
+    if (!findingId) return null;
+    const finding = await this.prisma.finding.findFirst({ where: { id: findingId, organizationId }, select: { id: true } });
+    return finding?.id ?? null;
   }
 
   private buildBenfordFindingPayload(

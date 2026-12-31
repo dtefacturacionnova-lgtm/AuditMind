@@ -61,13 +61,16 @@ export function evaluateMus(items: MusItem[], interval: number, k: number): MusE
   let certainErrorSum = 0;
   let logicalErrorSum = 0;
   for (const it of items) {
-    if (it.diff === 0 || it.bookValue <= 0) continue;
-    if (it.bookValue >= interval) {
-      certainErrorSum += Math.abs(it.diff);
+    if (it.diff === 0) continue;
+    const encontrado = Math.abs(it.diff);
+    if (it.bookValue <= 0 || it.bookValue >= interval) {
+      // Partida clave (≥ intervalo) o fuera de la población por unidad monetaria (saldo cero o negativo): error conocido, al 100 %.
+      certainErrorSum += encontrado;
     } else {
-      const tainting = Math.min(1, Math.abs(it.diff) / it.bookValue);
+      const tainting = Math.min(1, encontrado / it.bookValue);
       logicalTaintings.push(tainting);
-      logicalErrorSum += tainting * interval;
+      // Nunca se proyecta menos de lo que ya se encontró (una subvaluación puede superar incluso el intervalo).
+      logicalErrorSum += Math.max(tainting * interval, encontrado);
     }
   }
   logicalTaintings.sort((a, b) => b - a);

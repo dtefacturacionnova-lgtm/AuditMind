@@ -88,11 +88,12 @@ describe('PT-NIA530: recálculo', () => {
   });
 });
 
-async function consolidate(papers: any[], materialidad: any = MATERIALIDAD) {
+async function consolidate(papers: any[], materialidad: any = MATERIALIDAD, previa: any[] = []) {
   const saved: Record<string, any> = {};
   const prisma = {
     workingPaper: { findMany: jest.fn().mockResolvedValue(papers) },
     paperSection: {
+      findUnique: jest.fn().mockResolvedValue({ value: previa }),
       update: jest.fn().mockImplementation(({ where, data }) => { saved[where.paperId_sectionKey.sectionKey] = data.value; }),
     },
   };
@@ -100,7 +101,7 @@ async function consolidate(papers: any[], materialidad: any = MATERIALIDAD) {
   return { res, saved };
 }
 
-const nia530 = (filas: any[]) => ({ code: 'M-1', title: 'Muestreo', paperCode: 'PT-NIA530', sections: [{ sectionKey: 'S4', value: { filas } }] });
+const nia530 = (filas: any[]) => ({ code: 'M-1', title: 'Muestreo', paperCode: 'PT-NIA530', sections: [{ sectionKey: 'S4', value: { version: 2, filas } }] });
 const dirigido = (area: string, error: number, accion = 'CERCA_DEL_LIMITE') =>
   ({ area, esMUS: false, esAtributos: false, accion, errorMasProbable: null, erroresEncontrados: error });
 const sust = (...montos: string[]) => ({
@@ -135,12 +136,12 @@ describe('PT-FIN-B08: hoja de diferencias', () => {
   });
 });
 
-async function confirmations(rows: any[]) {
+async function confirmations(rows: any[], previas: any[] = []) {
   let saved: any[] = [];
   const prisma = {
     externalConfirmation: { findMany: jest.fn().mockResolvedValue(rows) },
     paperSection: {
-      findUnique: jest.fn().mockResolvedValue({ value: [] }),
+      findUnique: jest.fn().mockResolvedValue({ value: previas }),
       update: jest.fn().mockImplementation(({ data }) => { saved = data.value; }),
     },
   };
@@ -171,5 +172,144 @@ describe('PT-FIN-C-SUST: confirmaciones externas', () => {
   it('sin respuesta con procedimiento alternativo sigue como antes', async () => {
     const [fila] = await confirmations([conf({ status: 'ALT_PROCEDURE', alternativeProcedure: 'cobros posteriores' })]);
     expect(fila['Descripción de la diferencia']).toMatch(/no respondió/);
+  });
+});
+
+const atributos = (tdt: string, n = '59', universo?: string) => plan('Compras', 'Atributos', {
+  'Muestra planificada (n)': n, 'Tasa de Desviación Tolerable TDT (%)': tdt, 'Nivel de Confianza (%)': '95',
+  ...(universo ? { 'Universo estimado (N)': universo } : {}),
+});
+const pruebas = (n: number, desviaciones = 0) =>
+  Array.from({ length: n }, (_, i) => ({ area: 'Compras', cumple: i < desviaciones ? 'SI' : 'NO' }));
+
+describe('PT-NIA530: muestras bien dimensionadas, proyección y completitud', () => {
+  const musJusto = [{ 'Área': 'Cartera', 'Factor k (según RD)': '3', 'n = k × Universo / ET': '60', 'Intervalo de muestreo (I)': '16666.67' }];
+  const sesenta = Array.from({ length: 60 }, () => item('Cartera', 1_000, 1_000));
+
+  it('MUS sin errores con n = 3 × universo / ME queda verde', async () => {
+    const r = await recalc([plan('Cartera', 'MUS')], musJusto, sesenta);
+    expect(r.area('Cartera')).toMatchObject({ accion: 'NINGUNA', semaforo: 'VERDE' });
+  });
+
+  it('el mismo diseño con un error pide ampliar', async () => {
+    const r = await recalc([plan('Cartera', 'MUS')], musJusto, [...sesenta.slice(1), item('Cartera', 1_000, 900)]);
+    expect(r.area('Cartera').accion).toBe('AMPLIAR_MUESTRA');
+  });
+
+  it.each([['5', 59, undefined], ['5', 46, '200']])('atributos sin desviaciones (tasa %s %%, n %i) queda verde', async (tdt, n, universo) => {
+    const r = await recalc([atributos(tdt, String(n), universo)], [], pruebas(n));
+    expect(r.area('Compras')).toMatchObject({ accion: 'NINGUNA', semaforo: 'VERDE' });
+  });
+
+  it('atributos con una desviación en 59 pide ampliar', async () => {
+    const r = await recalc([atributos('5')], [], pruebas(59, 1));
+    expect(r.area('Compras').accion).toBe('AMPLIAR_MUESTRA');
+  });
+
+  it('muestreo aleatorio: el error se proyecta al universo', async () => {
+    const filas = [...Array.from({ length: 59 }, () => item('Gastos', 1_000, 1_000)), item('Gastos', 6_000, 1_000)];
+    const r = await recalc([plan('Gastos', 'Aleatorio simple', { 'Universo estimado (N)': '1,000,000' })], [], filas);
+    expect(r.area('Gastos').errorMasProbable).toBeCloseTo((5_000 * 1_000_000) / 65_000, 0);
+    expect(r.area('Gastos')).toMatchObject({ proyeccion: 'RAZON', accion: 'PROPONER_AJUSTE' });
+  });
+
+  it('muestreo aleatorio con errores y sin universo en dólares: sin evaluar', async () => {
+    const r = await recalc([plan('Gastos', 'Aleatorio sistemático', { 'Universo estimado (N)': '900' })], [], [item('Gastos', 6_000, 5_000)]);
+    expect(r.area('Gastos')).toMatchObject({ accion: 'SIN_EVALUAR', semaforo: 'GRIS', errorMasProbable: null });
+  });
+
+  it('partidas apenas mayores que el intervalo no completan la muestra por redondeo', async () => {
+    const diseno = [{ 'Área': 'Cartera', 'Factor k (según RD)': '3', 'n = k × Universo / ET': '40', 'Intervalo de muestreo (I)': '10000' }];
+    const r = await recalc([plan('Cartera', 'MUS')], diseno, Array.from({ length: 20 }, () => item('Cartera', 11_000, 11_000)));
+    expect(r.area('Cartera').accion).toBe('MUESTRA_INCOMPLETA');
+  });
+
+  it('«100%» en la muestra planificada no es 100 partidas', async () => {
+    const r = await recalc([plan('Gastos', '100%', { 'Muestra planificada (n)': '100%' })], [], [item('Gastos', 500, 500)]);
+    expect(r.area('Gastos').accion).toBe('NINGUNA');
+  });
+});
+
+describe('PT-FIN-B08: cuándo no puede ser verde y qué no se suma', () => {
+  const VERDE = 'VERDE_OPINION_SIN_SALVEDADES';
+
+  it('con muestreo incompleto queda sin concluir', async () => {
+    const { res, saved } = await consolidate([nia530([dirigido('Cartera', 0, 'MUESTRA_INCOMPLETA')])]);
+    expect(saved.S3).toBe('GRIS_SIN_CONCLUIR');
+    expect(res.message).toMatch(/Pendiente antes de concluir.*muestra incompleta/);
+  });
+
+  it('sin papeles de ejecución o sin evaluación de muestreo tampoco es verde', async () => {
+    expect((await consolidate([])).saved.S3).toBe('GRIS_SIN_CONCLUIR');
+    const sinEvaluar = { code: 'M-1', title: 'Muestreo', paperCode: 'PT-NIA530', sections: [] };
+    expect((await consolidate([sinEvaluar])).saved.S3).toBe('GRIS_SIN_CONCLUIR');
+  });
+
+  it('con todo evaluado y sin diferencias es verde', async () => {
+    expect((await consolidate([sust(), nia530([dirigido('A', 0, 'NINGUNA')])])).saved.S3).toBe(VERDE);
+  });
+
+  it('muchos errores pequeños que juntos alcanzan la UAE se acumulan', async () => {
+    const { res, saved } = await consolidate([nia530(Array.from({ length: 30 }, (_, i) => dirigido(`A${i}`, 4_000, 'NINGUNA')))]);
+    expect(res.grandTotal).toBe(120_000);
+    expect(saved.S3).toBe('ROJO_SALVEDAD_O_ADVERSA');
+  });
+
+  it('una UAE mal digitada no descarta errores', async () => {
+    const { res } = await consolidate([nia530([dirigido('A', 60_000, 'PROPONER_AJUSTE')])], { mg: 83_333, me: 50_000, uae: 70_000 });
+    expect(res.grandTotal).toBe(60_000);
+    expect(res.message).toMatch(/UAE de PT-A4 no es menor/);
+  });
+
+  it('el error conocido que ya está en la sustantiva no se suma dos veces', async () => {
+    const sustantiva = { code: 'C-1', title: 'Cartera', paperCode: 'PT-FIN-C-SUST',
+      sections: [{ sectionKey: 'S1', value: [{ 'Área/Cuenta': 'Cartera', 'Diferencia ($)': '45,000.00' }] }] };
+    const muestreo = nia530([{ area: 'Cartera', accion: 'PROPONER_AJUSTE', errorMasProbable: 50_000, proyeccion: 'MUS', erroresEncontrados: 45_000 }]);
+    muestreo.sections.push({ sectionKey: 'S5', value: [item('Cartera', 100_000, 55_000)] } as any);
+    const { res } = await consolidate([muestreo, sustantiva]);
+    expect(res.grandTotal).toBe(50_000);
+    expect(res.semaforo).toBe('AMARILLO_EVALUAR_SALVEDAD');
+  });
+
+  it('lo marcado «Corregido» no se suma y la marca se conserva al volver a consolidar', async () => {
+    const primera = await consolidate([sust('90,000.00')]);
+    expect(primera.saved.S3).toBe('ROJO_SALVEDAD_O_ADVERSA');
+    const marcada = primera.saved.S1.map((r: any) => ({ ...r, Estado: 'Corregido' }));
+    const segunda = await consolidate([sust('90,000.00')], MATERIALIDAD, marcada);
+    expect(segunda.saved.S1[0].Estado).toBe('Corregido');
+    expect(segunda.res.grandTotal).toBe(0);
+    const noCorregida = await consolidate([sust('90,000.00')], MATERIALIDAD, [{ ...marcada[0], Estado: 'No corregido' }]);
+    expect(noCorregida.res.grandTotal).toBe(90_000);
+  });
+
+  it('las partes relacionadas se muestran pero no se suman, y si superan MG queda pendiente revelar', async () => {
+    const nia550 = { code: 'C-13', title: 'Partes', paperCode: 'PT-NIA550',
+      sections: [{ sectionKey: 'S5', value: [{ 'Parte Relacionada / Transacción': 'Préstamo', 'Monto $': '200,000' }] }] };
+    const { res, saved } = await consolidate([nia550]);
+    expect(res.grandTotal).toBe(0);
+    expect(saved.S1[0].Tipo).toBe('Informativo');
+    expect(saved.S3).toBe('GRIS_SIN_CONCLUIR');
+  });
+
+  it('sin materialidad borra el semáforo anterior', async () => {
+    const { saved } = await consolidate([sust('90,000.00')], { mg: null, me: null, uae: null });
+    expect(saved.S3).toBe('GRIS_SIN_CONCLUIR');
+    expect(saved.S2).toEqual([]);
+  });
+});
+
+describe('PT-FIN-C-SUST: respuestas sin saldo y marcas del auditor', () => {
+  it.each(['RECEIVED', 'ALT_PROCEDURE'])('respondida sin monto (%s) no desaparece', async status => {
+    const [fila] = await confirmations([conf({ status, responseReceivedAt: new Date() })]);
+    expect(fila['Descripción de la diferencia']).toMatch(/sin indicar saldo/);
+    expect(fila._pendiente).toBe(true);
+  });
+
+  it('conserva la naturaleza y el AJE que puso el auditor si la diferencia no cambió', async () => {
+    const previa = { _origen: 'CONFIRMACION_EXTERNA', _confirmationId: 'c1', 'Diferencia ($)': '40000.00',
+      'Proponer AJE (Sí/No/Pendiente)': 'Explicada' };
+    const [fila] = await confirmations([conf({ ...respondida, status: 'RECONCILED' })], [previa]);
+    expect(fila['Proponer AJE (Sí/No/Pendiente)']).toBe('Explicada');
+    expect(fila['Descripción de la diferencia']).toMatch(/conciliada por el auditor/);
   });
 });

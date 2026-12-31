@@ -137,7 +137,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
       { nombre: 'Montos Más Atípicos', descripcion: 'Lista los montos individuales que más contribuyen a la desviación general — punto de partida para la revisión manual.' },
     ],
     limitaciones:
-      'Admite desde 50 montos, pero con menos de 500 el resultado es solo orientativo (no se clasifica por la escala MAD); y funciona mejor sobre conjuntos de datos "naturales" (montos que emergen de transacciones reales, no de rangos artificialmente acotados — ej. precios fijos de catálogo violan Benford sin que haya fraude). Un resultado "No Conforme" señala dónde mirar, no confirma manipulación.',
+      'Admite desde 50 montos, pero con menos de 500 el resultado es solo orientativo (no se clasifica por la escala MAD y, si no hay desviación significativa, queda como «Muestra insuficiente»); y funciona mejor sobre conjuntos de datos "naturales" (montos que emergen de transacciones reales, no de rangos artificialmente acotados — ej. precios fijos de catálogo violan Benford sin que haya fraude). Un resultado "No Conforme" señala dónde mirar, no confirma manipulación.',
     estructuraMinima: {
       campos: [
         { nombre: 'Una columna numérica de montos (el auditor la selecciona tras subir el archivo)', requerido: true, tipo: 'numérico' },

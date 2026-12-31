@@ -14,6 +14,7 @@ import {
   Image as ImageIcon, ArrowLeft, Calculator, Combine,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { LoadError } from '@/components/LoadError';
 import {
   useWorkingPaper, useUpdateWorkingPaper, useUpdateWpStatus,
   useAddTickMark, useRemoveTickMark, useAddWpComment, useResolveWpComment,
@@ -906,7 +907,7 @@ function cosoToS7(m: string): string {
 
 export default function WpDetailPage() {
   const params = useParams<{ id: string }>();
-  const { data: wp, isLoading } = useWorkingPaper(params.id);
+  const { data: wp, isLoading, error: cargaError, refetch } = useWorkingPaper(params.id);
   // Los papeles de entrevista (PT-ENTREV, tipo entrevista, B-INT-*) comparten una sola ayuda: la del acta firmada
   useSetPaperHelpContext(wp && isInterviewPaper(wp) ? INTERVIEW_HELP_KEY : (wp?.paperCode ?? wp?.code));
 
@@ -1140,6 +1141,15 @@ export default function WpDetailPage() {
     await addComment.mutateAsync(commentText.trim());
     setComment('');
   };
+
+  if (cargaError && !wp) {
+    return (
+      <div className="flex flex-col h-full">
+        <Header breadcrumbs={[{ label: 'Papeles de Trabajo', href: '/dashboard/working-papers' }, { label: '...' }]} />
+        <div className="p-6"><LoadError error={cargaError} onRetry={() => void refetch()} /></div>
+      </div>
+    );
+  }
 
   if (isLoading || !wp) {
     return (

@@ -7,6 +7,7 @@ import {
   LayoutGrid, Building2, PieChart, Percent, DollarSign, ShieldCheck,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { LoadError } from '@/components/LoadError';
 import {
   useCommitteeDashboard, useCommitteePeriods, usePublishCommitteeSnapshot,
   type PeriodType, type EngagementState, type PlanExecutionItem, type ControlInternoGlobal,
@@ -232,7 +233,7 @@ export default function CommitteePage() {
   const [periodKey, setPeriodKey] = useState<string | undefined>(undefined);
 
   const { data: periods } = useCommitteePeriods(periodType);
-  const { data, isLoading } = useCommitteeDashboard(periodType, periodKey);
+  const { data, isLoading, error, refetch } = useCommitteeDashboard(periodType, periodKey);
   const publishSnapshot = usePublishCommitteeSnapshot();
 
   function changePeriodType(pt: PeriodType) {
@@ -248,6 +249,15 @@ export default function CommitteePage() {
     );
     if (!ok) return;
     await publishSnapshot.mutateAsync({ periodType, period: data.period.key });
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col h-full">
+        <Header title="Comité de Auditoría" />
+        <div className="p-6"><LoadError error={error} onRetry={() => void refetch()} /></div>
+      </div>
+    );
   }
 
   if (isLoading || !data) {

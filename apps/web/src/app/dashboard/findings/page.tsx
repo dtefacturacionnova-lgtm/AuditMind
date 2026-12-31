@@ -7,6 +7,7 @@ import {
   TrendingUp, Clock, CheckCircle2, XCircle, BarChart2, Plus,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { LoadError } from '@/components/LoadError';
 import {
   useFindingsForOrg, SEVERITY_CONFIG, STATUS_CONFIG, qualityScoreColor,
   type FindingSeverity, type FindingStatus,
@@ -59,7 +60,7 @@ export default function FindingsPage() {
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(searchTerm, 300);
 
-  const { data, isLoading } = useFindingsForOrg({
+  const { data, isLoading, error, refetch } = useFindingsForOrg({
     severity: severityFilter || undefined,
     status: statusFilter || undefined,
     page,
@@ -199,6 +200,8 @@ export default function FindingsPage() {
                 </div>
               ))}
             </div>
+          ) : error ? (
+            <LoadError error={error} onRetry={() => void refetch()} />
           ) : filtered.length === 0 ? (
             <div className="py-16 text-center">
               <AlertTriangle className="w-10 h-10 text-gray-300 mx-auto mb-3" />

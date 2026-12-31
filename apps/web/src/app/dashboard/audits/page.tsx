@@ -9,6 +9,7 @@ import {
   FileArchive,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { LoadError } from '@/components/LoadError';
 import { useAudits } from '@/hooks/useAudits';
 import { formatDate } from '@/lib/utils';
 import {
@@ -92,7 +93,7 @@ export default function AuditsPage() {
     setPage(1);
   }
 
-  const { data, isLoading } = useAudits({ search, status, type, subtype, page });
+  const { data, isLoading, error, refetch } = useAudits({ search, status, type, subtype, page });
 
   // ── KPI counts ──────────────────────────────────────────────────────────────
   const allAudits  = data?.data ?? [];
@@ -251,6 +252,8 @@ export default function AuditsPage() {
             [...Array(4)].map((_, i) => (
               <div key={i} className="h-24 rounded-2xl bg-white border border-gray-200 animate-pulse shadow-sm" />
             ))
+          ) : error ? (
+            <LoadError error={error} onRetry={() => void refetch()} />
           ) : allAudits.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 bg-white rounded-2xl border border-gray-200 shadow-sm text-center">
               <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center mb-4">

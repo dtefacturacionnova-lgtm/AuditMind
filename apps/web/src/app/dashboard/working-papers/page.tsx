@@ -9,6 +9,7 @@ import {
   CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { LoadError } from '@/components/LoadError';
 import {
   useWorkingPapersForOrg, useCreateWorkingPaper,
   WP_STATUS_CONFIG, WP_TYPE_CONFIG, INDEX_SECTIONS,
@@ -178,7 +179,7 @@ export default function WorkingPapersPage() {
   const [page, setPage]           = useState(1);
   const [showCreate, setCreate]   = useState(false);
 
-  const { data, isLoading } = useWorkingPapersForOrg({
+  const { data, isLoading, error, refetch } = useWorkingPapersForOrg({
     status: statusFilter || undefined,
     page,
     limit: 50,
@@ -275,6 +276,8 @@ export default function WorkingPapersPage() {
               <div key={i} className="h-14 bg-white border border-gray-200 rounded-xl animate-pulse" />
             ))}
           </div>
+        ) : error ? (
+          <LoadError error={error} onRetry={() => void refetch()} />
         ) : presentKeys.length === 0 ? (
           <div className="py-20 text-center bg-white rounded-xl border border-gray-200">
             <FileText className="w-12 h-12 text-gray-200 mx-auto mb-4" />

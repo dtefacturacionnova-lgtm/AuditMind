@@ -227,3 +227,38 @@ describe('columnas de saldo en formatos comunes', () => {
     expect(r.avisos.join(' ')).toMatch(/no coincide con la suma/);
   });
 });
+
+describe('columnas con año y nombres de saldo final', () => {
+  const uno = (texto: string) => parseCSVWithReport(texto);
+
+  it.each(['Saldo', 'Año', 'Periodo'])('«%s 2025 | %s 2024» no toma 2025 como año anterior', palabra => {
+    const r = uno(`Cuenta,Nombre,${palabra} 2025,${palabra} 2024\n1101,Caja,300,100`);
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 300, saldo_anterior: 100 });
+  });
+
+  it('«Saldo final 2024 | Saldo final 2025» ordena por año', () => {
+    const r = uno('Cuenta,Saldo final 2024,Saldo final 2025\n1101,100,300');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 300, saldo_anterior: 100 });
+  });
+
+  it.each(['Nuevo Saldo', 'Saldo cierre', 'Saldo Act.', 'Saldo a la fecha'])('«%s» es el saldo, no el movimiento', columna => {
+    const r = uno(`Cuenta,Saldo Anterior,Débitos,Créditos,${columna}\n1101,100,50,20,130`);
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 130, saldo_anterior: 100 });
+  });
+
+  it('un saldo con nombre no reconocido se avisa', () => {
+    const r = uno('Cuenta,Saldo Anterior,Débitos,Créditos,Saldo a la fecha\n1101,100,50,20,130');
+    expect(r.avisos.join(' ')).toMatch(/confirma que sea el saldo/);
+  });
+
+  it('una columna de variación con año no es el año anterior', () => {
+    const r = uno('Cuenta,Variación 2025,Saldo al 31/12/2025,Saldo al 31/12/2024\n1101,200,300,100');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 300, saldo_anterior: 100 });
+  });
+
+  it('sin saldo final avisa que Debe − Haber puede ser solo el movimiento', () => {
+    const r = uno('Cuenta,Saldo anterior,Debe,Haber\n1101,100,50,20');
+    expect(r.valid[0].saldo_actual).toBe(30);
+    expect(r.avisos.join(' ')).toMatch(/solo el movimiento/);
+  });
+});

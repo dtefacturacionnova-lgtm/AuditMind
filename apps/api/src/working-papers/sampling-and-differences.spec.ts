@@ -313,3 +313,82 @@ describe('PT-FIN-C-SUST: respuestas sin saldo y marcas del auditor', () => {
     expect(fila['Descripción de la diferencia']).toMatch(/conciliada por el auditor/);
   });
 });
+
+describe('hallazgos de la tercera revisión', () => {
+  const sustEstado = (estado: string) => ({
+    code: 'C-1', title: 'Sustantiva', paperCode: 'PT-FIN-C-SUST',
+    sections: [{ sectionKey: 'S1', value: [{ 'Diferencia ($)': '90,000.00', 'Proponer AJE (Sí/No/Pendiente)': estado }] }],
+  });
+
+  it.each(['Corregido parcialmente', 'Corregido: No', 'Registrado parcialmente', 'Ajustado en 10%',
+    'Registrada como diferencia no ajustada'])('«%s» sigue sumando', async estado => {
+    const { res, saved } = await consolidate([sustEstado(estado)]);
+    expect(res.grandTotal).toBe(90_000);
+    expect(saved.S3).toBe('ROJO_SALVEDAD_O_ADVERSA');
+  });
+
+  it.each(['Corregido', 'Explicada.', 'Ajustado por el cliente', 'No es una incorrección'])('«%s» no suma', async estado => {
+    const { res } = await consolidate([sustEstado(estado)]);
+    expect(res.grandTotal).toBe(0);
+  });
+
+  it('sin UAE o con UAE mal digitada no hay verde', async () => {
+    const sinUae = await consolidate([sust('82,000.00')], { mg: 83_333, me: null, uae: null });
+    expect(sinUae.saved.S3).toBe('GRIS_SIN_CONCLUIR');
+    const malDigitada = await consolidate([sust('60,000.00')], { mg: 83_333, me: 50_000, uae: 70_000 });
+    expect(malDigitada.saved.S3).toBe('AMARILLO_EVALUAR_SALVEDAD');
+    const chica = await consolidate([sust('1,000.00')], { mg: 83_333, me: 50_000, uae: 70_000 });
+    expect(chica.saved.S3).toBe('GRIS_SIN_CONCLUIR');
+  });
+
+  it('si la materialidad cambió después de evaluar el muestreo no hay verde', async () => {
+    const muestreo = { code: 'M-1', title: 'Muestreo', paperCode: 'PT-NIA530',
+      sections: [{ sectionKey: 'S4', value: { version: 2, mg: 200_000, me: 150_000, uae: 5_000, filas: [] } }] };
+    const { res, saved } = await consolidate([muestreo]);
+    expect(saved.S3).toBe('GRIS_SIN_CONCLUIR');
+    expect(res.message).toMatch(/materialidad cambió/);
+  });
+
+  it('si cambió el diseño (S3) después de evaluar no hay verde', async () => {
+    const muestreo = nia530([]);
+    Object.assign(muestreo.sections[0].value, { calculadoEn: '2026-01-01T00:00:00Z' });
+    muestreo.sections.push({ sectionKey: 'S3', value: [], updatedAt: new Date('2026-02-01T00:00:00Z') } as any);
+    const { res } = await consolidate([muestreo]);
+    expect(res.message).toMatch(/cambios en el diseño o la selección/);
+  });
+
+  it('una fila que perdió sus marcas al editarse no se duplica', async () => {
+    const editada = { 'Área/Cuenta': '', 'Diferencia ($)': '40000.00', 'Proponer AJE (Sí/No/Pendiente)': 'Explicada' };
+    const [primera] = await confirmations([conf({ ...respondida, status: 'RECONCILED' })]);
+    editada['Área/Cuenta'] = primera['Área/Cuenta'] as string;
+    const filas = await confirmations([conf({ ...respondida, status: 'RECONCILED' })], [editada]);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]['Proponer AJE (Sí/No/Pendiente)']).toBe('Explicada');
+  });
+});
+
+describe('muestreo: cobertura MUS y universo del muestreo aleatorio', () => {
+  const diseno41 = [{ 'Área': 'Cartera', 'Factor k (según RD)': '3', 'n = k × Universo / ET': '41', 'Intervalo de muestreo (I)': '10000' }];
+
+  it('partidas de 1.5 intervalos que pudieron salir dos veces no deja la muestra incompleta, pero se avisa', async () => {
+    const s5 = [...Array.from({ length: 37 }, () => item('Cartera', 5_000, 5_000)), item('Cartera', 15_000, 15_000), item('Cartera', 15_000, 15_000)];
+    const r = await recalc([plan('Cartera', 'MUS')], diseno41, s5);
+    expect(r.area('Cartera').accion).not.toBe('MUESTRA_INCOMPLETA');
+    expect(r.area('Cartera').nota).toMatch(/salieron más de una vez/);
+  });
+
+  const azar = (universo: string) => recalc(
+    [plan('Compras', 'Aleatorio simple', { 'Universo estimado (N)': universo })], [],
+    [item('Compras', 65_000, 64_900)],
+  );
+
+  it.each(['1,000,000 (1,200 facturas)', '80,000 facturas'])('universo «%s» no se usa para proyectar', async universo => {
+    const r = await azar(universo);
+    expect(r.area('Compras')).toMatchObject({ accion: 'SIN_EVALUAR', errorMasProbable: null });
+  });
+
+  it('universo escrito como importe sí proyecta', async () => {
+    const r = await azar('$1,000,000.00');
+    expect(r.area('Compras').errorMasProbable).toBeCloseTo(1538.46, 1);
+  });
+});

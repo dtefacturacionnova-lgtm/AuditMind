@@ -17,7 +17,11 @@ import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
 
 /** Lo que el auditor escribe en «Estado» para sacar una diferencia de la suma. «No corregido» o «Pendiente de registrar» no cuentan. */
-const DIFERENCIA_CERRADA = /^\s*(corregid[oa]|registrad[oa]|ajustad[oa]|explicad[oa]|no es (una )?incorrecci[oó]n)/i;
+// La frase completa tiene que decirlo: «Corregido parcialmente» o «Corregido: No» siguen sumando.
+const DIFERENCIA_CERRADA =
+  /^\s*(corregid[oa]|registrad[oa]|ajustad[oa]|explicad[oa]|no es (una )?incorrecci[oó]n)(\s+(totalmente|en su totalidad|por el cliente))?\s*\.?\s*$/i;
+/** Empieza como cerrada pero no lo dice completo: se avisa que se sigue sumando. */
+const PARECE_CERRADA = /^\s*(corregid|registrad|ajustad|explicad)/i;
 /** Resultados de muestreo con los que todavía no se puede concluir. */
 const PENDIENTE_LABEL: Record<string, string> = {
   MUESTRA_INCOMPLETA: 'muestra incompleta',
@@ -1202,7 +1206,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     const execPapers = await this.prisma.workingPaper.findMany({
       where:   { auditId: wp.auditId, paperCode: { in: ['PT-FIN-C-SUST', 'PT-NIA530', ...GENERIC_SOURCES.map(s => s.paperCode)] } },
-      include: { sections: { where: { sectionKey: { in: ['S1', 'S2', 'S4', 'S5'] } } } },
+      include: { sections: { where: { sectionKey: { in: ['S1', 'S2', 'S3', 'S4', 'S5'] } } } },
     });
     // Primero las sustantivas: lo ya registrado allí no se vuelve a sumar desde el muestreo.
     execPapers.sort((a, b) => Number(b.paperCode === 'PT-FIN-C-SUST') - Number(a.paperCode === 'PT-FIN-C-SUST'));
@@ -1231,7 +1235,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         const rows = asRows(p.sections.find(s => s.sectionKey === 'S1')?.value);
         for (const r of rows) {
           const diferencia = asNumber(r['Diferencia ($)'] ?? r['Diferencia']);
-          if (r['_pendiente'] && !diferencia && !DIFERENCIA_CERRADA.test(norm(r['Proponer AJE (Sí/No/Pendiente)']))) {
+          if (norm(r['_pendiente']) === 'true' && !diferencia && !DIFERENCIA_CERRADA.test(norm(r['Proponer AJE (Sí/No/Pendiente)']))) {
             pendientes.push(`${origen}: ${norm(r['Área/Cuenta'])} sin evaluar (confirmación sin saldo o sin respuesta)`);
           }
           if (!diferencia) continue; // sin diferencia real, no acumular ruido
@@ -1267,9 +1271,14 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           continue;
         }
         const calculadoEn = new Date(norm(s4Val['calculadoEn'])).getTime();
+        const diseñoCambiado = p.sections.some(s => ['S2', 'S3', 'S5'].includes(s.sectionKey)
+          && s.updatedAt != null && s.updatedAt.getTime() > calculadoEn);
+        const materialidadCambiada = ([['mg', mg], ['me', me], ['uae', uae]] as const)
+          .some(([campo, actual]) => campo in s4Val && (s4Val[campo] ?? null) !== actual);
         if (Number(s4Val['version'] ?? 1) < 2) pendientes.push(`${origen}: la evaluación usa la fórmula anterior; recalcúlala`);
-        else if (s4!.isStale || (s5?.updatedAt && s5.updatedAt.getTime() > calculadoEn)) {
-          pendientes.push(`${origen}: hay cambios en la selección después de evaluar; recalcula`);
+        else if (materialidadCambiada) pendientes.push(`${origen}: la materialidad cambió después de evaluar; recalcula`);
+        else if (s4!.isStale || diseñoCambiado) {
+          pendientes.push(`${origen}: hay cambios en el diseño o la selección después de evaluar; recalcula`);
         }
         const registro = asRows(s5?.value);
 
@@ -1406,13 +1415,17 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     if (triviales.length > 0 && !trivialesAcumulados) {
       avisos.push(`${triviales.length} área(s) de muestreo quedaron por debajo de la UAE y no se acumularon.`);
     }
-    if (uaeInvalida) avisos.push('La UAE de PT-A4 no es menor que la materialidad de ejecución: revísala.');
     if (repetido > 0) avisos.push(`$${repetido.toFixed(2)} ya estaban en las pruebas sustantivas y no se sumaron dos veces.`);
     if (cerradas.length > 0) avisos.push(`${cerradas.length} diferencia(s) corregidas o explicadas ($${total(cerradas).toFixed(2)}) no se suman.`);
     if (informativas.length > 0) {
       avisos.push(`${informativas.length} importe(s) de partes relacionadas o negocio en marcha ($${total(informativas).toFixed(2)}) no son incorrecciones y no se suman.`);
     }
-    if (sumables.length > 0) avisos.push('Si una diferencia ya se corrigió o está explicada, escribe «Corregido» o «Explicada» en Estado y vuelve a consolidar.');
+    const dudosas = sumables.filter(r => PARECE_CERRADA.test(r['Estado']));
+    if (dudosas.length > 0) {
+      avisos.push(`${dudosas.length} diferencia(s) con «Estado» como «${dudosas[0]['Estado']}» se siguen sumando completas. `
+        + 'Si solo se corrigió una parte, deja en el papel de origen el monto que falta.');
+    }
+    if (sumables.length > 0) avisos.push('Si una diferencia ya se corrigió o está explicada, escribe solo «Corregido» o «Explicada» en Estado y vuelve a consolidar.');
     const cola = () => (pendientes.length > 0
       ? ` Pendiente antes de concluir: ${pendientes.slice(0, 6).join('; ')}${pendientes.length > 6 ? ` y ${pendientes.length - 6} más` : ''}.`
       : '') + (avisos.length > 0 ? ` ${avisos.join(' ')}` : '');
@@ -1460,7 +1473,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       'Total Acumulado':          total.toFixed(2),
       'UAE':                      uae != null ? uae.toFixed(2) : 'N/A',
       'Materialidad Global (MG)': mg.toFixed(2),
-      '¿Supera UAE?':             supera(total, uae),
+      '¿Supera UAE?':             supera(total, pisoUae),
       '¿Supera MG?':              supera(total, mg),
       '# Diferencias':            String(count),
     });
@@ -1476,10 +1489,12 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     await guardar('S2', s2Rows);
 
-    // Verde solo si además no queda nada sin concluir.
+    // Verde solo con una UAE válida, por debajo de la materialidad de ejecución y sin nada pendiente.
+    if (uaeInvalida) pendientes.push('la UAE de PT-A4 no es menor que la materialidad de ejecución: revísala');
+    else if (pisoUae == null) pendientes.push('falta la UAE (errores claramente triviales) en PT-A4');
     const semaforo = grandTotal >= mg
       ? 'ROJO_SALVEDAD_O_ADVERSA'
-      : (uae != null && grandTotal >= uae)
+      : (pisoUae != null && grandTotal >= pisoUae) || (me != null && grandTotal >= me)
         ? 'AMARILLO_EVALUAR_SALVEDAD'
         : pendientes.length > 0 ? 'GRIS_SIN_CONCLUIR' : 'VERDE_OPINION_SIN_SALVEDADES';
     await guardar('S3', semaforo);
@@ -1672,7 +1687,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } },
     });
     const existentes = (Array.isArray(s1?.value) ? s1!.value : []) as Array<Record<string, unknown>>;
-    const conservadas = existentes.filter(r => r['_origen'] !== MARCA_ORIGEN);
+    let conservadas = existentes.filter(r => r['_origen'] !== MARCA_ORIGEN);
 
     const nuevas: Array<Record<string, unknown>> = [];
     let seq = conservadas.length;
@@ -1761,7 +1776,16 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     // La naturaleza y el «Proponer AJE» que el auditor ajustó se conservan mientras la diferencia sea la misma.
     for (const fila of nuevas) {
-      const previa = previas.get(fila['_confirmationId']);
+      let previa = previas.get(fila['_confirmationId']);
+      if (!previa) {
+        // Fila que perdió sus marcas al editarse en la grilla (versiones anteriores): se reconoce por área y monto.
+        const huerfana = conservadas.find(r => !r['_origen'] && r['Área/Cuenta'] === fila['Área/Cuenta']
+          && String(r['Diferencia ($)'] ?? '') === String(fila['Diferencia ($)']));
+        if (huerfana) {
+          previa = huerfana;
+          conservadas = conservadas.filter(r => r !== huerfana);
+        }
+      }
       if (!previa || previa['Diferencia ($)'] !== fila['Diferencia ($)']) continue;
       for (const campo of [NATURALEZA, AJE]) if (previa[campo]) fila[campo] = previa[campo];
     }
@@ -2546,6 +2570,17 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     // aplican a áreas de Atributos (pruebas de control, ver más abajo).
     const tipoByArea = new Map<string, string>();
     const universoByArea = new Map<string, number>();
+    const universoImporteByArea = new Map<string, number>();
+    /** El único número del texto («1,200 facturas»); null si no hay ninguno o hay más de uno. */
+    const soloNumero = (v: unknown): number | null => {
+      const cifras = String(v ?? '').match(/\d[\d,]*(\.\d+)?/g);
+      return cifras?.length === 1 ? Number(cifras[0].replace(/,/g, '')) : null;
+    };
+    /** Importe escrito solo: «$1,000,000.00», «US$ 80000». */
+    const soloImporte = (v: unknown): number | null => {
+      const m = String(v ?? '').trim().match(/^(?:US)?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*(?:USD)?$/i);
+      return m ? Number(m[1].replace(/,/g, '') + (m[2] ?? '')) : null;
+    };
     const tdtByArea = new Map<string, number>();
     const clByArea = new Map<string, number>();
     const plannedByArea = new Map<string, number>();
@@ -2565,8 +2600,11 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         // «100%» describe el alcance, no un número de partidas
         const planned = plannedKey && !String(r[plannedKey] ?? '').includes('%') ? asNumber(r[plannedKey]) : null;
         if (planned != null && planned > 0) plannedByArea.set(area, planned);
-        const u = universoKey ? asNumber(r[universoKey]) : null;
+        const u = universoKey ? soloNumero(r[universoKey]) : null;
         if (u != null && u > 0) universoByArea.set(area, u);
+        // Para proyectar por razón el universo debe ser un importe, sin texto: «80,000 facturas» no son $80,000.
+        const importe = universoKey ? soloImporte(r[universoKey]) : null;
+        if (importe != null && importe > 0) universoImporteByArea.set(area, importe);
         const t = tdtKey ? asNumber(r[tdtKey]) : null;
         if (t != null && t > 0) tdtByArea.set(area, t);
         const c = clKey ? asNumber(r[clKey]) : null;
@@ -2788,14 +2826,15 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       // Muestreo aleatorio o sistemático: el error se proyecta por razón a todo el universo (NIA 530.14). La selección dirigida y el
       // examen del 100 % no se proyectan.
       const esAleatorio = !esMUS && /aleatori|sistem/i.test(tipoRaw);
+      const universoImporte = universoImporteByArea.get(area) ?? null;
       const valorExaminado = items.reduce((s, i) => s + Math.abs(i.bookValue), 0);
       let proyeccionImposible = false;
       if (esAleatorio && itemsExaminados > 0) {
         if (erroresEncontrados === 0) errorMasProbable = 0;
-        else if (universoN != null && valorExaminado > 0 && universoN >= valorExaminado) {
-          errorMasProbable = Math.max(erroresEncontrados, (erroresEncontrados * universoN) / valorExaminado);
+        else if (universoImporte != null && valorExaminado > 0 && universoImporte >= valorExaminado) {
+          errorMasProbable = Math.max(erroresEncontrados, (erroresEncontrados * universoImporte) / valorExaminado);
           nota = `Error proyectado por razón: $${erroresEncontrados.toFixed(2)} en $${valorExaminado.toFixed(2)} examinados, `
-            + `sobre un universo de $${universoN.toFixed(2)}.`;
+            + `sobre un universo de $${universoImporte.toFixed(2)}.`;
         } else proyeccionImposible = true;
       }
       const proyeccion: AreaResult['proyeccion'] = canEvaluateMUS ? 'MUS' : esAleatorio && errorMasProbable != null ? 'RAZON' : null;
@@ -2826,16 +2865,25 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         accion = 'CERCA_DEL_LIMITE'; semaforo = 'AMARILLO';
       }
 
-      // En MUS una partida grande recibe varios «aciertos» de la selección: se cuenta el valor que cubre, sin redondear hacia arriba,
-      // y las partidas sin saldo positivo no son unidades de la población.
+      // En MUS una partida mayor que el intervalo recibe varios «aciertos»: en promedio su valor / intervalo, y como máximo ese
+      // número hacia arriba. Se tolera la variación normal de la selección sistemática (tres desviaciones) sin pasar del máximo.
+      // Las partidas sin saldo positivo no son unidades de la población.
       const interval = canEvaluateMUS ? (design!.interval as number) : null;
-      const covered = interval
-        ? items.reduce((s, i) => s + (i.bookValue > 0 ? Math.max(1, i.bookValue / interval) : 0), 0)
-        : items.length;
+      const tamaños = interval
+        ? items.filter(i => i.bookValue > 0).map(i => Math.max(1, i.bookValue / interval))
+        : items.map(() => 1);
+      const coveredSeguro = tamaños.reduce((s, x) => s + x, 0);
+      const maximo = tamaños.reduce((s, x) => s + Math.ceil(x - 1e-9), 0);
+      const desviacion = Math.sqrt(tamaños.reduce((s, x) => s + (x % 1) * (1 - (x % 1)), 0));
+      const covered = Math.min(maximo, Math.ceil(coveredSeguro + 3 * desviacion - 1e-9));
       const planned = (esMUS ? design?.nPlanned : null) ?? plannedByArea.get(area) ?? null;
       const pending = pendingByArea.get(area) ?? 0;
       const incomplete = pending > 0 || (planned != null && Math.ceil(planned) - covered >= 1 - 1e-9);
       const alreadyMaterial = accion === 'PROPONER_AJUSTE' || accion === 'MODIFICAR_OPINION';
+      if (!incomplete && planned != null && Math.ceil(planned) - coveredSeguro >= 1) {
+        nota = [nota, `${itemsExaminados} partidas cubren las ${planned} selecciones solo si las partidas grandes salieron más de una vez: `
+          + 'confírmalo en el registro de la selección.'].filter(Boolean).join(' ');
+      }
 
       if (!alreadyMaterial) {
         if (itemsExaminados === 0) {
@@ -2849,7 +2897,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           nota = 'Falta el intervalo o el factor k del diseño MUS (S3): el error no se puede proyectar.';
         } else if (proyeccionImposible) {
           accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
-          nota = 'Hay errores y no se pueden proyectar: registra en S2 el universo en dólares (no menor que el valor examinado).';
+          nota = 'Hay errores y no se pueden proyectar: en S2 escribe el universo como un importe en dólares, sin texto '
+            + '(no menor que el valor examinado).';
         } else if (incomplete) {
           accion = 'MUESTRA_INCOMPLETA'; semaforo = 'GRIS';
           nota = incompleteNote(itemsExaminados, planned, pending, 0);

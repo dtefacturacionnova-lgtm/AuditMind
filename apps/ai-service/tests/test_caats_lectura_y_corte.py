@@ -30,7 +30,7 @@ from app.services.caats.benford import analyze_benford
 from app.services.caats.bid_rigging_analysis import analyze_bid_rigging
 from app.services.caats.fixed_assets_analysis import analyze_fixed_assets
 from app.services.caats.gl_analysis import analyze_gl
-from app.services.caats.parsing import UNREADABLE, parse_amount, parse_date
+from app.services.caats.parsing import UNREADABLE, adapt_amounts, parse_amount, parse_date
 from app.services.caats.payroll_analysis import analyze_payroll
 from app.services.caats.revenue_cutoff_analysis import analyze_revenue_cutoff
 
@@ -451,3 +451,43 @@ class BenfordLeeLosMontos(unittest.TestCase):
         status, body = _ruta("benford", {"amounts": ["1,234.56"] * 95 + ["sin dato"] * 5})
         self.assertEqual(status, 200, body)
         self.assertTrue(body["partial"])
+
+
+class ColumnasComplementariasYTitulos(unittest.TestCase):
+    @staticmethod
+    def _dos_columnas(a, b):
+        return [{a: "100.00", b: None, "user": "u", "fecha": "05/03/2026"} if i % 3 == 0
+                else {a: None, b: "50.00", "user": "u", "fecha": "05/03/2026"} for i in range(30)]
+
+    def test_depositos_retiros_y_otros_pares_no_bloquean(self):
+        for a, b in (("Depósitos", "Retiros"), ("Ingresos", "Egresos"), ("DR", "CR"), ("MontoDebe", "MontoHaber")):
+            r = analyze_gl(self._dos_columnas(a, b), amount_field=a, user_field="user", date_field="fecha")
+            self.assertEqual(r.total_amount, 1000.0, a)
+            self.assertIn(f"solo cubre «{a}»", _avisos(r))
+
+    def test_una_columna_de_cantidad_no_sirve_de_contraparte(self):
+        filas = [{"amount": "10.00", "cantidad": None}] + [{"amount": None, "cantidad": "3"}] * 9
+        with self.assertRaisesRegex(ValueError, "9 de 10"):
+            analyze_gl(filas)
+
+    def test_las_filas_de_titulo_del_mayor_no_bloquean(self):
+        dato = {"fecha": "05/03/2026", "partida": "1", "cuenta": "1101", "concepto": "venta", "amount": "10.00"}
+        titulo = {"fecha": None, "partida": None, "cuenta": "1101 CAJA GENERAL", "concepto": None, "amount": None}
+        r = analyze_gl([dato] * 30 + [titulo] * 12)
+        self.assertEqual(r.total_amount, 300.0)
+        self.assertIn("títulos o subtotales", _avisos(r))
+        self.assertNotIn("PARCIAL", _avisos(r))
+
+
+class BenfordFormatosDeLaRegion(unittest.TestCase):
+    def test_coma_decimal_y_monedas(self):
+        for montos in (["1.234,56", "2.000,00", "45,10"], ["1234,56", "20,5", "9,99"], ["Q1,234.56", "Q 200.00", "Q45.10"],
+                       ["C$ 1,234.56", "(C$ 200.00)", "C$45.10"], ["1.234,56 €", "200,00 €", "45,10 €"]):
+            status, body = _ruta("benford", {"amounts": montos * 20})
+            self.assertEqual(status, 200, f"{montos}: {body}")
+            self.assertEqual(body["total_records"], 60, montos)
+
+    def test_formato_salvadoreno_no_se_toma_como_coma_decimal(self):
+        valores, aviso = adapt_amounts(["1,234", "2,000.50", "45.10"])
+        self.assertIsNone(aviso)
+        self.assertEqual(valores, ["1,234", "2,000.50", "45.10"])

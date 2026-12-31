@@ -47,6 +47,16 @@ _THREE_DECIMALS = re.compile(r"(?<![\d.,])[1-9]\d{0,2}\.\d{3}(?![\d.,])")
 _DEBIT_NAME = re.compile(r"(?<![a-z])(?:debe|debitos?|debits?|cargos?)(?![a-z])")
 _CREDIT_NAME = re.compile(r"(?<![a-z])(?:haber|creditos?|credits?|abonos?)(?![a-z])")
 
+# Columnas numéricas que no son importes: nunca se toman como «la otra columna» de un monto vacío
+_NOT_AN_AMOUNT = re.compile(r"cuenta|codigo|num|nit|dui|nrc|documento|factura|partida|ref|anio|mes|periodo|cantidad|telefono|"
+                            r"(?<![a-z])(?:id|no)(?![a-z])")
+
+# Para Benford: monedas de la región antes o después del número, y columnas completas escritas con coma decimal
+_CURRENCIES = r"(?:us\$|c\$|rd\$|\$|q\.?|l\.?|₡|€|£|b/\.|usd|eur|gtq|hnl|nio|crc|mxn)"
+_CURRENCY_BEFORE = re.compile(rf"^([(\-+]*)\s*{_CURRENCIES}\s*(?=[\d(\-.])", re.IGNORECASE)
+_CURRENCY_AFTER = re.compile(rf"(?<=[\d)])\s*{_CURRENCIES}(\)?)$", re.IGNORECASE)
+_COMMA_STYLE = re.compile(r"[(\-]?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?[)\-]?")
+
 _MONTHS = {
     name: number
     for number, names in enumerate([
@@ -96,6 +106,55 @@ def _filled_on_opposite_side(df: pd.DataFrame, column: str) -> pd.Series:
         if other != column and not str(other).startswith("_") and pattern.search(name):
             filled |= df[other].map(lambda v: isinstance(parse_amount(v), float) and parse_amount(v) != 0)
     return filled
+
+
+def _plain_name(column: Any) -> str:
+    return unicodedata.normalize("NFD", str(column).lower()).encode("ascii", "ignore").decode()
+
+
+def _has_amount(series: pd.Series) -> pd.Series:
+    return series.map(lambda v: isinstance(parse_amount(v), float) and parse_amount(v) != 0)
+
+
+def _filled_on_counterpart(df: pd.DataFrame, column: str, blank: pd.Series) -> pd.Series:
+    """Filas vacías en `column` que traen el monto en una columna complementaria (Depósitos/Retiros, Ingresos/Egresos, DR/CR…):
+    se reconoce porque la otra está llena casi siempre que esta viene vacía y vacía casi siempre que esta viene llena."""
+    filled = pd.Series(False, index=df.index)
+    here = ~blank & _has_amount(df[column])
+    for other in df.columns:
+        if other == column or str(other).startswith("_") or _NOT_AN_AMOUNT.search(_plain_name(other)):
+            continue
+        amounts = _has_amount(df[other])
+        if amounts[blank].mean() < 0.9 or (here.any() and amounts[here].mean() > 0.1):
+            continue
+        filled |= blank & amounts
+    return filled
+
+
+def _title_rows(df: pd.DataFrame, blank: pd.Series) -> pd.Series:
+    """Filas de título o subtotal de un mayor: sin monto y con muy pocas celdas frente a las filas que sí lo traen."""
+    cells = df[[c for c in df.columns if not str(c).startswith("_")]]
+    filled = cells.apply(lambda row: sum(not _is_missing(v) and not (isinstance(v, str) and not v.strip()) for v in row), axis=1)
+    usual = filled[~blank].median() if (~blank).any() else 0
+    if not usual >= 3:
+        return pd.Series(False, index=df.index)
+    return blank & (filled <= max(1, usual // 2))
+
+
+def adapt_amounts(values: list) -> tuple[list, str | None]:
+    """Quita el símbolo de la moneda y, si toda la columna usa coma decimal («1.234,56»), la convierte. Devuelve el aviso, si hay."""
+    cleaned = []
+    for value in values:
+        if isinstance(value, str):
+            value = _CURRENCY_AFTER.sub(r"\1", _CURRENCY_BEFORE.sub(r"\1", _clean_text(value))).strip()
+        cleaned.append(value)
+    written = [v for v in cleaned if isinstance(v, str) and any(ch.isdigit() for ch in v)]
+    decimals = [v for v in written if re.search(r",\d{1,2}[)\-]?$", v)]
+    if not decimals or not all(_COMMA_STYLE.fullmatch(v) for v in written):
+        return cleaned, None
+    converted = [v.replace(".", "").replace(",", ".") if isinstance(v, str) and _COMMA_STYLE.fullmatch(v) else v for v in cleaned]
+    return converted, (f"La columna está escrita con coma decimal y así se leyó (p. ej. «{decimals[0][:30]}»). "
+                       "Verifíquelo.")
 
 
 def empty_rows(df: pd.DataFrame) -> pd.Series:
@@ -252,11 +311,18 @@ class DataQuality:
         if is_blank.any():
             is_blank &= ~empty_rows(df)
         # Vacío aquí pero con monto en la columna contraria (débito/crédito): es el formato del archivo, no un dato que falte
-        other_side = is_blank & _filled_on_opposite_side(df, column) if is_blank.any() else is_blank
+        # (o en la columna complementaria) es el formato del archivo, no un dato que falte; tampoco las filas de título
+        titles = _title_rows(df, is_blank) if required and is_blank.any() else pd.Series(False, index=df.index)
+        is_blank &= ~titles
+        other_side = is_blank & (_filled_on_opposite_side(df, column) | _filled_on_counterpart(df, column, is_blank)) \
+            if is_blank.any() else is_blank
         missing = int((is_blank & ~other_side).sum()) if required and blanks_count else 0
         if required:
-            self._block_if_too_many(column, kind, raw, parsed, "Use punto para los decimales y coma para los miles (por ejemplo 1,234.56).",
-                                    missing)
+            help_text = ("Si el archivo trae filas de título o subtotales, quítelas; si los montos vienen en otra columna, elíjala."
+                         if missing else "Use punto para los decimales y coma para los miles (por ejemplo 1,234.56).")
+            self._block_if_too_many(column, kind, raw, parsed, help_text, missing)
+        if titles.any():
+            self.add(f"«{column}»: {int(titles.sum())} fila(s) sin {kind} y casi vacías se tomaron como títulos o subtotales.")
 
         three = [str(v).strip() for v, p in zip(raw, parsed) if isinstance(p, float) and has_three_decimals(v)]
         if three:
@@ -273,7 +339,7 @@ class DataQuality:
             treatment = "se tomaron como 0" if blank == 0 else "no se evaluaron con esa columna"
             self.add(f"«{column}»: {empty} registro(s) sin {kind}; {treatment}.")
         if other_side.any() and required:
-            self.add(f"«{column}»: {int(other_side.sum())} de esos registros traen el monto en la columna contraria (débito/crédito); "
+            self.add(f"«{column}»: {int(other_side.sum())} de esos registros traen el monto en otra columna (la contraria); "
                      f"este análisis solo cubre «{column}».")
         if unreadable or (required and blanks_count and is_blank.any()):
             self.mark_partial()

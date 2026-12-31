@@ -10,6 +10,7 @@ import {
   useTbAccounts, type MentionItem,
 } from '@/hooks/useWorkingPaperGraph';
 import { usePbcLinksForRow, useLinkPbcToRow, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
+import { padMatrixRows } from '@/lib/matrix-rows';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -741,16 +742,7 @@ export function MatrixGridPanel({
   }, [sourceSignature]);
 
   function commit(nextRows: MatrixRow[], nextColumns: string[]) {
-    const padded = nextRows.map(r => {
-      const out: MatrixRow = {};
-      for (const c of nextColumns) out[c] = r[c] ?? '';
-      if (enableRowExtras) {
-        for (const k of Object.keys(r)) {
-          if (k.startsWith('_')) out[k] = r[k];
-        }
-      }
-      return out;
-    });
+    const padded = padMatrixRows(nextRows, nextColumns);
     setRows(padded);
     setColumns(nextColumns);
     onChange(padded);

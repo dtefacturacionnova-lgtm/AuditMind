@@ -29,7 +29,7 @@ from typing import Any, Optional
 
 from app.config import settings
 from app.services.auth import verify_internal_key
-from app.services.caats.parsing import PARTIAL_PREFIX, DataQuality
+from app.services.caats.parsing import PARTIAL_PREFIX, DataQuality, adapt_amounts
 from app.services.caats.gl_analysis import analyze_gl
 from app.services.caats.ap_analysis import analyze_ap
 from app.services.caats.payroll_analysis import analyze_payroll
@@ -217,7 +217,10 @@ async def benford_analysis(
     try:
         # Los montos se leen aquí, con las mismas reglas que el resto de análisis: lo ilegible se avisa, no se adivina
         quality = DataQuality()
-        column = pd.DataFrame({"monto": pd.Series(request.amounts, dtype=object)})
+        amounts, note = adapt_amounts(request.amounts)
+        if note:
+            quality.add(note)
+        column = pd.DataFrame({"monto": pd.Series(amounts, dtype=object)})
         values = quality.amounts(column, "monto", required=True)
         result = analyze_benford(
             amounts=values.fillna(0).tolist(),

@@ -47,6 +47,8 @@ import { formatDate, formatRelativeTime } from '@/lib/utils';
 import type { WorkingPaper, TickMarkEntry } from '@/hooks/useWorkingPapers';
 import { useSignOff, usePbcLinks, useLinkPbc, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
 import type { SignOffLevel } from '@/hooks/useWorkingPaperSignOff';
+import { canReopenPaper, isPaperLocked } from '@/lib/paper-lock';
+import { useUser } from '@/hooks/useUser';
 import { useCheckout, useCheckin } from '@/hooks/useCheckout';
 import { useSetPaperHelpContext } from '@/contexts/ContextualHelpContext';
 import { INTERVIEW_HELP_KEY } from '@/lib/contextualHelpContent';
@@ -911,6 +913,9 @@ export default function WpDetailPage() {
   const [activeTab, setActiveTab]     = useState<TabKey>('content');
   const [commentText, setComment]     = useState('');
   const [reviewNotes, setRvNotes]     = useState('');
+  const [reopenReason, setReopenReason] = useState('');
+  const [statusError, setStatusError]   = useState('');
+  const { user } = useUser();
   const [showScriptorium, setScripto]    = useState(false);
   const [showAgentPanel,  setAgentPanel] = useState(false);
   const [reviewAlert,     setReviewAlert] = useState(false);
@@ -942,7 +947,7 @@ export default function WpDetailPage() {
   const checkin  = useCheckin(params.id);
   useEffect(() => {
     if (!wp) return;
-    const locked = wp.status === 'SIGNED_OFF' || wp.status === 'CLOSED' || wp.status === 'ARCHIVED';
+    const locked = isPaperLocked(wp);
     if (locked) return; // no checkout needed for read-only papers
     checkout.mutateAsync().then(result => {
       if (!result.success && result.lockedBy) {
@@ -1036,9 +1041,25 @@ export default function WpDetailPage() {
     }
   }
 
+  const handleReopen = async () => {
+    setStatusError('');
+    try {
+      await updateStatus.mutateAsync({ id: params.id, status: 'RETURNED', reviewNotes: reopenReason.trim() });
+      setReopenReason('');
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'No se pudo reabrir el papel.');
+    }
+  };
+
   const handleStatusChange = async (next: WpStatus) => {
     if (!wp) return;
-    await updateStatus.mutateAsync({ id: params.id, status: next, reviewNotes: reviewNotes || undefined });
+    setStatusError('');
+    try {
+      await updateStatus.mutateAsync({ id: params.id, status: next, reviewNotes: reviewNotes || undefined });
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'No se pudo cambiar el estado del papel.');
+      return;
+    }
     setRvNotes('');
 
     // Level-3: proactive agent review suggestion after DRAFT → IN_REVIEW
@@ -1124,7 +1145,7 @@ export default function WpDetailPage() {
   };
 
   // F6.4 Lockdown — paper cannot be edited when SIGNED_OFF, CLOSED or ARCHIVED
-  const isLocked = wp.status === 'SIGNED_OFF' || wp.status === 'CLOSED' || wp.status === 'ARCHIVED';
+  const isLocked = isPaperLocked(wp);
 
   // Determine which tabs to show
   const isFilePaper = wpKind === 'FILE';
@@ -1325,19 +1346,38 @@ export default function WpDetailPage() {
             </div>
 
             {/* F6.4 Lockdown banner */}
-            {(wp.status === 'SIGNED_OFF' || wp.status === 'CLOSED') && (
+            {isLocked && (
               <div className="mx-5 mb-4 flex items-center gap-2.5 rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5">
                 <Lock className="h-4 w-4 text-slate-500 flex-shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-slate-700">
-                    Papel bloqueado — {wp.status === 'SIGNED_OFF' ? 'Firmado' : 'Cerrado'}
+                    Papel bloqueado — {wp.status === 'CLOSED' || wp.status === 'ARCHIVED' ? 'Cerrado' : 'Firmado'}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Este papel no puede modificarse.
+                    Este papel no admite cambios. Un gerente de auditoría o superior puede reabrirlo.
                     {(wp as any).retentionUntil && (
                       <> Retención hasta: <strong>{formatDate((wp as any).retentionUntil)}</strong>.</>
                     )}
                   </p>
+                  {canReopenPaper(user?.role) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <input
+                        value={reopenReason}
+                        onChange={e => setReopenReason(e.target.value)}
+                        placeholder="Motivo de la reapertura"
+                        aria-label="Motivo de la reapertura"
+                        className="min-w-56 flex-1 text-xs border border-slate-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        onClick={handleReopen}
+                        disabled={!reopenReason.trim() || updateStatus.isPending}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> Reabrir papel
+                      </button>
+                    </div>
+                  )}
+                  {statusError && <p role="alert" className="mt-1 text-xs text-red-700">{statusError}</p>}
                 </div>
               </div>
             )}
@@ -1453,6 +1493,7 @@ export default function WpDetailPage() {
                   {STATUS_RETURN_LABEL[wp.status] ?? 'Devolver'}
                 </button>
               )}
+              {!isLocked && statusError && <span role="alert" className="text-xs text-red-700">{statusError}</span>}
               <span className="ml-auto text-xs text-gray-400">
                 {wp.qualityScore != null ? `Calidad: ${wp.qualityScore}/100` : ''}
               </span>
@@ -1639,7 +1680,7 @@ export default function WpDetailPage() {
 
                   <AddTickMarkForm
                     onAdd={handleAddTickMark}
-                    disabled={addTickMark.isPending || wp.status === 'ARCHIVED'}
+                    disabled={addTickMark.isPending || isLocked}
                   />
                 </div>
 
@@ -1648,7 +1689,7 @@ export default function WpDetailPage() {
                   paperId={params.id}
                   rows={documentEvidence}
                   onChange={newRows => { setDocumentEvidence(newRows); setDirty(true); }}
-                  readOnly={wp.status === 'SIGNED_OFF' || wp.status === 'CLOSED' || wp.status === 'ARCHIVED'}
+                  readOnly={isLocked}
                 />
               </div>
 
@@ -1736,8 +1777,8 @@ export default function WpDetailPage() {
                 paperId={params.id}
                 auditId={wp.auditId}
                 paperCode={wp.paperCode}
-                readonly={wp.status === 'APPROVED'}
-                aiDraftConfig={wp.status !== 'APPROVED' ? aiDraftConfig : undefined}
+                readonly={isLocked}
+                aiDraftConfig={isLocked ? undefined : aiDraftConfig}
                 auditType={(wp.audit as any)?.type ?? ''}
               />
               <PaperProceduresPanel
@@ -1747,7 +1788,7 @@ export default function WpDetailPage() {
                 paperType={wp.type}
                 paperCode={wp.paperCode}
                 procedures={(wp.content as { procedures?: AppliedProcedure[] })?.procedures ?? []}
-                readonly={wp.status === 'APPROVED'}
+                readonly={isLocked}
               />
               <CrossAuditSuggestions auditId={wp.auditId} paperId={params.id} />
             </div>

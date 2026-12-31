@@ -17,6 +17,7 @@ import {
 import {
   ProcStatus, StepStatus, StepConclusion, TestType, AuditNature, AuditTiming,
 } from '@prisma/client';
+import { assertPaperEditable } from '../common/utils/paper-lock.util';
 
 export interface CreateProcedureDto {
   refNumber:      string;
@@ -179,7 +180,8 @@ export class AuditProceduresService {
   }
 
   async createProcedure(sectionId: string, dto: CreateProcedureDto, user: AuthUser) {
-    await this.assertSectionAccess(sectionId, user);
+    const section = await this.assertSectionAccess(sectionId, user);
+    assertPaperEditable(section.paper);
     const count = await this.prisma.auditProcedure.count({ where: { sectionId } });
     return this.prisma.auditProcedure.create({
       data: {
@@ -198,7 +200,7 @@ export class AuditProceduresService {
   }
 
   async updateProcedure(id: string, dto: UpdateProcedureDto, user: AuthUser) {
-    await this.assertProcedureAccess(id, user);
+    assertPaperEditable((await this.assertProcedureAccess(id, user)).section.paper);
     return this.prisma.auditProcedure.update({
       where: { id },
       data:  {
@@ -219,6 +221,7 @@ export class AuditProceduresService {
 
   async deleteProcedure(id: string, user: AuthUser) {
     const proc = await this.assertProcedureAccess(id, user);
+    assertPaperEditable(proc.section.paper);
     // Los archivos de cada paso (y los del procedimiento en el papel) viven en Storage y no se van con la fila: se recogen antes de borrar.
     const steps = await this.prisma.auditStep.findMany({ where: { procedureId: id }, select: { id: true } });
     const deleted = await this.prisma.auditProcedure.delete({ where: { id } });
@@ -279,7 +282,7 @@ export class AuditProceduresService {
   // ─── Steps CRUD ────────────────────────────────────────────────────────────
 
   async createStep(procedureId: string, dto: CreateStepDto, user: AuthUser) {
-    await this.assertProcedureAccess(procedureId, user);
+    assertPaperEditable((await this.assertProcedureAccess(procedureId, user)).section.paper);
     this.assertSignature('performedById', dto.performedById, null, user);
     this.assertSignature('reviewedById', dto.reviewedById, null, user);
     const count = await this.prisma.auditStep.count({ where: { procedureId } });
@@ -319,6 +322,7 @@ export class AuditProceduresService {
 
   async updateStep(id: string, dto: UpdateStepDto, user: AuthUser) {
     const existing = await this.assertStepAccess(id, user);
+    assertPaperEditable(existing.procedure.section.paper);
     this.assertSignature('performedById', dto.performedById, existing.performedById, user);
     this.assertSignature('reviewedById', dto.reviewedById, existing.reviewedById, user);
 
@@ -374,6 +378,7 @@ export class AuditProceduresService {
 
   async deleteStep(id: string, user: AuthUser) {
     const step = await this.assertStepAccess(id, user);
+    assertPaperEditable(step.procedure.section.paper);
     await this.prisma.auditStep.delete({ where: { id } });
     await removeStoragePrefixes(this.supabase, [`procedures/steps/${id}`]); // la evidencia del paso no se va sola con la fila
     await this.syncProcStatus(step.procedureId);
@@ -386,7 +391,7 @@ export class AuditProceduresService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    await this.assertStepAccess(stepId, user);
+    assertPaperEditable((await this.assertStepAccess(stepId, user)).procedure.section.paper);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
 
     const safeName   = file.originalname.replace(/[^\w.\-]/g, '_');
@@ -415,7 +420,7 @@ export class AuditProceduresService {
   }
 
   async deleteEvidence(evidenceId: string, stepId: string, user: AuthUser) {
-    await this.assertStepAccess(stepId, user);
+    assertPaperEditable((await this.assertStepAccess(stepId, user)).procedure.section.paper);
 
     const evidence = await this.prisma.stepEvidence.findUnique({ where: { id: evidenceId } });
     if (!evidence || evidence.stepId !== stepId) throw new NotFoundException('Evidencia no encontrada');
@@ -429,6 +434,7 @@ export class AuditProceduresService {
 
   async suggestAndCreateProcedures(sectionId: string, user: AuthUser) {
     const section = await this.assertSectionAccess(sectionId, user);
+    assertPaperEditable(section.paper);
 
     // Contexto del papel donde está la cuadrícula (paper-ai-context.ts). Antes el programa se armaba solo con el nombre de la sección y con
     // un prompt fijo de auditoría financiera aunque el encargo fuera fiscal, PLD o gubernamental.

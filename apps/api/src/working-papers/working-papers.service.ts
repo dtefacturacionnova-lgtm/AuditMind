@@ -23,6 +23,7 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { PdfToolsService } from '../pdf-tools/pdf-tools.service';
 import { SigningIdentityService } from '../pdf-tools/signing-identity.service';
 import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
+import { assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -259,7 +260,7 @@ export class WorkingPapersService {
     dto: { procedure?: string; title?: string; statement?: string; development?: string; area?: string; niaRef?: string },
     user: AuthUser,
   ) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
@@ -299,7 +300,7 @@ export class WorkingPapersService {
     dto: { title?: string; statement?: string; development?: string; area?: string; niaRef?: string },
     user: AuthUser,
   ) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -327,7 +328,7 @@ export class WorkingPapersService {
   }
 
   async removeProcedure(id: string, procedureId: string, user: AuthUser) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     const procedures: Array<{ id: string }> = Array.isArray(content.procedures) ? content.procedures : [];
@@ -394,7 +395,7 @@ export class WorkingPapersService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    await this.findOne(paperId, user); // access guard
+    await this.findEditable(paperId, user); // access guard
     file = await this.preprocessUploadedFile(file);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
 
@@ -436,7 +437,7 @@ export class WorkingPapersService {
   }
 
   async removeSectionAttachment(paperId: string, sectionKey: string, attachmentId: string, user: AuthUser) {
-    await this.findOne(paperId, user);
+    await this.findEditable(paperId, user);
     const section = await this.prisma.paperSection.findFirst({ where: { paperId, sectionKey } });
     if (!section) throw new NotFoundException('Sección no encontrada');
 
@@ -458,7 +459,7 @@ export class WorkingPapersService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
     file = await this.preprocessUploadedFile(file);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -501,7 +502,7 @@ export class WorkingPapersService {
   }
 
   async removeAttachment(id: string, procedureId: string, attachmentId: string, user: AuthUser) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -527,7 +528,7 @@ export class WorkingPapersService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    const wp = await this.findOne(paperId, user);
+    const wp = await this.findEditable(paperId, user);
     file = await this.preprocessUploadedFile(file);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -576,7 +577,7 @@ export class WorkingPapersService {
     attachmentId: string,
     user: AuthUser,
   ) {
-    const wp = await this.findOne(paperId, user);
+    const wp = await this.findEditable(paperId, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -602,7 +603,7 @@ export class WorkingPapersService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    const wp = await this.findOne(paperId, user);
+    const wp = await this.findEditable(paperId, user);
     file = await this.preprocessUploadedFile(file);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -649,7 +650,7 @@ export class WorkingPapersService {
     attachmentId: string,
     user: AuthUser,
   ) {
-    const wp = await this.findOne(paperId, user);
+    const wp = await this.findEditable(paperId, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -714,7 +715,7 @@ export class WorkingPapersService {
     targetPaperId: string,
     user: AuthUser,
   ) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
 
     const target = await this.prisma.workingPaper.findFirst({
       where:   { id: targetPaperId, auditId: wp.auditId },
@@ -747,7 +748,7 @@ export class WorkingPapersService {
   }
 
   async removeCrossRefFromProcedure(id: string, procedureId: string, targetPaperId: string, user: AuthUser) {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const content = (wp.content ?? {}) as Record<string, any>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -766,20 +767,15 @@ export class WorkingPapersService {
     return { removed: true };
   }
 
-  private LOCKED_STATUSES: WorkingPaperStatus[] = [
-    WorkingPaperStatus.SIGNED_OFF,
-    WorkingPaperStatus.CLOSED,
-    WorkingPaperStatus.ARCHIVED,
-  ];
+  /** findOne + rechazo si el papel está firmado o cerrado. Para toda operación que cambie su contenido. */
+  private async findEditable(id: string, user: AuthUser) {
+    const wp = await this.findOne(id, user);
+    assertPaperEditable(wp);
+    return wp;
+  }
 
   async update(id: string, dto: UpdateWorkingPaperDto, user: AuthUser) {
-    const wp = await this.findOne(id, user);
-    // F6.4 Lockdown: block edits on SIGNED_OFF, CLOSED, ARCHIVED papers
-    if (this.LOCKED_STATUSES.includes(wp.status as WorkingPaperStatus)) {
-      throw new BadRequestException(
-        `El papel "${wp.title}" está bloqueado (estado: ${wp.status}). No se permiten modificaciones.`,
-      );
-    }
+    const wp = await this.findEditable(id, user);
 
     if (dto.reviewerId) {
       await assertInOrg(this.prisma.user, dto.reviewerId, { organizationId: user.organizationId }, 'El revisor');
@@ -835,6 +831,8 @@ export class WorkingPapersService {
   async updateStatus(id: string, dto: UpdateWorkingPaperStatusDto, user: AuthUser) {
     const wp = await this.findOne(id, user);
 
+    const reopening = assertStatusChange(wp, dto.status, user.role, dto.reviewNotes);
+
     if (dto.status === WorkingPaperStatus.APPROVED) {
       const approverRoles: string[] = [UserRole.AUDIT_MANAGER, UserRole.CAE, UserRole.SENIOR_AUDITOR];
       const canApprove = wp.reviewedById === user.id || approverRoles.includes(user.role);
@@ -849,9 +847,18 @@ export class WorkingPapersService {
       await assertEqrCompleted(this.prisma, { id: wp.auditId, requiresEqr: wp.audit.requiresEqr });
     }
 
-    if (dto.reviewNotes) {
+    // La reapertura deja constancia en los comentarios de quién había firmado, porque la firma final se anula.
+    let previousSignature = '';
+    if (reopening && wp.signedOffAt) {
+      const signer = wp.signedOffById
+        ? await this.prisma.user.findFirst({ where: { id: wp.signedOffById, organizationId: user.organizationId }, select: { name: true } })
+        : null;
+      previousSignature = ` (firma final anulada: ${signer?.name ?? 'sin nombre'}, ${wp.signedOffAt.toISOString().slice(0, 10)})`;
+    }
+    const comment = reopening ? `Reapertura del papel${previousSignature}: ${dto.reviewNotes}` : dto.reviewNotes;
+    if (comment) {
       await this.prisma.workingPaperComment.create({
-        data: { paperId: id, authorId: user.id, content: dto.reviewNotes },
+        data: { paperId: id, authorId: user.id, content: comment },
       });
     }
 
@@ -862,7 +869,11 @@ export class WorkingPapersService {
 
     return this.prisma.workingPaper.update({
       where:   { id },
-      data:    { status: dto.status, ...retentionData },
+      data:    {
+        status: dto.status,
+        ...retentionData,
+        ...(reopening && { signedOffById: null, signedOffAt: null, signedOffPdfPath: null }),
+      },
       include: includeFull(user),
     });
   }
@@ -870,10 +881,11 @@ export class WorkingPapersService {
   async remove(id: string, user: AuthUser): Promise<{ deleted: boolean }> {
     const wp = await this.prisma.workingPaper.findFirst({
       where: { id, audit: { organizationId: user.organizationId } },
-      select: { id: true, audit: { select: INVESTIGATION_SELECT } },
+      select: { id: true, status: true, signedOffAt: true, retentionUntil: true, audit: { select: INVESTIGATION_SELECT } },
     });
     if (!wp) throw new NotFoundException('Papel de trabajo no encontrado');
     assertInvestigationAccess(wp.audit, user);
+    assertPaperDeletable(wp);
     // Las actas enviadas a firma (firmadas, rechazadas o revocadas) son evidencia: sin el papel nadie podría verlas.
     const signatureHistory = await this.prisma.signatureRequest.count({
       where: { organizationId: user.organizationId, documentType: SignatureDocumentType.INTERVIEW_RECORD, targetId: id },
@@ -919,7 +931,7 @@ export class WorkingPapersService {
     dto: AddTickMarkEntryDto,
     user: AuthUser,
   ) {
-    await this.findOne(id, user); // access check
+    await this.findEditable(id, user); // access check
 
     return this.prisma.tickMarkEntry.create({
       data: {
@@ -940,6 +952,8 @@ export class WorkingPapersService {
     if (!entry) throw new NotFoundException('Marca de auditoría no encontrada');
     if (entry.paper.audit.organizationId !== user.organizationId) throw new ForbiddenException();
     assertInvestigationAccess(entry.paper.audit, user);
+
+    assertPaperEditable(entry.paper);
 
     await this.prisma.tickMarkEntry.delete({ where: { id: entryId } });
     return { deleted: true };
@@ -989,11 +1003,7 @@ export class WorkingPapersService {
   private readonly CHECKOUT_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
   async checkout(id: string, user: AuthUser) {
-    const wp = await this.findOne(id, user);
-
-    if (this.LOCKED_STATUSES.includes(wp.status as WorkingPaperStatus)) {
-      throw new BadRequestException('El papel está bloqueado y no puede ser editado');
-    }
+    const wp = await this.findEditable(id, user);
 
     const now = new Date();
 
@@ -1334,7 +1344,7 @@ export class WorkingPapersService {
   }
 
   async linkPbc(paperId: string, pbcId: string, user: AuthUser) {
-    const wp = await this.findOne(paperId, user);
+    const wp = await this.findEditable(paperId, user);
     // La solicitud PBC debe ser de la MISMA auditoría que el papel: vincular una de otra (por ejemplo una investigación)
     // y luego listar los vínculos entregaba sus datos y archivos.
     const pbc = await this.prisma.pbcRequest.findFirst({
@@ -1357,6 +1367,8 @@ export class WorkingPapersService {
     if (!link) throw new NotFoundException('Vínculo no encontrado');
     if (link.paper.audit.organizationId !== user.organizationId) throw new ForbiddenException();
     assertInvestigationAccess(link.paper.audit, user);
+
+    assertPaperEditable(link.paper);
 
     await this.prisma.pbcPaperLink.delete({ where: { id: linkId } });
     return { deleted: true };
@@ -1392,7 +1404,7 @@ export class WorkingPapersService {
   }
 
   async linkPbcToRow(paperId: string, sectionKey: string, rowId: string, pbcId: string, user: AuthUser) {
-    const wp = await this.findOne(paperId, user);
+    const wp = await this.findEditable(paperId, user);
     const pbc = await this.prisma.pbcRequest.findFirst({
       where: { id: pbcId, auditId: wp.auditId, audit: { organizationId: user.organizationId } },
     });
@@ -1420,7 +1432,7 @@ export class WorkingPapersService {
    *    asynchronously: calls Gemini, updates sections, marks SYNCED.
    */
   async consolidateMasterPaper(id: string, user: AuthUser, mode: 'overwrite' | 'merge' = 'merge') {
-    const wp = await this.findOne(id, user);
+    const wp = await this.findEditable(id, user);
 
     if (wp.wpKind !== WpKind.MASTER) {
       throw new BadRequestException(

@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UsageService } from '../billing/usage.service';
 import { SyncStatus } from '@prisma/client';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
+import { isPaperLocked } from '../common/utils/paper-lock.util';
 
 // ─── Event payload ────────────────────────────────────────────────────────────
 
@@ -145,6 +146,15 @@ export class PaperConsolidationService {
   async handleConsolidate(event: PaperConsolidateEvent): Promise<void> {
     const { paperId, paperCode, auditId, auditTitle, sourceData, userId, reason, mode = 'merge' } = event;
     this.logger.log(`[Consolidation] Starting: ${paperId} (${paperCode ?? 'no code'}, mode=${mode})`);
+
+    const target = await this.prisma.workingPaper.findUnique({
+      where:  { id: paperId },
+      select: { status: true, signedOffAt: true },
+    });
+    if (target && isPaperLocked(target)) {
+      this.logger.warn(`[Consolidation] ${paperId} está firmado o cerrado: no se modifica.`);
+      return;
+    }
 
     const lsConfig = paperCode ? LEAD_SCHEDULE_CONFIG[paperCode] : null;
 

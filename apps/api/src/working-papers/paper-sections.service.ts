@@ -13,6 +13,7 @@ import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { reliabilityFactor } from './reliability-factor';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
+import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
 
 @Injectable()
 export class PaperSectionsService {
@@ -42,6 +43,13 @@ export class PaperSectionsService {
     return wp;
   }
 
+  /** Acceso + rechazo si el papel está firmado o cerrado. Para toda operación que escriba en él. */
+  private async assertPaperWritable(paperId: string, user: AuthUser) {
+    const wp = await this.assertPaperAccess(paperId, user);
+    assertPaperEditable(wp);
+    return wp;
+  }
+
   // ─── CRUD ────────────────────────────────────────────────────────────────
 
   /**
@@ -54,7 +62,7 @@ export class PaperSectionsService {
    *      in which case the stale text value is cleared so the UI renders correctly.
    */
   async getSections(paperId: string, user: AuthUser) {
-    await this.assertPaperAccess(paperId, user);
+    const locked = isPaperLocked(await this.assertPaperAccess(paperId, user));
 
     const paper = await this.prisma.workingPaper.findUnique({
       where:  { id: paperId },
@@ -72,7 +80,7 @@ export class PaperSectionsService {
 
       // 1 — create missing sections
       const missing = tplSections.filter(t => !existingMap.has(t.sectionKey));
-      if (missing.length > 0) {
+      if (missing.length > 0 && (!locked || existing.length === 0)) {
         await this.prisma.paperSection.createMany({
           data: missing.map(t => ({
             paperId,
@@ -107,7 +115,7 @@ export class PaperSectionsService {
           || e.aiHint       !== (t.aiHint ?? null)
           || e.description  !== (t.description ?? null);
       });
-      for (const t of stale) {
+      for (const t of locked ? [] : stale) {
         const e = existingMap.get(t.sectionKey)!;
         const fieldTypeChanged = e.fieldType !== (t.fieldType as string);
         // Clear the stored value only when moving to an incompatible structural type
@@ -156,7 +164,7 @@ export class PaperSectionsService {
     value:      unknown,
     user:       AuthUser,
   ) {
-    await this.assertPaperAccess(paperId, user);
+    await this.assertPaperWritable(paperId, user);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updated = await this.prisma.paperSection.upsert({
@@ -203,7 +211,7 @@ export class PaperSectionsService {
     templateKey: string,
     user:        AuthUser,
   ) {
-    await this.assertPaperAccess(paperId, user);
+    await this.assertPaperWritable(paperId, user);
 
     const template = PAPER_TEMPLATES[templateKey];
     if (!template) {
@@ -409,7 +417,7 @@ export class PaperSectionsService {
    * lets the auditor pick which parts to apply.
    */
   async runCosoAssess(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     // Audit context
     const audit = await this.prisma.audit.findUnique({
@@ -519,7 +527,7 @@ export class PaperSectionsService {
    * Does NOT change the value. If no stale sections remain, paper-level banner is cleared.
    */
   async confirmSection(paperId: string, sectionKey: string, user: AuthUser) {
-    await this.assertPaperAccess(paperId, user);
+    await this.assertPaperWritable(paperId, user);
 
     const section = await this.prisma.paperSection.findUnique({
       where: { paperId_sectionKey: { paperId, sectionKey } },
@@ -847,6 +855,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     });
 
     let propagated = 0;
+    let lockedSkipped = 0;
     for (const lsPaper of leadSchedulePapers) {
       if (!lsPaper.paperCode) continue;
       const sectionData = byLeadSchedule[lsPaper.paperCode];
@@ -854,6 +863,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
       const s1Section = lsPaper.sections.find(s => s.sectionKey === 'S1');
       if (!s1Section) continue;
+      if (isPaperLocked(lsPaper)) { lockedSkipped++; continue; }
 
       // Escribir la tabla de totales como MATRIX JSON en S1
       const sortedData = [...sectionData].sort((a, b) => a.sub_sumaria.localeCompare(b.sub_sumaria));
@@ -870,7 +880,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     return {
       propagated,
       total:   targetPaperCodes.length,
-      message: `${propagated} de ${targetPaperCodes.length} cédulas sumarias actualizadas`,
+      message: `${propagated} de ${targetPaperCodes.length} cédulas sumarias actualizadas`
+        + (lockedSkipped ? ` (${lockedSkipped} firmadas o cerradas no se tocaron)` : ''),
     };
   }
 
@@ -889,7 +900,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * propagación propia una vez S1 tiene datos reales.
    */
   async propagateFinancialAnalysis(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-FIN-B07') {
       throw new BadRequestException(
@@ -971,7 +982,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * y montos, que deben reflejar siempre la fuente.
    */
   async propagateAjustes(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-FIN-B09') {
       throw new BadRequestException(
@@ -1126,7 +1137,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * viven en S4-S9: AJEs, respuesta del cliente, opinión y narrativa).
    */
   async propagateDiferencias(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-FIN-B08') {
       throw new BadRequestException(
@@ -1354,7 +1365,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * corrida — es un reflejo directo de las pruebas de control ya ejecutadas.
    */
   async propagateControlDeficiencias(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-NIA265') {
       throw new BadRequestException(
@@ -1486,7 +1497,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * se tomó.
    */
   async propagateConfirmaciones(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-FIN-C-SUST') {
       throw new BadRequestException(
@@ -1596,7 +1607,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * texto que ya usa recalculateSamplingEvaluation para agrupar por área.
    */
   async propagateNia530ToMrci(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-MRCI') {
       throw new BadRequestException(
@@ -1711,7 +1722,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * sin tocar las filas que el auditor agregó a mano.
    */
   async propagateSegregacionToMrci(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-MRCI') {
       throw new BadRequestException(
@@ -1820,7 +1831,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * juicio de auditoría sobre PT-A3, no algo que este flujo deba inventar.
    */
   async propagateRiesgosToMrci(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-MRCI') {
       throw new BadRequestException(
@@ -2034,7 +2045,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * algo derivable del solo hecho de estar asignado al equipo.
    */
   async propagateEquipoToMemo(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-MEMO') {
       throw new BadRequestException(
@@ -2115,7 +2126,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * solo los 3 conteos se recalculan, siempre a partir de S1.
    */
   async recalculateCosoComponentAnalysis(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-NIA265') {
       throw new BadRequestException(
@@ -2293,7 +2304,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * compara la suma de diferencias encontradas directamente.
    */
   async recalculateSamplingEvaluation(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
     if (wp.paperCode !== 'PT-NIA530') {
       throw new BadRequestException('Solo el papel PT-NIA530 puede recalcular la evaluación de muestreo');
     }
@@ -2678,7 +2689,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * nunca deben perderse al volver a presionar el botón.
    */
   async seedSubstantiveProcedures(paperId: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-FIN-C-SUST') {
       throw new BadRequestException(
@@ -2756,7 +2767,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
    * nunca pisa Respuesta ni Evidencia que el auditor ya haya llenado.
    */
   async seedCosoQuestions(paperId: string, sectionKey: string, user: AuthUser) {
-    const wp = await this.assertPaperAccess(paperId, user);
+    const wp = await this.assertPaperWritable(paperId, user);
 
     if (wp.paperCode !== 'PT-COSO') {
       throw new BadRequestException(

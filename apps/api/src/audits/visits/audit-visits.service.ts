@@ -12,6 +12,7 @@ import {
   VISIT_AUDIT_TYPES, VISIT_KIND_LABEL, VisitStatusName, balanceWarnings, canChangeVisitStatus, defaultPeriodLabel, isVisitKind, parseDateOnly,
 } from './visit-workflow';
 import { CreateBridgeStepsDto, EnableVisitsDto, ImportVisitBalanceDto, UpdateVisitDto } from './dto/visits.dto';
+import { assertPaperEditable } from '../../common/utils/paper-lock.util';
 
 const BALANCE_SUMMARY = {
   id: true, filename: true, periodLabel: true, importedAt: true, asOfDate: true, totalDebit: true, totalCredit: true, isBalanced: true,
@@ -373,9 +374,10 @@ export class AuditVisitsService {
     const { result } = await this.buildBridgeFor(auditId, undefined, user);
     const section = await this.prisma.paperSection.findFirst({
       where: { id: dto.sectionId, fieldType: 'PROCEDURE_GRID', paper: { auditId, audit: { organizationId: user.organizationId } } },
-      select: { id: true },
+      select: { id: true, paper: { select: { status: true, signedOffAt: true } } },
     });
     if (!section) throw new NotFoundException('La sección de procedimientos no pertenece a este encargo.');
+    assertPaperEditable(section.paper);
 
     const wanted = [...new Set(dto.codes.map((c) => c.trim()).filter((c) => c !== ''))];
     const byCode = new Map(result.rows.map((r) => [r.code, r]));

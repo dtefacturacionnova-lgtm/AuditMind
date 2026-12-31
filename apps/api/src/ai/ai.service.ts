@@ -1,4 +1,4 @@
-import { Injectable, HttpException, HttpStatus, Logger, Optional } from '@nestjs/common';
+import { Injectable, HttpException, BadRequestException, HttpStatus, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { getAgentSystemPrompt } from './agent-prompts';
@@ -16,6 +16,16 @@ interface InvestigacionHallazgo {
   nivel_riesgo: 'bajo' | 'medio' | 'alto';
   justificacion: string;
 }
+
+/**
+ * Valores que pueden formar parte de la ruta hacia el servicio de IA. Llegan de la URL del cliente y la petición lleva la clave interna:
+ * sin esta lista, un valor como `..\rag\ingest\url` se normaliza a otra ruta del servicio.
+ */
+export const CAATS_TYPES: ReadonlySet<string> = new Set([
+  'gl', 'ap', 'payroll', 'benford', 'anomaly', 'sod', 'vendor_master', 'related_parties', 'expenses', 'revenue_cutoff', 'bid_rigging',
+  'ar_aging', 'fixed_assets', 'structuring', 'missing_trader', 'tax_haven', 'dte_validation', 'dte_mh', 'sanctions_screening',
+]);
+export const SAMPLING_METHODS: ReadonlySet<string> = new Set(['mus', 'attribute']);
 
 @Injectable()
 export class AiService {
@@ -678,6 +688,8 @@ export class AiService {
       | 'dte_validation' | 'dte_mh' | 'sanctions_screening',
     payload: unknown,
   ): Promise<unknown> {
+    if (!CAATS_TYPES.has(analysisType)) throw new BadRequestException('Tipo de análisis no válido');
+
     const res = await fetch(`${this.aiServiceUrl}/analytics/${analysisType}`, {
       method: 'POST',
       headers: {
@@ -726,6 +738,8 @@ export class AiService {
     method: 'mus' | 'attribute',
     payload: unknown,
   ): Promise<unknown> {
+    if (!SAMPLING_METHODS.has(method)) throw new BadRequestException('Método de muestreo no válido');
+
     const res = await fetch(`${this.aiServiceUrl}/sampling/calculate/${method}`, {
       method: 'POST',
       headers: {

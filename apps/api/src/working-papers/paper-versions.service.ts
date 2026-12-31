@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { SyncStatus } from '@prisma/client';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT } from '../common/utils/investigation-scope.util';
+import { assertPaperEditable } from '../common/utils/paper-lock.util';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -284,6 +285,7 @@ export class PaperVersionsService {
     user:      AuthUser,
   ) {
     const paper = await this.assertPaperAccess(paperId, user);
+    assertPaperEditable(paper);
 
     const target = await this.prisma.workingPaperVersion.findUnique({
       where: { id: versionId },

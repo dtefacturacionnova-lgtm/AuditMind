@@ -11,6 +11,7 @@ import { AiService } from '../../ai/ai.service';
 import { PaperReferencesService } from '../paper-references.service';
 import { InvestigationGraphService } from '../../investigation-graph/investigation-graph.service';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT } from '../../common/utils/investigation-scope.util';
+import { assertPaperEditable } from '../../common/utils/paper-lock.util';
 
 // Kinds que el pipeline sabe procesar hoy — las 4 fases completas (EVD-15 cierra
 // Fase 4, video corto) + PDF_DOCUMENT (Fase 2a Investigador Forense).
@@ -112,6 +113,7 @@ export class FieldEvidenceService {
     user: AuthUser,
   ) {
     const wp = await this.assertPaperAccess(paperId, user);
+    assertPaperEditable(wp);
 
     if (!dto.kind || !KINDS_SOPORTADOS.includes(dto.kind)) {
       throw new BadRequestException(
@@ -1239,6 +1241,7 @@ export class FieldEvidenceService {
 
   async aceptar(paperId: string, findingId: string, targetSectionKeyOverride: string | undefined, user: AuthUser) {
     const finding = await this.obtenerFindingDelPapel(paperId, findingId, user);
+    assertPaperEditable(await this.assertPaperAccess(paperId, user));
     if (finding.disposition !== 'PENDING') {
       throw new BadRequestException('Este hallazgo ya fue revisado.');
     }
@@ -1313,11 +1316,13 @@ export class FieldEvidenceService {
 
     const hallPaper = await this.prisma.workingPaper.findFirst({
       where:  { auditId: finding.evidence.auditId, paperCode: 'PT-HALL' },
-      select: { id: true },
+      select: { id: true, status: true, signedOffAt: true },
     });
     if (!hallPaper) {
       throw new NotFoundException('El encargo no tiene un papel de Hallazgo (PT-HALL) — no se puede promover.');
     }
+
+    assertPaperEditable(hallPaper);
 
     const s1 = await this.prisma.paperSection.findUnique({
       where: { paperId_sectionKey: { paperId: hallPaper.id, sectionKey: 'S1' } },

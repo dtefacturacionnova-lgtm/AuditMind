@@ -100,6 +100,7 @@ export class AiController {
 
   // ─── CAATs ─────────────────────────────────────────────────────────────────
   @Post('analytics/:type')
+  @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Ejecutar análisis CAATs (gl, ap, payroll, benford, anomaly, sod, vendor_master, related_parties, expenses, revenue_cutoff, bid_rigging, ar_aging, fixed_assets, structuring, missing_trader, tax_haven, dte_validation, dte_mh)' })
   async runCaats(
     @Param('type') type:
@@ -144,6 +145,7 @@ export class AiController {
   }
 
   @Post('parse-file')
+  @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Leer un CSV/Excel subido para CAATs — sin normalizar, columnas tal cual vienen' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
@@ -160,6 +162,7 @@ export class AiController {
 
   // ─── PI.7a — Muestreo estadístico NIA 530 ─────────────────────────────────
   @Post('sampling/calculate/:method')
+  @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Calcular tamaño muestra (mus | attribute)' })
   async calculateSampling(
     @Param('method') method: 'mus' | 'attribute',
@@ -169,6 +172,7 @@ export class AiController {
   }
 
   @Post('sampling/select')
+  @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Seleccionar registros de la muestra (RANDOM | SYSTEMATIC | MUS)' })
   async selectSample(@Body() payload: Record<string, unknown>) {
     return this.aiService.selectSample(payload);

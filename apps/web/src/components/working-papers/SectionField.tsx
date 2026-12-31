@@ -277,12 +277,14 @@ interface EditInputProps {
   value:        unknown;
   onChange:     (v: unknown) => void;
   onBlur:       () => void;
+  /** Guarda un valor elegido con un clic, sin esperar a que el estado local se actualice. */
+  onCommit:     (v: unknown) => void;
   paperId?:     string;
   mentionItems?: MentionItem[];
   onMentionSelect?: (targetPaperId: string, targetSectionKey?: string) => void;
 }
 
-function EditInput({ section, value, onChange, onBlur, mentionItems, onMentionSelect }: EditInputProps) {
+function EditInput({ section, value, onChange, onBlur, onCommit, mentionItems, onMentionSelect }: EditInputProps) {
   const baseInput =
     'w-full text-sm border border-blue-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white';
 
@@ -305,7 +307,7 @@ function EditInput({ section, value, onChange, onBlur, mentionItems, onMentionSe
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => { onChange(true); onBlur(); }}
+            onClick={() => { onChange(true); onCommit(true); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
               value === true
                 ? 'bg-emerald-600 text-white border-emerald-600'
@@ -316,7 +318,7 @@ function EditInput({ section, value, onChange, onBlur, mentionItems, onMentionSe
           </button>
           <button
             type="button"
-            onClick={() => { onChange(false); onBlur(); }}
+            onClick={() => { onChange(false); onCommit(false); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
               value === false
                 ? 'bg-red-500 text-white border-red-500'
@@ -605,6 +607,11 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
     onSave(section.sectionKey, localValue);
   }
 
+  function handleCommit(value: unknown) {
+    setEditing(false);
+    onSave(section.sectionKey, value);
+  }
+
   function handleCancelOverride() {
     setEditing(false);
     setOverride(false);
@@ -750,6 +757,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             value={localValue}
             onChange={setLocal}
             onBlur={handleBlur}
+            onCommit={handleCommit}
             paperId={paperId}
             mentionItems={mentionItems}
             onMentionSelect={(targetPaperId, targetSectionKey) =>

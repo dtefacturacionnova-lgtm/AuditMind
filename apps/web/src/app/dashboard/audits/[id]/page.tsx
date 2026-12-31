@@ -44,6 +44,7 @@ import { WorkingPaperIndexReport }    from '@/components/audits/WorkingPaperInde
 import { DestructiveRestoreModal }    from '@/components/audits/DestructiveRestoreModal';
 import { DeleteAuditModal }           from '@/components/audits/DeleteAuditModal';
 import { ClosedAuditNotice } from '@/components/audits/ClosedAuditNotice';
+import { PendingList } from '@/components/dashboard/PendingList';
 
 // Estado de la auditoría en el semáforo del manual de marca: en revisión = amarillo; cerrada y cancelada = gris; planificación y en progreso, neutros.
 const STATUS_STYLES: Record<string, string> = Object.fromEntries(
@@ -304,6 +305,7 @@ export default function AuditDetailPage() {
         <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
           {/* Armado del expediente: si falló (o sigue en curso) se avisa aquí; con el armado OK no se muestra nada. */}
           <ScaffoldStatusBanner auditId={audit.id} status={audit.scaffoldStatus} error={audit.scaffoldError} canRetry={hasAuditRole(['AUDIT_MANAGER'])} />
+          <PendingList auditId={audit.id} />
           {/* KPI cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <StatCard icon={FileText} label="Papeles de Trabajo" value={audit._count?.workingPapers ?? 0} color="bg-blue-50 text-blue-600" />

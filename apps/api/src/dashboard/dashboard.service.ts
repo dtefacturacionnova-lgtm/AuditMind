@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
+import { findPending } from './pending';
 import { AuditStatus, FindingStatus, PbcRequestStatus, EscalationLevel } from '@prisma/client';
 import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { PBC_AWAITING_CLIENT, PBC_LEGACY_EMPTY_PACKAGE, PBC_OPEN_ITEM_STATUSES } from '../common/utils/pbc-counts.util';
@@ -447,6 +448,10 @@ export class DashboardService {
   }
 
   // ─── VISTA AUDITOR / SENIOR_AUDITOR ─────────────────────────────────────────
+  getPending(user: AuthUser, auditId?: string) {
+    return findPending(this.prisma, user, auditId);
+  }
+
   async getMyWorkload(user: AuthUser) {
     const userId = user.id;
     const orgId  = user.organizationId;

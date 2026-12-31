@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -52,6 +52,13 @@ export class DashboardController {
   @ApiOperation({ summary: 'Dashboard Comité de Auditoría: postura de riesgo, KPIs ejecutivos' })
   getCommitteeDashboard(@CurrentUser() user: AuthUser) {
     return this.service.getCommitteeDashboard(user);
+  }
+
+  @Get('pending')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Qué falta y a quién le toca; con auditId, los pendientes de ese encargo' })
+  getPending(@CurrentUser() user: AuthUser, @Query('auditId') auditId?: string) {
+    return this.service.getPending(user, auditId || undefined);
   }
 
   @Get('my-work')

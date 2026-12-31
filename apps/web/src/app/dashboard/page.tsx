@@ -13,6 +13,7 @@ import {
   useManagerDashboard, useMyWorkload,
 } from '@/hooks/useDashboard';
 import { useUser } from '@/hooks/useUser';
+import { PendingList } from '@/components/dashboard/PendingList';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 import { RiskTag } from '@/components/brand/NcTags';
 import { semToneClass } from '@/lib/brand/semaforo';
@@ -340,6 +341,8 @@ export default function DashboardPage() {
             Consultar a Minerva IA
           </Link>
         </div>
+
+        <PendingList />
 
         {/* KPI Grid — universal */}
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">

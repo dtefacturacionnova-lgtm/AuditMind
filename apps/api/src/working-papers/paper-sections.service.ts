@@ -12,7 +12,7 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { reliabilityFactor } from './reliability-factor';
-import { evaluateMus } from './mus-evaluation';
+import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
 
@@ -1149,8 +1149,10 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const norm = (v: unknown): string => (v == null ? '' : String(v)).trim();
     const asRows = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value : []);
     const asNumber = (v: unknown): number => {
-      const n = parseFloat(String(v ?? '').replace(/[^\d.-]/g, ''));
-      return Number.isFinite(n) ? n : 0;
+      const s = String(v ?? '');
+      const n = parseFloat(s.replace(/[^\d.-]/g, ''));
+      if (!Number.isFinite(n)) return 0;
+      return /^[\s$]*\(.*\)\s*$/.test(s) ? -Math.abs(n) : n; // (1,500.00) es negativo
     };
     const firstOf = (r: Record<string, unknown>, keys: string[]): unknown => {
       for (const k of keys) if (r[k] !== undefined) return r[k];
@@ -1191,8 +1193,11 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       include: { sections: { where: { sectionKey: { in: ['S1', 'S2', 'S4', 'S5'] } } } },
     });
 
+    const { mg, uae } = await this.getMaterialidadByAudit(wp.auditId, user);
+
     const consolidated: ConsolidatedRow[] = [];
     let seq = 0;
+    let bajoUae = 0; // áreas de muestreo con error claramente trivial (no se acumulan)
 
     for (const p of execPapers) {
       const origen = `${norm(p.code)} · ${norm(p.title)}`;
@@ -1222,30 +1227,38 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
       if (p.paperCode === 'PT-NIA530') {
         // Proyección de errores de muestreo (S4, calculada por recalculateSamplingEvaluation).
-        // Solo entran las áreas cuya acción sugerida ya cruzó ME (PROPONER_AJUSTE) o MG
-        // (MODIFICAR_OPINION) — las que solo requieren "ampliar muestra" o están "cerca
-        // del límite" son riesgo de muestreo, no una diferencia real, y no se consolidan.
+        // NIA 450: se acumula todo error proyectado o encontrado que no sea claramente trivial (≥ UAE),
+        // aunque por sí solo no llegue a la materialidad de ejecución: sumados pueden superar MG.
+        // Lo que es riesgo de muestreo (el margen sobre el error) no se acumula.
         const s4Val = p.sections.find(s => s.sectionKey === 'S4')?.value;
         const filas = s4Val && typeof s4Val === 'object' && Array.isArray((s4Val as Record<string, unknown>)['filas'])
           ? (s4Val as { filas: Record<string, unknown>[] }).filas
           : [];
         for (const f of filas) {
           const accion = norm(f['accion']);
-          if (accion !== 'PROPONER_AJUSTE' && accion !== 'MODIFICAR_OPINION') continue;
+          if (f['esAtributos']) continue; // pruebas de control: desviaciones, no montos
           const mle = f['errorMasProbable'];
-          const encontrado = f['erroresEncontrados'];
-          const diferencia = typeof mle === 'number' ? mle : asNumber(encontrado);
+          const proyectado = typeof mle === 'number';
+          const diferencia = proyectado ? mle : asNumber(f['erroresEncontrados']);
           if (!diferencia) continue;
+          if (uae != null && Math.abs(diferencia) < uae) { bajoUae++; continue; }
+          const alcance = accion === 'MODIFICAR_OPINION' ? 'supera MG'
+            : accion === 'PROPONER_AJUSTE' ? 'supera ME'
+            : accion === 'MUESTRA_INCOMPLETA' ? 'muestra incompleta'
+            : accion === 'SIN_EVALUAR' ? 'área sin evaluar'
+            : 'no llega a ME, pero se acumula';
           seq++;
           consolidated.push({
             '#':               String(seq),
             'Papel de Origen': origen,
             'Área/Cuenta':     norm(f['area']),
-            'Descripción':     `Error más probable proyectado por muestreo${f['esMUS'] ? ' (MUS, IC ' + norm(f['nivelConfianzaPct']) + '%)' : ' (no estadístico)'} — ${accion === 'MODIFICAR_OPINION' ? 'supera MG' : 'supera ME'}`,
+            'Descripción':     (proyectado
+              ? `Error más probable proyectado por muestreo (MUS, IC ${norm(f['nivelConfianzaPct'])}%)`
+              : 'Errores encontrados en muestreo no estadístico') + ` — ${alcance}`,
             'Saldo s/Cliente': 'N/A',
             'Saldo s/Auditor': 'N/A',
             'Diferencia $':    diferencia.toFixed(2),
-            'Tipo':            'Proyectada' as Tipo,
+            'Tipo':            (proyectado ? 'Proyectada' : 'Factual') as Tipo,
             'Estado':          'Pendiente',
           });
         }
@@ -1282,14 +1295,16 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     await this.graphService.onSectionUpdated(paperId, 'S1', consolidated);
 
     // ── S2/S3: totales por categoría vs materialidad ──────────────────────
-    const { mg, uae } = await this.getMaterialidadByAudit(wp.auditId, user);
+    const trivialNote = bajoUae > 0
+      ? ` ${bajoUae} área(s) de muestreo quedaron por debajo de la UAE y no se acumularon.`
+      : '';
 
     if (mg == null) {
       return {
         consolidated: consolidated.length,
         sourcePapers: execPapers.length,
         message: `${consolidated.length} diferencia(s) consolidadas desde ${execPapers.length} papel(es) de ejecución. `
-          + 'S2 y S3 no se calcularon: defina la materialidad en A-06 (PT-A4) primero.',
+          + 'S2 y S3 no se calcularon: defina la materialidad en A-06 (PT-A4) primero.' + trivialNote,
       };
     }
 
@@ -1300,10 +1315,12 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     };
     for (const r of consolidated) {
       const b = buckets[r['Tipo'] as Tipo];
-      b.total += asNumber(r['Diferencia $']);
+      b.total += Math.abs(asNumber(r['Diferencia $'])); // sin compensar signos
       b.count++;
     }
     const grandTotal = buckets['Factual'].total + buckets['Por Estimación'].total + buckets['Proyectada'].total;
+    const netTotal = consolidated.reduce((s, r) => s + asNumber(r['Diferencia $']), 0);
+    const largest = consolidated.reduce((m, r) => Math.max(m, Math.abs(asNumber(r['Diferencia $']))), 0);
     const supera = (v: number, threshold: number | null): string =>
       threshold == null ? 'N/A' : (v >= threshold ? 'Sí' : 'No');
     const catRow = (categoria: string, total: number, count: number): ConsolidatedRow => ({
@@ -1321,6 +1338,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       catRow('Por Estimación', buckets['Por Estimación'].total, buckets['Por Estimación'].count),
       catRow('Proyectada', buckets['Proyectada'].total, buckets['Proyectada'].count),
       catRow('Total', grandTotal, consolidated.length),
+      // Informativo: el semáforo usa el total sin compensar (una diferencia a favor no anula otra en contra).
+      { ...catRow('Neto (compensando signos)', Math.abs(netTotal), consolidated.length), 'Total Acumulado': netTotal.toFixed(2) },
     ];
 
     await this.prisma.paperSection.update({
@@ -1346,9 +1365,11 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       consolidated: consolidated.length,
       sourcePapers: execPapers.length,
       grandTotal,
+      netTotal,
       semaforo,
       message: `${consolidated.length} diferencia(s) consolidadas desde ${execPapers.length} papel(es) de ejecución. `
-        + `Total acumulado: $${grandTotal.toFixed(2)} — semáforo preliminar: ${semaforo.replace(/_/g, ' ')}.`,
+        + `Total sin compensar signos: $${grandTotal.toFixed(2)} (neto: $${netTotal.toFixed(2)}; mayor partida: $${largest.toFixed(2)}) `
+        + `— semáforo preliminar: ${semaforo.replace(/_/g, ' ')}.` + trivialNote,
     };
   }
 
@@ -1518,7 +1539,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const confirmaciones = await this.prisma.externalConfirmation.findMany({
       where: {
         auditId: wp.auditId,
-        status: { in: [ConfirmationStatus.RECONCILED, ConfirmationStatus.NO_RESPONSE, ConfirmationStatus.ALT_PROCEDURE] },
+        status: { in: [ConfirmationStatus.RECEIVED, ConfirmationStatus.RECONCILED, ConfirmationStatus.NO_RESPONSE, ConfirmationStatus.ALT_PROCEDURE] },
       },
       orderBy: [{ type: 'asc' }, { respondentName: 'asc' }],
     });
@@ -1536,12 +1557,22 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       const etiqueta = TIPO_LABEL[conf.type];
       const nombre = conf.respondentName;
 
-      if (conf.status === ConfirmationStatus.RECONCILED) {
-        const diferencia = conf.difference != null ? Number(conf.difference) : 0;
-        if (Math.abs(diferencia) < 0.01) continue; // conciliado sin diferencia material — nada que reportar
+      // La respuesta recibida manda sobre el estado: un procedimiento alternativo registrado después de una
+      // respuesta no convierte a quien contestó en «no respondió» ni borra su diferencia.
+      const respondio = conf.responseAmount != null || conf.responseReceivedAt != null;
+      const esAlternativo = conf.status === ConfirmationStatus.ALT_PROCEDURE;
+      const alternativo = conf.alternativeProcedure ?? 'sin detalle registrado';
 
+      if (conf.status !== ConfirmationStatus.NO_RESPONSE && respondio) {
         const saldoLibros = conf.amount != null ? Number(conf.amount) : null;
         const saldoConfirmado = conf.responseAmount != null ? Number(conf.responseAmount) : null;
+        const diferencia = conf.difference != null ? Number(conf.difference)
+          : saldoLibros != null && saldoConfirmado != null ? Math.abs(saldoLibros - saldoConfirmado) : 0;
+        if (Math.abs(diferencia) < 0.01) continue; // respondida sin diferencia — nada que reportar
+
+        const situacion = conf.status === ConfirmationStatus.RECONCILED ? 'con diferencia no conciliada'
+          : esAlternativo ? 'con diferencia'
+          : 'con diferencia pendiente de conciliar';
         seq++;
         nuevas.push({
           '_origen':         MARCA_ORIGEN,
@@ -1549,10 +1580,11 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           'N°':               String(seq),
           'Área/Cuenta':      `${etiqueta} — ${nombre}`,
           'Descripción de la diferencia':
-            `Confirmación externa recibida de ${nombre} (${conf.accountRef ?? 'sin ref.'}) con diferencia no conciliada`
+            `Confirmación externa recibida de ${nombre} (${conf.accountRef ?? 'sin ref.'}) ${situacion}`
             + (saldoLibros != null ? ` entre el saldo según libros $${saldoLibros.toFixed(2)}` : '')
             + (saldoConfirmado != null ? ` y el saldo confirmado $${saldoConfirmado.toFixed(2)}` : '') + '.'
-            + (conf.differenceExplanation ? ` ${conf.differenceExplanation}` : ''),
+            + (conf.differenceExplanation ? ` ${conf.differenceExplanation}` : '')
+            + (esAlternativo ? ` Además se aplicó un procedimiento alternativo: ${alternativo}.` : ''),
           'Saldo según cliente ($)':  saldoLibros != null ? saldoLibros.toFixed(2) : '',
           'Saldo según auditor ($)':  saldoConfirmado != null ? saldoConfirmado.toFixed(2) : '',
           'Diferencia ($)':           diferencia.toFixed(2),
@@ -1560,7 +1592,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           'Proponer AJE (Sí/No/Pendiente)': 'Pendiente',
         });
       } else {
-        // NO_RESPONSE / ALT_PROCEDURE — hallazgo cualitativo, sin cifra que reportar.
+        // Sin respuesta (con o sin procedimiento alternativo) — hallazgo cualitativo, sin cifra que reportar.
+        if (conf.status === ConfirmationStatus.RECEIVED || conf.status === ConfirmationStatus.RECONCILED) continue;
         seq++;
         nuevas.push({
           '_origen':         MARCA_ORIGEN,
@@ -1569,7 +1602,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           'Área/Cuenta':      `${etiqueta} — ${nombre}`,
           'Descripción de la diferencia': conf.status === ConfirmationStatus.NO_RESPONSE
             ? `Sin respuesta a la confirmación externa enviada a ${nombre} (${conf.accountRef ?? 'sin ref.'}) — pendiente aplicar procedimiento alternativo.`
-            : `${nombre} (${conf.accountRef ?? 'sin ref.'}) no respondió a la confirmación externa; procedimiento alternativo aplicado: ${conf.alternativeProcedure ?? 'sin detalle registrado'}.`,
+            : `${nombre} (${conf.accountRef ?? 'sin ref.'}) no respondió a la confirmación externa; procedimiento alternativo aplicado: ${alternativo}.`,
           'Saldo según cliente ($)':  '',
           'Saldo según auditor ($)':  '',
           'Diferencia ($)':           '',
@@ -1591,7 +1624,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       consolidated: nuevas.length,
       message: nuevas.length > 0
         ? `${nuevas.length} confirmación(es) externa(s) consolidada(s) en Diferencias Identificadas.`
-        : 'No hay confirmaciones externas en estado Conciliado (con diferencia), Sin Respuesta o Procedimiento Alternativo para este encargo — revise el módulo de Confirmaciones.',
+        : 'No hay confirmaciones externas con diferencia, sin respuesta o con procedimiento alternativo para este encargo — revise el módulo de Confirmaciones.',
     };
   }
 
@@ -2361,16 +2394,22 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const universoByArea = new Map<string, number>();
     const tdtByArea = new Map<string, number>();
     const clByArea = new Map<string, number>();
+    const plannedByArea = new Map<string, number>();
+    const s2AreaLabel = new Map<string, string>();
     if (s2Rows.length > 0) {
       const areaKey = findKey(s2Rows, ['area']);
       const tipoKey = findKey(s2Rows, ['tipo de muestreo']);
       const universoKey = findKey(s2Rows, ['universo estimado', 'universo (n)']);
       const tdtKey = findKey(s2Rows, ['desviacion tolerable', 'tdt', 'tdr']);
       const clKey = findKey(s2Rows, ['nivel de confianza', 'confianza']);
+      const plannedKey = findKey(s2Rows, ['muestra planificada']);
       for (const r of s2Rows) {
         const area = areaKey ? normArea(norm(r[areaKey])) : '';
         if (!area) continue;
         tipoByArea.set(area, tipoKey ? norm(r[tipoKey]) : '');
+        s2AreaLabel.set(area, norm(r[areaKey!]));
+        const planned = plannedKey ? asNumber(r[plannedKey]) : null;
+        if (planned != null && planned > 0) plannedByArea.set(area, planned);
         const u = universoKey ? asNumber(r[universoKey]) : null;
         if (u != null && u > 0) universoByArea.set(area, u);
         const t = tdtKey ? asNumber(r[tdtKey]) : null;
@@ -2408,6 +2447,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const itemsByArea = new Map<string, ItemAgg[]>();
     const attrItemsByArea = new Map<string, AttrItemAgg[]>();
     const rawAreaLabel = new Map<string, string>();
+    const pendingByArea = new Map<string, number>();   // registradas sin resultado
+    const naByArea = new Map<string, number>();        // atributos: N/A no cuenta como examinada
     for (const r of s5Rows) {
       const rawArea = norm(r.area);
       if (!rawArea) continue;
@@ -2424,14 +2465,21 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       }
 
       const cumpleRaw = norm(r.cumple).toUpperCase();
-      if (cumpleRaw === 'SI' || cumpleRaw === 'NO' || cumpleRaw === 'NA') {
+      if (cumpleRaw === 'SI' || cumpleRaw === 'NO') {
         if (!attrItemsByArea.has(area)) attrItemsByArea.set(area, []);
         attrItemsByArea.get(area)!.push({ cumple: cumpleRaw });
+      } else if (cumpleRaw === 'NA') {
+        naByArea.set(area, (naByArea.get(area) ?? 0) + 1);
       }
+
+      const esAreaAtributos = /atribut/i.test(tipoByArea.get(area) ?? '');
+      const sinResultado = esAreaAtributos ? !['SI', 'NO', 'NA'].includes(cumpleRaw) : av === null || bv === null;
+      if (sinResultado) pendingByArea.set(area, (pendingByArea.get(area) ?? 0) + 1);
     }
 
-    type Accion   = 'NINGUNA' | 'CERCA_DEL_LIMITE' | 'AMPLIAR_MUESTRA' | 'PROPONER_AJUSTE' | 'MODIFICAR_OPINION' | 'CONTROL_NO_EFECTIVO';
-    type Semaforo = 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+    type Accion   = 'NINGUNA' | 'CERCA_DEL_LIMITE' | 'AMPLIAR_MUESTRA' | 'PROPONER_AJUSTE' | 'MODIFICAR_OPINION' | 'CONTROL_NO_EFECTIVO'
+                  | 'MUESTRA_INCOMPLETA' | 'SIN_EVALUAR';
+    type Semaforo = 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'GRIS';
 
     interface AreaResult {
       area: string; tipoMuestreo: string; esMUS: boolean; esAtributos: boolean;
@@ -2454,7 +2502,15 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     const filas: AreaResult[] = [];
 
-    const allAreas = new Set<string>([...itemsByArea.keys(), ...attrItemsByArea.keys()]);
+    // También las áreas del plan (S2) sin ningún resultado: callarlas se leería como «sin problemas».
+    const allAreas = new Set<string>([
+      ...itemsByArea.keys(), ...attrItemsByArea.keys(), ...pendingByArea.keys(), ...naByArea.keys(),
+      ...[...tipoByArea.entries()].filter(([, tipo]) => tipo !== '').map(([area]) => area),
+    ]);
+    const incompleteNote = (examined: number, planned: number | null, pending: number, na: number): string =>
+      `Muestra incompleta: ${examined}${planned != null ? ` de ${planned} planificadas` : ''} examinadas`
+      + (pending > 0 ? `, ${pending} registradas sin resultado` : '')
+      + (na > 0 ? `. Las ${na} marcadas N/A no cuentan: sustitúyelas` : '') + '.';
 
     for (const area of allAreas) {
       const tipoRaw = tipoByArea.get(area) ?? '';
@@ -2482,7 +2538,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         const nivelConfianzaPct = clPct;
 
         if (itemsExaminados === 0) {
-          nota = 'Sin ítems con resultado (Cumple/No cumple) registrado en S5 para esta área — nada que evaluar todavía.';
+          accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
+          nota = 'Sin ítems con resultado registrado en S5 para esta área: todavía no se puede concluir.';
         } else {
           tasaDesviacionMuestra = (itemsConDesviacion / itemsExaminados) * 100;
           const riskLevel = 1 - clPct / 100;
@@ -2492,6 +2549,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           limiteSuperiorDesviacion = (reliabilityFactor(itemsConDesviacion, riskLevel) / itemsExaminados) * 100;
 
           if (tdt == null) {
+            accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
             nota = (nota ? nota + ' ' : '') + 'Sin Tasa de Desviación Tolerable (TDT) definida en S2 para esta área — no es posible evaluar contra un umbral; se muestra solo la tasa de desviación observada.';
           } else if (limiteSuperiorDesviacion >= tdt && tasaDesviacionMuestra >= tdt) {
             accion = 'CONTROL_NO_EFECTIVO'; semaforo = 'ROJO';
@@ -2508,12 +2566,22 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           }
         }
 
+        const planned = plannedByArea.get(area) ?? null;
+        const pending = pendingByArea.get(area) ?? 0;
+        const na = naByArea.get(area) ?? 0;
+        const incomplete = pending > 0 || (planned != null && itemsExaminados < planned);
+        if (incomplete && accion !== 'CONTROL_NO_EFECTIVO') {
+          accion = 'MUESTRA_INCOMPLETA'; semaforo = 'GRIS';
+          ampliacionSugerida = null;
+          nota = incompleteNote(itemsExaminados, planned, pending, na);
+        }
+
         const nivelAlcancePct = universoN != null && universoN > 0
           ? Math.min(100, (itemsExaminados / universoN) * 100)
           : null;
 
         filas.push({
-          area: rawAreaLabel.get(area) ?? area,
+          area: rawAreaLabel.get(area) ?? s2AreaLabel.get(area) ?? area,
           tipoMuestreo: tipoRaw || 'No especificado (revisar S2)',
           esMUS: false, esAtributos: true,
           itemsExaminados, itemsConError: itemsConDesviacion, erroresEncontrados: 0,
@@ -2582,6 +2650,30 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         accion = 'CERCA_DEL_LIMITE'; semaforo = 'AMARILLO';
       }
 
+      // En MUS una partida grande recibe varios «aciertos» de la selección: se cuenta lo que cubre, no las filas.
+      const interval = canEvaluateMUS ? (design!.interval as number) : null;
+      const covered = items.reduce((s, i) => s + (interval ? Math.max(1, Math.ceil(i.bookValue / interval)) : 1), 0);
+      const planned = (esMUS ? design?.nPlanned : null) ?? plannedByArea.get(area) ?? null;
+      const pending = pendingByArea.get(area) ?? 0;
+      const incomplete = pending > 0 || (planned != null && covered < planned);
+      const alreadyMaterial = accion === 'PROPONER_AJUSTE' || accion === 'MODIFICAR_OPINION';
+
+      if (!alreadyMaterial) {
+        if (itemsExaminados === 0) {
+          accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
+          nota = 'Sin partidas examinadas en S5 para esta área: todavía no se puede concluir.';
+        } else if (mg == null || me == null) {
+          accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
+          nota = 'Falta la materialidad global o la de ejecución en PT-A4: no hay contra qué comparar.';
+        } else if (esMUS && !canEvaluateMUS) {
+          accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
+          nota = 'Falta el intervalo o el factor k del diseño MUS (S3): el error no se puede proyectar.';
+        } else if (incomplete) {
+          accion = 'MUESTRA_INCOMPLETA'; semaforo = 'GRIS';
+          nota = incompleteNote(itemsExaminados, planned, pending, 0);
+        }
+      }
+
       let ampliacionSugerida: AreaResult['ampliacionSugerida'] = null;
       if (canEvaluateMUS && (accion === 'AMPLIAR_MUESTRA' || accion === 'CERCA_DEL_LIMITE')
         && limiteSuperiorError != null && me != null && me > 0 && itemsExaminados > 0) {
@@ -2603,7 +2695,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         : null;
 
       filas.push({
-        area: rawAreaLabel.get(area) ?? area,
+        area: rawAreaLabel.get(area) ?? s2AreaLabel.get(area) ?? area,
         tipoMuestreo: tipoRaw || 'No especificado (revisar S2)',
         esMUS, esAtributos: false,
         itemsExaminados, itemsConError, erroresEncontrados,
@@ -2625,6 +2717,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     filas.sort((a, b) => b.valorComparado - a.valorComparado);
 
     const value = {
+      version: 2, // 2 = UEL corregido y estados «muestra incompleta» / «sin evaluar»
       filas,
       calculadoEn: new Date().toISOString(),
       totalErrorProyectado: filas.reduce((s, f) => s + (f.errorMasProbable ?? f.erroresEncontrados), 0),
@@ -2643,10 +2736,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       recalculated: true,
       areas: filas.length,
       areasEnAccion,
-      message: `Evaluación recalculada para ${filas.length} área(s). `
-        + (areasEnAccion > 0
-          ? `${areasEnAccion} área(s) requieren proponer ajuste o escalar a socio — ver semáforo.`
-          : 'Todas las áreas dentro de parámetros aceptables.'),
+      message: `Evaluación recalculada para ${filas.length} área(s). ${samplingSummary(filas.map(f => f.accion))}`,
     };
   }
 

@@ -293,6 +293,9 @@ export interface CaatsAnalysisValue {
   ranAt?:          string;
 }
 
+/** Motores que comparan contra el cierre del período: la fecha la indica el auditor, nunca se deduce del archivo. */
+export const CLOSING_DATE_ENGINES: AnalysisId[] = ['gl', 'ar_aging', 'fixed_assets', 'revenue_cutoff'];
+
 // Extraído de CaatsAnalysisPanel.runAnalysis() — SOLO las 3 ramas que
 // aplican a los 15 motores de AUTO_RUN_ELIGIBLE_ENGINES (benford / anomaly /
 // standard con field_mapping). Deliberadamente NO cubre las ramas de
@@ -327,7 +330,7 @@ export function buildCaatsRunPayload(params: {
   const mapping: Record<string, string> = {};
   Object.entries(fieldMapping).forEach(([key, col]) => { if (col) mapping[key] = col; });
   return {
-    payload: { records: rows, field_mapping: mapping, ...(engine === 'gl' && closingDate ? { closing_date: closingDate } : {}) },
+    payload: { records: rows, field_mapping: mapping, ...(CLOSING_DATE_ENGINES.includes(engine) && closingDate ? { closing_date: closingDate } : {}) },
     savedMapping: { fieldMapping: mapping },
   };
 }

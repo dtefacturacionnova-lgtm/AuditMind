@@ -8,8 +8,8 @@ import { useRecalculateSamplingEvaluation } from '@/hooks/useWorkingPaperGraph';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type SamplingAccion = 'NINGUNA' | 'CERCA_DEL_LIMITE' | 'AMPLIAR_MUESTRA' | 'PROPONER_AJUSTE' | 'MODIFICAR_OPINION' | 'CONTROL_NO_EFECTIVO';
-export type SamplingSemaforo = 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+export type SamplingAccion = 'NINGUNA' | 'CERCA_DEL_LIMITE' | 'AMPLIAR_MUESTRA' | 'PROPONER_AJUSTE' | 'MODIFICAR_OPINION' | 'CONTROL_NO_EFECTIVO' | 'MUESTRA_INCOMPLETA' | 'SIN_EVALUAR';
+export type SamplingSemaforo = 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'GRIS';
 
 export interface SamplingEvalAreaResult {
   area:                 string;
@@ -46,6 +46,7 @@ export interface SamplingEvalAreaResult {
 }
 
 export interface SamplingEvaluationValue {
+  version?:             number; // sin versión = calculada con la fórmula anterior del límite superior de error
   filas:               SamplingEvalAreaResult[];
   calculadoEn:          string;
   totalErrorProyectado: number;
@@ -73,6 +74,7 @@ const SEMAFORO_CFG: Record<SamplingSemaforo, { dot: string; bg: string; text: st
   AMARILLO: { dot: 'bg-amber-400',   bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200',   icon: <AlertCircle className="w-3.5 h-3.5" />,  label: 'Atención' },
   NARANJA:  { dot: 'bg-orange-500',  bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200',  icon: <AlertTriangle className="w-3.5 h-3.5" />, label: 'Proponer ajuste' },
   ROJO:     { dot: 'bg-red-500',     bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200',     icon: <XCircle className="w-3.5 h-3.5" />,      label: 'Riesgo de opinión' },
+  GRIS:     { dot: 'bg-gray-400',    bg: 'bg-gray-100',   text: 'text-gray-700',    border: 'border-gray-300',    icon: <HelpCircle className="w-3.5 h-3.5" />,   label: 'Sin concluir' },
 };
 
 const ACCION_LABEL: Record<SamplingAccion, string> = {
@@ -82,10 +84,15 @@ const ACCION_LABEL: Record<SamplingAccion, string> = {
   PROPONER_AJUSTE:     'Proponer ajuste (AJE)',
   MODIFICAR_OPINION:   'Evaluar modificación de opinión',
   CONTROL_NO_EFECTIVO: 'Control no operando efectivamente',
+  MUESTRA_INCOMPLETA:  'Muestra incompleta',
+  SIN_EVALUAR:         'Sin evaluar',
 };
 
 /** Frase en lenguaje simple, generada a partir de los números reales del área. */
 function explainPlain(f: SamplingEvalAreaResult): string {
+  if (f.accion === 'MUESTRA_INCOMPLETA' || f.accion === 'SIN_EVALUAR') {
+    return `En ${f.area} todavía no se puede concluir: resuelve lo que indica el aviso y vuelve a recalcular.`;
+  }
   if (f.esAtributos) {
     if (f.itemsExaminados === 0) return `En ${f.area}, no hay ítems con resultado registrado todavía.`;
     const desv = f.itemsConDesviacion ?? 0;
@@ -134,6 +141,8 @@ function accionPlain(f: SamplingEvalAreaResult): string {
     case 'PROPONER_AJUSTE':     return 'El error proyectado en sí ya supera la materialidad de ejecución — corresponde proponer un ajuste a la administración.';
     case 'MODIFICAR_OPINION':   return 'El error supera la materialidad global — debe evaluarse el efecto en la opinión del informe.';
     case 'CONTROL_NO_EFECTIVO': return 'Tanto la tasa observada como el límite superior de desviación superan la tolerancia — el control no parece estar operando efectivamente; considere aumentar el riesgo de control evaluado y ampliar los procedimientos sustantivos de esta área.';
+    case 'MUESTRA_INCOMPLETA':
+    case 'SIN_EVALUAR':         return 'Todavía no se puede concluir sobre esta área.';
   }
 }
 
@@ -204,6 +213,9 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
             <div className="bg-gray-50 rounded-lg p-2.5 font-mono text-[11px] text-gray-700">
               UEL = Precisión Básica + Error Más Probable + Ampliación de Precisión
             </div>
+            <div className="bg-gray-50 rounded-lg p-2.5 font-mono text-[11px] text-gray-700 mt-1">
+              Ampliación = Σ (factor(j) − factor(j−1) − 1) × tainting × intervalo
+            </div>
           </div>
 
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
@@ -233,6 +245,7 @@ function MethodologyModal({ onClose }: { onClose: () => void }) {
                 <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 mr-1.5" />Ámbar</td><td className="py-1 text-gray-500">UEL cerca o sobre ME, pero el error más probable sigue bajo — ampliar muestra.</td></tr>
                 <tr className="border-b border-gray-100"><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-orange-500 mr-1.5" />Naranja</td><td className="py-1 text-gray-500">El error más probable ya supera ME — proponer ajuste.</td></tr>
                 <tr><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500 mr-1.5" />Rojo</td><td className="py-1 text-gray-500">Supera MG — riesgo de modificar la opinión.</td></tr>
+                <tr><td className="py-1 pr-2"><span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-400 mr-1.5" />Gris</td><td className="py-1 text-gray-500">Sin concluir: muestra incompleta, o falta la materialidad, el diseño o la tasa tolerable.</td></tr>
               </tbody>
             </table>
           </div>
@@ -466,6 +479,12 @@ export function SamplingEvaluationPanel({ paperId, value, readOnly = false }: Pr
             <span className="ml-auto">Total proyectado: <strong className="text-gray-700">{fmtUSD(value?.totalErrorProyectado ?? 0)}</strong></span>
             {value?.calculadoEn && <span>Calculado: {fmtDate(value.calculadoEn)}</span>}
           </div>
+
+          {(value?.version ?? 1) < 2 && (
+            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              Esta evaluación se calculó antes de corregir la fórmula del límite superior de error. Recalcúlala antes de usarla.
+            </p>
+          )}
 
           <div className="space-y-2">
             {filas.map(f => <AreaCard key={f.area} f={f} />)}

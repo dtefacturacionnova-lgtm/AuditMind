@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { apiClient } from '@/lib/api-client';
+import { useAudit } from '@/hooks/useAudits';
 import { AnalysisResultView } from '@/components/caats/CaatsResultView';
 import { CaatsMethodologyModal } from '@/components/caats/CaatsMethodologyModal';
 import { SecondaryDatasetUpload, type SecondaryDatasetValue } from '@/components/caats/SecondaryDatasetUpload';
@@ -27,6 +28,9 @@ import {
 // con datos actualizados) hay que resubir el archivo; el resultado guardado
 // queda visible mientras tanto.
 export type { CaatsAnalysisValue };
+
+// Motores que miden contra el cierre del período: aquí la fecha se exige (el motor nunca la saca del archivo).
+const CUTOFF_ENGINES: ReadonlySet<AnalysisId> = new Set(['ar_aging', 'fixed_assets', 'revenue_cutoff']);
 
 interface Props {
   paperId:      string;
@@ -63,7 +67,7 @@ const ENGINES: { id: AnalysisId; label: string; icon: typeof Database; color: st
   { id: 'sanctions_screening', label: 'Screening de Sanciones (OFAC/ONU/RU)', icon: ShieldBan, color: 'bg-red-700' },
 ];
 
-export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readOnly = false, lockedEngine }: Props) {
+export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChange, readOnly = false, lockedEngine }: Props) {
   const [engine, setEngine] = useState<AnalysisId | null>(value?.engine ?? lockedEngine ?? null);
   const [infoEngine, setInfoEngine] = useState<AnalysisId | null>(null);
   const [running, setRunning] = useState(false);
@@ -82,6 +86,12 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
   const [dteRecords, setDteRecords] = useState<Record<string, unknown>[] | null>(null);
   const [consultarMh, setConsultarMh] = useState(false);
   const [mhProgreso, setMhProgreso] = useState<{ hecho: number; total: number } | null>(null);
+  // null = el auditor no la ha tocado: se propone la del último análisis o el fin del período examinado de la auditoría
+  const [closingDateInput, setClosingDateInput] = useState<string | null>(null);
+  const audit = useAudit(auditId ?? '');
+  const savedClosingDate = (value?.result?.summary as { closing_date?: string | null } | undefined)?.closing_date;
+  const closingDate = closingDateInput ?? savedClosingDate ?? audit.data?.auditPeriodEnd?.slice(0, 10) ?? '';
+  const needsCutoff = !!engine && CUTOFF_ENGINES.has(engine);
 
   const isJsonEngine = !!engine && JSON_UPLOAD_ENGINES.has(engine);
   const fieldDefs = engine ? FIELD_DEFS[engine] : undefined;
@@ -101,7 +111,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
       : !!parsed && (
         engine === 'benford' ? !!benfordColumn
           : engine === 'anomaly' ? anomalyColumns.length > 0
-            : !missingRequired && !secondaryMissingRequired
+            : !missingRequired && !secondaryMissingRequired && (!needsCutoff || !!closingDate)
       )
   );
 
@@ -208,7 +218,7 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
           savedMapping = { fieldMapping: mapping };
         } else {
           const built = buildCaatsRunPayload({ engine, rows: p.rows, fieldMapping, benfordColumn, anomalyColumns });
-          payload = built.payload;
+          payload = needsCutoff ? { ...(built.payload as Record<string, unknown>), closing_date: closingDate } : built.payload;
           savedMapping = built.savedMapping;
         }
       }
@@ -460,6 +470,26 @@ export function CaatsAnalysisPanel({ paperId, sectionKey, value, onChange, readO
                       </select>
                     </div>
                   ))}
+                </div>
+              )}
+              {needsCutoff && (
+                <div className="flex items-center gap-2 mt-3 flex-wrap">
+                  <label className="text-xs text-gray-600 w-40 shrink-0" htmlFor={`closing-date-${sectionKey}`}>
+                    Fecha de cierre del período <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id={`closing-date-${sectionKey}`}
+                    type="date"
+                    value={closingDate}
+                    onChange={e => setClosingDateInput(e.target.value)}
+                    className={cn(
+                      'rounded-lg border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500',
+                      closingDate ? 'border-gray-200' : 'border-red-200',
+                    )}
+                  />
+                  <span className="text-[11px] text-gray-400">
+                    Se propone el fin del período examinado de la auditoría; cámbiela si corresponde.
+                  </span>
                 </div>
               )}
             </div>

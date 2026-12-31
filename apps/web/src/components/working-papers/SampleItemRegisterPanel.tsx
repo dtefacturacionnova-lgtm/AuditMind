@@ -324,7 +324,7 @@ function ImportFromExecutionModal({
               </button>
             </div>
             <p className="text-[10px] text-gray-400">
-              Se importan como &quot;sin examinar&quot; (Cumple vacío) — complételo por ítem al revisar cada uno.
+              Se importan como &quot;sin examinar&quot; («¿Desviación?» vacío) — complételo por ítem al revisar cada uno.
             </p>
           </div>
         )}
@@ -600,7 +600,7 @@ export function SampleItemRegisterPanel({ paperId, auditId, areaOptions = [], ro
     { label: 'Valor auditado',  cls: 'w-28 text-right' },
     { label: 'Diferencia',  cls: 'w-24 text-right' },
     { label: 'Tainting',    cls: 'w-20 text-center' },
-    { label: 'Cumple',      cls: 'w-24' },
+    { label: '¿Desviación?', cls: 'w-24' },
     { label: 'Fecha',       cls: 'w-28' },
     { label: 'Ref. ejecución', cls: 'w-24' },
     { label: 'Evidencia',   cls: 'w-36' },
@@ -652,7 +652,7 @@ export function SampleItemRegisterPanel({ paperId, auditId, areaOptions = [], ro
             )}
             {conDesviacion > 0 && (
               <span className="text-[11px] font-medium text-red-600">
-                {conDesviacion} con desviación (No cumple)
+                {conDesviacion} con desviación
               </span>
             )}
             <button

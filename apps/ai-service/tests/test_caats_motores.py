@@ -33,11 +33,17 @@ CLAVE = "clave-de-prueba-caats"
 MOTORES = list(MUESTRAS.keys())
 
 
+# La pantalla de muestra no manda fecha de cierre: los motores que miden contra el corte la reciben aquí
+CIERRE = {"ar_aging": "2025-06-30", "fixed_assets": "2025-06-30", "revenue_cutoff": "2025-06-30"}
+
+
 def _correr(motor, payload=None):
     """Llama a la ruta real (con la clave interna) y devuelve (código HTTP, cuerpo)."""
     with patch.object(settings, "INTERNAL_API_KEY", CLAVE):
         r = TestClient(main_module.app, raise_server_exceptions=False).post(
-            f"/analytics/{motor}", json=MUESTRAS[motor] if payload is None else payload, headers={"x-internal-key": CLAVE})
+            f"/analytics/{motor}",
+            json=({**MUESTRAS[motor], **({"closing_date": CIERRE[motor]} if motor in CIERRE else {})} if payload is None else payload),
+            headers={"x-internal-key": CLAVE})
     return r.status_code, r.json()
 
 
@@ -184,10 +190,13 @@ class Nomina(unittest.TestCase):
 class Benford(unittest.TestCase):
     def test_la_muestra_con_montos_pegados_bajo_el_umbral_no_cumple_benford(self):
         _, c = _correr("benford")
-        self.assertEqual((c["conformity"], c["total_records"], c["valid_records"]), ("NON_CONFORMING", 60, 60))
+        # 60 montos son una muestra pequeña: se pide revisión, pero nunca se concluye «no conforme»
+        self.assertEqual((c["conformity"], c["total_records"], c["valid_records"]), ("SUSPECT", 60, 60))
+        self.assertFalse(c["assessment"]["sample_size_sufficient"])
+        self.assertTrue(c["assessment"]["requires_review"])
         self.assertEqual(c["chi2_pvalue"], 0.0)
         self.assertAlmostEqual(c["mad"], 0.0528, places=3)
-        self.assertEqual(c["risk_score"], 100.0)
+        self.assertEqual(c["risk_score"], 50.0)
 
     def test_datos_que_siguen_benford_no_se_marcan_como_manipulados(self):
         import math
@@ -287,7 +296,7 @@ class CuentasPorCobrar(unittest.TestCase):
     def test_antiguedad_por_rangos(self):
         _, c = _correr("ar_aging")
         rangos = {b["rango"]: (b["facturas"], b["monto"]) for b in c["aging_buckets"]}
-        self.assertEqual(rangos, {"0-30 días": (2, 5000.0), "31-60 días": (1, 4000.0), "61-90 días": (1, 5000.0), "90+ días": (3, 35000.0)})
+        self.assertEqual(rangos, {"Por vencer": (1, 2000.0), "1-30 días": (1, 3000.0), "31-60 días": (1, 4000.0), "61-90 días": (1, 5000.0), "90+ días": (3, 35000.0)})
         self.assertIn("$35,000", next(f for f in c["findings"] if f["test_name"] == "SEVERELY_OVERDUE")["description"])
 
 

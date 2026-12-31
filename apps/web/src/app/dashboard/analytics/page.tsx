@@ -28,6 +28,7 @@ import { ejecutarValidacionDte } from '@/lib/dte-mh';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
   normColName, autoMatchColumn, autoDetectNumericColumns,
+  CLOSING_DATE_ENGINES,
 } from '@/lib/caats-fields';
 
 // ─── Analysis types ───────────────────────────────────────────────────────────
@@ -369,6 +370,7 @@ const SAMPLE_DATA: Record<string, unknown> = {
     ],
   },
   revenue_cutoff: {
+    closing_date: '2025-06-30',
     // 5 facturas repartidas en el período (línea base) + 4 en los últimos días
     // del cierre (2025-06-27..30): 2 sin guía de despacho, 1 con entrega 7 días
     // después (mismatch), 1 con entrega el mismo día (limpia). El volumen de
@@ -405,6 +407,7 @@ const SAMPLE_DATA: Record<string, unknown> = {
     ],
   },
   ar_aging: {
+    closing_date: '2025-06-30',
     // Cliente D concentra 2 facturas 90+ días vencidas ($27,000 de $49,000
     // total — >50%). Cliente F también 90+. Cliente A tiene una nota de
     // crédito emitida cerca del cierre de período.
@@ -420,6 +423,7 @@ const SAMPLE_DATA: Record<string, unknown> = {
     ],
   },
   fixed_assets: {
+    closing_date: '2025-06-30',
     // Vehículo: totalmente depreciado pero sigue "Activo" + sin verificación
     // física reciente. Computadoras: depreciación registrada muy por debajo
     // de la esperada. Mobiliario: correcta pero nunca verificada físicamente.
@@ -870,7 +874,7 @@ export default function AnalyticsPage() {
             }
           : {
               records: parsed.rows, field_mapping: mapping,
-              ...(selected.id === 'gl' && closingDate ? { closing_date: closingDate } : {}),
+              ...(CLOSING_DATE_ENGINES.includes(selected.id) && closingDate ? { closing_date: closingDate } : {}),
             };
       }
 
@@ -1318,17 +1322,17 @@ export default function AnalyticsPage() {
                           ))}
                         </div>
                       )}
-                      {selected.id === 'gl' && (
+                      {CLOSING_DATE_ENGINES.includes(selected.id) && (
                         <div className="flex items-center gap-2 mt-3">
-                          <label className="text-xs text-gray-600 w-40 shrink-0" htmlFor="gl-closing-date">Fecha de cierre del período</label>
+                          <label className="text-xs text-gray-600 w-40 shrink-0" htmlFor="closing-date">Fecha de cierre del período</label>
                           <input
-                            id="gl-closing-date"
+                            id="closing-date"
                             type="date"
                             value={closingDate}
                             onChange={e => setClosingDate(e.target.value)}
                             className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
-                          <span className="text-[11px] text-gray-400">Opcional. Sin ella no se evalúan los asientos de fin de período.</span>
+                          <span className="text-[11px] text-gray-400">Sin ella no se evalúan las pruebas que dependen del cierre.</span>
                         </div>
                       )}
                     </div>

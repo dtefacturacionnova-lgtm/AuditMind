@@ -238,6 +238,13 @@ export class AuditsController {
     return this.service.runBenfordOnTrialBalance(tbId, user);
   }
 
+  @Post('trial-balance/:tbId/benford/finding')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'PI.7b — Crear el borrador de hallazgo del último análisis Benford (a pedido del auditor)' })
+  createBenfordFinding(@Param('tbId') tbId: string, @CurrentUser() user: AuthUser) {
+    return this.service.createBenfordFinding(tbId, user);
+  }
+
   @Get('trial-balance/:tbId/benford')
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'PI.7b — Obtener el último resultado Benford persistido' })

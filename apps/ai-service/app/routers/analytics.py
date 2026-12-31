@@ -73,6 +73,15 @@ def _serialize(obj: Any) -> Any:
     return obj
 
 
+def _respond(report: Any) -> dict:
+    """Serializa el informe y antepone a `interpretation` los avisos de datos (`data_warnings`): así los muestran la pantalla y el PDF."""
+    data = _serialize(report)
+    warnings = data.get("data_warnings")
+    if warnings:
+        data["interpretation"] = " ".join([*warnings, data.get("interpretation") or ""]).strip()
+    return data
+
+
 # ─── Shared request models ─────────────────────────────────────────────────────
 class RecordsRequest(BaseModel):
     records: list[dict[str, Any]] = Field(..., description="Lista de registros a analizar")
@@ -82,10 +91,11 @@ class RecordsRequest(BaseModel):
     )
 
 
-class GlRequest(RecordsRequest):
+class CutoffRequest(RecordsRequest):
+    """Motores que dependen del corte: Diario Mayor, antigüedad de cartera, activo fijo y corte de ingresos."""
     closing_date: Optional[str] = Field(
         None,
-        description="Fecha de cierre del período (AAAA-MM-DD), p. ej. el fin del período examinado de la auditoría. Sin ella no se evalúa «asientos de fin de período»",
+        description="Fecha de cierre del período (AAAA-MM-DD), p. ej. el fin del período examinado de la auditoría. Sin ella no se evalúa lo que depende del corte y el resultado lo dice",
     )
 
 
@@ -119,7 +129,7 @@ class DualRecordsRequest(BaseModel):
 # ─── GL ───────────────────────────────────────────────────────────────────────
 @router.post("/gl")
 async def gl_analysis(
-    request: GlRequest,
+    request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
     """Tarea 2.1 — Análisis de Diario Mayor."""
@@ -138,7 +148,7 @@ async def gl_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── AP ───────────────────────────────────────────────────────────────────────
@@ -162,7 +172,7 @@ async def ap_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Payroll ──────────────────────────────────────────────────────────────────
@@ -188,7 +198,7 @@ async def payroll_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Benford ──────────────────────────────────────────────────────────────────
@@ -225,7 +235,7 @@ async def anomaly_detection(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Segregación de Funciones (SoD) ───────────────────────────────────────────
@@ -272,7 +282,7 @@ async def vendor_master_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Partes Relacionadas y Conflicto de Interés ───────────────────────────────
@@ -300,7 +310,7 @@ async def related_parties_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Gastos de Representación / Viáticos (T&E) ────────────────────────────────
@@ -324,13 +334,13 @@ async def expenses_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Corte de Ingresos ─────────────────────────────────────────────────────────
 @router.post("/revenue_cutoff")
 async def revenue_cutoff_analysis(
-    request: RecordsRequest,
+    request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
     """Tarea 2.10 — Corte de Ingresos (Revenue Cutoff)."""
@@ -344,10 +354,11 @@ async def revenue_cutoff_analysis(
             amount_field=fm.get("amount", "amount"),
             invoice_date_field=fm.get("date", "date"),
             delivery_date_field=fm.get("delivery_date", "delivery_date"),
+            closing_date=request.closing_date,
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Licitación Colusoria ──────────────────────────────────────────────────────
@@ -369,13 +380,13 @@ async def bid_rigging_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Antigüedad de Cuentas por Cobrar ──────────────────────────────────────────
 @router.post("/ar_aging")
 async def ar_aging_analysis(
-    request: RecordsRequest,
+    request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
     """Tarea 2.12 — Antigüedad de Cuentas por Cobrar y Notas de Crédito."""
@@ -390,16 +401,17 @@ async def ar_aging_analysis(
             due_date_field=fm.get("due_date", "due_date"),
             is_credit_note_field=fm.get("is_credit_note", "is_credit_note"),
             invoice_date_field=fm.get("date", "date"),
+            closing_date=request.closing_date,
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Activo Fijo — Existencia y Depreciación ───────────────────────────────────
 @router.post("/fixed_assets")
 async def fixed_assets_analysis(
-    request: RecordsRequest,
+    request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
     """Tarea 2.13 — Activo Fijo — Existencia y Depreciación."""
@@ -416,10 +428,11 @@ async def fixed_assets_analysis(
             accumulated_depreciation_field=fm.get("accumulated_depreciation", "accumulated_depreciation"),
             status_field=fm.get("status", "status"),
             last_check_field=fm.get("last_physical_check_date", "last_physical_check_date"),
+            closing_date=request.closing_date,
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Pitufeo / Smurfing ─────────────────────────────────────────────────────────
@@ -440,7 +453,7 @@ async def structuring_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Missing Trader / Carrusel de IVA ──────────────────────────────────────────
@@ -463,7 +476,7 @@ async def missing_trader_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Concentración en Jurisdicciones de Baja Tributación ───────────────────────
@@ -485,7 +498,7 @@ async def tax_haven_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Suite de Validación DTE ───────────────────────────────────────────────────

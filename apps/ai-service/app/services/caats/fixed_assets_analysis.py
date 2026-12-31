@@ -9,6 +9,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality, format_date, parse_closing_date, parse_date
+
 
 @dataclass
 class FixedAssetFinding:
@@ -27,6 +29,8 @@ class FixedAssetReport:
     findings: list[FixedAssetFinding]
     risk_score: float
     summary: dict
+    closing_date: str | None = None   # dd/mm/aaaa; None = no se indicó y no se evaluó lo que depende del corte
+    data_warnings: list[str] = field(default_factory=list)
 
 
 ACTIVE_STATUS_KEYWORDS = {"activo", "en uso", "active", "in use"}
@@ -44,6 +48,7 @@ def analyze_fixed_assets(
     last_check_field: str = "last_physical_check_date",
     depreciation_mismatch_threshold_pct: float = 10.0,
     stale_check_years: int = 2,
+    closing_date: str | None = None,
 ) -> FixedAssetReport:
     """Analiza el registro de activos fijos para existencia y depreciación."""
     if not records:
@@ -55,22 +60,41 @@ def analyze_fixed_assets(
     if missing:
         raise ValueError(f"Faltan columnas requeridas: {', '.join(missing)}")
 
-    df["_cost"] = pd.to_numeric(df[cost_field], errors="coerce").fillna(0)
-    df["_useful_life"] = pd.to_numeric(df[useful_life_field], errors="coerce")
-    df["_acq_date"] = pd.to_datetime(df[acquisition_date_field], errors="coerce")
-    df["_accum_dep"] = pd.to_numeric(df.get(accumulated_depreciation_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
+    # La depreciación esperada se calcula al cierre que indica el auditor, nunca a una fecha sacada del propio archivo
+    closing_ts = parse_closing_date(closing_date)
+    quality = DataQuality()
+    if closing_ts is not None:
+        quality.add(f"Fecha de corte usada: {format_date(closing_ts)}.")
+    else:
+        quality.add("No se evaluaron la depreciación esperada ni la antigüedad de las verificaciones físicas: falta la fecha de cierre "
+                    "del período. Indíquela para completar el análisis.")
+
+    df["_cost"] = quality.amounts(df, cost_field, required=True)
+    df["_useful_life"] = quality.amounts(df, useful_life_field, required=True, blank=float("nan"), kind="número de años")
+    df["_acq_date"] = quality.dates(df, acquisition_date_field, required=True).dt.normalize()
+    if accumulated_depreciation_field in df.columns:
+        df["_accum_dep"] = quality.amounts(df, accumulated_depreciation_field)
+    else:
+        df["_accum_dep"] = float("nan")
+        quality.add("No se indicó la columna de depreciación acumulada: no se evaluaron la depreciación ni los activos totalmente depreciados.")
+
+    if closing_ts is not None:
+        later = df["_acq_date"] > closing_ts
+        if later.any():
+            quality.add(f"{int(later.sum())} activo(s) adquiridos después del cierre quedaron fuera del análisis.")
+            df = df[~later].copy()
+        if df.empty:
+            raise ValueError("Todos los activos son posteriores a la fecha de cierre indicada: revise la fecha")
 
     findings: list[FixedAssetFinding] = []
     id_cols = [c for c in [asset_id_field, asset_name_field] if c in df.columns]
-
-    as_of = df["_acq_date"].max() if df["_acq_date"].notna().any() else pd.Timestamp.now()
 
     # ─────────────────────────────────────────────────────────────────────
     # TEST 1 — Depreciación registrada vs. esperada (línea recta)
     # ─────────────────────────────────────────────────────────────────────
     valid = df[df["_acq_date"].notna() & (df["_useful_life"] > 0) & (df["_cost"] > 0)].copy()
-    if len(valid) > 0:
-        years_elapsed = (as_of - valid["_acq_date"]).dt.days / 365.25
+    if closing_ts is not None and len(valid) > 0:
+        years_elapsed = (closing_ts - valid["_acq_date"]).dt.days / 365.25
         expected_dep = (years_elapsed / valid["_useful_life"] * valid["_cost"]).clip(lower=0, upper=valid["_cost"])
         valid["_expected_dep"] = expected_dep
         valid["_dep_diff_pct"] = ((valid["_accum_dep"] - valid["_expected_dep"]).abs() / valid["_cost"] * 100).round(2)
@@ -112,18 +136,23 @@ def analyze_fixed_assets(
     # TEST 3 — Sin verificación física reciente (riesgo de existencia)
     # ─────────────────────────────────────────────────────────────────────
     if last_check_field in df.columns:
-        df["_last_check"] = pd.to_datetime(df[last_check_field], errors="coerce")
+        df["_last_check"] = quality.dates(df, last_check_field)
         checked = df[df["_last_check"].notna()]
-        stale = checked[(as_of - checked["_last_check"]).dt.days > stale_check_years * 365]
-        never_checked = df[df["_last_check"].isna()]
+        stale = checked[(closing_ts - checked["_last_check"]).dt.days > stale_check_years * 365] if closing_ts is not None else checked.iloc[0:0]
+        never_checked = df[df[last_check_field].apply(lambda v: parse_date(v) is None)]   # vacía; una ilegible se avisa aparte
         no_check = pd.concat([stale, never_checked]).drop_duplicates()
         if len(no_check) > 0:
             findings.append(FixedAssetFinding(
                 test_name="STALE_PHYSICAL_CHECK",
                 risk_level="MEDIUM",
                 record_count=len(no_check),
-                description=f"{len(no_check)} activo(s) sin verificación física en los últimos {stale_check_years} "
-                            f"años (o nunca verificado) — riesgo de existencia, incluir en el próximo conteo físico.",
+                description=(
+                    f"{len(no_check)} activo(s) sin verificación física en los {stale_check_years} años anteriores al cierre "
+                    f"(o nunca verificado) — riesgo de existencia, incluir en el próximo conteo físico."
+                    if closing_ts is not None else
+                    f"{len(no_check)} activo(s) sin ninguna verificación física registrada — riesgo de existencia, incluir en el "
+                    f"próximo conteo físico."
+                ),
                 sample_records=no_check[id_cols].head(10).to_dict("records"),
             ))
 
@@ -138,6 +167,7 @@ def analyze_fixed_assets(
         "findings_count":                  len(findings),
         "critical_count":                  sum(1 for f in findings if f.risk_level == "CRITICAL"),
         "risk_score":                      risk_score,
+        "closing_date":                    closing_ts.date().isoformat() if closing_ts is not None else None,
     }
 
     return FixedAssetReport(
@@ -147,4 +177,6 @@ def analyze_fixed_assets(
         findings=findings,
         risk_score=risk_score,
         summary=summary,
+        closing_date=format_date(closing_ts) if closing_ts is not None else None,
+        data_warnings=quality.warnings,
     )

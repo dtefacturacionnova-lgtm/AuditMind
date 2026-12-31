@@ -16,8 +16,8 @@ import {
 export { parseCSVWithReport };
 export type { TrialBalanceRow, SkippedRow, ParseResult };
 
-function parseCSV(text: string): ParseResult {
-  return parseCSVWithReport(text);
+function parseCSV(text: string, options: { actualIndex?: number } = {}): ParseResult {
+  return parseCSVWithReport(text, options);
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -77,11 +77,16 @@ export function TrialBalanceImporter({
   onSave:   (key: string, value: unknown) => void | Promise<void>;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [preview,    setPreview]  = useState<TrialBalanceRow[] | null>(null);
+  const [result,     setResult]   = useState<ParseResult | null>(null);
+  const [sourceText, setSource]   = useState('');
+  const [keepParents, setKeep]    = useState(false);
   const [parseError, setError]    = useState('');
   const [saving,     setSaving]   = useState(false);
   const [skipped,    setSkipped]  = useState<SkippedRow[]>([]);
 
+  const preview = result && (keepParents
+    ? result.valid
+    : result.valid.filter(r => !result.agrupadoras.includes(r.cuenta.trim())));
   const saved  = safeParseArray<TrialBalanceRow>(section.value);
   const rows   = preview ?? saved;
   const hasSaved = saved.length > 0;
@@ -91,7 +96,9 @@ export function TrialBalanceImporter({
   const netAnterior = rows.reduce((s, r) => s + r.saldo_anterior, 0);
   const netAnt2     = rows.reduce((s, r) => s + r.saldo_anterior2, 0);
 
-  function applyParseResult(result: ParseResult) {
+  function applyText(text: string, actualIndex?: number) {
+    const result = parseCSV(text, actualIndex === undefined ? {} : { actualIndex });
+    setSource(text);
     setSkipped(result.skipped);
     if (!result.valid.length) {
       setError(
@@ -101,7 +108,7 @@ export function TrialBalanceImporter({
       );
       return;
     }
-    setPreview(result.valid);
+    setResult(result);
   }
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -122,14 +129,14 @@ export function TrialBalanceImporter({
           if (aoa.length < 2) { setError('El archivo Excel no tiene filas de datos.'); return; }
           // Sanitize: strip embedded newlines from cells (multi-line headers break CSV conversion)
           const csv = aoaToCsv(aoa);
-          applyParseResult(parseCSV(csv));
+          applyText(csv);
         } catch (err) { setError(`Error al leer Excel: ${(err as Error).message}`); }
       };
       reader.readAsArrayBuffer(f);
     } else {
       reader.onload = ev => {
         try {
-          applyParseResult(parseCSV(ev.target?.result as string));
+          applyText(ev.target?.result as string);
         } catch (err) { setError(`Error al parsear: ${(err as Error).message}`); }
       };
       reader.readAsText(f);
@@ -140,7 +147,7 @@ export function TrialBalanceImporter({
   async function handleSave() {
     if (!preview) return;
     setSaving(true);
-    try { await Promise.resolve(onSave(section.sectionKey, preview)); setPreview(null); }
+    try { await Promise.resolve(onSave(section.sectionKey, preview)); setResult(null); }
     finally { setSaving(false); }
   }
 
@@ -157,7 +164,7 @@ export function TrialBalanceImporter({
         {!readonly && (
           <div className="flex items-center gap-2">
             {preview && (
-              <button onClick={() => setPreview(null)}
+              <button onClick={() => setResult(null)}
                 className="text-[11px] text-gray-500 hover:text-gray-700 px-2 py-1 rounded border border-gray-200 hover:border-gray-300 transition-colors">
                 Cancelar
               </button>
@@ -233,6 +240,39 @@ export function TrialBalanceImporter({
         </div>
       )}
 
+      {/* Qué se leyó del archivo: el auditor lo revisa antes de confirmar */}
+      {result && preview && (
+        <div className="border border-gray-200 rounded-lg px-3 py-2 mb-3 text-xs text-gray-600 space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span>Saldo actual ← <strong>{result.columnas.actual}</strong></span>
+            {result.actualIndex !== null && (
+              <label className="flex items-center gap-1">
+                <span className="text-gray-400">cambiar:</span>
+                <select value={result.actualIndex} onChange={e => applyText(sourceText, Number(e.target.value))}
+                  className="border border-gray-200 rounded px-1.5 py-0.5 bg-white">
+                  {result.headers.map((h, i) => <option key={i} value={i}>{h || `columna ${i + 1}`}</option>)}
+                </select>
+              </label>
+            )}
+            {result.columnas.anterior && <span>· Año anterior ← <strong>{result.columnas.anterior}</strong></span>}
+          </div>
+          {result.agrupadoras.length > 0 && (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-0.5" checked={keepParents} onChange={e => setKeep(e.target.checked)} />
+              <span>
+                El archivo trae {result.agrupadoras.length} cuenta(s) de mayor junto con sus subcuentas. Se importan solo las de
+                detalle para no sumar dos veces. Marca aquí para incluir también las de mayor.
+              </span>
+            </label>
+          )}
+          {result.avisos.length > 0 && (
+            <ul className="list-disc pl-4 text-amber-700">
+              {result.avisos.map((a, i) => <li key={i}>{a}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* Empty state */}
       {rows.length === 0 && (
         <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-xl">
@@ -293,7 +333,7 @@ export function TrialBalanceImporter({
 
           <p className={`text-[11px] mt-2 ${isCuadrado ? 'text-emerald-600' : 'text-amber-600'}`}>
             {isCuadrado
-              ? '✓ Cuadre verificado — suma neta = 0 (activos = pasivos + patrimonio)'
+              ? '✓ Cuadre aritmético: la suma neta es cero. Confirma además que las columnas y las cifras sean las correctas.'
               : `⚠ Diferencia neta: ${fmtN(netActual)} — verificar cuadre activos = pasivos + patrimonio`
             }
           </p>

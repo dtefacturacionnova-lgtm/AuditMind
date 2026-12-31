@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality
+
 
 @dataclass
 class StructuringFinding:
@@ -28,6 +30,7 @@ class StructuringReport:
     findings: list[StructuringFinding]
     risk_score: float
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def analyze_structuring(
@@ -49,8 +52,9 @@ def analyze_structuring(
     if missing:
         raise ValueError(f"Faltan columnas requeridas: {', '.join(missing)}")
 
-    df["_amount"] = pd.to_numeric(df[amount_field], errors="coerce").fillna(0)
-    df["_date"] = pd.to_datetime(df[date_field], errors="coerce")
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
+    df["_date"] = quality.dates(df, date_field, required=True)
     total_amount = float(df["_amount"].sum())
 
     findings: list[StructuringFinding] = []
@@ -128,4 +132,5 @@ def analyze_structuring(
         findings=findings,
         risk_score=risk_score,
         summary=summary,
+        data_warnings=quality.warnings,
     )

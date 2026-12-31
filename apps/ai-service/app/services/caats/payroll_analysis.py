@@ -7,6 +7,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from app.services.caats.parsing import DataQuality
 from scipy import stats
 
 
@@ -28,6 +30,7 @@ class PayrollReport:
     risk_score: float
     pay_distribution: dict
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def analyze_payroll(
@@ -51,8 +54,9 @@ def analyze_payroll(
     df = pd.DataFrame(records)
     findings: list[PayrollFinding] = []
 
-    df["_gross"] = pd.to_numeric(df.get(gross_pay_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
-    df["_net"]   = pd.to_numeric(df.get(net_pay_field,   pd.Series(dtype=float)), errors="coerce").fillna(0)
+    quality = DataQuality()
+    df["_gross"] = quality.amounts(df, gross_pay_field, required=True)
+    df["_net"]   = quality.amounts(df, net_pay_field)
     total_payroll = float(df["_gross"].sum())
     employee_count = int(df[employee_id_field].nunique()) if employee_id_field in df.columns else len(df)
 
@@ -79,7 +83,7 @@ def analyze_payroll(
     # TEST 2 — Pay outliers (Z-score en salario bruto)
     # ─────────────────────────────────────────────────────────────────────────
     if len(df) > 10:
-        z = np.abs(stats.zscore(df["_gross"].values))
+        z = np.abs(stats.zscore(df["_gross"].values, nan_policy="omit"))
         outliers = df[z > z_score_threshold]
         if len(outliers) > 0:
             findings.append(PayrollFinding(
@@ -181,4 +185,5 @@ def analyze_payroll(
         risk_score=risk_score,
         pay_distribution=pay_dist,
         summary=summary,
+        data_warnings=quality.warnings,
     )

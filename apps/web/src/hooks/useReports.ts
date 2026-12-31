@@ -60,6 +60,9 @@ export interface ReportWorkingPaper {
 export interface AuditReport {
   generatedAt: string;
   overallOpinion: string;
+  opinionSource?: 'AUDIT' | 'DICTAMEN' | 'NONE';
+  opinionDraft?: boolean;
+  findingsIndicator?: string;
   audit: {
     id: string;
     title: string;

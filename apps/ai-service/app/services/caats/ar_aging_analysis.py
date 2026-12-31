@@ -1,13 +1,16 @@
 """Antigüedad de Cuentas por Cobrar y Notas de Crédito.
-Calcula antigüedad de saldos por cliente (buckets 0-30/31-60/61-90/90+
-días vencidos) y detecta notas de crédito de monto alto emitidas cerca
-del cierre de período — posible reversión de ventas de cierre ("channel
-stuffing" visto desde el lado de las notas de crédito).
+Calcula antigüedad de saldos por cliente (por vencer/1-30/31-60/61-90/90+
+días vencidos, contra la fecha de cierre que indica el auditor) y detecta
+notas de crédito de monto alto emitidas cerca del cierre de período —
+posible reversión de ventas de cierre ("channel stuffing" visto desde el
+lado de las notas de crédito).
 """
 from dataclasses import dataclass, field
 from typing import Any
 
 import pandas as pd
+
+from app.services.caats.parsing import DataQuality, format_date, parse_closing_date
 
 
 @dataclass
@@ -28,6 +31,8 @@ class ARAgingReport:
     risk_score: float
     aging_buckets: list[dict]
     summary: dict
+    closing_date: str | None = None   # dd/mm/aaaa; None = no se indicó y no se evaluó la antigüedad
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def _norm_bool(val: Any) -> bool:
@@ -46,6 +51,7 @@ def analyze_ar_aging(
     due_date_field: str = "due_date",
     is_credit_note_field: str = "is_credit_note",
     invoice_date_field: str = "date",
+    closing_date: str | None = None,
 ) -> ARAgingReport:
     """Calcula antigüedad de CxC y detecta notas de crédito post-cierre."""
     if not records:
@@ -55,18 +61,31 @@ def analyze_ar_aging(
     if customer_name_field not in df.columns or due_date_field not in df.columns:
         raise ValueError("Se requieren las columnas de cliente y fecha de vencimiento")
 
-    df["_amount"] = pd.to_numeric(df.get(amount_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
-    df["_due"] = pd.to_datetime(df[due_date_field], errors="coerce")
-    df = df[df["_due"].notna()]
-    if df.empty:
+    # La antigüedad se mide contra el cierre que indica el auditor, nunca contra una fecha sacada del propio archivo
+    closing_ts = parse_closing_date(closing_date)
+    quality = DataQuality()
+    if closing_ts is not None:
+        quality.add(f"Fecha de corte usada: {format_date(closing_ts)}.")
+    else:
+        quality.add("No se evaluaron la antigüedad de saldos, los vencidos a más de 90 días ni las notas de crédito cercanas al cierre: "
+                    "falta la fecha de cierre del período. Indíquela para completar el análisis.")
+
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
+    df["_due"] = quality.dates(df, due_date_field, required=True).dt.normalize()
+    if df["_due"].isna().all():
         raise ValueError("No se pudo interpretar ninguna fecha de vencimiento")
+    df["_doc_date"] = quality.dates(df, invoice_date_field).dt.normalize()
 
     is_credit_note = df[is_credit_note_field].apply(_norm_bool) if is_credit_note_field in df.columns else pd.Series(False, index=df.index)
     outstanding = df[~is_credit_note]
-
-    as_of = df["_due"].max() if df["_due"].notna().any() else pd.Timestamp.now()
+    if closing_ts is not None:
+        later = outstanding["_doc_date"] > closing_ts
+        if later.any():
+            quality.add(f"{int(later.sum())} factura(s) con fecha posterior al cierre (${float(outstanding[later]['_amount'].sum()):,.2f}) "
+                        f"no forman parte del saldo al corte.")
+            outstanding = outstanding[~later]
     outstanding = outstanding.copy()
-    outstanding["_days_overdue"] = (as_of - outstanding["_due"]).dt.days
+    outstanding["_days_overdue"] = (closing_ts - outstanding["_due"]).dt.days if closing_ts is not None else float("nan")
 
     findings: list[ARAgingFinding] = []
     display_cols = [c for c in [customer_name_field, invoice_number_field, amount_field, due_date_field] if c in df.columns]
@@ -74,17 +93,17 @@ def analyze_ar_aging(
     # ─────────────────────────────────────────────────────────────────────
     # Buckets de antigüedad (resumen, no un "hallazgo" en sí)
     # ─────────────────────────────────────────────────────────────────────
-    bucket_defs = [("0-30 días", 0, 30), ("31-60 días", 31, 60), ("61-90 días", 61, 90), ("90+ días", 91, None)]
+    inf = float("inf")
+    bucket_defs = [("Por vencer", -inf, 0), ("1-30 días", 1, 30), ("31-60 días", 31, 60), ("61-90 días", 61, 90), ("90+ días", 91, inf)]
     aging_buckets = []
-    for label, lo, hi in bucket_defs:
-        if hi is None:
-            mask = outstanding["_days_overdue"] >= lo
-        else:
-            mask = (outstanding["_days_overdue"] >= lo) & (outstanding["_days_overdue"] <= hi)
-        bucket_df = outstanding[mask]
-        aging_buckets.append({
-            "rango": label, "facturas": len(bucket_df), "monto": round(float(bucket_df["_amount"].sum()), 2),
-        })
+    if closing_ts is not None:
+        buckets = [(label, outstanding[outstanding["_days_overdue"].between(lo, hi)]) for label, lo, hi in bucket_defs]
+        no_due = outstanding[outstanding["_due"].isna()]
+        if len(no_due) > 0:
+            buckets.append(("Sin fecha de vencimiento", no_due))
+        aging_buckets = [
+            {"rango": label, "facturas": len(rows), "monto": round(float(rows["_amount"].sum()), 2)} for label, rows in buckets
+        ]
 
     # ─────────────────────────────────────────────────────────────────────
     # TEST 1 — Saldos severamente vencidos (90+ días)
@@ -120,14 +139,10 @@ def analyze_ar_aging(
     # ─────────────────────────────────────────────────────────────────────
     # TEST 3 — Notas de crédito de monto alto cerca del cierre de período
     # ─────────────────────────────────────────────────────────────────────
-    if is_credit_note.any():
+    if closing_ts is not None and is_credit_note.any():
         credit_notes = df[is_credit_note].copy()
-        if invoice_date_field in df.columns:
-            credit_notes["_cn_date"] = pd.to_datetime(credit_notes[invoice_date_field], errors="coerce")
-        else:
-            credit_notes["_cn_date"] = credit_notes["_due"]
-        period_end = df["_due"].max()
-        window_start = period_end - pd.Timedelta(days=15)
+        credit_notes["_cn_date"] = credit_notes["_doc_date"] if invoice_date_field in df.columns else credit_notes["_due"]
+        window_start = closing_ts - pd.Timedelta(days=15)
         near_close = credit_notes[credit_notes["_cn_date"].notna() & (credit_notes["_cn_date"] >= window_start)]
         if len(near_close) > 0:
             cn_cols = [c for c in [customer_name_field, invoice_number_field, amount_field] if c in df.columns]
@@ -135,8 +150,8 @@ def analyze_ar_aging(
                 test_name="POST_PERIOD_CREDIT_NOTES",
                 risk_level="MEDIUM",
                 record_count=len(near_close),
-                description=f"{len(near_close)} nota(s) de crédito emitida(s) en los últimos 15 días con datos "
-                            f"cargados — revisar si reversan ventas registradas justo antes del cierre de período.",
+                description=f"{len(near_close)} nota(s) de crédito emitida(s) desde 15 días antes del cierre "
+                            f"({format_date(closing_ts)}) en adelante — revisar si reversan ventas registradas justo antes del cierre.",
                 sample_records=near_close[cn_cols].head(10).to_dict("records"),
             ))
 
@@ -151,6 +166,7 @@ def analyze_ar_aging(
         "findings_count":    len(findings),
         "critical_count":    sum(1 for f in findings if f.risk_level == "CRITICAL"),
         "risk_score":        risk_score,
+        "closing_date":      closing_ts.date().isoformat() if closing_ts is not None else None,
     }
 
     return ARAgingReport(
@@ -161,4 +177,6 @@ def analyze_ar_aging(
         risk_score=risk_score,
         aging_buckets=aging_buckets,
         summary=summary,
+        closing_date=format_date(closing_ts) if closing_ts is not None else None,
+        data_warnings=quality.warnings,
     )

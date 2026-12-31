@@ -5660,7 +5660,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:   false,
       isAutoFilled: false,
       sortOrder:    4,
-      aiHint:       'Una fila por cada ítem efectivamente examinado de la muestra (no solo los seleccionados — el resultado real de cada uno). Campos: Área (debe coincidir con el nombre de área usado en S2/S3), Ítem/Referencia, Descripción, Valor en libros ($) y Valor auditado ($) — solo para áreas MUS, si son iguales no hay diferencia, Cumple (Sí/No/N-A) — solo para áreas de Atributos, resultado de la prueba de control sobre ese ítem, Fecha, Ref. papel de ejecución (C-xx), evidencia adjunta. Use Valor en libros/auditado O Cumple según el tipo de muestreo del área (S2) — no ambos. NIA 530.9: el auditor debe registrar la descripción del ítem y la base de selección; aquí además se registra el resultado de examinarlo.',
+      aiHint:       'Una fila por cada ítem efectivamente examinado de la muestra (no solo los seleccionados — el resultado real de cada uno). Campos: Área (debe coincidir con el nombre de área usado en S2/S3), Ítem/Referencia, Descripción, Valor en libros ($) y Valor auditado ($) — solo para áreas MUS, si son iguales no hay diferencia, ¿Desviación? (Sí/No/N-A) — solo para áreas de Atributos: «Sí» significa que la prueba de control encontró una desviación sobre ese ítem, Fecha, Ref. papel de ejecución (C-xx), evidencia adjunta. Use Valor en libros/auditado O Cumple según el tipo de muestreo del área (S2) — no ambos. NIA 530.9: el auditor debe registrar la descripción del ítem y la base de selección; aquí además se registra el resultado de examinarlo.',
     },
     {
       sectionKey:   'S6',

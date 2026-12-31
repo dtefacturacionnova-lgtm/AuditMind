@@ -1,6 +1,6 @@
 """Tarea 2.4 — Ley de Benford.
-Detecta distribuciones anómalas de primeros dígitos vs. la distribución
-esperada de Benford. Alta sensibilidad para detectar fraude contable.
+Compara la distribución del primer dígito contra la esperada según Benford. Solo señala desviaciones que
+merecen revisión: no demuestra fraude, manipulación ni error.
 """
 import math
 from dataclasses import dataclass
@@ -13,6 +13,11 @@ from scipy import stats
 
 # ─── Distribución de Benford (probabilidades esperadas 1-9) ──────────────────
 BENFORD_PROBS = {d: math.log10(1 + 1 / d) for d in range(1, 10)}
+
+# Los umbrales MAD de Nigrini son para muestras grandes: con 50 a 300 montos marcaban como «no conforme» la mayoría de los datos limpios
+MIN_RECORDS_FOR_MAD = 500
+SMALL_SAMPLE_SCORE_CAP = 50.0
+NOT_FLAGGED_SCORE_CAP = 25.0
 
 
 @dataclass
@@ -36,6 +41,8 @@ class BenfordReport:
     digits: list[BenfordResult]
     top_anomalous_amounts: list[dict]
     interpretation: str
+    # sample_size_sufficient, min_recommended_records, statistically_significant, requires_review
+    assessment: dict
 
 
 def _first_digit(x: float) -> int | None:
@@ -72,13 +79,14 @@ def analyze_benford(
     """
     # ── Extract first digits ─────────────────────────────────────────────────
     digits_series: list[int] = []
+    source_indices: list[int] = []   # posición de cada dígito en `amounts`: los ceros se saltan y no deben correr las filas
     anomalous_indices: list[int] = []
 
     for i, amt in enumerate(amounts):
         d = _first_digit(amt)
         if d is not None:
             digits_series.append(d)
-        # We'll use the full index for later reference
+            source_indices.append(i)
 
     n = len(digits_series)
     if n < 50:
@@ -97,18 +105,28 @@ def analyze_benford(
     # ── MAD (Mean Absolute Deviation) ────────────────────────────────────────
     mad = float(np.mean(np.abs(observed_probs.values - expected_probs.values)))
 
-    # ── Conformity classification (Nigrini scale) ────────────────────────────
-    if mad < mad_threshold_close:
+    # ── Conformity classification ────────────────────────────────────────────
+    # Solo se marca lo que el chi-cuadrado distingue del azar. Con muestra pequeña no se usa la escala MAD y nunca se dice «no conforme».
+    large_sample = n >= MIN_RECORDS_FOR_MAD
+    significant = bool(chi2_p < alpha)
+    if not large_sample:
+        conformity = "SUSPECT" if significant else "ACCEPTABLE"
+    elif mad < mad_threshold_close:
         conformity = "CLOSE"
-    elif mad < mad_threshold_acceptable:
+    elif mad < mad_threshold_acceptable or not significant:
         conformity = "ACCEPTABLE"
     elif mad < mad_threshold_suspect:
         conformity = "SUSPECT"
     else:
         conformity = "NON_CONFORMING"
+    requires_review = conformity in ("SUSPECT", "NON_CONFORMING")
 
     # ── Risk score 0-100 ────────────────────────────────────────────────────
     risk_score = min(100.0, round((mad / mad_threshold_suspect) * 60 + (1 - chi2_p) * 40, 1))
+    if not requires_review:
+        risk_score = min(risk_score, NOT_FLAGGED_SCORE_CAP)
+    elif not large_sample:
+        risk_score = min(risk_score, SMALL_SAMPLE_SCORE_CAP)
 
     # ── Per-digit results ────────────────────────────────────────────────────
     digit_results: list[BenfordResult] = []
@@ -116,10 +134,12 @@ def analyze_benford(
         obs = float(observed_probs.get(d, 0))
         exp = float(expected_probs[d])
         dev = round((obs - exp) / exp * 100, 1)
-        anomalous = abs(dev) > 20  # >20% deviation from expected
-        if anomalous:
+        # Se resalta un dígito solo si la prueba marca el conjunto y ese dígito se aparta más de 20 % y más de lo que da el azar (z de Nigrini)
+        z = max(0.0, abs(obs - exp) - 1 / (2 * n)) / math.sqrt(exp * (1 - exp) / n)
+        anomalous = requires_review and abs(dev) > 20 and z > 1.96
+        if anomalous and obs > exp:
             anomalous_indices.extend(
-                [i for i, digit in enumerate(digits_series) if digit == d]
+                [i for i, digit in zip(source_indices, digits_series) if digit == d]
             )
         digit_results.append(BenfordResult(
             digit=d,
@@ -140,12 +160,20 @@ def analyze_benford(
         top_anomalous = top_anomalous[:20]
 
     # ── Human interpretation ─────────────────────────────────────────────────
+    caveat = ("La prueba no demuestra manipulación ni error: puede haber causas legítimas (precios fijos, topes, tarifas). "
+              "Confírmelo con procedimientos de auditoría.")
     interp_map = {
-        "CLOSE":           "La distribución se ajusta estrechamente a Benford. Riesgo bajo de manipulación.",
-        "ACCEPTABLE":      "La distribución es aceptable. Desviaciones menores que pueden tener causas legítimas.",
-        "SUSPECT":         "Desviaciones moderadas detectadas. Se recomienda revisión adicional de transacciones con dígito inicial anómalo.",
-        "NON_CONFORMING":  "La distribución NO cumple la Ley de Benford. Alta probabilidad de manipulación o datos contaminados. Escalar inmediatamente.",
+        "CLOSE":           "La distribución del primer dígito se ajusta estrechamente a Benford. Esto no descarta errores ni irregularidades.",
+        "ACCEPTABLE":      "No se observan desviaciones relevantes respecto a Benford. Esto no descarta errores ni irregularidades.",
+        "SUSPECT":         f"Hay desviaciones respecto a Benford que merecen revisión de las partidas con los dígitos señalados. {caveat}",
+        "NON_CONFORMING":  f"Hay desviaciones marcadas respecto a Benford que merecen revisión de las partidas con los dígitos señalados. {caveat}",
     }
+    interpretation = interp_map[conformity]
+    if not large_sample:
+        interpretation = (f"Muestra pequeña ({n} montos; se recomiendan al menos {MIN_RECORDS_FOR_MAD}): resultado solo orientativo, "
+                          f"no permite concluir. " + (
+                              f"La prueba chi-cuadrado encuentra una desviación que conviene revisar. {caveat}" if significant
+                              else "La prueba chi-cuadrado no encuentra una desviación que se distinga del azar."))
 
     return BenfordReport(
         total_records=len(amounts),
@@ -157,5 +185,11 @@ def analyze_benford(
         risk_score=risk_score,
         digits=digit_results,
         top_anomalous_amounts=top_anomalous,
-        interpretation=interp_map[conformity],
+        interpretation=interpretation,
+        assessment={
+            "sample_size_sufficient":  large_sample,
+            "min_recommended_records": MIN_RECORDS_FOR_MAD,
+            "statistically_significant": significant,
+            "requires_review":         requires_review,
+        },
     )

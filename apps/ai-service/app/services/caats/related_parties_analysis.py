@@ -14,6 +14,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality
+
 
 @dataclass
 class RelatedPartyFinding:
@@ -34,6 +36,7 @@ class RelatedPartyReport:
     risk_score: float
     exposure_by_party: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def _norm(text: Any) -> str:
@@ -78,7 +81,8 @@ def analyze_related_parties(
     if party_name_field not in rp.columns or relationship_field not in rp.columns:
         raise ValueError("Se requieren las columnas de nombre y relación en el registro de partes relacionadas")
 
-    tx["_amount"] = pd.to_numeric(tx.get(amount_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
+    quality = DataQuality()
+    tx["_amount"] = quality.amounts(tx, amount_field, required=True)
     tx["_vendor_name_norm"] = tx[vendor_name_field].apply(_norm)
     tx["_tax_norm"] = tx[tax_id_field].apply(_norm) if tax_id_field in tx.columns else ""
 
@@ -185,4 +189,5 @@ def analyze_related_parties(
         risk_score=risk_score,
         exposure_by_party=exposure_by_party,
         summary=summary,
+        data_warnings=quality.warnings,
     )

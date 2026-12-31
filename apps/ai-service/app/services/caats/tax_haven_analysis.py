@@ -17,6 +17,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality
+
 # Catálogo de referencia — no oficial, ver aviso arriba. Nombres normalizados
 # (minúsculas, sin acentos) para comparar contra el país/jurisdicción cargado.
 REFERENCE_LOW_TAX_JURISDICTIONS: set[str] = {
@@ -51,6 +53,7 @@ class TaxHavenReport:
     risk_score: float
     exposure_by_jurisdiction: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def _norm(text: Any) -> str:
@@ -78,7 +81,8 @@ def analyze_tax_haven_concentration(
     if missing:
         raise ValueError(f"Faltan columnas requeridas: {', '.join(missing)}")
 
-    df["_amount"] = pd.to_numeric(df[amount_field], errors="coerce").fillna(0)
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
     df["_jurisdiction_norm"] = df[jurisdiction_field].apply(_norm)
     total_amount = float(df["_amount"].sum())
 
@@ -101,7 +105,7 @@ def analyze_tax_haven_concentration(
             description=f"{len(flagged)} transacción(es) por ${flagged_amount:,.0f} hacia jurisdicciones del catálogo "
                         f"de referencia (baja tributación) — verificar sustancia económica real de la contraparte y "
                         f"cotejar contra la lista OFICIAL vigente de Hacienda antes de concluir (Art. 199-A CT).",
-            sample_records=flagged[display_cols].sort_values(amount_field, ascending=False).head(10).to_dict("records"),
+            sample_records=flagged.sort_values("_amount", ascending=False)[display_cols].head(10).to_dict("records"),
         ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -149,4 +153,5 @@ def analyze_tax_haven_concentration(
         risk_score=risk_score,
         exposure_by_jurisdiction=exposure_by_jurisdiction,
         summary=summary,
+        data_warnings=quality.warnings,
     )

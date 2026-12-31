@@ -63,7 +63,7 @@ describe('parseCSVWithReport', () => {
   });
 
   it('un archivo sin filas de datos no devuelve nada', () => {
-    expect(parseCSVWithReport('Cuenta,Saldo')).toEqual({ valid: [], skipped: [] });
+    expect(parseCSVWithReport('Cuenta,Saldo')).toMatchObject({ valid: [], skipped: [] });
   });
 
   it('balanza con columnas Debe y Haber: el saldo actual es Debe − Haber', () => {
@@ -111,6 +111,55 @@ describe('importación desde hojas de cálculo (la misma librería y conversión
     const libro = read(write(wb, { type: 'array', bookType: 'xlsx' }), { type: 'array' });
     const aoa = utils.sheet_to_json<string[]>(libro.Sheets[libro.SheetNames[0]], { header: 1, defval: '' }) as string[][];
     expect(parseCSVWithReport(aoaToCsv(aoa)).valid.map(v => v.cuenta)).not.toContain('9999');
+  });
+});
+
+describe('cifras que antes entraban mal', () => {
+  it('Saldo inicial | Debe | Haber | Saldo final: toma el saldo final, no el movimiento', () => {
+    const r = parseCSVWithReport('Cuenta,Nombre,Saldo inicial,Debe,Haber,Saldo final\n1101,Efectivo,10000,2000,500,11500');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 11500, saldo_anterior: 10000 });
+    expect(r.columnas).toEqual({ actual: 'Saldo final', anterior: 'Saldo inicial' });
+    expect(r.avisos).toEqual([]);
+  });
+
+  it('avisa cuando inicial + Debe − Haber no da el saldo final', () => {
+    const r = parseCSVWithReport('Cuenta,Saldo inicial,Debe,Haber,Saldo final\n1101,100,50,0,900');
+    expect(r.avisos.join(' ')).toMatch(/no dan el saldo final/);
+  });
+
+  it('saldo deudor y acreedor en columnas separadas, aunque haya Debe y Haber', () => {
+    const r = parseCSVWithReport('Cuenta,Debe,Haber,Saldo deudor,Saldo acreedor\n1101,9,9,1500,0\n2101,9,9,0,1500');
+    expect(r.valid.map(v => v.saldo_actual)).toEqual([1500, -1500]);
+  });
+
+  it('«Saldo al …» de dos años: el más reciente es el actual aunque venga segundo', () => {
+    const r = parseCSVWithReport('Cuenta,Saldo al 31/12/2024,Saldo al 31/12/2025\n1101,100,300');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 300, saldo_anterior: 100 });
+  });
+
+  it('formato 1.500,25 separado por punto y coma', () => {
+    const r = parseCSVWithReport('Cuenta;Nombre;Saldo actual;Saldo anterior\n1101;Caja;1.500,25;(2.000,50)');
+    expect(r.valid[0]).toMatchObject({ saldo_actual: 1500.25, saldo_anterior: -2000.5 });
+  });
+
+  it('un monto ilegible se avisa', () => {
+    const r = parseCSVWithReport('Cuenta,Saldo actual\n1101,mil');
+    expect(r.avisos[0]).toMatch(/«mil» no es un monto legible/);
+  });
+
+  it('detecta las cuentas de mayor cuando el archivo trae subcuentas', () => {
+    const r = parseCSVWithReport('Cuenta,Saldo actual\n1101,300\n110101,100\n110102,200');
+    expect(r.agrupadoras).toEqual(['1101']);
+    expect(r.avisos).toEqual([]);
+  });
+
+  it('«1.1» no se toma como cuenta de mayor de «1.10»', () => {
+    expect(parseCSVWithReport('Cuenta,Saldo actual\n1.1,1\n1.10,2').agrupadoras).toEqual([]);
+  });
+
+  it('el auditor puede elegir otra columna para el saldo actual', () => {
+    const texto = 'Cuenta,Nombre,Saldo actual,Ajustado\n1101,Caja,10,12';
+    expect(parseCSVWithReport(texto, { actualIndex: 3 }).valid[0].saldo_actual).toBe(12);
   });
 });
 

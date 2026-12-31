@@ -41,7 +41,19 @@ const OPINION_CONFIG: Record<string, { label: string; color: string; bg: string;
   NEEDS_IMPROVEMENT:{ label: 'Con Observaciones', color: SEMAFORO.amarillo, bg: 'var(--nc-panel)', border: SEMAFORO.amarillo, text: 'Se identificaron oportunidades de mejora en procesos de control. Se requiere implementar las acciones correctivas recomendadas.' },
   UNSATISFACTORY:   { label: 'Insatisfactorio',   color: SEMAFORO.naranja, bg: 'var(--nc-panel)', border: SEMAFORO.naranja, text: 'Se identificaron deficiencias significativas de control que requieren atención prioritaria de la administración.' },
   CRITICAL:         { label: 'Crítico',            color: SEMAFORO.rojo, bg: 'var(--nc-panel)', border: SEMAFORO.rojo, text: 'Se identificaron deficiencias críticas de control que requieren acción inmediata. Se eleva al Comité de Auditoría.' },
-  NOT_RATED:        { label: 'Sin Calificación',   color: SEMAFORO.gris, bg: 'var(--nc-panel)', border: SEMAFORO.gris, text: 'Trabajo de asesoría/investigación especial. No aplica calificación de opinión estándar.' },
+  NOT_RATED:        { label: 'Sin Calificación',   color: SEMAFORO.gris, bg: 'var(--nc-panel)', border: SEMAFORO.gris, text: 'El auditor todavía no ha definido una opinión o calificación para este trabajo.' },
+  // Opiniones del dictamen de auditoría externa (PT-FIN-DICT, NIA 700 / 705).
+  OPINION_SIN_MODIFICAR: { label: 'Opinión sin modificar', color: SEMAFORO.verde, bg: 'var(--nc-panel)', border: SEMAFORO.verde, text: 'Tomada del dictamen: los estados financieros presentan razonablemente, en todos los aspectos materiales.' },
+  OPINION_CON_SALVEDAD:  { label: 'Opinión con salvedad', color: SEMAFORO.amarillo, bg: 'var(--nc-panel)', border: SEMAFORO.amarillo, text: 'Tomada del dictamen: hay un efecto material que no es generalizado.' },
+  OPINION_ADVERSA:       { label: 'Opinión adversa', color: SEMAFORO.rojo, bg: 'var(--nc-panel)', border: SEMAFORO.rojo, text: 'Tomada del dictamen: las incorrecciones son materiales y generalizadas.' },
+  OPINION_ABSTENCION:    { label: 'Abstención de opinión', color: SEMAFORO.naranja, bg: 'var(--nc-panel)', border: SEMAFORO.naranja, text: 'Tomada del dictamen: no se obtuvo evidencia suficiente para opinar.' },
+};
+
+const INDICATOR_LABEL: Record<string, string> = {
+  SATISFACTORY:      'sin hallazgos abiertos de severidad media o mayor',
+  NEEDS_IMPROVEMENT: 'hay hallazgos abiertos de severidad media',
+  UNSATISFACTORY:    'hay hallazgos abiertos de severidad alta',
+  CRITICAL:          'hay hallazgos abiertos críticos',
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -234,7 +246,7 @@ function ReportContent({ id }: { id: string }) {
     </div>
   );
 
-  const { audit, summary, findings, workingPapers, pbcRequests, confirmations, overallOpinion } = report;
+  const { audit, summary, findings, workingPapers, pbcRequests, confirmations, overallOpinion, opinionDraft, findingsIndicator } = report;
   const opinion = OPINION_CONFIG[overallOpinion] ?? OPINION_CONFIG['NOT_RATED'];
 
   const modeLink = (mode: string) =>
@@ -349,13 +361,21 @@ function ReportContent({ id }: { id: string }) {
             style={{ backgroundColor: opinion.bg, border: `2px solid ${opinion.border}` }}>
             <div className="w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold shrink-0"
               style={{ backgroundColor: opinion.color, color: SEMAFORO_INK }}>
-              {overallOpinion === 'SATISFACTORY' ? '✓' :
+              {overallOpinion === 'SATISFACTORY' || overallOpinion === 'OPINION_SIN_MODIFICAR' ? '✓' :
                overallOpinion === 'NOT_RATED' ? '—' :
-               overallOpinion === 'CRITICAL' || overallOpinion === 'UNSATISFACTORY' ? '✗' : '!'}
+               ['CRITICAL', 'UNSATISFACTORY', 'OPINION_ADVERSA'].includes(overallOpinion) ? '✗' : '!'}
             </div>
             <div>
               <p className="text-base font-bold text-nc-text">{opinion.label}</p>
               <p className="text-sm text-gray-600 mt-1 leading-relaxed">{opinion.text}</p>
+              {opinionDraft && (
+                <p className="text-xs font-semibold text-nc-text mt-1">Borrador: el dictamen todavía no está firmado.</p>
+              )}
+              {findingsIndicator && (
+                <p className="text-xs text-gray-500 mt-2">
+                  Indicador automático por hallazgos abiertos (no es la opinión): {INDICATOR_LABEL[findingsIndicator]}.
+                </p>
+              )}
               {audit.overallConclusion && (
                 <p className="text-sm text-gray-700 mt-2 pt-2 border-t border-gray-200 italic leading-relaxed">
                   "{audit.overallConclusion}"

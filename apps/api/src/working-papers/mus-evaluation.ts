@@ -19,12 +19,32 @@ export interface MusEvaluation {
   errorMasProbable: number;
   /** k × intervalo. */
   precisionBasica: number;
-  /** Σ (RF(j+1) − RF(j)) × tainting_j × intervalo, con los taintings de mayor a menor. */
+  /** Σ (RF(j+1) − RF(j) − 1) × tainting_j × intervalo, con los taintings de mayor a menor. El «− 1» es porque el error proyectado ya se suma aparte. */
   ampliacionPrecision: number;
   /** Precisión básica + error más probable + ampliación de precisión. */
   limiteSuperiorError: number;
   /** Nivel de confianza (%) implícito en k. */
   nivelConfianzaPct: number;
+}
+
+/**
+ * Frase final del recálculo (PT-NIA530 S4). Solo dice «dentro de los límites» cuando TODAS las áreas se
+ * pudieron evaluar y ninguna pide nada.
+ */
+export function samplingSummary(acciones: string[]): string {
+  const count = (...keys: string[]) => acciones.filter(a => keys.includes(a)).length;
+  const grupos: Array<[number, string]> = [
+    [count('PROPONER_AJUSTE', 'MODIFICAR_OPINION'), 'con ajuste propuesto o efecto en la opinión'],
+    [count('CONTROL_NO_EFECTIVO'), 'con control no efectivo'],
+    [count('AMPLIAR_MUESTRA'), 'con muestra por ampliar'],
+    [count('MUESTRA_INCOMPLETA'), 'con muestra incompleta'],
+    [count('SIN_EVALUAR'), 'sin poder evaluarse'],
+    [count('CERCA_DEL_LIMITE'), 'cerca del límite'],
+  ];
+  const partes = grupos.filter(([n]) => n > 0).map(([n, texto]) => `${n} ${texto}`);
+  return partes.length > 0
+    ? `Áreas: ${partes.join(', ')}. Revisa cada una antes de concluir.`
+    : 'Todas las áreas evaluadas quedan dentro de los límites definidos.';
 }
 
 /**
@@ -57,7 +77,7 @@ export function evaluateMus(items: MusItem[], interval: number, k: number): MusE
 
   let ampliacionPrecision = 0;
   for (let j = 0; j < logicalTaintings.length; j++) {
-    const incremento = reliabilityFactor(j + 1, riskLevel) - reliabilityFactor(j, riskLevel);
+    const incremento = Math.max(0, reliabilityFactor(j + 1, riskLevel) - reliabilityFactor(j, riskLevel) - 1);
     ampliacionPrecision += incremento * logicalTaintings[j] * interval;
   }
 

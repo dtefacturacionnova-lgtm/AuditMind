@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.name_patterns import is_generic_vendor_name
+from app.services.caats.parsing import DataQuality
 
 
 @dataclass
@@ -32,6 +33,7 @@ class VendorMasterReport:
     findings: list[VendorMasterFinding]
     risk_score: float
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 INACTIVE_STATUS_KEYWORDS = ["inactiv", "suspend", "bloque", "cerrad", "baja"]
@@ -64,6 +66,7 @@ def analyze_vendor_master(
         raise ValueError("No hay proveedores para analizar")
 
     df = pd.DataFrame(vendors)
+    quality = DataQuality()
     if vendor_id_field not in df.columns or vendor_name_field not in df.columns:
         raise ValueError("Se requieren las columnas de ID y nombre de proveedor mapeadas")
 
@@ -147,7 +150,7 @@ def analyze_vendor_master(
     if status_field in df.columns and last_activity_field in df.columns:
         status_norm = df[status_field].apply(_norm)
         is_inactive = status_norm.apply(lambda s: any(kw in s for kw in [ _norm(k) for k in INACTIVE_STATUS_KEYWORDS ]))
-        df["_last_activity"] = pd.to_datetime(df[last_activity_field], errors="coerce")
+        df["_last_activity"] = quality.dates(df, last_activity_field)
         recent_cutoff = df["_last_activity"].max() - timedelta(days=inactivity_window_days) if df["_last_activity"].notna().any() else None
         if recent_cutoff is not None:
             reactivated = df[is_inactive & df["_last_activity"].notna() & (df["_last_activity"] >= recent_cutoff)]
@@ -207,4 +210,5 @@ def analyze_vendor_master(
         findings=findings,
         risk_score=risk_score,
         summary=summary,
+        data_warnings=quality.warnings,
     )

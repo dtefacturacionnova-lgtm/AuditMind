@@ -137,7 +137,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
       { nombre: 'Montos Más Atípicos', descripcion: 'Lista los montos individuales que más contribuyen a la desviación general — punto de partida para la revisión manual.' },
     ],
     limitaciones:
-      'Requiere un mínimo de 50-100 montos para ser estadísticamente confiable, y funciona mejor sobre conjuntos de datos "naturales" (montos que emergen de transacciones reales, no de rangos artificialmente acotados — ej. precios fijos de catálogo violan Benford sin que haya fraude). Un resultado "No Conforme" señala dónde mirar, no confirma manipulación.',
+      'Admite desde 50 montos, pero con menos de 500 el resultado es solo orientativo (no se clasifica por la escala MAD); y funciona mejor sobre conjuntos de datos "naturales" (montos que emergen de transacciones reales, no de rangos artificialmente acotados — ej. precios fijos de catálogo violan Benford sin que haya fraude). Un resultado "No Conforme" señala dónde mirar, no confirma manipulación.',
     estructuraMinima: {
       campos: [
         { nombre: 'Una columna numérica de montos (el auditor la selecciona tras subir el archivo)', requerido: true, tipo: 'numérico' },
@@ -284,7 +284,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     objetivo:
       'Detectar reconocimiento de ingresos antes de la entrega real del bien o servicio, y patrones de "channel stuffing" (empujar ventas artificialmente antes del cierre) — una de las áreas de riesgo de fraude presuntas por defecto bajo NIA 240.',
     metodologia:
-      'El cierre de período se infiere como la fecha más reciente del universo de facturas cargado — cargue exactamente el período que quiere evaluar. Cruza cada factura emitida en los últimos días del período contra su fecha de guía de despacho/entrega, y compara el promedio diario de facturación de esos últimos días contra el resto del período.',
+      'Se compara contra la fecha de cierre que indica el auditor; sin ella no se evalúa lo que depende del corte. Cruza cada factura emitida en los últimos días del período contra su fecha de guía de despacho/entrega, y compara el promedio diario de facturación de esos últimos días contra el resto del período.',
     normativa: 'NIIF 15 (Reconocimiento de Ingresos), NIA 240 (fraude — área de riesgo presunta)',
     pruebas: [
       { nombre: 'Factura sin Entrega Confirmada', descripcion: 'Facturas cerca del cierre sin guía de despacho registrada, o con entrega varios días después de la factura.' },
@@ -333,7 +333,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     objetivo:
       'Calcular la antigüedad de las cuentas por cobrar por cliente, y detectar notas de crédito de monto alto emitidas cerca del cierre de período (posible reversión de ventas registradas para maquillar el cierre).',
     metodologia:
-      'Calcula días vencidos de cada factura contra la fecha de vencimiento más reciente del universo cargado, clasifica en 4 rangos de antigüedad (0-30/31-60/61-90/90+ días), y evalúa concentración de saldo por cliente.',
+      'Calcula los días vencidos de cada factura contra la fecha de cierre que indica el auditor, clasifica en rangos de antigüedad (por vencer, 1-30, 31-60, 61-90 y más de 90 días), y evalúa concentración de saldo por cliente.',
     normativa: 'NIA 540 (estimaciones contables — deterioro de cuentas por cobrar), NIA 315',
     pruebas: [
       { nombre: 'Saldo Severamente Vencido', descripcion: 'Facturas con más de 90 días de vencidas — evaluar deterioro/estimación de incobrables.' },
@@ -359,7 +359,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     objetivo:
       'Verificar existencia y depreciación de activos fijos — recalcula la depreciación esperada (línea recta) y la compara contra la registrada, detecta activos totalmente depreciados que siguen en uso, y activos sin verificación física reciente.',
     metodologia:
-      'Depreciación línea recta: (años transcurridos ÷ vida útil) × costo, comparado contra la depreciación acumulada registrada. La fecha de referencia se infiere como la adquisición más reciente del universo cargado.',
+      'Depreciación línea recta: (años transcurridos ÷ vida útil) × costo, comparado contra la depreciación acumulada registrada. La fecha de referencia es el cierre que indica el auditor; sin ella no se recalcula la depreciación.',
     normativa: 'NIA 500 (evidencia de auditoría — existencia), NIC 16 (Propiedad, Planta y Equipo)',
     pruebas: [
       { nombre: 'Depreciación Registrada vs. Esperada', descripcion: 'Activos donde la depreciación registrada difiere de la esperada (línea recta) en más del 10% del costo.' },

@@ -32,8 +32,8 @@ interface SampleItemRowPdf {
 }
 
 const CUMPLE_BADGE: Record<'SI' | 'NO' | 'NA', { label: string; text: string; bg: string }> = {
-  NO: { label: 'No cumple', text: SEMAFORO_INK, bg: SEMAFORO.rojo },
-  SI: { label: 'Sí cumple', text: SEMAFORO_INK, bg: SEMAFORO.verde },
+  NO: { label: 'Sin desviación', text: SEMAFORO_INK, bg: SEMAFORO.verde },
+  SI: { label: 'Con desviación', text: SEMAFORO_INK, bg: SEMAFORO.rojo },
   NA: { label: 'N/A', text: SEMAFORO_INK, bg: SEMAFORO.gris },
 };
 
@@ -53,7 +53,7 @@ export function renderSampleItemRegisterTable(value: unknown): string {
     <table style="width:100%;border-collapse:collapse;font-size:8pt;">
       <thead>
         <tr style="background:#F6F3EC;">
-          ${['#', 'Área', 'Ítem', 'Descripción', 'Valor en libros', 'Valor auditado', 'Diferencia', 'Tainting', 'Cumple', 'Fecha', 'Ref. ejecución', 'Evidencia']
+          ${['#', 'Área', 'Ítem', 'Descripción', 'Valor en libros', 'Valor auditado', 'Diferencia', 'Tainting', '¿Desviación?', 'Fecha', 'Ref. ejecución', 'Evidencia']
             .map(h => `<th style="padding:2mm 2.5mm;border:1px solid #D8D2C2;text-align:left;color:#5A5F66;font-size:7pt;text-transform:uppercase;white-space:nowrap;">${esc(h)}</th>`).join('')}
         </tr>
       </thead>
@@ -92,8 +92,8 @@ export function renderSampleItemRegisterTable(value: unknown): string {
 
 // ─── S4 — Evaluación de resultados (calculado) ───────────────────────────────
 
-type Accion   = 'NINGUNA' | 'CERCA_DEL_LIMITE' | 'AMPLIAR_MUESTRA' | 'PROPONER_AJUSTE' | 'MODIFICAR_OPINION' | 'CONTROL_NO_EFECTIVO';
-type Semaforo = 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+type Accion   = 'NINGUNA' | 'CERCA_DEL_LIMITE' | 'AMPLIAR_MUESTRA' | 'PROPONER_AJUSTE' | 'MODIFICAR_OPINION' | 'CONTROL_NO_EFECTIVO' | 'MUESTRA_INCOMPLETA' | 'SIN_EVALUAR';
+type Semaforo = 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'GRIS';
 
 interface AreaResultPdf {
   area?: string; tipoMuestreo?: string; esMUS?: boolean; esAtributos?: boolean;
@@ -116,6 +116,7 @@ const SEMAFORO_COLOR: Record<Semaforo, { text: string; bg: string; border: strin
   AMARILLO: { text: SEMAFORO_INK, bg: SEMAFORO.amarillo, border: SEMAFORO.amarillo, dot: SEMAFORO_INK },
   NARANJA:  { text: SEMAFORO_INK, bg: SEMAFORO.naranja,  border: SEMAFORO.naranja,  dot: SEMAFORO_INK },
   ROJO:     { text: SEMAFORO_INK, bg: SEMAFORO.rojo,     border: SEMAFORO.rojo,     dot: SEMAFORO_INK },
+  GRIS:     { text: SEMAFORO_INK, bg: SEMAFORO.gris,     border: SEMAFORO.gris,     dot: SEMAFORO_INK },
 };
 const ACCION_LABEL_PDF: Record<Accion, string> = {
   NINGUNA:             'Ninguna acción adicional',
@@ -124,6 +125,8 @@ const ACCION_LABEL_PDF: Record<Accion, string> = {
   PROPONER_AJUSTE:     'Proponer ajuste (AJE)',
   MODIFICAR_OPINION:   'Evaluar modificación de opinión',
   CONTROL_NO_EFECTIVO: 'Control no operando efectivamente',
+  MUESTRA_INCOMPLETA:  'Muestra incompleta',
+  SIN_EVALUAR:         'Sin evaluar',
 };
 
 function thresholdBarPdf(value: number, uae: number | null | undefined, me: number | null | undefined, mg: number | null | undefined): string {
@@ -160,6 +163,9 @@ function deviationBarPdf(value: number, tdt: number | null | undefined): string 
 function explainPlainPdf(f: AreaResultPdf): string {
   const examinados = f.itemsExaminados ?? 0;
   const conError = f.itemsConError ?? 0;
+  if (f.accion === 'MUESTRA_INCOMPLETA' || f.accion === 'SIN_EVALUAR') {
+    return 'Todavía no se puede concluir sobre esta área.';
+  }
   if (f.esAtributos) {
     if (examinados === 0) return 'No hay ítems con resultado registrado todavía.';
     const desv = f.itemsConDesviacion ?? 0;
@@ -248,7 +254,7 @@ export function renderSamplingEvaluationBlock(value: unknown): string {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return '<span class="text-muted text-small">— Sin evaluación calculada. Complete S5 y recalcule desde la pantalla del papel. —</span>';
   }
-  const v = value as { filas?: AreaResultPdf[]; calculadoEn?: string; totalErrorProyectado?: number };
+  const v = value as { version?: number; filas?: AreaResultPdf[]; calculadoEn?: string; totalErrorProyectado?: number };
   const filas = Array.isArray(v.filas) ? v.filas : [];
   if (filas.length === 0) {
     return '<span class="text-muted text-small">— Sin evaluación calculada. Complete S5 y recalcule desde la pantalla del papel. —</span>';
@@ -264,6 +270,7 @@ export function renderSamplingEvaluationBlock(value: unknown): string {
         <span style="margin-left:auto;color:#5A5F66;">Total proyectado: <strong style="color:#0B0E14;">${esc(fmtUSD(v.totalErrorProyectado ?? 0))}</strong></span>
         <span style="color:#5A5F66;font-size:7pt;">Calculado: ${esc(calculadoEn)}</span>
       </div>
+      ${(v.version ?? 1) < 2 ? '<p style="font-size:7.5pt;color:#0B0E14;background:#F2C200;border-radius:3px;padding:1.5mm 2.5mm;">Evaluación calculada antes de corregir la fórmula del límite superior de error: recalcular antes de usarla.</p>' : ''}
       ${filas.map(areaCardPdf).join('')}
     </div>`;
 }

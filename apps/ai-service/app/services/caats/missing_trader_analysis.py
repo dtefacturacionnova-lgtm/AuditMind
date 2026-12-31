@@ -13,6 +13,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality
+
 
 @dataclass
 class MissingTraderFinding:
@@ -32,6 +34,7 @@ class MissingTraderReport:
     risk_score: float
     vendor_activity: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def _norm(text: Any) -> str:
@@ -62,8 +65,9 @@ def analyze_missing_trader(
     if missing:
         raise ValueError(f"Faltan columnas requeridas: {', '.join(missing)}")
 
-    df["_amount"] = pd.to_numeric(df[amount_field], errors="coerce").fillna(0)
-    df["_date"] = pd.to_datetime(df[date_field], errors="coerce")
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
+    df["_date"] = quality.dates(df, date_field, required=True)
     df = df[df["_date"].notna()]
     if df.empty:
         raise ValueError("No se pudo interpretar ninguna fecha de transacción")
@@ -74,7 +78,7 @@ def analyze_missing_trader(
         primera_transaccion=("_date", "min"),
         ultima_transaccion=("_date", "max"),
         monto_total=("_amount", "sum"),
-        transacciones=("_amount", "count"),
+        transacciones=("_amount", "size"),
     )
     vendor_stats["dias_actividad"] = (vendor_stats["ultima_transaccion"] - vendor_stats["primera_transaccion"]).dt.days
 
@@ -161,4 +165,5 @@ def analyze_missing_trader(
         risk_score=risk_score,
         vendor_activity=vendor_activity[:10],
         summary=summary,
+        data_warnings=quality.warnings,
     )

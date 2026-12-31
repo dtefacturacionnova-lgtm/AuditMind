@@ -9,6 +9,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality, parse_closing_date
+
 
 @dataclass
 class GLFinding:
@@ -28,6 +30,7 @@ class GLReport:
     findings: list[GLFinding]
     risk_score: float
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def analyze_gl(
@@ -57,12 +60,13 @@ def analyze_gl(
     findings: list[GLFinding] = []
 
     # ── Normalize numeric amounts ─────────────────────────────────────────────
-    df["_amount"] = pd.to_numeric(df.get(amount_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
     total_amount = float(df["_amount"].abs().sum())
 
     # ── Normalize dates ───────────────────────────────────────────────────────
     if date_field in df.columns:
-        df["_date"] = pd.to_datetime(df[date_field], errors="coerce")
+        df["_date"] = quality.dates(df, date_field)
         period_start = df["_date"].min().isoformat() if not df["_date"].isna().all() else None
         period_end   = df["_date"].max().isoformat() if not df["_date"].isna().all() else None
     else:
@@ -95,9 +99,7 @@ def analyze_gl(
     closing_ts = None
     closing_note = None
     if closing_date:
-        closing_ts = pd.to_datetime(closing_date, errors="coerce")
-        if pd.isna(closing_ts):
-            raise ValueError(f"La fecha de cierre del período «{closing_date}» no es una fecha válida (use AAAA-MM-DD)")
+        closing_ts = parse_closing_date(closing_date)
     if closing_ts is None:
         closing_note = "No evaluado: falta la fecha de cierre del período (indíquela para revisar los asientos de los últimos días)."
     elif not df["_date"].isna().all():
@@ -221,4 +223,5 @@ def analyze_gl(
         findings=findings,
         risk_score=risk_score,
         summary=summary,
+        data_warnings=quality.warnings,
     )

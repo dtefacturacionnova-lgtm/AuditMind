@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality
+
 
 @dataclass
 class BidRiggingFinding:
@@ -29,6 +31,7 @@ class BidRiggingReport:
     risk_score: float
     bidder_win_rate: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 TRUE_VALUES = {"si", "sí", "s", "yes", "y", "true", "1", "ganador", "winner", "adjudicado"}
@@ -62,7 +65,8 @@ def analyze_bid_rigging(
     if missing:
         raise ValueError(f"Faltan columnas requeridas: {', '.join(missing)}")
 
-    df["_amount"] = pd.to_numeric(df[amount_field], errors="coerce")
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True, blank=float("nan"))
     df = df[df["_amount"].notna()]
     df["_is_winner"] = df[is_winner_field].apply(_is_winner)
 
@@ -172,4 +176,5 @@ def analyze_bid_rigging(
         risk_score=risk_score,
         bidder_win_rate=bidder_win_rate[:10],
         summary=summary,
+        data_warnings=quality.warnings,
     )

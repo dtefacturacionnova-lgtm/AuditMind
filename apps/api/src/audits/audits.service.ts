@@ -616,44 +616,44 @@ export class AuditsService {
       interpretation: string;
     };
 
+    // La prueba solo señala: el borrador de hallazgo lo crea el auditor si lo decide (createBenfordFinding).
     const now = new Date();
-    let findingId: string | null = null;
-
-    // Auto-create Finding draft if risk is significant
-    if (result.conformity === 'SUSPECT' || result.conformity === 'NON_CONFORMING') {
-      // Avoid duplicates: if previous benfordFindingId exists and is still DRAFT, update it; else create new
-      if (tb.benfordFindingId) {
-        const existing = await this.prisma.finding.findUnique({ where: { id: tb.benfordFindingId } });
-        if (existing && existing.status === 'DRAFT') {
-          findingId = existing.id;
-          await this.prisma.finding.update({
-            where: { id: existing.id },
-            data: this.buildBenfordFindingPayload(tb, result, user.organizationId),
-          });
-        }
-      }
-      if (!findingId) {
-        const f = await this.prisma.finding.create({
-          data: {
-            auditId:        tb.auditId,
-            organizationId: user.organizationId,
-            ...this.buildBenfordFindingPayload(tb, result, user.organizationId),
-          },
-        });
-        findingId = f.id;
-      }
-    }
+    const findingId = tb.benfordFindingId ?? null;
 
     await this.prisma.trialBalance.update({
       where: { id: tbId },
       data: {
         benfordResult:    result as unknown as Prisma.InputJsonValue,
         benfordRunAt:     now,
-        benfordFindingId: findingId,
       },
     });
 
     return { result, findingId, runAt: now.toISOString() };
+  }
+
+  /** Crea (o actualiza, si sigue en borrador) el hallazgo del último análisis Benford, a pedido del auditor. */
+  async createBenfordFinding(tbId: string, user: AuthUser) {
+    const tb = await this.prisma.trialBalance.findUnique({ where: { id: tbId } });
+    if (!tb) throw new NotFoundException('Balance no encontrado');
+    if (tb.orgId !== user.organizationId) throw new ForbiddenException();
+    await assertAuditVisible(this.prisma, tb.auditId, user); // modo investigación
+
+    const result = tb.benfordResult as unknown as Parameters<AuditsService['buildBenfordFindingPayload']>[1] | null;
+    if (!result || (result.conformity !== 'SUSPECT' && result.conformity !== 'NON_CONFORMING')) {
+      throw new BadRequestException('El último análisis Benford no señala desviaciones que justifiquen un hallazgo.');
+    }
+
+    const existing = tb.benfordFindingId
+      ? await this.prisma.finding.findFirst({ where: { id: tb.benfordFindingId, organizationId: user.organizationId } })
+      : null;
+    if (existing && existing.status !== 'DRAFT') return { findingId: existing.id };
+
+    const data = this.buildBenfordFindingPayload(tb, result, user.organizationId);
+    const finding = existing
+      ? await this.prisma.finding.update({ where: { id: existing.id }, data })
+      : await this.prisma.finding.create({ data: { auditId: tb.auditId, organizationId: user.organizationId, ...data } });
+    await this.prisma.trialBalance.update({ where: { id: tbId }, data: { benfordFindingId: finding.id } });
+    return { findingId: finding.id };
   }
 
   // ─── PI.7d — Orchestrator: run all available AI tests on an audit ────────
@@ -705,10 +705,9 @@ export class AuditsService {
 
       try {
         const res = await this.runBenfordOnTrialBalance(tb.id, user);
-        if (res.findingId) findingIds.push(res.findingId);
         tests.push({
           kind: 'BENFORD', target: tb.id, label, status: 'SUCCESS',
-          message: `${res.result.conformity} · score ${res.result.risk_score}/100`,
+          message: `${res.result.conformity} · score ${res.result.risk_score}/100 · revisa el resultado antes de crear un hallazgo`,
           findingId: res.findingId,
           meta: {
             conformity: res.result.conformity,
@@ -876,26 +875,23 @@ export class AuditsService {
     },
     _organizationId: string,
   ): Omit<Prisma.FindingUncheckedCreateInput, 'auditId' | 'organizationId'> {
-    const severity = result.conformity === 'NON_CONFORMING' ? 'HIGH' : 'MEDIUM';
     const topAcc = result.top_anomalous_amounts.slice(0, 5)
-      .map(a => `  - ${a.code} ${a.name}: ${Number(a.amount).toLocaleString('es-CL')}`)
+      .map(a => `  - ${a.code} ${a.name}: ${Number(a.amount).toLocaleString('es-SV')}`)
       .join('\n');
 
     return {
-      title:          `Análisis Benford — ${tb.periodLabel}: distribución ${result.conformity === 'NON_CONFORMING' ? 'NO CONFORME' : 'sospechosa'}`,
-      condition:      `El análisis de Ley de Benford aplicado a las cuentas del Balance "${tb.filename}" (período ${tb.periodLabel}) presenta una distribución del primer dígito ${result.conformity === 'NON_CONFORMING' ? 'NO conforme' : 'con desviaciones moderadas'} respecto a la distribución teórica esperada.\n\nMétricas:\n- Conformidad (escala Nigrini): ${result.conformity}\n- Score de riesgo: ${result.risk_score}/100\n- MAD (Mean Absolute Deviation): ${result.mad}\n- p-valor Chi²: ${result.chi2_pvalue}\n- Cuentas analizadas: ${result.valid_records}\n\nCuentas con mayor desviación:\n${topAcc}`,
-      criteria:       'Ley de Benford (1938) — los datos contables genuinos sin manipulación siguen una distribución logarítmica del primer dígito: 1 aparece ~30.1%, 2 ~17.6%, ..., 9 ~4.6%. NIA 240 — Responsabilidad del auditor frente al fraude. Metodología Nigrini para análisis forense de cifras contables.',
-      cause:          'A determinar mediante procedimientos de auditoría adicionales. Posibles causas: (a) datos generados artificialmente, (b) errores sistemáticos de captura, (c) límites de aprobación que distorsionan la distribución natural, (d) manipulación deliberada.',
-      effect:         result.conformity === 'NON_CONFORMING'
-        ? 'Alta probabilidad de manipulación de cifras contables o datos contaminados. Riesgo significativo de incorrección material por fraude (NIA 240). El dictamen sobre los estados financieros podría verse afectado si no se resuelve.'
-        : 'Riesgo moderado de manipulación o errores sistemáticos en las cifras contables. Requiere procedimientos sustantivos adicionales sobre las cuentas con mayor desviación.',
-      risk:           severity === 'HIGH' ? 'Alto — Riesgo de fraude potencial. Escalar al Comité de Auditoría.' : 'Moderado — Requiere procedimientos sustantivos adicionales.',
-      recommendation: `1. Realizar procedimientos sustantivos detallados sobre las cuentas con mayor desviación del primer dígito (ver lista).\n2. Indagar con la administración sobre el proceso de generación y aprobación de asientos contables.\n3. ${result.conformity === 'NON_CONFORMING' ? 'Considerar la ampliación del alcance a otros períodos y la posible necesidad de involucrar a especialistas forenses (ACFE).' : 'Aplicar muestreo dirigido a las cuentas anómalas y revisar evidencia de soporte.'}\n4. Documentar las conclusiones en un papel de trabajo dedicado.`,
-      severity:       severity as 'HIGH' | 'MEDIUM',
+      title:          `Análisis Benford — ${tb.periodLabel}: distribución del primer dígito por revisar`,
+      condition:      `Los saldos del balance "${tb.filename}" (período ${tb.periodLabel}) se apartan de la distribución teórica del primer dígito (Ley de Benford).\n\nMétricas:\n- Conformidad (escala Nigrini): ${result.conformity}\n- MAD: ${result.mad}\n- p-valor Chi²: ${result.chi2_pvalue}\n- Cuentas analizadas: ${result.valid_records}\n\nCuentas a examinar:\n${topAcc}`,
+      criteria:       'Ley de Benford usada como procedimiento analítico (NIA 520 y NIA 240): una desviación señala cuentas a examinar; por sí sola no prueba errores ni fraude.',
+      cause:          'Por determinar. Puede deberse a la naturaleza de las cuentas (importes fijos, límites de aprobación), a errores de captura o a manipulación.',
+      effect:         'Por determinar según el resultado de los procedimientos sustantivos sobre las cuentas señaladas.',
+      risk:           'Por evaluar después de examinar las cuentas señaladas.',
+      recommendation: '1. Examinar la documentación de las cuentas señaladas.\n2. Indagar cómo se generan y aprueban esos registros.\n3. Documentar la conclusión en un papel de trabajo.',
+      severity:       'MEDIUM',
       status:         'DRAFT',
       aiDraftUsed:    true,
       normativeReference: 'NIA 240 — Responsabilidades del auditor en la auditoría de estados financieros frente al fraude',
-      normativeArticle:   'NIA 240, párrafos 16-27 (factores de riesgo de fraude) y A24-A27 (técnicas analíticas)',
+      normativeArticle:   'NIA 240 y NIA 520 (procedimientos analíticos)',
       qualityScore:   60,
     };
   }

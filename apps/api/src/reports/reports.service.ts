@@ -8,6 +8,15 @@ import { renderAuditReportBody, renderFindingBody } from '../pdf/pdf-templates';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { effectivePbcItems } from '../common/utils/pbc-counts.util';
 import { packageProgress } from '../pbc/pbc-items.util';
+import { isPaperLocked } from '../common/utils/paper-lock.util';
+
+/** Valor de PT-FIN-DICT S6 → opinión del reporte. */
+const DICTAMEN_OPINION: Record<string, string> = {
+  'SIN_MODIFICAR':                 'OPINION_SIN_MODIFICAR',
+  'SALVEDAD_INCORRECCIÓN_MATERIAL': 'OPINION_CON_SALVEDAD',
+  'OPINION_ADVERSA':               'OPINION_ADVERSA',
+  'ABSTENCIÓN_DE_OPINIÓN':         'OPINION_ABSTENCION',
+};
 
 @Injectable()
 export class ReportsService {
@@ -195,7 +204,8 @@ export class ReportsService {
 
     return {
       generatedAt: new Date().toISOString(),
-      overallOpinion: this.computeOpinion(audit.auditOpinion, findings),
+      ...(await this.resolveOpinion(audit.id, audit.auditOpinion ?? null)),
+      findingsIndicator: this.findingsIndicator(findings),
       audit: {
         id:                 audit.id,
         title:              audit.title,
@@ -299,8 +309,23 @@ export class ReportsService {
   }
 
   // ─── Util ─────────────────────────────────────────────────────────────────
-  private computeOpinion(auditOpinion: string | null, findings: any[]): string {
-    if (auditOpinion) return auditOpinion;
+  /**
+   * La opinión es la que definió el auditor (en la auditoría o en el dictamen PT-FIN-DICT S6). Sin ella el reporte
+   * dice «Sin calificación»: nunca se deduce de los hallazgos.
+   */
+  private async resolveOpinion(auditId: string, auditOpinion: string | null) {
+    if (auditOpinion) return { overallOpinion: auditOpinion, opinionSource: 'AUDIT', opinionDraft: false };
+    const dictamen = await this.prisma.workingPaper.findFirst({
+      where:  { auditId, paperCode: 'PT-FIN-DICT' },
+      select: { status: true, signedOffAt: true, sections: { where: { sectionKey: 'S6' }, select: { value: true } } },
+    });
+    const opinion = DICTAMEN_OPINION[String(dictamen?.sections[0]?.value ?? '')];
+    if (!dictamen || !opinion) return { overallOpinion: 'NOT_RATED', opinionSource: 'NONE', opinionDraft: false };
+    return { overallOpinion: opinion, opinionSource: 'DICTAMEN', opinionDraft: !isPaperLocked(dictamen) };
+  }
+
+  /** Semáforo automático por la gravedad de los hallazgos abiertos. Es un indicador, no una opinión. */
+  private findingsIndicator(findings: any[]): string {
     const open = findings.filter((f: any) => !['CLOSED', 'ACCEPTED_RISK'].includes(f.status));
     if (open.some((f: any) => f.severity === 'CRITICAL')) return 'CRITICAL';
     if (open.some((f: any) => f.severity === 'HIGH'))     return 'UNSATISFACTORY';

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from app.services.caats.name_patterns import is_generic_vendor_name
+from app.services.caats.parsing import DataQuality
 
 
 @dataclass
@@ -29,6 +30,7 @@ class APReport:
     risk_score: float
     vendor_concentration: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def analyze_ap(
@@ -50,11 +52,12 @@ def analyze_ap(
     df = pd.DataFrame(invoices)
     findings: list[APFinding] = []
 
-    df["_amount"] = pd.to_numeric(df.get(amount_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
     total_amount = float(df["_amount"].sum())
 
     if date_field in df.columns:
-        df["_date"] = pd.to_datetime(df[date_field], errors="coerce")
+        df["_date"] = quality.dates(df, date_field)
     else:
         df["_date"] = pd.NaT
 
@@ -64,11 +67,12 @@ def analyze_ap(
     dup_cols = [c for c in [vendor_field, amount_field, invoice_no_field] if c in df.columns]
     if len(dup_cols) >= 2:
         dup_subset = [vendor_field, amount_field] if vendor_field in df.columns else [amount_field]
-        dups = df[df.duplicated(subset=dup_subset, keep=False)]
+        readable = df[df["_amount"].notna()]   # un monto ilegible no prueba un pago doble
+        dups = readable[readable.duplicated(subset=dup_subset, keep=False)]
         if len(dups) > 0:
             # El impacto de un pago doble es lo que se pagó DE MÁS: en cada grupo repetido, todas las copias menos la primera. Sumar también
             # la primera (que es el pago legítimo) duplicaba la cifra (p. ej. dos facturas de $120,000 daban $240,000 en vez de $120,000).
-            extras = df[df.duplicated(subset=dup_subset, keep="first")]
+            extras = readable[readable.duplicated(subset=dup_subset, keep="first")]
             findings.append(APFinding(
                 test_name="DUPLICATE_INVOICES",
                 risk_level="CRITICAL",
@@ -130,7 +134,7 @@ def analyze_ap(
     # TEST 4 — Payments outside normal terms (retrasos excesivos o adelantos)
     # ─────────────────────────────────────────────────────────────────────────
     if payment_date_field in df.columns and not df["_date"].isna().all():
-        df["_payment_date"] = pd.to_datetime(df[payment_date_field], errors="coerce")
+        df["_payment_date"] = quality.dates(df, payment_date_field)
         df["_days_to_pay"] = (df["_payment_date"] - df["_date"]).dt.days
         extreme = df[df["_days_to_pay"].notna() & ((df["_days_to_pay"] < 0) | (df["_days_to_pay"] > 90))]
         if len(extreme) > 0:
@@ -203,4 +207,5 @@ def analyze_ap(
         risk_score=risk_score,
         vendor_concentration=vendor_concentration,
         summary=summary,
+        data_warnings=quality.warnings,
     )

@@ -52,9 +52,23 @@ describe('evaluateMus (error más probable, precisión y límite superior de err
     expect(r.errorMasProbable).toBeCloseTo(2_500, 6);
     // Precisión básica = 2.9957 × 10,000
     expect(r.precisionBasica).toBeCloseTo(29_957.3, 0);
-    // Ampliación = (4.7439 − 2.9957) × 0.20 × 10,000 + (6.2958 − 4.7439) × 0.05 × 10,000
-    expect(r.ampliacionPrecision).toBeCloseTo(1.7482 * 2_000 + 1.5519 * 500, 0);
-    expect(r.limiteSuperiorError).toBeCloseTo(29_957.3 + 2_500 + 3_496.4 + 775.95, 0);
+    // Ampliación = (4.7439 − 2.9957 − 1) × 0.20 × 10,000 + (6.2958 − 4.7439 − 1) × 0.05 × 10,000
+    expect(r.ampliacionPrecision).toBeCloseTo(0.7482 * 2_000 + 0.5519 * 500, 0);
+    expect(r.limiteSuperiorError).toBeCloseTo(29_957.3 + 2_500 + 1_496.4 + 275.95, 0);
+  });
+
+  it('un error del 100 % da el factor de tabla para un error (4.75) por el intervalo, no 5.75', () => {
+    const r = evaluateMus([{ bookValue: 1_000, diff: 1_000 }], intervalo, k95);
+    expect(r.limiteSuperiorError).toBeCloseTo(reliabilityFactor(1, 0.05) * intervalo, 0);
+  });
+
+  it('caso de la revisión: tres errores dan unos 74 mil, no 98,801', () => {
+    const r = evaluateMus(
+      [{ bookValue: 1_000, diff: 1_000 }, { bookValue: 1_000, diff: 1_000 }, { bookValue: 1_000, diff: 200 }],
+      1_000_000 / 89, k95,
+    );
+    expect(r.errorMasProbable).toBeCloseTo(24_719, 0);
+    expect(r.limiteSuperiorError).toBeCloseTo(74_015, -1);
   });
 
   it('los taintings se ordenan de mayor a menor (el orden de las partidas no cambia el resultado)', () => {

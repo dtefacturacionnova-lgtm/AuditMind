@@ -55,6 +55,18 @@ export function useBenfordResult(tbId: string, enabled = true) {
   });
 }
 
+export function useCreateBenfordFinding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (tbId: string) =>
+      apiClient.post<{ findingId: string }>(`/audits/trial-balance/${tbId}/benford/finding`, {}),
+    onSuccess: (_res, tbId) => {
+      qc.invalidateQueries({ queryKey: ['tb', tbId, 'benford'] });
+      qc.invalidateQueries({ queryKey: ['findings'] });
+    },
+  });
+}
+
 export function useRunBenford() {
   const qc = useQueryClient();
   return useMutation({

@@ -21,7 +21,7 @@ function service(pbcRequests: any[]) {
     team: [], findings: [], workingPapers: [], externalConfirmations: [], organization: { name: 'Org' }, auditEntity: null,
     estimatedHours: 0, actualHours: 0, pbcRequests,
   };
-  const prisma: any = { audit: { findFirst: async () => audit } };
+  const prisma: any = { audit: { findFirst: async () => audit }, workingPaper: { findFirst: async () => null } };
   return new ReportsService(prisma, {} as any);
 }
 

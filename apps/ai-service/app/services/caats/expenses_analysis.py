@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.caats.parsing import DataQuality
+
 
 @dataclass
 class ExpenseFinding:
@@ -29,6 +31,7 @@ class ExpenseReport:
     risk_score: float
     employee_concentration: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def analyze_expenses(
@@ -53,11 +56,12 @@ def analyze_expenses(
 
     findings: list[ExpenseFinding] = []
 
-    df["_amount"] = pd.to_numeric(df.get(amount_field, pd.Series(dtype=float)), errors="coerce").fillna(0)
+    quality = DataQuality()
+    df["_amount"] = quality.amounts(df, amount_field, required=True)
     total_amount = float(df["_amount"].sum())
 
     if date_field in df.columns:
-        df["_date"] = pd.to_datetime(df[date_field], errors="coerce")
+        df["_date"] = quality.dates(df, date_field)
     else:
         df["_date"] = pd.NaT
 
@@ -133,7 +137,8 @@ def analyze_expenses(
     # ─────────────────────────────────────────────────────────────────────
     dup_cols = [c for c in [employee_name_field, amount_field, date_field] if c in df.columns]
     if len(dup_cols) >= 2:
-        dups = df[df.duplicated(subset=dup_cols, keep=False)]
+        readable = df[df["_amount"].notna()]
+        dups = readable[readable.duplicated(subset=dup_cols, keep=False)]
         if len(dups) > 0:
             findings.append(ExpenseFinding(
                 test_name="DUPLICATE_EXPENSES",
@@ -193,4 +198,5 @@ def analyze_expenses(
         risk_score=risk_score,
         employee_concentration=employee_concentration,
         summary=summary,
+        data_warnings=quality.warnings,
     )

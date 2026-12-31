@@ -6,7 +6,7 @@ import {
   Sparkles, AlertTriangle, CheckCircle2, Loader2, RefreshCw, ExternalLink,
   TrendingDown, ShieldAlert,
 } from 'lucide-react';
-import { useBenfordResult, useRunBenford, type BenfordResultData, type BenfordConformity } from '@/hooks/useBenford';
+import { useBenfordResult, useRunBenford, useCreateBenfordFinding, type BenfordResultData, type BenfordConformity } from '@/hooks/useBenford';
 import { SEMAFORO } from '@/lib/brand/semaforo';
 
 // ─── Visual mapping ──────────────────────────────────────────────────────────
@@ -15,8 +15,8 @@ const CONFORMITY_STYLE: Record<BenfordConformity, { bg: string; text: string; bo
   // Semáforo del manual de marca, en orden de gravedad: alta = verde, aceptable = amarillo, sospecha = naranja, no conforme = rojo.
   CLOSE:          { bg: 'bg-sem-verde',    text: 'text-sem-ink', border: 'border-transparent', icon: CheckCircle2, label: 'Conformidad alta' },
   ACCEPTABLE:     { bg: 'bg-sem-amarillo', text: 'text-sem-ink', border: 'border-transparent', icon: CheckCircle2, label: 'Conformidad aceptable' },
-  SUSPECT:        { bg: 'bg-sem-naranja',  text: 'text-sem-ink', border: 'border-transparent', icon: AlertTriangle, label: 'Sospecha — revisar' },
-  NON_CONFORMING: { bg: 'bg-sem-rojo',     text: 'text-sem-ink', border: 'border-transparent', icon: ShieldAlert, label: 'NO conforme — alto riesgo' },
+  SUSPECT:        { bg: 'bg-sem-naranja',  text: 'text-sem-ink', border: 'border-transparent', icon: AlertTriangle, label: 'Desviación moderada — revisar' },
+  NON_CONFORMING: { bg: 'bg-sem-rojo',     text: 'text-sem-ink', border: 'border-transparent', icon: ShieldAlert, label: 'Desviación alta — revisar' },
 };
 
 // ─── Distribution chart (SVG bar chart) ──────────────────────────────────────
@@ -120,6 +120,7 @@ function RiskRing({ score }: { score: number }) {
 export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string }) {
   const { data: stored, isLoading } = useBenfordResult(tbId);
   const runBenford = useRunBenford();
+  const createFinding = useCreateBenfordFinding();
   const [error, setError] = useState('');
 
   async function handleRun() {
@@ -152,8 +153,8 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
         </div>
         <h3 className="text-lg font-bold text-gray-900 mb-1">Análisis de Ley de Benford</h3>
         <p className="text-sm text-gray-500 max-w-md mx-auto mb-5">
-          Detecta posibles manipulaciones contables comparando la distribución del primer dígito
-          de los saldos con la distribución logarítmica natural (NIA 240 — Metodología Nigrini).
+          Compara la distribución del primer dígito de los saldos con la distribución de Benford y señala
+          cuentas que conviene revisar (NIA 240 — Metodología Nigrini). No prueba por sí sola que haya errores.
         </p>
         <button
           onClick={handleRun}
@@ -209,15 +210,28 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
         </div>
       </div>
 
-      {/* ── Auto-generated Finding banner ── */}
+      {!findingId && (result.conformity === 'SUSPECT' || result.conformity === 'NON_CONFORMING') && (
+        <div className="bg-white border border-gray-200 rounded-2xl px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-xs text-gray-600">
+            Revisa las cuentas señaladas. Si amerita, crea un borrador de hallazgo.
+            {createFinding.isError && <span className="text-red-600"> {(createFinding.error as Error).message}</span>}
+          </p>
+          <button onClick={() => createFinding.mutate(tbId)} disabled={createFinding.isPending}
+            className="px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50">
+            {createFinding.isPending ? 'Creando…' : 'Crear borrador de hallazgo'}
+          </button>
+        </div>
+      )}
+
+      {/* ── Finding banner ── */}
       {findingId && (
         <div className="bg-red-50 border border-red-200 rounded-2xl px-5 py-3 flex items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
             <div>
-              <p className="text-sm font-semibold text-red-900">Hallazgo borrador creado automáticamente</p>
+              <p className="text-sm font-semibold text-red-900">Hallazgo vinculado a este análisis</p>
               <p className="text-xs text-red-700 mt-0.5">
-                La desviación supera el umbral de riesgo. Revisa el hallazgo, ajusta la narrativa y aprueba.
+                Revisa el hallazgo y completa causa, efecto y riesgo con lo que encuentres.
               </p>
             </div>
           </div>

@@ -1,13 +1,15 @@
 """Tarea 2.5 — Detección de anomalías con ML (Isolation Forest + Z-Score).
 Identifica transacciones estadísticamente inusuales sin supervisión.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
+
+from app.services.caats.parsing import DataQuality
 
 
 @dataclass
@@ -28,6 +30,7 @@ class AnomalyReport:
     top_anomalies: list[AnomalyRecord]
     feature_stats: dict
     interpretation: str
+    data_warnings: list[str] = field(default_factory=list)
 
 
 def detect_anomalies(
@@ -58,9 +61,13 @@ def detect_anomalies(
     if not available_fields:
         raise ValueError(f"Ninguno de los campos {numeric_fields} existe en los datos")
 
-    X = df[available_fields].apply(pd.to_numeric, errors="coerce").fillna(0).values
+    # Las filas con algún valor ilegible no entran al modelo (antes entraban como 0 y podían salir como «anómalas»)
+    quality = DataQuality()
+    values = pd.DataFrame({f: quality.amounts(df, f, required=True, kind="número") for f in available_fields})
+    values = values.dropna()
+    X = values.values
 
-    if len(records) < 10:
+    if len(values) < 10:
         raise ValueError("Se requieren al menos 10 registros para el análisis")
 
     # ── Z-Score per feature ───────────────────────────────────────────────────
@@ -68,7 +75,7 @@ def detect_anomalies(
     X_scaled = scaler.fit_transform(X)
 
     z_scores_df = pd.DataFrame(
-        X_scaled, columns=[f"z_{f}" for f in available_fields]
+        X_scaled, columns=[f"z_{f}" for f in available_fields], index=values.index
     )
 
     # ── Isolation Forest ──────────────────────────────────────────────────────
@@ -80,6 +87,7 @@ def detect_anomalies(
     predictions = clf.fit_predict(X_scaled)       # 1 = normal, -1 = anomaly
     scores = clf.score_samples(X_scaled)          # lower = more anomalous
 
+    df = df.loc[values.index].copy()
     df["_is_anomaly"] = predictions == -1
     df["_if_score"] = scores
 
@@ -117,7 +125,7 @@ def detect_anomalies(
     # ── Feature statistics ────────────────────────────────────────────────────
     feature_stats: dict = {}
     for f in available_fields:
-        col = df[f].apply(pd.to_numeric, errors="coerce").dropna()
+        col = values[f]
         feature_stats[f] = {
             "mean":   round(float(col.mean()), 2),
             "std":    round(float(col.std()), 2),
@@ -131,7 +139,7 @@ def detect_anomalies(
 
     # ── Risk score 0-100 ─────────────────────────────────────────────────────
     anomaly_count = len(anomaly_indices)
-    anomaly_rate = anomaly_count / len(records)
+    anomaly_rate = anomaly_count / len(values)
     risk_score = min(100.0, round(anomaly_rate * 100 * 3, 1))  # 3× amplification
 
     # ── Interpretation ────────────────────────────────────────────────────────
@@ -152,4 +160,5 @@ def detect_anomalies(
         top_anomalies=top_anomalies,
         feature_stats=feature_stats,
         interpretation=interp,
+        data_warnings=quality.warnings,
     )

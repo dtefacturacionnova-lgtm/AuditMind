@@ -36,7 +36,7 @@ describe('los PDF que se descargan aceptan ?papel=oficio', () => {
   it('informe y hallazgo, papel de trabajo, control interno y CAATs leen el parámetro y lo pasan al generador (carta si no viene)', () => {
     const reports = src('reports', 'reports.controller.ts');
     expect(count(reports, "@Query('papel') papel?: string")).toBe(2);
-    expect(reports).toContain('generateAuditPdf(id, user, parsePaper(papel))');
+    expect(reports).toContain('generateAuditPdf(id, user, parsePaper(papel),');
     expect(reports).toContain('generateFindingPdf(id, user, parsePaper(papel))');
     const papers = src('working-papers', 'working-papers.controller.ts');
     expect(papers).toContain('generatePaperPdf(id, user, parsePaper(papel))');

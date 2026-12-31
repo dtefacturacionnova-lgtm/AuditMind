@@ -18,6 +18,11 @@ const DICTAMEN_OPINION: Record<string, string> = {
   'ABSTENCIÓN_DE_OPINIÓN':         'OPINION_ABSTENCION',
 };
 
+export type ReportMode = 'preliminary' | 'final';
+
+/** Estados de hallazgo que no salen en el informe final. */
+const SIN_APROBAR = ['DRAFT', 'IN_REVIEW'];
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -26,25 +31,29 @@ export class ReportsService {
   ) {}
 
   // ─── PDF — Audit report ─────────────────────────────────────────────────────
-  async generateAuditPdf(auditId: string, user: AuthUser, paper: PaperFormat = 'Letter'): Promise<Buffer> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const data: any = await this.getAuditReport(auditId, user);
+  async generateAuditPdf(auditId: string, user: AuthUser, paper: PaperFormat = 'Letter', mode: ReportMode = 'final'): Promise<Buffer> {
+    const data = await this.getAuditReport(auditId, user, mode);
+    const code = data.audit.id.slice(0, 8);
+    const borrador = mode === 'preliminary';
 
     const body = renderAuditReportBody({
-      audit: data,
-      findings: data.findings ?? [],
-      workingPapers: data.workingPapers ?? [],
+      audit: { ...data.audit, code },
+      findings: data.findings,
+      workingPapers: data.workingPapers,
+      opinion: data.overallOpinion,
+      preliminary: borrador,
+      opinionDraft: !!data.opinionDraft,
     });
 
     return this.pdf.generateBranded({
-      title:    `Informe de Auditoría — ${data.code ?? data.id?.slice(0, 8) ?? ''}`,
-      subtitle: data.title,
+      title:    `${borrador ? 'BORRADOR — ' : ''}Informe de Auditoría — ${code}`,
+      subtitle: data.audit.title,
       body,
       options:  {
         printPageNumbers: true,
         format: paper,
         cover: true, // portada con el logo oficial y el aviso de derechos completo
-        footerNote: [data.code ?? data.id?.slice(0, 8), data.title].filter(Boolean).join(' — '),
+        footerNote: [borrador ? 'BORRADOR' : null, code, data.audit.title].filter(Boolean).join(' — '),
       },
     });
   }
@@ -98,7 +107,7 @@ export class ReportsService {
   }
 
   // ─── Reporte completo de una auditoría ───────────────────────────────────────
-  async getAuditReport(auditId: string, user: AuthUser) {
+  async getAuditReport(auditId: string, user: AuthUser, mode: ReportMode = 'final') {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const audit: any = await this.prisma.audit.findFirst({
       where: { id: auditId, organizationId: user.organizationId },
@@ -161,7 +170,9 @@ export class ReportsService {
     assertInvestigationAccess(audit, user);
 
     // ─── KPIs ────────────────────────────────────────────────────────────────
-    const findings       = audit.findings as any[];
+    // El Final solo lleva lo aprobado: borradores, rechazados y los que genera un análisis esperan la revisión.
+    const todos          = audit.findings as any[];
+    const findings       = mode === 'final' ? todos.filter((f: any) => !SIN_APROBAR.includes(f.status)) : todos;
     const workingPapers  = audit.workingPapers as any[];
     // F2: cada fila de pbc_requests es un PAQUETE con sus ítems. La lista `pbcRequests` sigue siendo de paquetes (mismos campos de siempre
     // más `itemCounts`); el resumen `summary.pbc` cuenta ÍTEMS (ver abajo). Un paquete de formato 0 sin ítems cuenta como UN ítem.
@@ -204,6 +215,8 @@ export class ReportsService {
 
     return {
       generatedAt: new Date().toISOString(),
+      mode,
+      excludedFindings: todos.length - findings.length,
       ...(await this.resolveOpinion(audit.id, audit.auditOpinion ?? null)),
       findingsIndicator: this.findingsIndicator(findings),
       audit: {

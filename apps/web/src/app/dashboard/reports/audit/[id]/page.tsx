@@ -4,6 +4,9 @@ import { use, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuditReport, type ReportFinding } from '@/hooks/useReports';
 import { formatDate } from '@/lib/utils';
+import { getTypeLabel } from '@/lib/audit-types';
+import { STATUS_CONFIG, type FindingStatus } from '@/hooks/useFindings';
+import { WP_STATUS_CONFIG, type WpStatus } from '@/hooks/useWorkingPapers';
 import { printPageSize, withPaper } from '@/lib/paper';
 import { usePaper } from '@/hooks/usePaper';
 import { Printer, ChevronDown, ChevronRight } from 'lucide-react';
@@ -117,7 +120,7 @@ function FindingBlock({ finding, index, isPreliminary }: {
           {finding.isMaterial && (
             <span className="text-[10px] font-bold text-gray-700 border border-gray-300 px-1.5 py-0.5 rounded-[3px]">MATERIAL</span>
           )}
-          <span className="text-[10px] px-2 py-0.5 rounded-[3px] bg-gray-100 text-gray-600">{finding.status}</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-[3px] bg-gray-100 text-gray-600">{STATUS_CONFIG[finding.status as FindingStatus]?.label ?? finding.status}</span>
           {collapsed ? <ChevronRight className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
         </div>
       </button>
@@ -150,12 +153,12 @@ function FindingBlock({ finding, index, isPreliminary }: {
               </p>
               <p className="text-sm text-gray-700 leading-relaxed">{finding.managementResponse}</p>
             </div>
-          ) : isPreliminary && (
+          ) : (
             <div className="p-3 border-2 border-dashed border-amber-300 rounded-lg bg-amber-50">
               <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
                 Respuesta de Gerencia
               </p>
-              <p className="text-xs text-amber-600 italic">Pendiente de recepción — Informe Preliminar</p>
+              <p className="text-xs text-amber-600 italic">{isPreliminary ? 'Pendiente de recepción — Informe Preliminar' : 'No se recibió respuesta.'}</p>
             </div>
           )}
 
@@ -192,8 +195,8 @@ function FindingBlock({ finding, index, isPreliminary }: {
                       </td>
                       <td className="px-2 py-1.5 text-gray-500 border border-gray-100">
                         {a.completionDate
-                          ? `Comp. ${new Date(a.completionDate).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' })}`
-                          : new Date(a.dueDate).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          ? `Comp. ${new Date(a.completionDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short' })}`
+                          : new Date(a.dueDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </td>
                     </tr>
                   ))}
@@ -206,7 +209,7 @@ function FindingBlock({ finding, index, isPreliminary }: {
           <div className="flex flex-wrap gap-4 pt-2 border-t border-gray-100 text-xs text-gray-400">
             {finding.effectAmount != null && (
               <span>Monto: <span className="font-semibold text-gray-600">
-                {finding.effectAmount.toLocaleString('es-CL', { style: 'currency', currency: 'CLP' })}
+                {finding.effectAmount.toLocaleString('es-SV', { style: 'currency', currency: 'USD' })}
               </span></span>
             )}
             {finding.dueDate && (
@@ -233,7 +236,7 @@ function ReportContent({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const isPreliminary = searchParams.get('mode') === 'preliminary';
   const { paper } = usePaper();
-  const { data: report, isLoading, error } = useAuditReport(id);
+  const { data: report, isLoading, error } = useAuditReport(id, isPreliminary ? 'preliminary' : 'final');
 
   if (isLoading) return (
     <div className="flex items-center justify-center min-h-screen">
@@ -259,7 +262,7 @@ function ReportContent({ id }: { id: string }) {
         <div className="min-w-0">
           <p className="text-sm font-semibold truncate">{audit.title}</p>
           <p className="text-xs text-nc-line">
-            {isPreliminary ? 'Borrador Preliminar' : 'Informe Final'} · {new Date(report.generatedAt).toLocaleString('es-CL')}
+            {isPreliminary ? 'Borrador Preliminar' : 'Informe Final'} · {new Date(report.generatedAt).toLocaleString('es-SV')}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -278,7 +281,7 @@ function ReportContent({ id }: { id: string }) {
             onClick={() => {
               import('@/lib/api-client').then(m =>
                 m.apiClient.downloadFile(
-                  withPaper(`/reports/audit/${id}/pdf`),
+                  withPaper(`/reports/audit/${id}/pdf?mode=${isPreliminary ? 'preliminary' : 'final'}`),
                   `nova-auditech_informe_${id.slice(0, 8)}.pdf`,
                 ).catch(e => alert((e as Error).message))
               );
@@ -306,19 +309,25 @@ function ReportContent({ id }: { id: string }) {
           </div>
         )}
 
+        {!isPreliminary && !!report.excludedFindings && (
+          <p className="print:hidden mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+            {report.excludedFindings} hallazgo(s) sin aprobar no se incluyen en el informe final. Puede verlos en «Preliminar».
+          </p>
+        )}
+
         {/* ── Portada ───────────────────────────────────────────────────────── */}
         <div className="mb-10 pb-8 border-b-4 border-nc-text">
           <div className="flex items-start justify-between mb-6">
             <div>
               <p className="text-xs font-bold uppercase text-gray-400 tracking-widest mb-1">
-                {audit.organization.name} — Auditoría Interna
+                {audit.organization.name} — {getTypeLabel(audit.type)}
               </p>
               <h1 className="text-2xl font-bold text-nc-text leading-tight">{audit.title}</h1>
               <p className="text-sm text-gray-500 mt-1">{audit.auditEntity.name} — {audit.auditEntity.category}</p>
             </div>
             <div className="text-right shrink-0 ml-8">
               <span className="inline-block px-3 py-1 rounded-[3px] text-xs font-bold border border-nc-line-strong bg-nc-panel text-nc-text uppercase">
-                {audit.type}
+                {getTypeLabel(audit.type)}
               </span>
               {audit.methodology && (
                 <p className="text-xs text-gray-400 mt-1">{METHODOLOGY_LABELS[audit.methodology] ?? audit.methodology}</p>
@@ -342,14 +351,14 @@ function ReportContent({ id }: { id: string }) {
               <p className="text-xs text-gray-400 uppercase tracking-wide">Materialidad</p>
               <p className="font-medium text-gray-700">
                 {audit.materiality != null
-                  ? audit.materiality.toLocaleString('es-CL', { style: 'currency', currency: 'CLP' })
+                  ? audit.materiality.toLocaleString('es-SV', { style: 'currency', currency: 'USD' })
                   : '—'}
               </p>
             </div>
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wide">Fecha emisión</p>
               <p className="font-medium text-gray-700">
-                {audit.reportIssuanceDate ? formatDate(audit.reportIssuanceDate) : isPreliminary ? 'Borrador' : new Date().toLocaleDateString('es-CL')}
+                {audit.reportIssuanceDate ? formatDate(audit.reportIssuanceDate) : isPreliminary ? 'Borrador' : new Date().toLocaleDateString('es-SV')}
               </p>
             </div>
           </div>
@@ -487,7 +496,7 @@ function ReportContent({ id }: { id: string }) {
                   <td className="px-3 py-2 text-xs text-gray-600 border-t border-gray-100">{WP_TYPE_LABELS[wp.type] ?? wp.type}</td>
                   <td className="px-3 py-2 text-xs border-t border-gray-100">
                     <span className={`font-semibold ${wp.status === 'APPROVED' ? 'text-emerald-600' : wp.status === 'IN_REVIEW' ? 'text-amber-600' : 'text-gray-500'}`}>
-                      {wp.status}
+                      {WP_STATUS_CONFIG[wp.status as WpStatus]?.label ?? wp.status}
                     </span>
                   </td>
                 </tr>
@@ -550,15 +559,15 @@ function ReportContent({ id }: { id: string }) {
                     <td className="px-3 py-2 text-xs text-gray-600 border-t border-gray-100">{c.type}</td>
                     <td className="px-3 py-2 text-gray-800 font-medium border-t border-gray-100">{c.respondentName}</td>
                     <td className="px-3 py-2 text-xs text-right text-gray-600 border-t border-gray-100">
-                      {c.amount != null ? c.amount.toLocaleString('es-CL') : '—'}
+                      {c.amount != null ? c.amount.toLocaleString('es-SV') : '—'}
                     </td>
                     <td className="px-3 py-2 text-xs text-right text-gray-600 border-t border-gray-100">
-                      {c.responseAmount != null ? c.responseAmount.toLocaleString('es-CL') : '—'}
+                      {c.responseAmount != null ? c.responseAmount.toLocaleString('es-SV') : '—'}
                     </td>
                     <td className={`px-3 py-2 text-xs text-right font-medium border-t border-gray-100 ${
                       c.difference != null && c.difference !== 0 ? 'text-red-600' : 'text-emerald-600'
                     }`}>
-                      {c.difference != null ? c.difference.toLocaleString('es-CL') : '—'}
+                      {c.difference != null ? c.difference.toLocaleString('es-SV') : '—'}
                     </td>
                     <td className="px-3 py-2 text-xs text-gray-600 border-t border-gray-100">{c.status}</td>
                   </tr>
@@ -591,10 +600,6 @@ function ReportContent({ id }: { id: string }) {
             </div>
           ) : (
             <div className="space-y-6">
-              <p className="text-sm text-gray-600">
-                El presente informe ha sido preparado de conformidad con las Normas Internacionales para el Ejercicio
-                Profesional de la Auditoría Interna (NIEPAI) y los estándares del Marco Internacional de Prácticas Profesionales del IIA.
-              </p>
               <div className="grid grid-cols-3 gap-8 mt-6">
                 {[
                   { role: 'Auditor Responsable', name: audit.lead?.name ?? '—' },
@@ -617,8 +622,8 @@ function ReportContent({ id }: { id: string }) {
 
         {/* ── Footer ───────────────────────────────────────────────────────── */}
         <div className="mt-10 pt-6 border-t border-gray-200 text-center text-xs text-gray-400 print:mt-6">
-          <p>{audit.organization.name} · Unidad de Auditoría Interna · Nova-AudiTech</p>
-          <p>Informe generado: {new Date(report.generatedAt).toLocaleString('es-CL')}</p>
+          <p>{audit.organization.name} · {getTypeLabel(audit.type)} · Nova-AudiTech</p>
+          <p>Informe generado: {new Date(report.generatedAt).toLocaleString('es-SV')}</p>
           {isPreliminary
             ? <p className="mt-1 text-amber-500 font-semibold">BORRADOR PRELIMINAR — CONFIDENCIAL — NO DISTRIBUIR</p>
             : <p className="mt-1 text-gray-300">Documento confidencial — Uso interno exclusivo</p>

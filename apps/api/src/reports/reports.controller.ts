@@ -24,8 +24,8 @@ export class ReportsController {
   @Get('audit/:id')
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Datos completos para informe de auditoría' })
-  getAuditReport(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.service.getAuditReport(id, user);
+  getAuditReport(@Param('id') id: string, @CurrentUser() user: AuthUser, @Query('mode') mode?: string) {
+    return this.service.getAuditReport(id, user, mode === 'preliminary' ? 'preliminary' : 'final');
   }
 
   // ─── PDFs server-side con Puppeteer ────────────────────────────────────────
@@ -37,8 +37,9 @@ export class ReportsController {
     @CurrentUser() user: AuthUser,
     @Res() res: Response,
     @Query('papel') papel?: string,
+    @Query('mode') mode?: string,
   ) {
-    const pdf = await this.service.generateAuditPdf(id, user, parsePaper(papel));
+    const pdf = await this.service.generateAuditPdf(id, user, parsePaper(papel), mode === 'preliminary' ? 'preliminary' : 'final');
     const filename = `nova-auditech_informe_${id.slice(0, 8)}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

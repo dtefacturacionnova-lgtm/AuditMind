@@ -63,6 +63,7 @@ export interface AuditReport {
   opinionSource?: 'AUDIT' | 'DICTAMEN' | 'NONE';
   opinionDraft?: boolean;
   findingsIndicator?: string;
+  excludedFindings?: number;
   audit: {
     id: string;
     title: string;
@@ -108,10 +109,10 @@ export function useReportsList() {
   });
 }
 
-export function useAuditReport(id: string) {
+export function useAuditReport(id: string, mode: 'preliminary' | 'final') {
   return useQuery<AuditReport>({
-    queryKey:  ['reports', 'audit', id],
-    queryFn:   () => apiClient.get(`/reports/audit/${id}`),
+    queryKey:  ['reports', 'audit', id, mode],
+    queryFn:   () => apiClient.get(`/reports/audit/${id}?mode=${mode}`),
     enabled:   !!id,
     staleTime: 300_000, // 5 min — los reportes no cambian tan seguido
   });

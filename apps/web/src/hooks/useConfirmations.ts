@@ -243,5 +243,5 @@ export const CONFIRMATION_TYPE_CONFIG: Record<ConfirmationType, { label: string;
 
 export function formatAmount(amount?: number | null): string {
   if (amount == null) return '—';
-  return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(amount);
 }

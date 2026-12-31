@@ -22,15 +22,40 @@ function esc(s: unknown): string {
 function fmtDate(d: string | Date | null | undefined): string {
   if (!d) return '—';
   const date = d instanceof Date ? d : new Date(d);
-  return date.toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString('es-SV', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 function fmtMoney(n: number | string | null | undefined): string {
   if (n === null || n === undefined || n === '') return '—';
   const num = typeof n === 'string' ? parseFloat(n) : n;
   if (!Number.isFinite(num)) return '—';
-  return num.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return num.toLocaleString('es-SV', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
+const SEVERIDAD: Record<string, string> = {
+  CRITICAL: 'Crítico', HIGH: 'Alto', MEDIUM: 'Medio', LOW: 'Bajo', INFORMATIONAL: 'Informativo',
+};
+const ESTADO_HALLAZGO: Record<string, string> = {
+  DRAFT: 'Borrador', IN_REVIEW: 'En revisión', APPROVED: 'Aprobado', IN_PROGRESS: 'En seguimiento', OVERDUE: 'Vencido',
+  CLOSED: 'Cerrado', ACCEPTED_RISK: 'Riesgo aceptado',
+};
+const ESTADO_PAPEL: Record<string, string> = {
+  NOT_STARTED: 'No iniciado', DRAFT: 'Borrador', IN_PROGRESS: 'En proceso', PENDING_REVIEW: 'En revisión', IN_REVIEW: 'En revisión',
+  RETURNED: 'Observado', REVIEWED: 'Revisado', SIGNED_OFF: 'Aprobado', APPROVED: 'Aprobado', CLOSED: 'Cerrado', ARCHIVED: 'Archivado',
+};
+const ROL_EQUIPO: Record<string, string> = { LEAD: 'Auditor responsable', SUPERVISOR: 'Supervisor', AUDITOR: 'Auditor', OBSERVER: 'Observador', EXPERT: 'Experto' };
+const TIPO_AUDITORIA: Record<string, string> = {
+  INTERNAL: 'Auditoría interna', INTERNAL_GOVERNMENTAL: 'Auditoría interna gubernamental', EXTERNAL: 'Auditoría externa',
+  EXTERNAL_FINANCIAL: 'Auditoría externa financiera', FINANCIAL: 'Auditoría financiera', OPERATIONAL: 'Auditoría operacional',
+  COMPLIANCE: 'Auditoría de cumplimiento', IT: 'Auditoría de TI', IT_SECURITY: 'Seguridad de la información',
+  IT_SYSTEMS: 'Sistemas de información', BCP_DRP: 'Continuidad', BCP_CONTINUITY: 'Continuidad del negocio',
+  AML: 'Prevención de lavado de activos', FORENSIC: 'Auditoría forense', FISCAL: 'Auditoría fiscal', ESG: 'ESG y sostenibilidad',
+};
+const OPINION: Record<string, string> = {
+  SATISFACTORY: 'Satisfactorio', NEEDS_IMPROVEMENT: 'Con observaciones', UNSATISFACTORY: 'Insatisfactorio', CRITICAL: 'Crítico',
+  NOT_RATED: 'Sin calificación', OPINION_SIN_MODIFICAR: 'Opinión sin modificar', OPINION_CON_SALVEDAD: 'Opinión con salvedad',
+  OPINION_ADVERSA: 'Opinión adversa', OPINION_ABSTENCION: 'Abstención de opinión',
+};
 
 function severityBadge(sev: string): string {
   const map: Record<string, string> = {
@@ -40,7 +65,7 @@ function severityBadge(sev: string): string {
     LOW:           'badge-low',
     INFORMATIONAL: 'badge-low', // Informativo = Bajo (manual de marca)
   };
-  return `<span class="badge ${map[sev] ?? 'badge-info'}">${esc(sev)}</span>`;
+  return `<span class="badge ${map[sev] ?? 'badge-info'}">${esc(SEVERIDAD[sev] ?? sev)}</span>`;
 }
 
 // ─── Audit report ────────────────────────────────────────────────────────────
@@ -48,18 +73,25 @@ function severityBadge(sev: string): string {
 export interface AuditReportData {
   audit: {
     title: string; code: string; type: string;
-    startDate?: string; endDate?: string;
-    scope?: string; objectives?: string;
-    materiality?: number; materialityBase?: string;
+    startDate?: Date | string | null; endDate?: Date | string | null;
+    scope?: string | null; objectives?: string | null; overallConclusion?: string | null;
+    materiality?: number | null;
     auditEntity?: { name: string } | null;
-    team?: Array<{ user: { name: string; role: string } }>;
+    team?: Array<{ name: string; teamRole: string }>;
   };
+  opinion?: string;
+  opinionDraft?: boolean;
+  preliminary?: boolean;
   findings: Array<{
-    id: string; title: string; severity: string;
+    id: string; title: string; severity: string; status?: string;
     condition: string; criteria: string; cause: string;
-    effect: string; risk: string; recommendation: string;
+    effect: string; risk?: string | null; recommendation?: string | null;
     managementResponse?: string | null;
     isMaterial?: boolean | null;
+    normativeReference?: string | null; normativeArticle?: string | null;
+    effectAmount?: unknown; dueDate?: Date | string | null;
+    responsible?: { name: string } | null;
+    actions?: Array<{ description: string; status: string; progressPct?: number | null; dueDate?: Date | string | null }>;
   }>;
   workingPapers?: Array<{
     code: string; title: string; type: string;
@@ -67,21 +99,26 @@ export interface AuditReportData {
   }>;
 }
 
+const ESTADO_ACCION: Record<string, string> = { PENDING: 'Pendiente', IN_PROGRESS: 'En curso', COMPLETED: 'Completada', OVERDUE: 'Vencida' };
+
 export function renderAuditReportBody(data: AuditReportData): string {
-  const { audit, findings, workingPapers } = data;
+  const { audit, findings, workingPapers, preliminary } = data;
 
   const findingsRows = findings.length === 0
-    ? '<tr><td colspan="3" class="text-muted text-small">No se identificaron hallazgos significativos en el alcance auditado.</td></tr>'
+    ? `<tr><td colspan="3" class="text-muted text-small">${preliminary ? 'No hay hallazgos registrados.' : 'No hay hallazgos aprobados en este informe.'}</td></tr>`
     : findings.map((f, i) => `
       <tr class="no-break">
         <td style="width: 8mm; vertical-align: top; font-weight: 600;">${i + 1}</td>
-        <td>${esc(f.title)}</td>
+        <td>${esc(f.title)}${preliminary && f.status === 'DRAFT' ? ' <span class="text-small text-muted">(borrador)</span>' : ''}</td>
         <td style="width: 28mm; text-align: center; vertical-align: top;">${severityBadge(f.severity)}</td>
       </tr>
     `).join('');
 
+  const fila = (nombre: string, valor: string | null | undefined) =>
+    valor ? `<tr><th>${nombre}</th><td class="pre-wrap">${esc(valor)}</td></tr>` : '';
+
   const findingDetailSections = findings.map((f, i) => `
-    <div class="no-break" style="margin: 8mm 0 6mm 0; border: 1px solid #D8D2C2; border-radius: 3mm; padding: 5mm;">
+    <div style="margin: 8mm 0 6mm 0; border: 1px solid #D8D2C2; border-radius: 3mm; padding: 5mm;">
       <h3 style="margin-top: 0; display: flex; align-items: center; gap: 3mm;">
         <span style="font-weight: 700;">${i + 1}.</span>
         <span>${esc(f.title)}</span>
@@ -89,13 +126,20 @@ export function renderAuditReportBody(data: AuditReportData): string {
         ${f.isMaterial ? '<span class="badge sem-naranja">MATERIAL</span>' : ''}
       </h3>
       <table>
+        ${fila('Estado', f.status ? ESTADO_HALLAZGO[f.status] ?? f.status : null)}
         <tr><th style="width: 30mm;">Condición</th><td class="pre-wrap">${esc(f.condition)}</td></tr>
-        <tr><th>Criterio</th><td class="pre-wrap">${esc(f.criteria)}</td></tr>
-        <tr><th>Causa</th><td class="pre-wrap">${esc(f.cause)}</td></tr>
-        <tr><th>Efecto</th><td class="pre-wrap">${esc(f.effect)}</td></tr>
-        <tr><th>Riesgo</th><td class="pre-wrap">${esc(f.risk)}</td></tr>
-        <tr><th>Recomendación</th><td class="pre-wrap">${esc(f.recommendation)}</td></tr>
-        ${f.managementResponse ? `<tr><th>Respuesta de Gerencia</th><td class="pre-wrap">${esc(f.managementResponse)}</td></tr>` : ''}
+        ${fila('Criterio', f.criteria)}
+        ${fila('Norma', [f.normativeReference, f.normativeArticle].filter(Boolean).join(' — '))}
+        ${fila('Causa', f.cause)}
+        ${fila('Efecto', f.effect)}
+        ${fila('Monto', f.effectAmount ? `USD ${fmtMoney(Number(f.effectAmount))}` : null)}
+        ${fila('Riesgo', f.risk)}
+        ${fila('Recomendación', f.recommendation)}
+        ${fila('Respuesta de la gerencia', f.managementResponse || (preliminary ? 'Pendiente de recepción.' : 'No se recibió respuesta.'))}
+        ${fila('Responsable', f.responsible?.name)}
+        ${fila('Fecha límite', f.dueDate ? fmtDate(f.dueDate) : null)}
+        ${fila('Plan de acción', (f.actions ?? []).map(a =>
+          `• ${a.description} — ${ESTADO_ACCION[a.status] ?? a.status}, ${a.progressPct ?? 0}%${a.dueDate ? `, vence ${fmtDate(a.dueDate)}` : ''}`).join('\n'))}
       </table>
     </div>
   `).join('');
@@ -106,19 +150,20 @@ export function renderAuditReportBody(data: AuditReportData): string {
           <td style="width: 16mm; font-family: monospace;">${esc(wp.code)}</td>
           <td>${esc(wp.title)}</td>
           <td style="width: 22mm; text-align: center;">${esc(wp.indexSection)}</td>
-          <td style="width: 26mm; text-align: center;">${esc(wp.status)}</td>
+          <td style="width: 26mm; text-align: center;">${esc(ESTADO_PAPEL[wp.status] ?? wp.status)}</td>
         </tr>
       `).join('')
     : '';
 
   return `
+    ${preliminary ? '<p style="border: 2px solid #D8D2C2; padding: 3mm; text-align: center; font-weight: 700;">BORRADOR — INFORME PRELIMINAR. No debe difundirse.</p>' : ''}
     <h1>Resumen Ejecutivo</h1>
 
     <div class="meta-strip">
       <div class="grid-2">
         <div class="kv">
           <div><span class="kv-label">Código:</span> ${esc(audit.code)}</div>
-          <div><span class="kv-label">Tipo:</span> ${esc(audit.type)}</div>
+          <div><span class="kv-label">Tipo:</span> ${esc(TIPO_AUDITORIA[audit.type] ?? audit.type)}</div>
           <div><span class="kv-label">Entidad:</span> ${esc(audit.auditEntity?.name ?? '—')}</div>
         </div>
         <div class="kv">
@@ -129,6 +174,10 @@ export function renderAuditReportBody(data: AuditReportData): string {
       </div>
     </div>
 
+    <h2>Opinión o calificación</h2>
+    <p><strong>${esc(OPINION[data.opinion ?? 'NOT_RATED'] ?? data.opinion ?? 'Sin calificación')}</strong>${data.opinionDraft ? ' (borrador: el dictamen no está firmado)' : ''}</p>
+    ${audit.overallConclusion ? `<p class="pre-wrap">${esc(audit.overallConclusion)}</p>` : ''}
+
     ${audit.objectives ? `<h2>Objetivos</h2><p class="pre-wrap">${esc(audit.objectives)}</p>` : ''}
     ${audit.scope      ? `<h2>Alcance</h2><p class="pre-wrap">${esc(audit.scope)}</p>` : ''}
 
@@ -136,7 +185,7 @@ export function renderAuditReportBody(data: AuditReportData): string {
     ${audit.team && audit.team.length > 0 ? `
       <table>
         <thead><tr><th>Nombre</th><th>Rol</th></tr></thead>
-        <tbody>${audit.team.map(t => `<tr><td>${esc(t.user.name)}</td><td>${esc(t.user.role)}</td></tr>`).join('')}</tbody>
+        <tbody>${audit.team.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(ROL_EQUIPO[m.teamRole] ?? m.teamRole)}</td></tr>`).join('')}</tbody>
       </table>
     ` : '<p class="text-muted text-small">Sin equipo asignado.</p>'}
 
@@ -204,7 +253,7 @@ export function renderFindingBody(data: FindingReportData): string {
         </div>
         <div class="kv">
           <div><span class="kv-label">Severidad:</span> ${severityBadge(f.severity)} ${f.isMaterial ? '<span class="badge sem-naranja">MATERIAL</span>' : ''}</div>
-          <div><span class="kv-label">Estado:</span> ${esc(f.status)}</div>
+          <div><span class="kv-label">Estado:</span> ${esc(ESTADO_HALLAZGO[f.status] ?? f.status)}</div>
           ${f.effectAmount ? `<div><span class="kv-label">Impacto:</span> USD ${fmtMoney(f.effectAmount)}</div>` : ''}
         </div>
       </div>

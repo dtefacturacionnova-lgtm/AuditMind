@@ -5,8 +5,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(value: number, currency = 'CLP'): string {
-  return new Intl.NumberFormat('es-CL', {
+export function formatCurrency(value: number, currency = 'USD'): string {
+  return new Intl.NumberFormat('es-SV', {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,

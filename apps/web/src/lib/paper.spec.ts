@@ -49,7 +49,7 @@ describe('cableado del selector', () => {
   });
 
   it('cada descarga de PDF (informe, papel, control interno, CAATs) manda el tamaño elegido', () => {
-    expect(read('app', 'dashboard', 'reports', 'audit', '[id]', 'page.tsx')).toContain('withPaper(`/reports/audit/${id}/pdf`)');
+    expect(read('app', 'dashboard', 'reports', 'audit', '[id]', 'page.tsx')).toContain('withPaper(`/reports/audit/${id}/pdf?mode=');
     expect(read('app', 'dashboard', 'working-papers', '[id]', 'page.tsx')).toContain('withPaper(`/working-papers/${params.id}/pdf`)');
     expect(read('components', 'audits', 'ControlInternoTab.tsx')).toContain('withPaper(`/working-papers/control-interno-report/${auditId}/pdf`)');
     expect(read('app', 'dashboard', 'analytics', 'page.tsx')).toContain('withPaper(`/ai/analytics/${selected.id}/pdf`)');

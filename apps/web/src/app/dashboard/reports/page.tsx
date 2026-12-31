@@ -28,7 +28,7 @@ export default function ReportsPage() {
           <div>
             <h2 className="text-base font-semibold">Informes de Auditoría</h2>
             <p className="text-sm text-nc-on-accent/80 mt-1">
-              Genera informes completos NIA-conformes para cada auditoría. Incluye hallazgos,
+              Genera el informe de cada auditoría. Incluye hallazgos,
               papeles de trabajo, confirmaciones y análisis de capacidad.
             </p>
           </div>

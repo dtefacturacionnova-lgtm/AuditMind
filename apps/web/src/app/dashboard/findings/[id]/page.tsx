@@ -1170,7 +1170,7 @@ export default function FindingDetailPage() {
                       <div>
                         <p className="text-xs text-gray-400">Efecto económico</p>
                         <p className="text-gray-700 font-medium">
-                          {Number(finding.effectAmount).toLocaleString('es-CL', { style: 'currency', currency: 'CLP' })}
+                          {Number(finding.effectAmount).toLocaleString('es-SV', { style: 'currency', currency: 'USD' })}
                         </p>
                       </div>
                     </div>

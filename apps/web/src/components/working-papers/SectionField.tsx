@@ -54,7 +54,7 @@ function displayValue(value: unknown, fieldType: SectionFieldType): string {
     case 'BOOLEAN':
       return value ? 'Sí' : 'No';
     case 'CURRENCY':
-      return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(Number(value));
+      return new Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD' }).format(Number(value));
     case 'PERCENTAGE':
       return `${value}%`;
     case 'DATE':

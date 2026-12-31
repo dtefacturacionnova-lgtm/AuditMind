@@ -37,7 +37,8 @@ function computeQualityScore(data: {
   else if (effectWords >= 10) score += 2;
 
   // Especificidad — contiene datos concretos (25 pts)
-  const hasNumbers = /\d+[\.,]?\d*\s*(%|CLP|USD|UF|€|\$|días|horas|años|meses|veces)/i.test(
+  // En El Salvador el signo va antes: $12,500.00 · US$4,300 · 12,500 dólares.
+  const hasNumbers = /(\$|USD)\s*\d|\d+([.,]\d+)*\s*(%|USD|dólares|€|días|horas|años|meses|veces)/i.test(
     `${data.condition} ${data.effect}`,
   );
   const hasDates = /\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i.test(
@@ -311,7 +312,7 @@ export class FindingsService {
       if (!finding.effectAmount) missing.push('Falta cuantificación del efecto económico');
 
       throw new UnprocessableEntityException({
-        message: `Score de calidad insuficiente: ${score}/100 (mínimo 60 para enviar a revisión)`,
+        message: `Score de calidad insuficiente: ${score}/100 (mínimo 60). Para subirlo: ${missing.join('; ') || 'agregue cifras y fechas en la condición y el efecto'}.`,
         currentScore: score,
         minimumScore: 60,
         improvements: missing,

@@ -363,6 +363,31 @@ function Section({ label, value, editable, onSave }: {
   );
 }
 
+/** En borrador: norma y monto, que antes solo se podían escribir al crear (la norma, en ninguna pantalla). */
+function DatosDelHallazgo({ referencia, monto, onSave }: {
+  referencia: string;
+  monto: string;
+  onSave: (data: { normativeReference?: string; effectAmount?: number }) => void;
+}) {
+  const [ref, setRef] = useState(referencia);
+  const [usd, setUsd] = useState(monto);
+  const cls = 'w-full px-2 py-1 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500';
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs text-gray-400">
+        Norma o política incumplida
+        <input value={ref} onChange={e => setRef(e.target.value)} className={cls} placeholder="NIA 500, política interna…"
+          onBlur={() => { if (ref !== referencia) onSave({ normativeReference: ref }); }} />
+      </label>
+      <label className="block text-xs text-gray-400">
+        Efecto económico (USD)
+        <input type="number" min="0" step="0.01" value={usd} onChange={e => setUsd(e.target.value)} className={cls}
+          onBlur={() => { if (usd !== monto && usd !== '') onSave({ effectAmount: Number(usd) }); }} />
+      </label>
+    </div>
+  );
+}
+
 // ─── Workflow button group ────────────────────────────────────────────────────
 function WorkflowActions({ status, id, qualityScore, openActions }: {
   openActions: number;
@@ -385,7 +410,7 @@ function WorkflowActions({ status, id, qualityScore, openActions }: {
       {status === 'DRAFT' && (
         <div className="space-y-2">
           <button
-            onClick={() => submit.mutate(id)}
+            onClick={() => submit.mutate(id, { onError: err => alert((err as Error).message) })}
             disabled={submit.isPending}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
           >
@@ -403,7 +428,7 @@ function WorkflowActions({ status, id, qualityScore, openActions }: {
       {status === 'IN_REVIEW' && (
         <div className="space-y-2">
           <button
-            onClick={() => approve.mutate(id)}
+            onClick={() => approve.mutate(id, { onError: err => alert((err as Error).message) })}
             disabled={approve.isPending}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 disabled:opacity-60 transition-colors"
           >
@@ -435,7 +460,7 @@ function WorkflowActions({ status, id, qualityScore, openActions }: {
                 <button
                   onClick={() => {
                     if (rejectReason.trim()) {
-                      reject.mutate({ id, reason: rejectReason });
+                      reject.mutate({ id, reason: rejectReason }, { onError: err => alert((err as Error).message) });
                       setShowReject(false);
                     }
                   }}
@@ -1172,7 +1197,15 @@ export default function FindingDetailPage() {
               <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Información</p>
                 <div className="space-y-2 text-sm">
-                  {finding.normativeReference && (
+                  {isEditable && (
+                    <DatosDelHallazgo
+                      key={finding.id}
+                      referencia={finding.normativeReference ?? ''}
+                      monto={finding.effectAmount ? String(finding.effectAmount) : ''}
+                      onSave={data => updateFinding.mutate(data, { onError: err => alert((err as Error).message) })}
+                    />
+                  )}
+                  {!isEditable && finding.normativeReference && (
                     <div className="flex gap-2">
                       <Shield className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
                       <div>
@@ -1184,7 +1217,7 @@ export default function FindingDetailPage() {
                       </div>
                     </div>
                   )}
-                  {finding.effectAmount && (
+                  {!isEditable && !!finding.effectAmount && (
                     <div className="flex gap-2">
                       <TrendingUp className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
                       <div>

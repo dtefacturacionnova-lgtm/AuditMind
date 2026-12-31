@@ -148,9 +148,9 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
           <span className="ml-2 text-xs text-gray-400">{papers.length} papel{papers.length !== 1 ? 'es' : ''}</span>
         </div>
         <div className="flex gap-1.5">
-          {papers.some(p => p.status === 'APPROVED') && (
+          {papers.some(p => PAPELES_TERMINADOS.includes(p.status)) && (
             <span className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[3px]">
-              {papers.filter(p => p.status === 'APPROVED').length} aprobados
+              {papers.filter(p => PAPELES_TERMINADOS.includes(p.status)).length} aprobados
             </span>
           )}
         </div>
@@ -224,6 +224,7 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
 // ─── Page ─────────────────────────────────────────────────────────────────────
 // Forward WorkingPaper type from hook
 import type { WorkingPaper } from '@/hooks/useWorkingPapers';
+import { PAPELES_ABIERTOS, PAPELES_EN_REVISION, PAPELES_TERMINADOS } from '@/lib/paper-status';
 
 export default function WorkingPapersPage() {
   const [search, setSearch]       = useState('');
@@ -232,7 +233,7 @@ export default function WorkingPapersPage() {
   const [showCreate, setCreate]   = useState(false);
 
   const { data, isLoading } = useWorkingPapersForOrg({
-    status: statusFilter as WpStatus || undefined,
+    status: statusFilter || undefined,
     page,
     limit: 50,
   });
@@ -259,9 +260,9 @@ export default function WorkingPapersPage() {
   const presentKeys = orderedKeys.filter(k => grouped[k]);
 
   // KPIs
-  const draftCount    = papers.filter(p => p.status === 'DRAFT').length;
-  const reviewCount   = papers.filter(p => p.status === 'IN_REVIEW').length;
-  const approvedCount = papers.filter(p => p.status === 'APPROVED').length;
+  const draftCount    = papers.filter(p => PAPELES_ABIERTOS.includes(p.status)).length;
+  const reviewCount   = papers.filter(p => PAPELES_EN_REVISION.includes(p.status)).length;
+  const approvedCount = papers.filter(p => PAPELES_TERMINADOS.includes(p.status)).length;
 
   return (
     <div className="flex flex-col h-full">
@@ -272,7 +273,7 @@ export default function WorkingPapersPage() {
         {/* KPI row */}
         <div className="grid grid-cols-3 gap-4">
           {[
-            { label: 'En borrador',  value: draftCount,    icon: Clock,       color: 'text-gray-500',    bg: 'bg-gray-50' },
+            { label: 'Abiertos',     value: draftCount,    icon: Clock,       color: 'text-gray-500',    bg: 'bg-gray-50' },
             { label: 'En revisión',  value: reviewCount,   icon: AlertCircle, color: 'text-amber-500',   bg: 'bg-amber-50' },
             { label: 'Aprobados',    value: approvedCount, icon: CheckCircle2,color: 'text-emerald-500', bg: 'bg-emerald-50' },
           ].map(({ label, value, icon: Icon, color, bg }) => (
@@ -306,10 +307,10 @@ export default function WorkingPapersPage() {
               className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             >
               <option value="">Todos los estados</option>
-              <option value="DRAFT">Borrador</option>
-              <option value="IN_REVIEW">En Revisión</option>
-              <option value="APPROVED">Aprobado</option>
-              <option value="FINAL">Final</option>
+              <option value={PAPELES_ABIERTOS.join(',')}>Abiertos</option>
+              <option value={PAPELES_EN_REVISION.join(',')}>En revisión</option>
+              <option value={PAPELES_TERMINADOS.join(',')}>Aprobados o cerrados</option>
+              <option value="RETURNED">Observados (devueltos)</option>
             </select>
             <button
               onClick={() => setCreate(true)}

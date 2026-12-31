@@ -26,6 +26,7 @@ import { PdfToolsService } from '../pdf-tools/pdf-tools.service';
 import { SigningIdentityService } from '../pdf-tools/signing-identity.service';
 import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
 import { assertCanFinalize, assertCanMarkReviewed, assertCanSign, assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
+import { estadosDeFiltro } from './paper-status';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -197,12 +198,13 @@ export class WorkingPapersService {
     user: AuthUser,
     page     = 1,
     limit    = 30,
-    status?: WorkingPaperStatus,
+    status?: string, // uno o varios separados por coma
     auditId?: string,
   ) {
+    const estados = estadosDeFiltro(status);
     const where = {
       audit: visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
-      ...(status  && { status }),
+      ...(estados.length > 0 && { status: { in: estados } }),
       ...(auditId && { auditId }),
     };
 

@@ -5,6 +5,7 @@ import { AuditStatus, FindingStatus, PbcRequestStatus, EscalationLevel } from '@
 import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { PBC_AWAITING_CLIENT, PBC_LEGACY_EMPTY_PACKAGE, PBC_OPEN_ITEM_STATUSES } from '../common/utils/pbc-counts.util';
 import { overdueCutoff } from '../pbc/pbc-reminders.util';
+import { PAPELES_ABIERTOS, PAPELES_EN_REVISION } from '../working-papers/paper-status';
 
 @Injectable()
 export class DashboardService {
@@ -492,7 +493,7 @@ export class DashboardService {
     const myPapers = await this.prisma.workingPaper.findMany({
       where: {
         audit: { organizationId: orgId, team: { some: { userId } } },
-        status: { in: ['DRAFT', 'IN_REVIEW'] as any },
+        status: { in: [...PAPELES_ABIERTOS, ...PAPELES_EN_REVISION] },
       },
       orderBy: { updatedAt: 'asc' },
       take: 10,

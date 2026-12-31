@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { assertInvestigationAccess, INVESTIGATION_SELECT } from '../common/utils/investigation-scope.util';
+import { PAPELES_ABIERTOS, PAPELES_EN_REVISION, PAPELES_TERMINADOS } from './paper-status';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -118,9 +119,9 @@ export class PaperLiveService {
     const qualityScores: number[] = [];
 
     for (const p of papers) {
-      if (p.status === 'DRAFT')     draft++;
-      if (p.status === 'IN_REVIEW') inReview++;
-      if (p.status === 'APPROVED')  approved++;
+      if (PAPELES_ABIERTOS.includes(p.status))    draft++;
+      if (PAPELES_EN_REVISION.includes(p.status)) inReview++;
+      if (PAPELES_TERMINADOS.includes(p.status))  approved++;
       if (p.status === 'ARCHIVED')  archived++;
       if (p.wpKind === 'SMART')  smart++;
       if (p.wpKind === 'MASTER') master++;
@@ -131,7 +132,7 @@ export class PaperLiveService {
       const sec = p.indexSection;
       if (!papersBySection[sec]) papersBySection[sec] = { total: 0, approved: 0 };
       papersBySection[sec].total++;
-      if (p.status === 'APPROVED') papersBySection[sec].approved++;
+      if (PAPELES_TERMINADOS.includes(p.status)) papersBySection[sec].approved++;
     }
 
     const totalPapers      = papers.length;

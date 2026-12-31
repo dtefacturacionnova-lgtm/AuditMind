@@ -197,7 +197,7 @@ export function useWorkingPaperIndex(auditId: string) {
 
 export function useWorkingPapersForOrg(filters?: {
   auditId?: string;
-  status?:  WpStatus;
+  status?:  string;
   page?:    number;
   limit?:   number;
 }) {

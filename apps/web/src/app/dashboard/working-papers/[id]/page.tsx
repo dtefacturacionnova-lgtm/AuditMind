@@ -1100,7 +1100,7 @@ export default function WpDetailPage() {
     setRvNotes('');
 
     // Level-3: proactive agent review suggestion after DRAFT → IN_REVIEW
-    if (next === 'IN_REVIEW') {
+    if (next === 'IN_REVIEW' || next === 'PENDING_REVIEW') {
       const code  = wp.paperCode ?? wp.code;
       const audit = (wp.audit as any)?.title ?? 'la auditoría';
       const reviewPrompts: Record<string, string> = {

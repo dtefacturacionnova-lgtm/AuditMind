@@ -129,7 +129,7 @@ export class WorkingPapersController {
   findAllForOrg(
     @CurrentUser() user: AuthUser,
     @Query('auditId') auditId?: string,
-    @Query('status')  status?: WorkingPaperStatus,
+    @Query('status')  status?: string,
     @Query('page',  new DefaultValuePipe(1),  ParseIntPipe) page: number = 1,
     @Query('limit', new DefaultValuePipe(30), ParseIntPipe) limit: number = 30,
   ) {

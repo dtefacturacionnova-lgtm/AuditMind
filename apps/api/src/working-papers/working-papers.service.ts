@@ -1,3 +1,4 @@
+import { auditTeamIds, notifyUsers } from '../common/utils/notify.util';
 import {
   Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -789,12 +790,33 @@ export class WorkingPapersService {
       },
       include: includeFull(user),
     });
+    await this.avisarCambioDePapel(wp, dto.status, user);
     if (!firma) return updated;
 
     const signedOffPdfPath = await this.signAndStorePaperPdf(id, wp.auditId, 'signoff', user);
     return signedOffPdfPath
       ? this.prisma.workingPaper.update({ where: { id }, data: { signedOffPdfPath }, include: includeFull(user) })
       : updated;
+  }
+
+  /** Enviado a revisión: a quien lo revisa. Devuelto con observaciones: a quien lo preparó. */
+  private async avisarCambioDePapel(
+    wp: { id: string; auditId: string; code: string; title: string; status: WorkingPaperStatus; preparedById: string | null; reviewedById: string | null },
+    nuevo: WorkingPaperStatus | undefined,
+    user: AuthUser,
+  ): Promise<void> {
+    if (!nuevo || nuevo === wp.status) return;
+    const aRevision = nuevo === WorkingPaperStatus.PENDING_REVIEW;
+    if (!aRevision && nuevo !== WorkingPaperStatus.RETURNED) return;
+    const userIds = aRevision
+      ? (wp.reviewedById ? [wp.reviewedById] : await auditTeamIds(this.prisma, wp.auditId, true))
+      : [wp.preparedById];
+    await notifyUsers(this.prisma, {
+      organizationId: user.organizationId, actorId: user.id, userIds,
+      type: aRevision ? 'PAPER_TO_REVIEW' : 'PAPER_RETURNED',
+      title: aRevision ? 'Papel por revisar' : 'Te devolvieron un papel con observaciones',
+      body: `${wp.code} ${wp.title}`, entityType: 'workingPaper', entityId: wp.id,
+    });
   }
 
   async remove(id: string, user: AuthUser): Promise<{ deleted: boolean }> {
@@ -1179,6 +1201,7 @@ export class WorkingPapersService {
       data:    data as any,
       include: includeFull(user),
     });
+    await this.avisarCambioDePapel(wp, (data as { status?: WorkingPaperStatus }).status, user);
 
     // Firma digital del PDF — mejor esfuerzo, no bloquea el sign-off (ver
     // signAndStorePaperPdf). Corre después del update de metadata para que el

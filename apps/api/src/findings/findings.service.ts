@@ -1,3 +1,4 @@
+import { auditTeamIds, notifyUsers } from '../common/utils/notify.util';
 import {
   Injectable, NotFoundException, ForbiddenException, UnprocessableEntityException, BadRequestException,
 } from '@nestjs/common';
@@ -317,10 +318,12 @@ export class FindingsService {
       });
     }
 
-    return this.prisma.finding.update({
+    const enviado = await this.prisma.finding.update({
       where: { id },
       data: { status: FindingStatus.IN_REVIEW, qualityScore: score },
     });
+    await this.avisar(finding, await auditTeamIds(this.prisma, finding.auditId, true), 'FINDING_TO_REVIEW', 'Hallazgo por revisar', user);
+    return enviado;
   }
 
   async approve(id: string, user: AuthUser) {
@@ -353,9 +356,18 @@ export class FindingsService {
       data: { findingId: id, authorId: user.id, content: `[RECHAZO] ${dto.reason}`, isInternal: true },
     });
 
-    return this.prisma.finding.update({
+    const devuelto = await this.prisma.finding.update({
       where: { id },
       data: { status: FindingStatus.DRAFT },
+    });
+    await this.avisar(finding, await auditTeamIds(this.prisma, finding.auditId), 'FINDING_REJECTED', 'Devolvieron un hallazgo a borrador', user);
+    return devuelto;
+  }
+
+  private avisar(finding: { id: string; title: string }, userIds: string[], type: string, title: string, user: AuthUser) {
+    return notifyUsers(this.prisma, {
+      organizationId: user.organizationId, actorId: user.id, userIds, type, title,
+      body: finding.title, entityType: 'finding', entityId: finding.id,
     });
   }
 
@@ -392,6 +404,7 @@ export class FindingsService {
       }),
     ]);
 
+    await this.avisar(finding, [dto.responsibleId], 'FINDING_ASSIGNED', 'Te asignaron un hallazgo', user);
     return updated;
   }
 

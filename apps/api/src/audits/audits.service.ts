@@ -1,3 +1,4 @@
+import { notifyUsers } from '../common/utils/notify.util';
 import {
   Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException, Logger, Optional } from '@nestjs/common';
 import { assertInOrg, assertAllInOrg } from '../common/utils/tenant.util';
@@ -1095,10 +1096,15 @@ export class AuditsService {
     });
     if (existing) throw new BadRequestException('Este usuario ya es parte del equipo del encargo');
 
-    return this.prisma.auditTeam.create({
+    const member = await this.prisma.auditTeam.create({
       data: { auditId, userId: dto.userId, role: dto.role ?? 'AUDITOR' },
       include: { user: { select: { id: true, name: true, role: true, avatarUrl: true } } },
     });
+    await notifyUsers(this.prisma, {
+      organizationId: user.organizationId, actorId: user.id, userIds: [dto.userId], type: 'AUDIT_ASSIGNED',
+      title: 'Te asignaron a un encargo', body: 'Ábrelo para ver el siguiente paso.', entityType: 'audit', entityId: auditId,
+    });
+    return member;
   }
 
   /** Bloquea quitar/degradar al único LEAD del equipo — un encargo sin líder es un estado roto. */

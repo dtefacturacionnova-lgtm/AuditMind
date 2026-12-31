@@ -10,6 +10,7 @@ import {
   CreateFindingDto, UpdateFindingDto,
   AssignResponsibleDto, RejectFindingDto,
   CreateActionDto, UpdateActionDto,
+  ReasonDto, ManagementResponseDto, RecurrenceDto,
 } from './dto/create-finding.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -165,9 +166,40 @@ export class FindingsController {
   @Patch(':id/close')
   @Roles(UserRole.AUDIT_MANAGER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cerrar hallazgo (requiere evidencia de remediación)' })
-  close(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.service.close(id, user);
+  @ApiOperation({ summary: 'Cerrar hallazgo, con el motivo del cierre' })
+  close(@Param('id') id: string, @Body() dto: ReasonDto, @CurrentUser() user: AuthUser) {
+    return this.service.close(id, dto.reason, user);
+  }
+
+  @StaysOpenAfterClose()
+  @Patch(':id/accept-risk')
+  @Roles(UserRole.AUDIT_MANAGER)
+  @ApiOperation({ summary: 'Aceptar el riesgo del hallazgo, con motivo' })
+  acceptRisk(@Param('id') id: string, @Body() dto: ReasonDto, @CurrentUser() user: AuthUser) {
+    return this.service.acceptRisk(id, dto.reason, user);
+  }
+
+  @StaysOpenAfterClose()
+  @Patch(':id/reopen')
+  @Roles(UserRole.AUDIT_MANAGER)
+  @ApiOperation({ summary: 'Reabrir un hallazgo cerrado, con motivo' })
+  reopen(@Param('id') id: string, @Body() dto: ReasonDto, @CurrentUser() user: AuthUser) {
+    return this.service.reopen(id, dto.reason, user);
+  }
+
+  @StaysOpenAfterClose()
+  @Patch(':id/management-response')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Registrar la respuesta de la gerencia' })
+  managementResponse(@Param('id') id: string, @Body() dto: ManagementResponseDto, @CurrentUser() user: AuthUser) {
+    return this.service.registerManagementResponse(id, dto.response, user);
+  }
+
+  @Patch(':id/recurrence')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Confirmar o quitar que el hallazgo es recurrente' })
+  recurrence(@Param('id') id: string, @Body() dto: RecurrenceDto, @CurrentUser() user: AuthUser) {
+    return this.service.setRecurrence(id, dto.previousFindingId ?? null, user);
   }
 
   // ─── Actions ──────────────────────────────────────────────────────────────

@@ -29,7 +29,7 @@ export interface FindingComment {
   content: string;
   isInternal: boolean;
   createdAt: string;
-  author: { id: string; name: string; avatarUrl?: string };
+  author?: { id: string; name: string; avatarUrl?: string };
 }
 
 export interface Finding {
@@ -63,6 +63,7 @@ export interface Finding {
   actions?: FindingAction[];         // Prisma relation name
   findingActions?: FindingAction[];   // alias used in UI
   comments?: FindingComment[];
+  posibleAntecedente?: { id: string; title: string; audit?: { title: string } } | null;
   _count?: { findingActions: number; comments: number };
 }
 
@@ -236,14 +237,39 @@ export function useAssignFindingResponsible() {
 }
 
 export function useCloseFinding() {
+  return useFindingStep('close');
+}
+
+export function useAcceptFindingRisk() {
+  return useFindingStep('accept-risk');
+}
+
+export function useReopenFinding() {
+  return useFindingStep('reopen');
+}
+
+/** Pasos del seguimiento que exigen un motivo. */
+function useFindingStep(step: 'close' | 'accept-risk' | 'reopen') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiClient.patch<Finding>(`/findings/${id}/close`, {}),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['finding', data.id] });
-      qc.invalidateQueries({ queryKey: ['findings'] });
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-    },
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => apiClient.patch<Finding>(`/findings/${id}/${step}`, { reason }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['finding'] }), qc.invalidateQueries({ queryKey: ['findings'] })]),
+  });
+}
+
+export function useManagementResponse(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (response: string) => apiClient.patch<Finding>(`/findings/${id}/management-response`, { response }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['finding'] }), qc.invalidateQueries({ queryKey: ['findings'] })]),
+  });
+}
+
+export function useFindingRecurrence(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (previousFindingId: string | null) => apiClient.patch<Finding>(`/findings/${id}/recurrence`, { previousFindingId }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['finding'] }), qc.invalidateQueries({ queryKey: ['findings'] })]),
   });
 }
 

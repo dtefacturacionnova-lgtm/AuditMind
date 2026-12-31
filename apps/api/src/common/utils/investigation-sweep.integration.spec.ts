@@ -230,7 +230,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       await check('assignResponsible', (u) => svc.assignResponsible(s.id, { responsibleId: w.users.lead.id, dueDate: '2026-12-01' } as any, u), (u) => svc.assignResponsible(n.id, { responsibleId: w.users.lead.id, dueDate: '2026-12-01' } as any, u));
       await check('createAction', (u) => svc.createAction(s.id, { description: 'x', dueDate: '2026-12-01' } as any, u), (u) => svc.createAction(n.id, { description: 'x', dueDate: '2026-12-01' } as any, u));
       await check('addComment', (u) => svc.addComment(s.id, 'texto', false, u), (u) => svc.addComment(n.id, 'texto', false, u));
-      await check('close', async (u) => svc.close((await fresh(w.inv.id)).id, u), async (u) => svc.close((await fresh(w.nor.id)).id, u));
+      await check('close', async (u) => svc.close((await fresh(w.inv.id, 'APPROVED')).id, 'Remediado y verificado', u), async (u) => svc.close((await fresh(w.nor.id, 'APPROVED')).id, 'Remediado y verificado', u));
     });
 
     it('acción de seguimiento por su propio id', async () => {

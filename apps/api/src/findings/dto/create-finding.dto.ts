@@ -6,6 +6,8 @@ import {
   Min,
   Max,
   IsDecimal,
+  MinLength,
+  MaxLength,
 } from 'class-validator';
 import { StrictBoolean } from '../../common/validators/strict-boolean.decorator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -228,4 +230,27 @@ export class UpdateActionDto {
   @IsOptional()
   @IsString()
   description?: string;
+}
+
+export class ReasonDto {
+  @ApiProperty({ description: 'Motivo (queda como nota interna del hallazgo)' })
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
+  reason: string;
+}
+
+export class ManagementResponseDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(5000)
+  response: string;
+}
+
+export class RecurrenceDto {
+  @ApiPropertyOptional({ description: 'Hallazgo de una auditoría anterior; sin él se quita la marca' })
+  @IsOptional()
+  @IsString()
+  previousFindingId?: string | null;
 }

@@ -1,11 +1,12 @@
 import {
-  Injectable, NotFoundException, ForbiddenException, UnprocessableEntityException,
+  Injectable, NotFoundException, ForbiddenException, UnprocessableEntityException, BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFindingDto, UpdateFindingDto, AssignResponsibleDto, RejectFindingDto, CreateActionDto, UpdateActionDto } from './dto/create-finding.dto';
 import { AuthUser } from '../auth/jwt.strategy';
 import { FindingStatus, UserRole, EscalationLevel, Finding } from '@prisma/client';
 import { assertInOrg } from '../common/utils/tenant.util';
+import { daysLeft } from '../pbc/pbc-reminders.util';
 import {
   assertAssigneeCanSee, assertAuditVisible, assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere,
 } from '../common/utils/investigation-scope.util';
@@ -63,6 +64,26 @@ function computeQualityScore(data: {
 const SEVERITY_ORDER: Record<string, number> = {
   CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFORMATIONAL: 4,
 };
+
+/** Estados en los que un hallazgo está en seguimiento. */
+const SEGUIBLES: FindingStatus[] = [FindingStatus.APPROVED, FindingStatus.IN_PROGRESS, FindingStatus.OVERDUE];
+
+function exigirMotivo(reason: string | undefined): string {
+  const texto = reason?.trim() ?? '';
+  if (texto.length < 10) throw new BadRequestException('Indique el motivo (al menos 10 caracteres).');
+  return texto;
+}
+
+const PALABRAS_COMUNES = new Set(['falta', 'sobre', 'entre', 'desde', 'hasta', 'control', 'proceso', 'deficiencia', 'deficiencias', 'registro', 'registros']);
+
+/** Dos títulos se parecen si comparten al menos dos palabras con contenido. */
+export function titulosParecidos(a: string, b: string): boolean {
+  const palabras = (t: string) => new Set(
+    t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 4 && !PALABRAS_COMUNES.has(w)),
+  );
+  const otras = palabras(b);
+  return [...palabras(a)].filter(w => otras.has(w)).length >= 2;
+}
 
 @Injectable()
 export class FindingsService {
@@ -126,11 +147,6 @@ export class FindingsService {
 
     // Auto-check materiality if audit has materiality set
     await this.autoCheckMateriality(finding.id, dto.auditId, dto.effectAmount);
-
-    // Auto-check recurrence
-    if (dto.title) {
-      await this.checkRecurrence(finding.id, dto.auditId, dto.title, user);
-    }
 
     return finding;
   }
@@ -228,8 +244,8 @@ export class FindingsService {
   }
 
   async findOne(id: string, user: AuthUser) {
-    const finding = await this.assertFindingAccess(id, user);
-    return this.prisma.finding.findUnique({
+    await this.assertFindingAccess(id, user);
+    const finding = await this.prisma.finding.findUnique({
       where: { id },
       include: {
         audit: { select: { id: true, title: true, materiality: true, materialityExecution: true } },
@@ -243,6 +259,19 @@ export class FindingsService {
         },
       },
     });
+    if (!finding) throw new NotFoundException('Hallazgo no encontrado');
+
+    // FindingComment solo guarda el id del autor: el nombre se resuelve aquí, dentro de la organización.
+    const autores = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(finding.comments.map(c => c.authorId))] }, organizationId: user.organizationId },
+      select: { id: true, name: true },
+    });
+    const porId = new Map(autores.map(a => [a.id, a]));
+    return {
+      ...finding,
+      comments: finding.comments.map(c => ({ ...c, author: porId.get(c.authorId) ?? { id: c.authorId, name: 'Usuario' } })),
+      posibleAntecedente: await this.buscarAntecedente(finding, user),
+    };
   }
 
   // ─── Workflow ──────────────────────────────────────────────────────────────
@@ -415,16 +444,67 @@ export class FindingsService {
     });
   }
 
-  async close(id: string, user: AuthUser) {
+  async close(id: string, reason: string, user: AuthUser) {
+    return this.terminar(id, FindingStatus.CLOSED, '[CIERRE]', reason, user);
+  }
+
+  async acceptRisk(id: string, reason: string, user: AuthUser) {
+    return this.terminar(id, FindingStatus.ACCEPTED_RISK, '[RIESGO ACEPTADO]', reason, user);
+  }
+
+  /** Cerrar o aceptar el riesgo: gerente o superior, desde un hallazgo ya aprobado y dejando escrito por qué. */
+  private async terminar(id: string, destino: FindingStatus, etiqueta: string, reason: string, user: AuthUser) {
     const finding = await this.assertFindingAccess(id, user);
-    const managerRoles: string[] = [UserRole.AUDIT_MANAGER, UserRole.CAE, UserRole.ADMIN, UserRole.SUPER_ADMIN];
-    if (!managerRoles.includes(user.role as UserRole)) {
-      throw new ForbiddenException('Solo gerentes o superiores pueden cerrar hallazgos');
+    this.exigirGerente(user);
+    if (!SEGUIBLES.includes(finding.status)) {
+      throw new ForbiddenException('Solo se puede cerrar un hallazgo aprobado, en seguimiento o vencido.');
     }
-    return this.prisma.finding.update({
-      where: { id },
-      data: { status: FindingStatus.CLOSED, closedAt: new Date(), closedById: user.id },
-    });
+    const texto = exigirMotivo(reason);
+    const [, actualizado] = await this.prisma.$transaction([
+      this.prisma.findingComment.create({ data: { findingId: id, authorId: user.id, content: `${etiqueta} ${texto}`, isInternal: true } }),
+      this.prisma.finding.update({
+        where: { id },
+        data: destino === FindingStatus.CLOSED ? { status: destino, closedAt: new Date(), closedById: user.id } : { status: destino },
+      }),
+    ]);
+    return actualizado;
+  }
+
+  async reopen(id: string, reason: string, user: AuthUser) {
+    const finding = await this.assertFindingAccess(id, user);
+    this.exigirGerente(user);
+    if (finding.status !== FindingStatus.CLOSED && finding.status !== FindingStatus.ACCEPTED_RISK) {
+      throw new ForbiddenException('Solo se reabre un hallazgo cerrado o con riesgo aceptado.');
+    }
+    const texto = exigirMotivo(reason);
+    const status = finding.responsibleId && finding.dueDate ? FindingStatus.IN_PROGRESS : FindingStatus.APPROVED;
+    const [, actualizado] = await this.prisma.$transaction([
+      this.prisma.findingComment.create({ data: { findingId: id, authorId: user.id, content: `[REAPERTURA] ${texto}`, isInternal: true } }),
+      this.prisma.finding.update({ where: { id }, data: { status, closedAt: null, closedById: null } }),
+    ]);
+    return actualizado;
+  }
+
+  /** La respuesta de la gerencia suele llegar con el hallazgo ya aprobado, cuando el resto ya no se edita. */
+  async registerManagementResponse(id: string, response: string, user: AuthUser) {
+    const finding = await this.assertFindingAccess(id, user);
+    if (!SEGUIBLES.includes(finding.status) && finding.status !== FindingStatus.IN_REVIEW) {
+      throw new ForbiddenException('La respuesta se registra en hallazgos en revisión, aprobados o en seguimiento.');
+    }
+    const texto = response.trim();
+    if (!texto) throw new BadRequestException('Escriba la respuesta de la gerencia.');
+    const [, actualizado] = await this.prisma.$transaction([
+      this.prisma.findingComment.create({
+        data: { findingId: id, authorId: user.id, content: `[RESPUESTA DE LA GERENCIA] ${texto}`, isInternal: true },
+      }),
+      this.prisma.finding.update({ where: { id }, data: { managementResponse: texto } }),
+    ]);
+    return actualizado;
+  }
+
+  private exigirGerente(user: AuthUser) {
+    const gerentes: string[] = [UserRole.AUDIT_MANAGER, UserRole.CAE, UserRole.ADMIN, UserRole.SUPER_ADMIN];
+    if (!gerentes.includes(user.role as UserRole)) throw new ForbiddenException('Solo gerentes o superiores pueden hacer esto.');
   }
 
   // ─── Analytics & Summaries ─────────────────────────────────────────────────
@@ -500,43 +580,49 @@ export class FindingsService {
     }
   }
 
-  private async checkRecurrence(
-    findingId: string,
-    auditId: string,
-    title: string,
+  /**
+   * Posible hallazgo anterior de la MISMA entidad con un título parecido. Solo se sugiere: marcarlo como recurrente lo decide el
+   * auditor, porque un recurrente sale del conteo propio del encargo. No mira investigaciones ajenas.
+   */
+  private async buscarAntecedente(
+    finding: { id: string; auditId: string; title: string; status: FindingStatus; isRecurring: boolean; createdAt: Date },
     user: AuthUser,
   ) {
-    // Look for similar findings in the same org (case-insensitive partial match). Solo entre auditorías que el usuario
-    // puede ver: buscar entre investigaciones ajenas revelaba por palabra del título que existían.
-    const keywords = title.toLowerCase().split(/\s+/).filter(w => w.length > 4);
-    if (keywords.length === 0) return;
-
-    // Solo entre auditorías normales (que ve todo el mundo) y la propia: si el hallazgo nuevo quedara enlazado a uno de una
-    // investigación, quien lo lea en una auditoría normal recibiría un 403 al seguir el enlace (confirma que existe algo ahí).
-    const similar = await this.prisma.finding.findFirst({
+    if (finding.isRecurring || (finding.status !== FindingStatus.DRAFT && finding.status !== FindingStatus.IN_REVIEW)) return null;
+    const audit = await this.prisma.audit.findFirst({
+      where: { id: finding.auditId, organizationId: user.organizationId },
+      select: { auditEntityId: true },
+    });
+    if (!audit?.auditEntityId) return null;
+    const anteriores = await this.prisma.finding.findMany({
       where: {
         organizationId: user.organizationId,
-        audit: { organizationId: user.organizationId, OR: [{ isInvestigationMode: false }, { id: auditId }] },
-        id: { not: findingId },
-        title: { contains: keywords[0], mode: 'insensitive' },
+        auditId: { not: finding.auditId },
+        createdAt: { lt: finding.createdAt },
+        audit: { AND: [visibleAuditWhere(user), { auditEntityId: audit.auditEntityId, isInvestigationMode: false }] },
       },
       orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: { id: true, title: true, audit: { select: { title: true } } },
     });
+    return anteriores.find(a => titulosParecidos(a.title, finding.title)) ?? null;
+  }
 
-    if (similar) {
-      await this.prisma.finding.update({
-        where: { id: findingId },
-        data: {
-          isRecurring: true,
-          previousFindingId: similar.id,
-        },
-      });
+  /** El auditor confirma (o quita) que el hallazgo repite uno de una auditoría anterior. */
+  async setRecurrence(id: string, previousFindingId: string | null, user: AuthUser) {
+    const finding = await this.assertFindingAccess(id, user);
+    if (previousFindingId) {
+      const previo = await this.assertFindingAccess(previousFindingId, user);
+      if (previo.auditId === finding.auditId) throw new BadRequestException('El antecedente debe ser de una auditoría anterior.');
     }
+    return this.prisma.finding.update({
+      where: { id },
+      data: { isRecurring: !!previousFindingId, previousFindingId },
+    });
   }
 
   // ─── Cron: mark overdue + escalation ──────────────────────────────────────
-  async processOverdueEscalation(organizationId: string) {
-    const now = new Date();
+  async processOverdueEscalation(organizationId: string, now = new Date()) {
     const overdue = await this.prisma.finding.findMany({
       where: {
         organizationId,
@@ -548,7 +634,9 @@ export class FindingsService {
     const results = [];
     for (const f of overdue) {
       if (!f.dueDate) continue;
-      const daysOverdue = Math.floor((now.getTime() - f.dueDate.getTime()) / 86400000);
+      // Por días de El Salvador: lo que vence hoy todavía no está vencido.
+      const daysOverdue = -daysLeft(f.dueDate, now);
+      if (daysOverdue < 1) continue;
 
       let escalation = f.escalationLevel;
       if (daysOverdue >= 30) escalation = EscalationLevel.COMMITTEE;

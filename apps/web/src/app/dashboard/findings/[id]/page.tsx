@@ -20,6 +20,10 @@ import {
   useRejectFinding,
   useAssignFindingResponsible,
   useCloseFinding,
+  useAcceptFindingRisk,
+  useReopenFinding,
+  useManagementResponse,
+  useFindingRecurrence,
   useAddFindingComment,
   useCreateFindingAction,
   useUpdateFindingAction,
@@ -33,6 +37,7 @@ import {
   type ActionStatus,
   type Finding,
 } from '@/hooks/useFindings';
+import { useOrgUsersList } from '@/hooks/useCapacity';
 import { formatDate, cn } from '@/lib/utils';
 import { SEMAFORO } from '@/lib/brand/semaforo';
 import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
@@ -339,7 +344,8 @@ function Section({ label, value, editable, onSave }: {
 }
 
 // ─── Workflow button group ────────────────────────────────────────────────────
-function WorkflowActions({ status, id, qualityScore }: {
+function WorkflowActions({ status, id, qualityScore, openActions }: {
+  openActions: number;
   status: FindingStatus;
   id: string;
   qualityScore: number;
@@ -349,9 +355,10 @@ function WorkflowActions({ status, id, qualityScore }: {
   const [showReject, setShowReject] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const reject = useRejectFinding();
-  const close = useCloseFinding();
 
-  if (status === 'CLOSED' || status === 'ACCEPTED_RISK') return null;
+  if (status === 'CLOSED' || status === 'ACCEPTED_RISK') {
+    return <ReasonStep id={id} label="Reabrir hallazgo" hook={useReopenFinding} />;
+  }
 
   return (
     <div className="space-y-3">
@@ -423,16 +430,138 @@ function WorkflowActions({ status, id, qualityScore }: {
       )}
 
       {(status === 'APPROVED' || status === 'IN_PROGRESS' || status === 'OVERDUE') && (
-        <button
-          onClick={() => close.mutate(id)}
-          disabled={close.isPending}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 disabled:opacity-60 transition-colors"
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          {close.isPending ? 'Cerrando…' : 'Marcar como cerrado'}
-        </button>
+        <div className="space-y-2">
+          <ReasonStep
+            id={id}
+            label="Marcar como cerrado"
+            hook={useCloseFinding}
+            aviso={openActions > 0 ? `Quedan ${openActions} acciones sin completar.` : undefined}
+          />
+          <ReasonStep id={id} label="Aceptar el riesgo" hook={useAcceptFindingRisk} />
+        </div>
       )}
     </div>
+  );
+}
+
+/** Botón que pide por escrito el motivo antes de cambiar el hallazgo. */
+function ReasonStep({ id, label, hook, aviso }: { id: string; label: string; hook: typeof useCloseFinding; aviso?: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const step = hook();
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50"
+      >
+        <CheckCircle2 className="w-4 h-4" />
+        {label}
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+      {aviso && <p className="text-xs text-amber-700">{aviso}</p>}
+      <textarea
+        value={reason}
+        onChange={e => setReason(e.target.value)}
+        placeholder="Motivo y evidencia revisada (al menos 10 caracteres)..."
+        rows={3}
+        className="w-full px-2 py-1.5 text-sm border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+      <div className="flex gap-2">
+        <button onClick={() => setOpen(false)} className="flex-1 px-3 py-1.5 text-xs border border-gray-200 rounded-lg hover:bg-white">
+          Cancelar
+        </button>
+        <button
+          disabled={reason.trim().length < 10 || step.isPending}
+          onClick={() =>
+            step.mutate({ id, reason }, {
+              onSuccess: () => setOpen(false),
+              onError: err => alert((err as Error).message),
+            })
+          }
+          className="flex-1 px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+        >
+          {label}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Respuesta de la gerencia: se puede registrar con el hallazgo ya aprobado. */
+function ManagementResponse({ id, value, editable }: { id: string; value: string; editable: boolean }) {
+  const [text, setText] = useState<string | null>(null);
+  const save = useManagementResponse(id);
+
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Respuesta de la gerencia</p>
+      {text === null ? (
+        <>
+          <p className="text-sm text-gray-700 whitespace-pre-wrap">{value || 'No se ha recibido respuesta.'}</p>
+          {editable && (
+            <button onClick={() => setText(value)} className="text-xs text-blue-600 hover:underline">
+              {value ? 'Actualizar respuesta' : 'Registrar respuesta'}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <textarea
+            value={text}
+            onChange={e => setText(e.target.value)}
+            rows={4}
+            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <div className="flex gap-2 justify-end">
+            <button onClick={() => setText(null)} className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg">Cancelar</button>
+            <button
+              disabled={text.trim().length < 3 || save.isPending}
+              onClick={() => save.mutate(text, { onSuccess: () => setText(null), onError: err => alert((err as Error).message) })}
+              className="px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg disabled:opacity-50"
+            >
+              Guardar
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Motivo del último rechazo y sugerencia de hallazgo recurrente. */
+function FindingNotices({ finding }: { finding: Finding }) {
+  const recurrence = useFindingRecurrence(finding.id);
+  const rechazo = finding.status === 'DRAFT'
+    ? [...(finding.comments ?? [])].reverse().find(c => c.content.startsWith('[RECHAZO]'))
+    : undefined;
+  const previo = finding.posibleAntecedente;
+
+  return (
+    <>
+      {rechazo && (
+        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <strong>Rechazado{rechazo.author?.name ? ` por ${rechazo.author.name}` : ''}:</strong> {rechazo.content.replace('[RECHAZO]', '').trim()}
+        </div>
+      )}
+      {previo && (
+        <div className="mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+          ¿Es el mismo que «{previo.title}»{previo.audit ? ` (${previo.audit.title})` : ''}?{' '}
+          <button onClick={() => recurrence.mutate(previo.id)} className="text-blue-600 hover:underline">
+            Marcar como recurrente
+          </button>
+        </div>
+      )}
+      {finding.isRecurring && finding.status === 'DRAFT' && (
+        <button onClick={() => recurrence.mutate(null)} className="mb-3 text-xs text-gray-500 hover:underline">
+          No es recurrente: quitar la marca
+        </button>
+      )}
+    </>
   );
 }
 
@@ -442,6 +571,7 @@ function AssignModal({ findingId, onClose }: { findingId: string; onClose: () =>
   const [dueDate, setDueDate] = useState('');
   const [desc, setDesc] = useState('');
   const assign = useAssignFindingResponsible();
+  const { data: personas = [] } = useOrgUsersList();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -452,14 +582,17 @@ function AssignModal({ findingId, onClose }: { findingId: string; onClose: () =>
         </div>
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">ID del responsable</label>
-            <input
-              type="text"
+            <label className="block text-xs font-medium text-gray-600 mb-1">Responsable</label>
+            <select
               value={responsibleId}
               onChange={e => setResponsibleId(e.target.value)}
-              placeholder="ID del usuario"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+            >
+              <option value="">Seleccionar…</option>
+              {personas.map(p => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Fecha límite</label>
@@ -888,6 +1021,8 @@ export default function FindingDetailPage() {
                   <QualityRing score={finding.qualityScore} />
                 </div>
 
+                <FindingNotices finding={finding} />
+
                 {/* Tabs */}
                 <div className="flex items-center gap-1 border-b border-gray-100 -mx-5 px-5">
                   {(['detail', 'actions', 'comments'] as const).map(tab => (
@@ -922,9 +1057,12 @@ export default function FindingDetailPage() {
                       <Section label="Efecto / Consecuencia" value={finding.effect} editable={isEditable} onSave={handleFieldSave('effect')} />
                       <Section label="Riesgo" value={finding.risk ?? ''} editable={isEditable} onSave={handleFieldSave('risk')} />
                       <Section label="Recomendación" value={finding.recommendation ?? ''} editable={isEditable} onSave={handleFieldSave('recommendation')} />
-                      {finding.managementResponse && (
-                        <Section label="Respuesta de la gerencia" value={finding.managementResponse} editable={false} />
-                      )}
+                      <ManagementResponse
+                        key={finding.id}
+                        id={id}
+                        value={finding.managementResponse ?? ''}
+                        editable={['IN_REVIEW', 'APPROVED', 'IN_PROGRESS', 'OVERDUE'].includes(finding.status)}
+                      />
                     </>
                   )}
 
@@ -939,7 +1077,7 @@ export default function FindingDetailPage() {
                           {finding.comments.map(c => (
                             <div key={c.id} className={`p-3 rounded-lg ${c.isInternal ? 'bg-amber-50 border border-amber-100' : 'bg-gray-50 border border-gray-100'}`}>
                               <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xs font-medium text-gray-700">{c.author.name}</span>
+                                <span className="text-xs font-medium text-gray-700">{c.author?.name ?? 'Usuario'}</span>
                                 <span className="text-xs text-gray-400">{formatDate(c.createdAt)}</span>
                               </div>
                               <p className="text-sm text-gray-700">{c.content}</p>
@@ -1070,7 +1208,7 @@ export default function FindingDetailPage() {
               {/* Workflow actions */}
               <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Acciones</p>
-                <WorkflowActions status={finding.status} id={id} qualityScore={finding.qualityScore} />
+                <WorkflowActions status={finding.status} id={id} qualityScore={finding.qualityScore} openActions={(finding.actions ?? []).filter(a => a.status !== 'COMPLETED').length} />
                 {finding.status === 'APPROVED' && !finding.responsible && (
                   <button
                     onClick={() => setShowAssignModal(true)}

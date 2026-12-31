@@ -78,6 +78,18 @@ class TamanoMuestraAtributos(unittest.TestCase):
         con = calculate_attribute(AttributeRequest(tolerable_deviation_rate=5, expected_deviation_rate=1, confidence_level=95))
         self.assertGreater(con.sample_size, base.sample_size)
 
+    def test_con_desviacion_esperada_coincide_con_la_tabla_exacta(self):
+        casos = {(95, 5, 1): 93, (95, 5, 2): 181, (95, 5, 3): 361, (90, 5, 2): 132, (95, 0.5, 0): 598, (95, 5.5, 0): 53}
+        for (conf, tasa, esperada), n in casos.items():
+            r = calculate_attribute(AttributeRequest(tolerable_deviation_rate=tasa, expected_deviation_rate=esperada, confidence_level=conf))
+            self.assertEqual(r.sample_size, n, f"confianza {conf} %, tolerable {tasa} %, esperada {esperada} %")
+
+    def test_esperada_igual_o_mayor_que_la_tolerable_se_rechaza(self):
+        for esperada in (5, 8):
+            with self.assertRaises(HTTPException) as ctx:
+                calculate_attribute(AttributeRequest(tolerable_deviation_rate=5, expected_deviation_rate=esperada))
+            self.assertEqual(ctx.exception.status_code, 400)
+
     def test_poblacion_pequena_reduce_la_muestra(self):
         r = calculate_attribute(AttributeRequest(tolerable_deviation_rate=5, confidence_level=95, population_size=100))
         self.assertLess(r.sample_size, 59)

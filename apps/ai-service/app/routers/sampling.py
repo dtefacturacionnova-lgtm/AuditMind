@@ -14,10 +14,12 @@ Referencias:
 from __future__ import annotations
 
 import math
+import numpy as np
 import random
 import secrets
 from typing import Any, Literal, Optional
 
+from scipy.stats import binom
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
@@ -35,14 +37,19 @@ _CONFIDENCE_FACTORS = {
     70: 1.21,
 }
 
-# ─── Attribute sampling — AICPA Table 3-1 (zero-tolerance, simplified) ────────
-# Lookup: (confidence%, tolerable deviation rate%) → sample size
-# Zero expected deviation. For expected > 0, we approximate by scaling.
-_ATTRIBUTE_TABLE_ZERO_EXPECTED = {
-    (90, 1): 231, (90, 2): 114, (90, 3): 76,  (90, 4): 57,  (90, 5): 45,  (90, 6): 38,  (90, 7): 32,  (90, 8): 28,  (90, 9): 25,  (90, 10): 22,
-    (95, 1): 299, (95, 2): 149, (95, 3): 99,  (95, 4): 74,  (95, 5): 59,  (95, 6): 49,  (95, 7): 42,  (95, 8): 36,  (95, 9): 32,  (95, 10): 29,
-    (99, 1): 459, (99, 2): 230, (99, 3): 152, (99, 4): 113, (99, 5): 90,  (99, 6): 75,  (99, 7): 64,  (99, 8): 55,  (99, 9): 49,  (99, 10): 44,
-}
+# Muestreo por atributos: tope de búsqueda del tamaño (si no alcanza, la desviación esperada está demasiado cerca de la tolerable).
+_ATTRIBUTE_MAX_SAMPLE = 20_000
+
+
+def _attribute_sample_size(tolerable: float, expected: float, confidence: int) -> Optional[int]:
+    """
+    Menor n tal que, encontrando las desviaciones esperadas (redondeadas hacia arriba), la cota superior binomial no pasa
+    de la tasa tolerable. Es la misma base de las tablas AICPA y de la evaluación del resultado. Tasas en %.
+    """
+    sizes = np.arange(1, _ATTRIBUTE_MAX_SAMPLE + 1)
+    deviations = np.ceil(expected * sizes / 100 - 1e-9)
+    ok = np.nonzero(binom.cdf(deviations, sizes, tolerable / 100) <= 1 - confidence / 100 + 1e-12)[0]
+    return int(sizes[ok[0]]) if ok.size else None
 
 
 # ───────────────────────────────────────────────────────────────────────────────
@@ -125,32 +132,27 @@ class AttributeResponse(BaseModel):
 
 
 def calculate_attribute(req: AttributeRequest) -> AttributeResponse:
-    # AICPA lookup: round tolerable rate to nearest integer 1-10
-    tdr_lookup = max(1, min(10, round(req.tolerable_deviation_rate)))
-    base = _ATTRIBUTE_TABLE_ZERO_EXPECTED.get((req.confidence_level, tdr_lookup))
+    if req.expected_deviation_rate >= req.tolerable_deviation_rate:
+        raise HTTPException(
+            status_code=400,
+            detail="La desviación esperada debe ser menor que la tolerable: si ya se espera superarla, la prueba del control no permite confiar en él.",
+        )
+    base = _attribute_sample_size(req.tolerable_deviation_rate, req.expected_deviation_rate, req.confidence_level)
     if base is None:
-        raise HTTPException(status_code=400, detail="Combinación de parámetros fuera de tabla AICPA")
+        raise HTTPException(status_code=400, detail="La desviación esperada está demasiado cerca de la tolerable: la muestra necesaria no es practicable.")
 
-    # If expected deviation > 0, increase sample size proportionally
-    # (simplified — real AICPA Table 3-2 is more granular)
-    if req.expected_deviation_rate > 0:
-        ratio = req.expected_deviation_rate / req.tolerable_deviation_rate
-        if ratio >= 0.5:
-            base = int(base * (1 + ratio * 1.2))
+    # Población pequeña: la corrección por población finita solo se aplica sin desviaciones esperadas, igual que en la evaluación.
+    sample_size = base
+    if req.population_size:
+        if req.expected_deviation_rate == 0 and req.population_size < base * 10:
+            sample_size = min(base, math.ceil((base * req.population_size) / (base + req.population_size)))
         else:
-            base = int(base * (1 + ratio))
-
-    # Finite population correction (only if pop size is small enough to matter)
-    if req.population_size and req.population_size < base * 10:
-        corrected = math.ceil((base * req.population_size) / (base + req.population_size))
-        sample_size = min(base, corrected)
-    else:
-        sample_size = base
+            sample_size = min(base, req.population_size)
 
     return AttributeResponse(
         sample_size=sample_size,
         methodology_note=(
-            f"Muestreo por Atributos NIA 530. Tabla AICPA: confianza={req.confidence_level}%, "
+            f"Muestreo por Atributos NIA 530. Binomial exacta: confianza={req.confidence_level}%, "
             f"tasa tolerable={req.tolerable_deviation_rate}%, tasa esperada={req.expected_deviation_rate}%. "
             f"Tamaño muestra = {sample_size}."
         ),

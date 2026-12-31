@@ -46,6 +46,19 @@ def _norm(text: Any) -> str:
     return "".join(c for c in normalized if unicodedata.category(c) != "Mn")
 
 
+def _tax_key(value: Any) -> str:
+    """
+    NIT/DUI/NCR comparable: sin guiones ni espacios, sin el «.0» que deja una lectura numérica y sin ceros a la izquierda
+    (la hoja de cálculo se los come).
+    """
+    if value is None or pd.isna(value):
+        return ""
+    text = str(value).strip()
+    if text.endswith(".0") and text[:-2].isdigit():
+        text = text[:-2]
+    return "".join(c for c in text.upper() if c.isalnum()).lstrip("0")
+
+
 def _name_match(a: str, b: str) -> bool:
     """Substring en cualquier dirección tras normalizar — mismo criterio que
     autoMatchColumn en el frontend, para nombres que no son idénticos letra
@@ -84,10 +97,10 @@ def analyze_related_parties(
     quality = DataQuality()
     tx["_amount"] = quality.amounts(tx, amount_field, required=True)
     tx["_vendor_name_norm"] = tx[vendor_name_field].apply(_norm)
-    tx["_tax_norm"] = tx[tax_id_field].apply(_norm) if tax_id_field in tx.columns else ""
+    tx["_tax_norm"] = tx[tax_id_field].apply(_tax_key) if tax_id_field in tx.columns else ""
 
     rp["_party_name_norm"] = rp[party_name_field].apply(_norm)
-    rp["_party_tax_norm"] = rp[party_tax_id_field].apply(_norm) if party_tax_id_field in rp.columns else ""
+    rp["_party_tax_norm"] = rp[party_tax_id_field].apply(_tax_key) if party_tax_id_field in rp.columns else ""
     rp = rp[rp["_party_name_norm"] != ""]
 
     findings: list[RelatedPartyFinding] = []

@@ -184,7 +184,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
     signature_issues: list[dict] = []
     ambiente_pruebas: list[dict] = []
     codigo_gen_seen: dict[str, list[dict]] = {}
-    correlativos: dict[tuple[str, str], list[tuple[int, dict]]] = {}
+    correlativos: dict[tuple[str, str, str], list[tuple[int, dict]]] = {}
 
     for idx, dte in enumerate(dtes):
         if not isinstance(dte, dict):
@@ -308,7 +308,9 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
         # ── Correlativo por establecimiento+punto de venta (para brechas) ──
         parts = numero_control.split("-")
         if len(parts) == 4 and parts[3].isdigit():
-            key = (tipo_dte, parts[2])
+            emisor = dte.get("emisor") or {}
+            # Cada emisor numera por su cuenta: mezclar proveedores fabricaba miles de «faltantes».
+            key = (str(emisor.get("nit") or emisor.get("nombre") or ""), tipo_dte, parts[2])
             correlativos.setdefault(key, []).append((int(parts[3]), {"documento": label, "correlativo": parts[3]}))
 
     # ── Construir hallazgos ─────────────────────────────────────────────────
@@ -394,26 +396,32 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
         ))
 
     gap_groups = []
-    for (tipo, estab_pos), items in correlativos.items():
+    for (emisor_id, tipo, estab_pos), items in correlativos.items():
         if len(items) < 2:
             continue
-        nums = sorted(n for n, _ in items)
-        missing = [n for n in range(nums[0], nums[-1] + 1) if n not in set(nums)]
-        if missing:
-            shown = missing[:20]
-            gap_groups.append({
-                "tipo": _TIPO_LABELS.get(tipo, tipo), "establecimiento_punto_venta": estab_pos,
-                "correlativos_faltantes": ", ".join(str(n).zfill(15) for n in shown) + (f" y {len(missing) - 20} más" if len(missing) > 20 else ""),
-                "total_faltantes": len(missing),
-            })
+        nums = sorted({n for n, _ in items})
+        total = nums[-1] - nums[0] + 1 - len(nums)
+        if total <= 0:
+            continue
+        shown: list[int] = []
+        for previous, current in zip(nums, nums[1:]):
+            shown.extend(range(previous + 1, min(current, previous + 1 + 20 - len(shown))))
+            if len(shown) >= 20:
+                break
+        gap_groups.append({
+            "emisor": emisor_id or "(sin NIT)", "tipo": _TIPO_LABELS.get(tipo, tipo), "establecimiento_punto_venta": estab_pos,
+            "correlativos_faltantes": ", ".join(str(n).zfill(15) for n in shown) + (f" y {total - len(shown)} más" if total > len(shown) else ""),
+            "total_faltantes": total,
+        })
     if gap_groups:
         findings.append(DteFinding(
             test_name="CORRELATIVO_GAP",
             risk_level="HIGH",
             record_count=sum(g["total_faltantes"] for g in gap_groups),
             description=f"Se detectaron brechas en la numeración correlativa de {len(gap_groups)} combinación(es) "
-                        f"tipo/establecimiento — documentos pre-numerados ausentes del lote, posible ingreso no "
-                        f"registrado o documento anulado sin nota de invalidación.",
+                        f"emisor/tipo/establecimiento — documentos pre-numerados ausentes del lote. Es indicio solo "
+                        f"en documentos emitidos por el auditado (ingreso no registrado o anulado sin nota de invalidación); en compras "
+                        f"los saltos son normales.",
             sample_records=gap_groups[:10],
         ))
 

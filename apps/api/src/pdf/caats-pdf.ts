@@ -41,7 +41,7 @@ const FIELD_LABELS: Record<string, string> = {
 const TEST_NAME_LABELS: Record<string, string> = {
   ROUND_AMOUNTS: 'Montos Redondos', END_OF_PERIOD: 'Asientos de Fin de Período',
   DUPLICATE_AMOUNT_USER: 'Monto Duplicado por Usuario', WEEKEND_ENTRIES: 'Asientos en Fin de Semana',
-  HIGH_VOLUME_USER: 'Usuario de Alto Volumen', DUPLICATE_INVOICES: 'Facturas Duplicadas',
+  HIGH_VOLUME_USER: 'Usuario de Alto Volumen', DUPLICATE_INVOICES: 'Facturas Duplicadas', RECURRING_AMOUNTS: 'Montos repetidos en fechas separadas',
   INVOICE_SPLITTING: 'Fraccionamiento de Facturas', GHOST_VENDORS: 'Proveedores Fantasma',
   EARLY_PAYMENT: 'Pago Anticipado Inusual', LATE_PAYMENT: 'Pago Atrasado',
   VENDOR_CONCENTRATION: 'Concentración de Proveedores', GHOST_EMPLOYEES: 'Empleados Fantasma',

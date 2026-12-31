@@ -33,6 +33,46 @@ class APReport:
     data_warnings: list[str] = field(default_factory=list)
 
 
+# Días entre dos facturas iguales con distinto número para tratarlas como posible pago doble (7 ya es un pago semanal).
+_SAME_PAYMENT_DAYS = 6
+
+
+def _same_payment_clusters(group: pd.DataFrame, invoice_no_field: str) -> list[list]:
+    """
+    Separa las facturas de un mismo proveedor y monto en grupos que pueden ser un solo pago: mismo número de factura, fechas
+    cercanas, o sin fecha con qué distinguirlas. Devuelve los índices de cada grupo, el más antiguo primero.
+    """
+    parent = {i: i for i in group.index}
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def join(a, b):
+        parent[root(b)] = root(a)
+
+    if invoice_no_field in group.columns:
+        seen: dict[str, Any] = {}
+        for index, value in group[invoice_no_field].items():
+            number = "" if pd.isna(value) else "".join(c for c in str(value).upper() if c.isalnum())
+            if number:
+                join(seen.setdefault(number, index), index)
+
+    dated = group["_date"].dropna().sort_values()
+    for previous, current in zip(dated.index, dated.index[1:]):
+        if (dated[current] - dated[previous]).days <= _SAME_PAYMENT_DAYS:
+            join(previous, current)
+    for index in group.index[group["_date"].isna()]:
+        join(group.index[0], index)
+
+    clusters: dict[Any, list] = {}
+    for index in list(dated.index) + list(group.index[group["_date"].isna()]):
+        clusters.setdefault(root(index), []).append(index)
+    return list(clusters.values())
+
+
 def analyze_ap(
     invoices: list[dict[str, Any]],
     amount_field: str = "amount",
@@ -71,17 +111,40 @@ def analyze_ap(
         readable = df[df["_amount"].notna() & (df["_amount"] != 0)].copy()
         readable["_cents"] = readable["_amount"].round(2)
         dups = readable[readable.duplicated(subset=dup_subset, keep=False)]
-        if len(dups) > 0:
-            # El impacto de un pago doble es lo que se pagó DE MÁS: en cada grupo repetido, todas las copias menos la primera. Sumar también
-            # la primera (que es el pago legítimo) duplicaba la cifra (p. ej. dos facturas de $120,000 daban $240,000 en vez de $120,000).
-            extras = readable[readable.duplicated(subset=dup_subset, keep="first")]
+
+        suspicious: list = []   # filas que pueden ser el mismo pago hecho dos veces
+        recurring: list = []    # mismo monto en fechas separadas y con otro número (alquiler, cuotas…)
+        extra_amount = 0.0
+        extra_count = 0
+        for _, group in dups.groupby(dup_subset, dropna=False, sort=False):
+            for cluster in _same_payment_clusters(group, invoice_no_field):
+                if len(cluster) < 2:
+                    recurring.extend(cluster)
+                    continue
+                suspicious.extend(cluster)
+                # El impacto de un pago doble es lo que se pagó DE MÁS: todas las copias menos la primera (que es el pago legítimo).
+                extra_count += len(cluster) - 1
+                extra_amount += float(group.loc[cluster[1:], "_amount"].sum())
+
+        helper_cols = ["_amount", "_date", "_cents"]
+        if suspicious:
             findings.append(APFinding(
                 test_name="DUPLICATE_INVOICES",
                 risk_level="CRITICAL",
-                record_count=len(dups),
-                description=f"{len(dups)} facturas con el mismo proveedor y monto (posible pago doble; {len(extras)} copia(s) de más). "
-                            f"Impacto potencial (solo las copias de más): ${extras['_amount'].sum():,.0f}",
-                sample_records=dups.head(10).drop(columns=["_amount", "_date", "_cents"], errors="ignore").to_dict("records"),
+                record_count=len(suspicious),
+                description=f"{len(suspicious)} facturas con el mismo proveedor y monto, con igual número, en fechas cercanas o sin fecha "
+                            f"para distinguirlas (posible pago doble; {extra_count} copia(s) de más). "
+                            f"Impacto potencial (solo las copias de más): ${extra_amount:,.0f}",
+                sample_records=dups.loc[suspicious[:10]].drop(columns=helper_cols, errors="ignore").to_dict("records"),
+            ))
+        if recurring:
+            findings.append(APFinding(
+                test_name="RECURRING_AMOUNTS",
+                risk_level="LOW",
+                record_count=len(recurring),
+                description=f"{len(recurring)} facturas repiten proveedor y monto en fechas separadas y con distinto número "
+                            f"(suele ser un pago periódico). Sin impacto calculado; verifique el contrato.",
+                sample_records=dups.loc[recurring[:10]].drop(columns=helper_cols, errors="ignore").to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────

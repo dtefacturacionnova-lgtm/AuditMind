@@ -149,6 +149,7 @@ export const TEST_NAME_LABELS: Record<string, string> = {
   OFF_HOURS_ENTRIES: 'Asientos Fuera de Horario Laboral',
   HIGH_VOLUME_USER: 'Usuario de Alto Volumen',
   DUPLICATE_INVOICES: 'Facturas Duplicadas',
+  RECURRING_AMOUNTS: 'Montos repetidos en fechas separadas',
   INVOICE_SPLITTING: 'Fraccionamiento de Facturas',
   GHOST_VENDORS: 'Proveedores Fantasma',
   EARLY_PAYMENT: 'Pago Anticipado Inusual',

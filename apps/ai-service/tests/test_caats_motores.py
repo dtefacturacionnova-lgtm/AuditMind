@@ -180,6 +180,19 @@ class CuentasPorPagar(unittest.TestCase):
         self.assertEqual(f.record_count, 3)
 
 
+    def test_doce_alquileres_mensuales_no_son_un_pago_doble(self):
+        r = analyze_ap([{"invoice_number": f"A{m:02d}", "vendor_id": "V1", "amount": 2500, "invoice_date": f"2026-{m:02d}-05"}
+                        for m in range(1, 13)])
+        nombres = {x.test_name: x for x in r.findings}
+        self.assertNotIn("DUPLICATE_INVOICES", nombres)
+        self.assertEqual((nombres["RECURRING_AMOUNTS"].risk_level, nombres["RECURRING_AMOUNTS"].record_count), ("LOW", 12))
+
+    def test_el_mismo_numero_de_factura_es_critico_aunque_las_fechas_esten_lejos(self):
+        r = analyze_ap([{"invoice_number": "F-1", "vendor_id": "V1", "amount": 900, "invoice_date": d} for d in ("2026-01-05", "2026-06-05")])
+        f = next(x for x in r.findings if x.test_name == "DUPLICATE_INVOICES")
+        self.assertEqual((f.risk_level, f.record_count), ("CRITICAL", 2))
+
+
 class Nomina(unittest.TestCase):
     def test_el_fantasma_y_el_pago_atipico_son_los_plantados(self):
         _, c = _correr("payroll")

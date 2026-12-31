@@ -11,7 +11,7 @@ import { captureFragmentToken, type FragmentToken } from '@/lib/fragment-token';
 import { PortalApiError, portalApi, type PortalItem } from '@/lib/portal-api';
 import { classifyApiError, reducer as stageReducer, type PortalStage } from '@/lib/portal/flow';
 import { PORTAL_FILE_ACCEPT, PORTAL_FILE_RULE } from '@/lib/portal/files';
-import {
+import { pendingFilesOfItem,
   awaitingItems, canShowDone, classifyOperationError, defaultTab, generalFiles, generalMessages, pendingGeneralFiles,
   type PortalTab,
 } from '@/lib/portal/package';
@@ -408,7 +408,7 @@ function PortalContent({ token, session, onSessionExpired, drafts, update, queue
       />
 
       {canShowDone(pkg, items) && (
-        <PortalDoneButton awaiting={awaiting} note={drafts.doneNote} onNote={(v) => update((d) => ({ ...d, doneNote: v }))} onConfirm={finish} />
+        <PortalDoneButton awaiting={awaiting} unsent={awaiting.filter((i) => pendingFilesOfItem(files, i.id).length > 0)} note={drafts.doneNote} onNote={(v) => update((d) => ({ ...d, doneNote: v }))} onConfirm={finish} />
       )}
 
       {/* ── Conversación general ── */}

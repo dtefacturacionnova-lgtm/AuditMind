@@ -1,3 +1,4 @@
+import { ringSignatureBell } from './signature-bell';
 import {
   BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, Injectable, Logger,
   NotFoundException, ServiceUnavailableException, UnauthorizedException,
@@ -389,6 +390,7 @@ export class SignaturePublicService {
 
     await this.attachments.purgeUnsubmitted(r0.id).catch(() => undefined);
     void this.notifyCreator(result, 'signed');
+    void ringSignatureBell(this.prisma, result, 'signed');
     // En segundo plano; si falla, el cron lo reintenta. Un error de BD aquí NO debe tumbar el proceso (promesa sin manejar).
     void this.sealing.sealRequest(result.id).catch((e) => this.logger.error(`Sellado de ${result.id} falló: ${(e as Error).message}`));
     return { status: 'SIGNED' as const, verificationCode: result.verificationCode!, sealing: true as const };
@@ -431,6 +433,7 @@ export class SignaturePublicService {
 
     await this.attachments.purgeUnsubmitted(r0.id).catch(() => undefined);
     void this.notifyCreator(updated, 'declined', reason);
+    void ringSignatureBell(this.prisma, updated, 'declined');
     return { status: 'DECLINED' as const };
   }
 

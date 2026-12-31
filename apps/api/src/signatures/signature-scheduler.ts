@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { ringSignatureBell } from './signature-bell';
 import { EmailService } from '../email/email.service';
 import { decryptSecret } from '../common/utils/signing-key.util';
 import { SignatureAdapterRegistry } from './signature-documents';
@@ -64,7 +65,7 @@ export class SignatureScheduler {
         await this.events.append(tx, r.id, { type: 'EXPIRED', detail: { expiresAt: r.expiresAt.toISOString() } });
         return true;
       }, TX_OPTIONS);
-      if (closed) { n++; await this.attachments.purgeUnsubmitted(r.id).catch(() => undefined); }
+      if (closed) { n++; await ringSignatureBell(this.prisma, r, 'expired'); await this.attachments.purgeUnsubmitted(r.id).catch(() => undefined); }
     }
     return n;
   }

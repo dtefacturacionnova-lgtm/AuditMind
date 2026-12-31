@@ -12,8 +12,10 @@ import { PORTAL_TEXTAREA } from './shared';
  * «Terminé este paquete» (decisión D2): se puede pulsar aunque queden requerimientos, pero entonces hay que explicar qué falta y por qué.
  * Avisa al equipo y pausa los recordatorios hasta que el equipo rechace, reabra o agregue algo.
  */
-export function PortalDoneButton({ awaiting, note, onNote, onConfirm }: {
-  awaiting: PortalItem[]; note: string; onNote: (v: string) => void;
+export function PortalDoneButton({ awaiting, unsent, note, onNote, onConfirm }: {
+  awaiting: PortalItem[];
+  /** Requerimientos con archivos subidos que todavía no se entregan. */
+  unsent: PortalItem[]; note: string; onNote: (v: string) => void;
   /** Devuelve un mensaje de error o null si salió bien. */
   onConfirm: (note: string) => Promise<string | null>;
 }) {
@@ -45,9 +47,15 @@ export function PortalDoneButton({ awaiting, note, onNote, onConfirm }: {
 
       {open && (
         <PortalDialog
-          title="Terminé este paquete" confirmLabel="Sí, terminé" busyLabel="Enviando…" busy={busy} confirmDisabled={!!problem}
+          title="Terminé este paquete" confirmLabel="Sí, terminé" busyLabel="Enviando…" busy={busy} confirmDisabled={!!problem || unsent.length > 0}
           error={error} onConfirm={() => void finish()} onCancel={() => setOpen(false)}
         >
+          {unsent.length > 0 && (
+            <p className="text-nc-danger">
+              Hay archivos subidos sin entregar en: {unsent.map((i) => i.code || i.title).join(', ')}. Pulsa «Entregar» en cada uno (o quítalos) antes de avisar: lo
+              que no se entrega se elimina a los pocos días.
+            </p>
+          )}
           {awaiting.length > 0 ? (
             <>
               <p>Todavía {awaiting.length === 1 ? 'queda' : 'quedan'} <strong>{plural(awaiting.length, 'requerimiento', 'requerimientos')}</strong> sin entregar:</p>

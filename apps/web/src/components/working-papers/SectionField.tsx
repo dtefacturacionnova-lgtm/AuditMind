@@ -28,6 +28,7 @@ import { FlowchartPanel } from './FlowchartPanel';
 import type { FlowchartValue } from './FlowchartPanel';
 import { CaatsAnalysisPanel } from './CaatsAnalysisPanel';
 import type { CaatsAnalysisValue } from './CaatsAnalysisPanel';
+import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -174,6 +175,7 @@ function SectionAiDraft({
   }
 
   const loading = assist.isPending;
+  const actual = String(section.value ?? '').trim();
 
   return (
     <div className="mt-2 bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2">
@@ -244,13 +246,29 @@ function SectionAiDraft({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => { onApply(draft); onClose(); }}
-              className="flex items-center gap-1 px-3 py-1.5 bg-nc-accent text-white text-[11px] font-semibold rounded-lg hover:bg-nc-accent-hover transition-colors"
-            >
-              <Check className="w-3 h-3" /> Aplicar
-            </button>
+          {!usedAI && (
+            <p className="text-[11px] text-amber-700">La IA no respondió: esto no es un borrador y no se puede aplicar. Intenta regenerar.</p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {usedAI && actual && (
+              <button
+                onClick={() => { onApply(`${actual}\n\n${draft}`); onClose(); }}
+                className="flex items-center gap-1 px-3 py-1.5 bg-nc-accent text-white text-[11px] font-semibold rounded-lg hover:bg-nc-accent-hover transition-colors"
+              >
+                <Check className="w-3 h-3" /> Agregar al final
+              </button>
+            )}
+            {usedAI && (
+              <button
+                onClick={() => { onApply(draft); onClose(); }}
+                className={actual
+                  ? 'flex items-center gap-1 px-3 py-1.5 border border-gray-300 text-gray-700 text-[11px] font-medium rounded-lg hover:bg-gray-100 transition-colors'
+                  : 'flex items-center gap-1 px-3 py-1.5 bg-nc-accent text-white text-[11px] font-semibold rounded-lg hover:bg-nc-accent-hover transition-colors'}
+              >
+                <Check className="w-3 h-3" /> {actual ? 'Reemplazar lo escrito' : 'Aplicar'}
+              </button>
+            )}
             <button
               onClick={() => fetchDraft('')}
               className="flex items-center gap-1 px-3 py-1.5 border border-gray-200 text-gray-600 text-[11px] font-medium rounded-lg hover:bg-gray-100 transition-colors"
@@ -572,6 +590,9 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
 
   // Keep local value in sync with incoming section value
   const effectiveValue = editing ? localValue : section.value;
+
+  // Un texto a medio escribir todavía no se envió: avisar antes de cerrar la pestaña.
+  useLeaveWarning(editing && localValue !== section.value);
 
   const isReadOnlyField =
     readonly ||

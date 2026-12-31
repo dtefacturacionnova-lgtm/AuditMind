@@ -11,7 +11,7 @@ import {
 } from '@/hooks/useWorkingPaperGraph';
 import { usePbcLinksForRow, useLinkPbcToRow, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
 import { padMatrixRows } from '@/lib/matrix-rows';
-import { parseColumnsFromAiHint } from '@/lib/matrix-columns';
+import { ordenarColumnas, parseColumnsFromAiHint } from '@/lib/matrix-columns';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -605,7 +605,7 @@ export function MatrixGridPanel({
   const suggestedTitleByLabel = Object.fromEntries(suggestedShort.map((s, i) => [s, suggestedFull[i]]));
 
   const initialRows = enableRowExtras ? withRowIds(parseValue(value)) : parseValue(value);
-  const initialColumns = initialRows.length > 0 ? deriveColumns(initialRows) : suggestedShort;
+  const initialColumns = initialRows.length > 0 ? ordenarColumnas(deriveColumns(initialRows), suggestedShort) : suggestedShort;
 
   const [rows,       setRows]       = useState<MatrixRow[]>(initialRows);
   const [columns,    setColumns]    = useState<string[]>(initialColumns);
@@ -642,7 +642,7 @@ export function MatrixGridPanel({
     const parsed = enableRowExtras ? withRowIds(parseValue(value)) : parseValue(value);
     setRows(parsed);
     if (parsed.length > 0) {
-      setColumns(deriveColumns(parsed));
+      setColumns(prev => ordenarColumnas(deriveColumns(parsed), prev));
       setUsingSuggested(false);
     } else if (suggestedShort.length > 0) {
       setColumns(suggestedShort);

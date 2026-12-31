@@ -753,7 +753,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
   }
 
   private fallbackSuggestion(label: string, description: string, aiHint: string): string {
-    return `[Sugerencia de plantilla — IA no disponible]\n\n${label}\n\n${description || aiHint || 'Documente esta sección con base en las normas NIA aplicables, evidencia obtenida y juicio profesional del auditor.'}\n\nNota: configure OPENROUTER_API_KEY (o GEMINI_API_KEY) para activar el asistente IA contextual.`;
+    return `[Sugerencia de plantilla — IA no disponible]\n\n${label}\n\n${description || aiHint || 'Documente esta sección con base en las normas NIA aplicables, evidencia obtenida y juicio profesional del auditor.'}\n\nEl asistente de IA no está disponible en este momento.`;
   }
 
   /**

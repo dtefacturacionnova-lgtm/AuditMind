@@ -1,5 +1,6 @@
 import {
   Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException, Optional } from '@nestjs/common';
+import { mezclarContenido } from './content-merge';
 import { assertInOrg, assertCanSelfReview } from '../common/utils/tenant.util';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -78,6 +79,9 @@ const includeFull = (user: Pick<AuthUser, 'id' | 'role' | 'organizationId'>) => 
     },
   },
 });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const lista = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
 @Injectable()
 export class WorkingPapersService {
@@ -260,37 +264,30 @@ export class WorkingPapersService {
     dto: { procedure?: string; title?: string; statement?: string; development?: string; area?: string; niaRef?: string },
     user: AuthUser,
   ) {
-    const wp = await this.findEditable(id, user);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const procedures: any[] = Array.isArray(content.procedures) ? content.procedures : [];
+    await this.findEditable(id, user);
 
     // Compatibilidad: si llega 'procedure' (legacy de sugerencias), lo mapeamos a statement
     const statement = dto.statement ?? dto.procedure ?? '';
     const title = dto.title ?? (dto.area ? `${dto.area}` : 'Procedimiento');
 
-    // Evitar duplicados exactos por statement
-    const exists = procedures.some(p => (p.statement ?? p.procedure) === statement);
-    if (!exists && statement.trim()) {
-      procedures.push({
-        id:          `proc_${procedures.length + 1}_${Date.now().toString(36)}`,
-        title,
-        statement,
-        development: dto.development ?? '',
-        area:        dto.area ?? 'General',
-        niaRef:      dto.niaRef,
-        addedAt:     new Date().toISOString(),
-      });
-    }
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures } as Prisma.InputJsonValue },
+    return this.editarContenido(id, content => {
+      const procedures = lista(content.procedures);
+      // Evitar duplicados exactos por statement
+      const exists = procedures.some(p => (p.statement ?? p.procedure) === statement);
+      if (!exists && statement.trim()) {
+        procedures.push({
+          id:          `proc_${procedures.length + 1}_${Date.now().toString(36)}`,
+          title,
+          statement,
+          development: dto.development ?? '',
+          area:        dto.area ?? 'General',
+          niaRef:      dto.niaRef,
+          addedAt:     new Date().toISOString(),
+        });
+      }
+      content.procedures = procedures;
+      return { added: !exists, total: procedures.length, procedures };
     });
-
-    return { added: !exists, total: procedures.length, procedures };
   }
 
   /** Actualizar campos de un procedimiento existente (title/statement/development). */
@@ -300,46 +297,32 @@ export class WorkingPapersService {
     dto: { title?: string; statement?: string; development?: string; area?: string; niaRef?: string },
     user: AuthUser,
   ) {
-    const wp = await this.findEditable(id, user);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const procedures: any[] = Array.isArray(content.procedures) ? content.procedures : [];
-
-    const idx = procedures.findIndex(p => p.id === procedureId);
-    if (idx === -1) throw new NotFoundException('Procedimiento no encontrado');
-
-    procedures[idx] = {
-      ...procedures[idx],
-      ...(dto.title       !== undefined && { title:       dto.title }),
-      ...(dto.statement   !== undefined && { statement:   dto.statement }),
-      ...(dto.development !== undefined && { development: dto.development }),
-      ...(dto.area        !== undefined && { area:        dto.area }),
-      ...(dto.niaRef      !== undefined && { niaRef:      dto.niaRef }),
-      updatedAt: new Date().toISOString(),
-    };
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures } as Prisma.InputJsonValue },
+    await this.findEditable(id, user);
+    return this.editarContenido(id, content => {
+      const procedures = lista(content.procedures);
+      const proc = procedures.find(p => p.id === procedureId);
+      if (!proc) throw new NotFoundException('Procedimiento no encontrado');
+      Object.assign(proc, {
+        ...(dto.title       !== undefined && { title:       dto.title }),
+        ...(dto.statement   !== undefined && { statement:   dto.statement }),
+        ...(dto.development !== undefined && { development: dto.development }),
+        ...(dto.area        !== undefined && { area:        dto.area }),
+        ...(dto.niaRef      !== undefined && { niaRef:      dto.niaRef }),
+        updatedAt: new Date().toISOString(),
+      });
+      content.procedures = procedures;
+      return proc;
     });
-
-    return procedures[idx];
   }
 
   async removeProcedure(id: string, procedureId: string, user: AuthUser) {
-    const wp = await this.findEditable(id, user);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    const procedures: Array<{ id: string }> = Array.isArray(content.procedures) ? content.procedures : [];
-    const filtered = procedures.filter(p => p.id !== procedureId);
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures: filtered } as Prisma.InputJsonValue },
+    await this.findEditable(id, user);
+    return this.editarContenido(id, content => {
+      const procedures = lista(content.procedures);
+      const filtered = procedures.filter(p => p.id !== procedureId);
+      content.procedures = filtered;
+      return { removed: filtered.length < procedures.length, total: filtered.length };
     });
-
-    return { removed: filtered.length < procedures.length, total: filtered.length };
   }
 
   // ─── Helpers para el PDF (revisión) ────────────────────────────────────────
@@ -491,34 +474,28 @@ export class WorkingPapersService {
       size:      file.size,
       uploadedAt: new Date().toISOString(),
     };
-    procedures[idx].attachments = [...(procedures[idx].attachments ?? []), attachment];
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures } as Prisma.InputJsonValue },
+    // Se relee al escribir: la subida tarda y mientras tanto el papel pudo cambiar.
+    await this.editarContenido(id, actual => {
+      const lista_ = lista(actual.procedures);
+      const proc = lista_.find(p => p.id === procedureId);
+      if (!proc) throw new NotFoundException('Procedimiento no encontrado');
+      proc.attachments = [...(proc.attachments ?? []), attachment];
+      actual.procedures = lista_;
     });
 
     return attachment;
   }
 
   async removeAttachment(id: string, procedureId: string, attachmentId: string, user: AuthUser) {
-    const wp = await this.findEditable(id, user);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const procedures: any[] = Array.isArray(content.procedures) ? content.procedures : [];
-    const idx = procedures.findIndex(p => p.id === procedureId);
-    if (idx === -1) throw new NotFoundException('Procedimiento no encontrado');
-
-    procedures[idx].attachments = (procedures[idx].attachments ?? []).filter(
-      (a: { id: string }) => a.id !== attachmentId,
-    );
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures } as Prisma.InputJsonValue },
+    await this.findEditable(id, user);
+    return this.editarContenido(id, content => {
+      const procedures = lista(content.procedures);
+      const proc = procedures.find(p => p.id === procedureId);
+      if (!proc) throw new NotFoundException('Procedimiento no encontrado');
+      proc.attachments = (proc.attachments ?? []).filter((a: { id: string }) => a.id !== attachmentId);
+      content.procedures = procedures;
+      return { removed: true };
     });
-    return { removed: true };
   }
 
   // ─── F4: Evidencia documental (STANDARD papers) ────────────────────────────
@@ -528,19 +505,9 @@ export class WorkingPapersService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    const wp = await this.findEditable(paperId, user);
+    await this.findEditable(paperId, user);
     file = await this.preprocessUploadedFile(file);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rows: any[] = Array.isArray(content.documentEvidence) ? content.documentEvidence : [];
-    let rowIndex = rows.findIndex((r: { id: string }) => r.id === rowId);
-    if (rowIndex === -1) {
-      rows.push({ id: rowId, name: '', description: '', reviewedBy: '', attachments: [] });
-      rowIndex = rows.length - 1;
-    }
-
     const safeName = file.originalname.replace(/[^\w.\-]/g, '_');
     const path     = `docevidence/${paperId}/${rowId}/${Date.now()}_${safeName}`;
     const { error: upErr } = await this.supabaseAdmin.storage
@@ -562,11 +529,15 @@ export class WorkingPapersService {
       size:       file.size,
       uploadedAt: new Date().toISOString(),
     };
-    rows[rowIndex].attachments = [...(rows[rowIndex].attachments ?? []), attachment];
-
-    await this.prisma.workingPaper.update({
-      where: { id: paperId },
-      data:  { content: { ...content, documentEvidence: rows } as Prisma.InputJsonValue },
+    await this.editarContenido(paperId, content => {
+      const rows = lista(content.documentEvidence);
+      let row = rows.find(r => r.id === rowId);
+      if (!row) {
+        row = { id: rowId, name: '', description: '', reviewedBy: '', attachments: [] };
+        rows.push(row);
+      }
+      row.attachments = [...(row.attachments ?? []), attachment];
+      content.documentEvidence = rows;
     });
     return attachment;
   }
@@ -577,23 +548,15 @@ export class WorkingPapersService {
     attachmentId: string,
     user: AuthUser,
   ) {
-    const wp = await this.findEditable(paperId, user);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rows: any[] = Array.isArray(content.documentEvidence) ? content.documentEvidence : [];
-    const rowIndex = rows.findIndex((r: { id: string }) => r.id === rowId);
-    if (rowIndex === -1) throw new NotFoundException('Fila de evidencia no encontrada');
-
-    rows[rowIndex].attachments = (rows[rowIndex].attachments ?? []).filter(
-      (a: { id: string }) => a.id !== attachmentId,
-    );
-
-    await this.prisma.workingPaper.update({
-      where: { id: paperId },
-      data:  { content: { ...content, documentEvidence: rows } as Prisma.InputJsonValue },
+    await this.findEditable(paperId, user);
+    return this.editarContenido(paperId, content => {
+      const rows = lista(content.documentEvidence);
+      const row = rows.find(r => r.id === rowId);
+      if (!row) throw new NotFoundException('Fila de evidencia no encontrada');
+      row.attachments = (row.attachments ?? []).filter((a: { id: string }) => a.id !== attachmentId);
+      content.documentEvidence = rows;
+      return { removed: true };
     });
-    return { removed: true };
   }
 
   // ─── F5: Analítica de cuentas (ACCOUNT_SCHEDULE) — adjuntos por fila ────────
@@ -603,12 +566,9 @@ export class WorkingPapersService {
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     user: AuthUser,
   ) {
-    const wp = await this.findEditable(paperId, user);
+    await this.findEditable(paperId, user);
     file = await this.preprocessUploadedFile(file);
     await this.storageQuota?.assertCanUpload(user.organizationId, { sizeBytes: file.size ?? file.buffer.length, mimeType: file.mimetype, filename: file.originalname });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-
     const safeName = file.originalname.replace(/[^\w.\-]/g, '_');
     const path     = `acct-schedule/${paperId}/${rowId}/${Date.now()}_${safeName}`;
     const { error: upErr } = await this.supabaseAdmin.storage
@@ -631,15 +591,13 @@ export class WorkingPapersService {
       uploadedAt: new Date().toISOString(),
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const acctEvidence: Record<string, any> = content.accountScheduleEvidence ?? {};
-    const rowEvidence = acctEvidence[rowId] ?? { attachments: [] };
-    rowEvidence.attachments = [...(rowEvidence.attachments ?? []), attachment];
-    acctEvidence[rowId] = rowEvidence;
-
-    await this.prisma.workingPaper.update({
-      where: { id: paperId },
-      data:  { content: { ...content, accountScheduleEvidence: acctEvidence } as Prisma.InputJsonValue },
+    await this.editarContenido(paperId, content => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const acctEvidence: Record<string, any> = content.accountScheduleEvidence ?? {};
+      const rowEvidence = acctEvidence[rowId] ?? { attachments: [] };
+      rowEvidence.attachments = [...(rowEvidence.attachments ?? []), attachment];
+      acctEvidence[rowId] = rowEvidence;
+      content.accountScheduleEvidence = acctEvidence;
     });
     return attachment;
   }
@@ -650,24 +608,16 @@ export class WorkingPapersService {
     attachmentId: string,
     user: AuthUser,
   ) {
-    const wp = await this.findEditable(paperId, user);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const acctEvidence: Record<string, any> = content.accountScheduleEvidence ?? {};
-    const rowEvidence = acctEvidence[rowId];
-    if (!rowEvidence) throw new NotFoundException('Fila de cédula analítica no encontrada');
-
-    rowEvidence.attachments = (rowEvidence.attachments ?? []).filter(
-      (a: { id: string }) => a.id !== attachmentId,
-    );
-    acctEvidence[rowId] = rowEvidence;
-
-    await this.prisma.workingPaper.update({
-      where: { id: paperId },
-      data:  { content: { ...content, accountScheduleEvidence: acctEvidence } as Prisma.InputJsonValue },
+    await this.findEditable(paperId, user);
+    return this.editarContenido(paperId, content => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const acctEvidence: Record<string, any> = content.accountScheduleEvidence ?? {};
+      const rowEvidence = acctEvidence[rowId];
+      if (!rowEvidence) throw new NotFoundException('Fila de cédula analítica no encontrada');
+      rowEvidence.attachments = (rowEvidence.attachments ?? []).filter((a: { id: string }) => a.id !== attachmentId);
+      content.accountScheduleEvidence = acctEvidence;
+      return { removed: true };
     });
-    return { removed: true };
   }
 
   // ─── TB Accounts: Devuelve cuentas clasificadas del B-00 para importar ──────
@@ -723,48 +673,44 @@ export class WorkingPapersService {
     });
     if (!target) throw new NotFoundException('Papel destino no encontrado en esta auditoría');
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const procedures: any[] = Array.isArray(content.procedures) ? content.procedures : [];
-    const idx = procedures.findIndex(p => p.id === procedureId);
-    if (idx === -1) throw new NotFoundException('Procedimiento no encontrado');
-
-    const crossRefs = procedures[idx].crossRefs ?? [];
-    if (!crossRefs.some((r: { paperId: string }) => r.paperId === target.id)) {
-      crossRefs.push({
-        paperId: target.id,
-        code:    target.paperCode ?? target.code,
-        title:   target.title,
-      });
-    }
-    procedures[idx].crossRefs = crossRefs;
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures } as Prisma.InputJsonValue },
+    return this.editarContenido(id, content => {
+      const procedures = lista(content.procedures);
+      const proc = procedures.find(p => p.id === procedureId);
+      if (!proc) throw new NotFoundException('Procedimiento no encontrado');
+      const crossRefs = proc.crossRefs ?? [];
+      if (!crossRefs.some((r: { paperId: string }) => r.paperId === target.id)) {
+        crossRefs.push({ paperId: target.id, code: target.paperCode ?? target.code, title: target.title });
+      }
+      proc.crossRefs = crossRefs;
+      content.procedures = procedures;
+      return crossRefs;
     });
-    return procedures[idx].crossRefs;
   }
 
   async removeCrossRefFromProcedure(id: string, procedureId: string, targetPaperId: string, user: AuthUser) {
-    const wp = await this.findEditable(id, user);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const content = (wp.content ?? {}) as Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const procedures: any[] = Array.isArray(content.procedures) ? content.procedures : [];
-    const idx = procedures.findIndex(p => p.id === procedureId);
-    if (idx === -1) throw new NotFoundException('Procedimiento no encontrado');
-
-    procedures[idx].crossRefs = (procedures[idx].crossRefs ?? []).filter(
-      (r: { paperId: string }) => r.paperId !== targetPaperId,
-    );
-
-    await this.prisma.workingPaper.update({
-      where: { id },
-      data:  { content: { ...content, procedures } as Prisma.InputJsonValue },
+    await this.findEditable(id, user);
+    return this.editarContenido(id, content => {
+      const procedures = lista(content.procedures);
+      const proc = procedures.find(p => p.id === procedureId);
+      if (!proc) throw new NotFoundException('Procedimiento no encontrado');
+      proc.crossRefs = (proc.crossRefs ?? []).filter((r: { paperId: string }) => r.paperId !== targetPaperId);
+      content.procedures = procedures;
+      return { removed: true };
     });
-    return { removed: true };
+  }
+
+  /** Cambia `content` releyéndolo con la fila bloqueada: dos cambios a la vez no se borran entre sí. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private editarContenido<T>(id: string, cambiar: (content: Record<string, any>) => T): Promise<T> {
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT 1 FROM "working_papers" WHERE "id" = ${id} FOR UPDATE`;
+      const actual = await tx.workingPaper.findUnique({ where: { id }, select: { content: true } });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const content = { ...((actual?.content ?? {}) as Record<string, any>) };
+      const resultado = cambiar(content);
+      await tx.workingPaper.update({ where: { id }, data: { content: content as Prisma.InputJsonValue } });
+      return resultado;
+    });
   }
 
   /** findOne + rechazo si el papel está firmado o cerrado. Para toda operación que cambie su contenido. */
@@ -799,13 +745,20 @@ export class WorkingPapersService {
       },
     });
 
-    const updated = await this.prisma.workingPaper.update({
+    // El contenido se mezcla sobre lo guardado (leído con la fila bloqueada): solo cambian las claves enviadas.
+    const updated = await this.prisma.$transaction(async tx => {
+    let content: Record<string, unknown> | undefined;
+    if (dto.content !== undefined) {
+      await tx.$queryRaw`SELECT 1 FROM "working_papers" WHERE "id" = ${id} FOR UPDATE`;
+      const actual = await tx.workingPaper.findUnique({ where: { id }, select: { content: true } });
+      content = mezclarContenido((actual?.content ?? {}) as Record<string, unknown>, dto.content as Record<string, unknown>);
+    }
+    return tx.workingPaper.update({
       where: { id },
       data:  {
         ...(dto.title      !== undefined && { title: dto.title }),
         ...(dto.ref        !== undefined && { ref: dto.ref }),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ...(dto.content    !== undefined && { content: dto.content as any }),
+        ...(content !== undefined && { content: content as Prisma.InputJsonValue }),
         ...(dto.conclusion !== undefined && { conclusion: dto.conclusion }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ...(dto.tickMarks  !== undefined && { tickMarks: dto.tickMarks as any }),
@@ -819,10 +772,11 @@ export class WorkingPapersService {
       },
       include: includeFull(user),
     });
+    });
 
     // Propagate content changes to downstream graph dependents
     if (dto.content !== undefined) {
-      await this.paperGraph.onSectionUpdated(id, 'content', dto.content);
+      await this.paperGraph.onSectionUpdated(id, 'content', updated.content);
     }
 
     return updated;

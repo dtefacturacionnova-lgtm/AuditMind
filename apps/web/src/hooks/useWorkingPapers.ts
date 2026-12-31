@@ -257,7 +257,7 @@ export function useCreateWorkingPaper() {
 export function useUpdateWorkingPaper(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<CreateWpData> & { conclusion?: string }) =>
+    mutationFn: (data: Partial<CreateWpData> & { conclusion?: string; aiAssisted?: boolean }) =>
       apiClient.patch<WorkingPaper>(`/working-papers/${id}`, data),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['wp', id] });

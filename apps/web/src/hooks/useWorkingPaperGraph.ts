@@ -162,9 +162,8 @@ export function useUpdateSection() {
         `/working-papers/${paperId}/sections/${sectionKey}`,
         { value },
       ),
-    onSuccess: (_res, vars) => {
-      qc.invalidateQueries({ queryKey: ['wp', vars.paperId, 'sections'] });
-    },
+    // Se espera la relectura: hasta entonces la pantalla sigue mostrando lo que escribió el auditor.
+    onSuccess: (_res, vars) => qc.invalidateQueries({ queryKey: ['wp', vars.paperId, 'sections'] }),
   });
 }
 

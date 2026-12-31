@@ -4,7 +4,6 @@ import { useState, Component, type ErrorInfo, type ReactNode } from 'react';
 import { Loader2, LayoutTemplate, CheckCircle2, AlertTriangle, RefreshCw, Sparkles } from 'lucide-react';
 import {
   usePaperSections,
-  useUpdateSection,
   useInitFromTemplate,
   useMentionIndex,
   useCreateReference,
@@ -23,6 +22,8 @@ import {
   useSeedSubstantiveProcedures,
   useSeedCosoQuestions,
 } from '@/hooks/useWorkingPaperGraph';
+import { useSectionSaves } from '@/hooks/useSectionSaves';
+import { ApiError } from '@/lib/api-client';
 import { SectionField } from './SectionField';
 import type { AiDraftConfig } from './SectionField';
 import { WorkOfflinePanel } from './WorkOfflinePanel';
@@ -937,6 +938,12 @@ function SectionProgressBar({ filled, total }: { filled: number; total: number }
   );
 }
 
+function mensajeDeGuardado(error: unknown): string {
+  if (error instanceof ApiError && error.status === 401) return 'Tu sesión venció: inicia sesión en otra pestaña y pulsa Reintentar.';
+  if (error instanceof ApiError) return error.message;
+  return 'No hay conexión con el servidor.';
+}
+
 // ─── SmartPaperSections ───────────────────────────────────────────────────────
 
 interface SmartPaperSectionsProps {
@@ -957,11 +964,10 @@ export function SmartPaperSections({
   auditType,
 }: SmartPaperSectionsProps) {
   const { data: sections, isLoading, error } = usePaperSections(paperId);
-  const updateSection       = useUpdateSection();
+  const { cola, pendientes } = useSectionSaves(paperId);
   const createReference     = useCreateReference();
   const propagateTrialBal   = usePropagateTrialBalance();
   const { data: mentionItems = [] } = useMentionIndex(auditId);
-  const [savingKey, setSavingKey] = useState<string | null>(null);
   // Tab selection for papers with many sections grouped via section.tab (e.g. PT-FIN-B00).
   // Declared before the early returns below to respect the Rules of Hooks.
   const [activeTab, setActiveTab] = useState<string | null>(null);
@@ -995,7 +1001,13 @@ export function SmartPaperSections({
     );
   }
 
-  const sorted = [...sections].sort((a, b) => a.sortOrder - b.sortOrder);
+  // Lo que aún no está guardado manda sobre lo leído del servidor: la respuesta de un guardado anterior no pisa lo escrito.
+  const sorted = [...sections]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(s => { const p = cola.get(s.sectionKey); return p ? { ...s, value: p.value as typeof s.value } : s; });
+  const tituloDe = (key: string) => sections.find(s => s.sectionKey === key)?.label ?? key;
+  const fallidos = pendientes.filter(([, p]) => p.estado === 'error');
+  const guardando = pendientes.filter(([, p]) => p.estado === 'guardando');
   const required = sorted.filter(s => s.isRequired);
   const filled = required.filter(s => s.value !== null && s.value !== undefined && s.value !== '');
 
@@ -1016,17 +1028,12 @@ export function SmartPaperSections({
     return { done: done.length, total: inTab.length };
   };
 
-  async function handleSave(sectionKey: string, value: unknown) {
-    setSavingKey(sectionKey);
-    try {
-      await updateSection.mutateAsync({ paperId, sectionKey, value });
-    } finally {
-      setSavingKey(null);
-    }
+  function handleSave(sectionKey: string, value: unknown) {
+    return cola.push(sectionKey, value);
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onBlur={() => cola.flush()}>
       {/* Progress */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
@@ -1043,10 +1050,17 @@ export function SmartPaperSections({
       <FieldEvidencePanel paperId={paperId} sectionKey={sorted[0]?.sectionKey ?? 'S1'} sections={sorted} readOnly={readonly} />
 
       {/* Saving indicator */}
-      {savingKey && (
+      {fallidos.length > 0 && (
+        <div role="alert" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,36rem)] text-xs text-red-700 bg-red-50 border border-red-300 rounded-xl shadow-lg px-4 py-3 space-y-1">
+          <p className="font-semibold">No se guardó: {fallidos.map(([k]) => tituloDe(k)).join(', ')}</p>
+          <p>{mensajeDeGuardado(fallidos[0][1].error)} Lo que escribiste sigue en pantalla; no cierres esta página.</p>
+          <button type="button" onClick={() => cola.retry()} className="font-semibold underline">Reintentar</button>
+        </div>
+      )}
+      {guardando.length > 0 && (
         <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2">
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          Guardando &ldquo;{sections.find(s => s.sectionKey === savingKey)?.label ?? savingKey}&rdquo;...
+          Guardando &ldquo;{tituloDe(guardando[0][0])}&rdquo;...
         </div>
       )}
 

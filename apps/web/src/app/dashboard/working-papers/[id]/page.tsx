@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -36,6 +36,7 @@ import { SamplingCalculatorModal }  from '@/components/working-papers/SamplingCa
 import { CosoAssessmentPanel, assessmentToText } from '@/components/working-papers/CosoAssessmentPanel';
 import { DocumentEvidencePanel, type DocumentEvidenceRow } from '@/components/working-papers/DocumentEvidencePanel';
 import { useUpdateSection }         from '@/hooks/useWorkingPaperGraph';
+import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 import { type CosoAssessment }      from '@/hooks/useCosoAssessment';
 import { VersionHistoryPanel }      from '@/components/working-papers/VersionHistoryPanel';
 import { OfficeFilePreview }        from '@/components/working-papers/OfficeFilePreview';
@@ -74,10 +75,12 @@ function ScriptoriumDraftModal({
   wp,
   onClose,
   onApply,
+  hayTexto,
 }: {
   wp: WorkingPaper;
   onClose: () => void;
-  onApply: (content: Record<string, string>, conclusion: string) => void;
+  onApply: (content: Record<string, string>, conclusion: string, agregar: boolean) => void;
+  hayTexto: boolean;
 }) {
   const [draft, setDraft]     = useState<GeneratedDraft | null>(null);
   const [aiModel, setAiModel] = useState('');
@@ -99,7 +102,7 @@ function ScriptoriumDraftModal({
     onError: (err: Error) => setError(err.message),
   });
 
-  function handleApply() {
+  function handleApply(agregar: boolean) {
     if (!draft) return;
     const newContent: Record<string, string> = {};
     if (draft.objective)  newContent.objective = draft.objective;
@@ -111,7 +114,7 @@ function ScriptoriumDraftModal({
     }
     if (draft.reviewNotes)     newContent.reviewNotes = draft.reviewNotes;
     if (draft.niaReferences?.length) newContent.references = draft.niaReferences.join(', ');
-    onApply(newContent, draft.conclusion ?? '');
+    onApply(newContent, draft.conclusion ?? '', agregar);
     onClose();
   }
 
@@ -218,10 +221,16 @@ function ScriptoriumDraftModal({
               className="px-4 py-1.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50">
               Cancelar
             </button>
+            {draft && hayTexto && (
+              <button onClick={() => handleApply(false)}
+                className="px-4 py-1.5 text-sm text-gray-700 border border-gray-300 rounded-xl hover:bg-gray-50">
+                Reemplazar lo escrito
+              </button>
+            )}
             {draft && (
-              <button onClick={handleApply}
+              <button onClick={() => handleApply(hayTexto)}
                 className="flex items-center gap-2 px-5 py-1.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover">
-                <CheckCircle2 className="w-4 h-4" /> Aplicar borrador
+                <CheckCircle2 className="w-4 h-4" /> {hayTexto ? 'Agregar al final' : 'Aplicar borrador'}
               </button>
             )}
           </div>
@@ -961,22 +970,43 @@ export default function WpDetailPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, wp?.status]);
 
-  const setField = useCallback((key: string) => (value: string) => {
-    setContent(prev => ({ ...prev, [key]: value }));
+  // Solo se envía lo que cambió en esta pantalla: así no se pisa lo que otra persona o pestaña haya agregado.
+  const cambios = useRef(new Map<string, number>());
+  const marcar = useCallback((...claves: string[]) => {
+    for (const k of claves) cambios.current.set(k, (cambios.current.get(k) ?? 0) + 1);
     setDirty(true);
   }, []);
+  useLeaveWarning(dirty);
+
+  const setField = useCallback((key: string) => (value: string) => {
+    setContent(prev => ({ ...prev, [key]: value }));
+    marcar(key);
+  }, [marcar]);
 
   const setConclusionField = useCallback((v: string) => {
     setConclusion(v);
-    setDirty(true);
-  }, []);
+    marcar('conclusion');
+  }, [marcar]);
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<boolean> => {
+    const enviados = new Map(cambios.current);
+    const contenido: Record<string, unknown> = {};
+    for (const k of enviados.keys()) {
+      if (k === 'conclusion' || k === 'aiAssisted') continue;
+      contenido[k] = k === 'documentEvidence' ? documentEvidence : content[k];
+    }
     try {
-      await updateWp.mutateAsync({ content: { ...content, documentEvidence }, conclusion });
-      setDirty(false);
+      await updateWp.mutateAsync({
+        ...(Object.keys(contenido).length > 0 && { content: contenido }),
+        ...(enviados.has('conclusion') && { conclusion }),
+        ...(enviados.has('aiAssisted') && { aiAssisted: true }),
+      });
+      for (const [k, version] of enviados) if (cambios.current.get(k) === version) cambios.current.delete(k);
+      setDirty(cambios.current.size > 0);
+      return true;
     } catch (e) {
-      alert('Error al guardar: ' + (e as Error).message);
+      alert('No se guardó (lo que escribiste sigue en pantalla): ' + (e as Error).message);
+      return false;
     }
   };
 
@@ -1054,6 +1084,7 @@ export default function WpDetailPage() {
   const handleStatusChange = async (next: WpStatus) => {
     if (!wp) return;
     setStatusError('');
+    if (dirty && !(await handleSave())) return; // no se cambia de estado con cambios sin guardar
     try {
       await updateStatus.mutateAsync({ id: params.id, status: next, reviewNotes: reviewNotes || undefined });
     } catch (err) {
@@ -1688,7 +1719,7 @@ export default function WpDetailPage() {
                 <DocumentEvidencePanel
                   paperId={params.id}
                   rows={documentEvidence}
-                  onChange={newRows => { setDocumentEvidence(newRows); setDirty(true); }}
+                  onChange={newRows => { setDocumentEvidence(newRows); marcar('documentEvidence'); }}
                   readOnly={isLocked}
                 />
               </div>
@@ -1904,10 +1935,16 @@ export default function WpDetailPage() {
         <ScriptoriumDraftModal
           wp={wp}
           onClose={() => setScripto(false)}
-          onApply={(newContent, newConclusion) => {
-            setContent(prev => ({ ...prev, ...newContent }));
-            setConclusion(newConclusion);
-            setDirty(true);
+          hayTexto={[content.objective, content.scope, content.procedures, content.reviewNotes, content.references, conclusion]
+            .some(v => typeof v === 'string' && v.trim() !== '')}
+          onApply={(newContent, newConclusion, agregar) => {
+            const unir = (antes: unknown, nuevo: string) =>
+              agregar && typeof antes === 'string' && antes.trim() ? `${antes.trim()}\n\n${nuevo}` : nuevo;
+            // Una lista de procedimientos registrados uno por uno no se reemplaza con texto.
+            const claves = Object.keys(newContent).filter(k => !Array.isArray(content[k]));
+            setContent(prev => ({ ...prev, ...Object.fromEntries(claves.map(k => [k, unir(prev[k as keyof typeof prev], newContent[k])])) }));
+            if (newConclusion) setConclusion(prev => unir(prev, newConclusion));
+            marcar(...claves, ...(newConclusion ? ['conclusion'] : []), 'aiAssisted');
           }}
         />
       )}
@@ -1919,7 +1956,7 @@ export default function WpDetailPage() {
         onInsert={(text) => {
           // Append the sampling result to the paper conclusion
           setConclusion(prev => prev ? `${prev}\n\n${text}` : text);
-          setDirty(true);
+          marcar('conclusion');
         }}
       />
 
@@ -1972,7 +2009,7 @@ export default function WpDetailPage() {
               // Standard (non-SMART) paper: append formatted text to the conclusion field
               const text = assessmentToText(assessment);
               setConclusion(prev => prev ? `${prev}\n\n${text}` : text);
-              setDirty(true);
+              marcar('conclusion');
             }
           }}
         />

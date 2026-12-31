@@ -69,3 +69,9 @@ export function parseColumnsFromAiHint(aiHint?: string): string[] {
   if (simple.length > 0) return simple;
   return parseGroupedColumns(aiHint);
 }
+
+/** La base de datos devuelve las claves en otro orden: se respeta el que ya se veía (o el de la plantilla). */
+export function ordenarColumnas(columnas: string[], preferidas: string[]): string[] {
+  const conocidas = preferidas.filter(c => columnas.includes(c));
+  return [...conocidas, ...columnas.filter(c => !conocidas.includes(c))];
+}

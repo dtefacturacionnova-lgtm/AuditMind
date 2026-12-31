@@ -17,7 +17,7 @@ export const EQR_CLOSE_MESSAGE =
 export const TRIGGER_DONE_STATUSES: ReadonlySet<string> = new Set(['SIGNED_OFF', 'CLOSED', 'APPROVED', 'ARCHIVED']);
 
 interface EqrDb {
-  engagementQualityReview: { findUnique(args: { where: { auditId: string } }): Promise<{ completedAt: Date | null } | null> };
+  engagementQualityReview: { findUnique(args: { where: { auditId: string } }): Promise<{ completedAt: Date | null; result?: string } | null> };
 }
 
 /** Lanza 400 si el encargo requiere EQR y esta no está completada. No hace nada si `requiresEqr` es falso. */
@@ -28,5 +28,5 @@ export async function assertEqrCompleted(
 ): Promise<void> {
   if (!audit.requiresEqr) return;
   const eqr = await db.engagementQualityReview.findUnique({ where: { auditId: audit.id } });
-  if (!eqr || !eqr.completedAt) throw new BadRequestException(message);
+  if (!eqr || !eqr.completedAt || eqr.result === 'RED') throw new BadRequestException(message);
 }

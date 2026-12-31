@@ -561,7 +561,11 @@ function FindingCard({ finding }: { finding: QaipFinding }) {
               }`}>
                 <span>{a.description} — {a.owner?.name ?? '—'} · {formatDate(a.dueDate)}{overdue && ' (vencido)'}</span>
                 {a.status === 'OPEN' && (
-                  <button onClick={() => updateAction.mutate({ id: a.id, status: 'DONE' })}
+                  <button onClick={() => {
+                      const closureEvidence = window.prompt('Evidencia de cierre (documento, acta o referencia):')?.trim();
+                      if (!closureEvidence) return;
+                      updateAction.mutate({ id: a.id, status: 'DONE', closureEvidence }, { onError: err => alert((err as Error).message) });
+                    }}
                     className="shrink-0 flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Marcar hecho
                   </button>
@@ -570,6 +574,10 @@ function FindingCard({ finding }: { finding: QaipFinding }) {
             );
           })}
         </div>
+      )}
+
+      {finding.status === 'OPEN' && finding.rootCauses.length === 0 && finding.remediationActions.some(a => a.status === 'DONE') && (
+        <p className="text-xs text-amber-700">Falta la causa raíz para darla por remediada.</p>
       )}
 
       <div className="flex gap-3 pt-1">
@@ -756,6 +764,7 @@ function EqrPanel() {
   const requireEqr = useRequireEqr();
   const assignReviewer = useAssignEqrReviewer();
   const completeEqr = useCompleteEqr();
+  const { user } = useUser();
 
   const [reviewerId, setReviewerId] = useState('');
   const [wasPartner, setWasPartner] = useState(false);
@@ -841,7 +850,17 @@ function EqrPanel() {
                 )}
               </div>
 
-              {eqr.reviewer && (
+              {eqr.result === 'RED' && (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  La revisión concluyó en rojo: la firma y el cierre siguen bloqueados. {eqr.notes}
+                </div>
+              )}
+
+              {eqr.reviewer && eqr.reviewer.id !== user?.id && (
+                <p className="text-xs text-gray-500">Solo {eqr.reviewer.name}, como revisor asignado, puede completar la revisión.</p>
+              )}
+
+              {eqr.reviewer && eqr.reviewer.id === user?.id && (
                 <div className="bg-white rounded-2xl border border-gray-200 p-5">
                   <p className="text-sm font-semibold text-gray-700 mb-3">Completar EQR</p>
                   {!showComplete ? (
@@ -863,11 +882,18 @@ function EqrPanel() {
                       </div>
                       <textarea rows={3} placeholder="Notas de la revisión" value={completeNotes} onChange={e => setCompleteNotes(e.target.value)} className={cls} />
                       <button
-                        onClick={async () => { await completeEqr.mutateAsync({ auditId, result: completeResult, notes: completeNotes }); setShowComplete(false); }}
+                        onClick={async () => {
+                          try {
+                            await completeEqr.mutateAsync({ auditId, result: completeResult, notes: completeNotes });
+                            setShowComplete(false);
+                          } catch (err) {
+                            alert((err as Error).message);
+                          }
+                        }}
                         disabled={completeEqr.isPending}
                         className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-60"
                       >
-                        {completeEqr.isPending ? 'Guardando…' : 'Confirmar y desbloquear firma final'}
+                        {completeEqr.isPending ? 'Guardando…' : completeResult === 'RED' ? 'Registrar observaciones' : 'Confirmar y desbloquear firma final'}
                       </button>
                     </div>
                   )}

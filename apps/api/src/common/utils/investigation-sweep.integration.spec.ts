@@ -901,7 +901,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       await expect(eqr.require(auditEqr.id, w.users.manager)).rejects.toThrow(/modo investigación/);
       // otra persona ajena que no es el revisor
       await expect(eqr.get(auditEqr.id, w.users.outsider)).rejects.toThrow(/modo investigación/);
-      await expect(eqr.complete(auditEqr.id, { result: 'APPROVED' } as any, w.users.outsider)).rejects.toThrow(/modo investigación/);
+      await expect(eqr.complete(auditEqr.id, { result: 'GREEN' } as any, w.users.outsider)).rejects.toThrow(/modo investigación/);
       // el equipo ve la lista completa
       const teamView: any = await eqr.get(auditEqr.id, w.users.member);
       expect(teamView.audit.team.length).toBeGreaterThan(0);

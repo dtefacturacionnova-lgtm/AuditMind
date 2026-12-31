@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { assertInOrg } from '../common/utils/tenant.util';
+import { ROLE_HIERARCHY } from '../common/guards/roles.guard';
 import { canSeeAudit, INVESTIGATION_SELECT } from '../common/utils/investigation-scope.util';
 import { AssignEqrReviewerDto, UpdateEqrChecklistDto, CompleteEqrDto } from './dto/eqr.dto';
 
@@ -67,6 +68,14 @@ export class EqrService {
   async assignReviewer(auditId: string, dto: AssignEqrReviewerDto, user: AuthUser) {
     await this.getAuditOrThrow(auditId, user);
     await assertInOrg(this.prisma.user, dto.reviewerId, { organizationId: user.organizationId }, 'El revisor');
+    const previa = await this.prisma.engagementQualityReview.findUnique({ where: { auditId } });
+    if (previa?.completedAt && previa.result !== 'RED') {
+      throw new BadRequestException('La EQR ya fue completada: el revisor no se cambia.');
+    }
+    const revisor = await this.prisma.user.findUnique({ where: { id: dto.reviewerId }, select: { role: true } });
+    if (!revisor || (ROLE_HIERARCHY[revisor.role] ?? 0) < ROLE_HIERARCHY.AUDIT_MANAGER) {
+      throw new BadRequestException('El revisor de calidad debe tener rol de Gerente de Auditoría o superior.');
+    }
     const audit = await this.prisma.audit.findUnique({
       where: { id: auditId },
       select: { team: { select: { userId: true } } },
@@ -120,6 +129,17 @@ export class EqrService {
     const eqr = await this.prisma.engagementQualityReview.findUnique({ where: { auditId } });
     if (!eqr) throw new NotFoundException('Esta auditoría no tiene una EQR iniciada');
     if (!eqr.reviewerId) throw new BadRequestException('Asigne un revisor independiente antes de completar la EQR');
+    if (eqr.completedAt && eqr.result !== 'RED') throw new BadRequestException('La EQR ya fue completada — es de solo lectura');
+    if (eqr.reviewerId !== user.id) {
+      throw new ForbiddenException('Solo el revisor asignado puede completar la revisión de calidad.');
+    }
+    const equipo = await this.prisma.auditTeam.findFirst({ where: { auditId, userId: user.id } });
+    if (equipo) throw new BadRequestException('El revisor ya forma parte del equipo del encargo: asigne otro revisor independiente.');
+    const notas = dto.notes?.trim() || eqr.notes?.trim();
+    if (dto.result === 'PENDING') throw new BadRequestException('Indique el resultado de la revisión.');
+    if (dto.result !== 'GREEN' && !notas) throw new BadRequestException('Explique en las notas qué debe corregirse.');
+    // En rojo la revisión queda abierta: la firma y el cierre siguen bloqueados hasta que el revisor la apruebe.
+    const aprobada = dto.result !== 'RED';
     if (eqr.wasEngagementPartner && !eqr.independenceJustification?.trim()) {
       throw new BadRequestException('Falta la justificación de independencia del revisor');
     }
@@ -129,8 +149,8 @@ export class EqrService {
       data: {
         result: dto.result,
         notes: dto.notes,
-        completedById: user.id,
-        completedAt: new Date(),
+        completedById: aprobada ? user.id : null,
+        completedAt: aprobada ? new Date() : null,
       },
       include: EQR_INCLUDE,
     }), full);

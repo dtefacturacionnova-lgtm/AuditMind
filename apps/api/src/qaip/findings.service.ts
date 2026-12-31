@@ -78,6 +78,9 @@ export class FindingsService {
 
   async updateStatus(id: string, dto: UpdateQaipFindingStatusDto, user: AuthUser) {
     await this.getFindingOrThrow(id, user);
+    if (dto.status === 'REMEDIATED' && !(await this.puedeRemediarse(id))) {
+      throw new BadRequestException('Para darla por remediada faltan la causa raíz o las acciones concluidas con su evidencia de cierre.');
+    }
     return this.prisma.qaipFinding.update({
       where: { id },
       data: { status: dto.status },
@@ -91,6 +94,7 @@ export class FindingsService {
     await this.prisma.qaipRootCause.create({
       data: { findingId, category: dto.category, analysis: dto.analysis },
     });
+    await this.remediarSiProcede(findingId);
     return this.prisma.qaipFinding.findUnique({ where: { id: findingId }, include: FINDING_INCLUDE });
   }
 
@@ -115,26 +119,36 @@ export class FindingsService {
     if (action.finding.organizationId !== user.organizationId) throw new ForbiddenException();
     if (action.finding.engagementId) await assertAuditVisible(this.prisma, action.finding.engagementId, user);
 
+    if (dto.status === 'DONE' && !(dto.closureEvidence ?? action.closureEvidence)?.trim()) {
+      throw new BadRequestException('Indique la evidencia de cierre para dar la acción por hecha.');
+    }
     const updated = await this.prisma.qaipRemediationAction.update({
       where: { id: actionId },
       data: {
         ...(dto.status != null && { status: dto.status }),
         ...(dto.closureEvidence != null && { closureEvidence: dto.closureEvidence }),
-        ...(dto.status === 'DONE' && { closedAt: new Date() }),
+        ...(dto.status != null && { closedAt: dto.status === 'DONE' ? new Date() : null }),
       },
     });
-
-    // Si todas las acciones de remediación de un hallazgo quedan DONE, el
-    // hallazgo pasa automáticamente a REMEDIATED — evita que el auditor tenga
-    // que recordar cerrar dos entidades por separado.
-    const siblings = await this.prisma.qaipRemediationAction.findMany({ where: { findingId: action.findingId } });
-    if (siblings.length > 0 && siblings.every(a => a.status === 'DONE')) {
-      await this.prisma.qaipFinding.update({
-        where: { id: action.findingId },
-        data: { status: 'REMEDIATED' },
-      });
+    // Reabrir una acción devuelve la deficiencia a abierta.
+    if (dto.status != null && dto.status !== 'DONE' && action.finding.status === 'REMEDIATED') {
+      await this.prisma.qaipFinding.update({ where: { id: action.findingId }, data: { status: 'OPEN' } });
     }
 
+    if (dto.status === 'DONE') await this.remediarSiProcede(action.findingId);
+
     return updated;
+  }
+
+  /** NIGC 1: sin causa raíz y sin evidencia de cada acción, la deficiencia no se da por remediada. */
+  private async puedeRemediarse(findingId: string): Promise<boolean> {
+    const causas = await this.prisma.qaipRootCause.count({ where: { findingId } });
+    const acciones = await this.prisma.qaipRemediationAction.findMany({ where: { findingId } });
+    return causas > 0 && acciones.length > 0 && acciones.every(a => a.status === 'DONE' && !!a.closureEvidence?.trim());
+  }
+
+  private async remediarSiProcede(findingId: string): Promise<void> {
+    if (!(await this.puedeRemediarse(findingId))) return;
+    await this.prisma.qaipFinding.updateMany({ where: { id: findingId, status: 'OPEN' }, data: { status: 'REMEDIATED' } });
   }
 }

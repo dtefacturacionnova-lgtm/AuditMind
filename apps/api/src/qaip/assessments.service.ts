@@ -110,6 +110,9 @@ export class AssessmentsService {
    */
   async decide(id: string, dto: DecideQaipAssessmentDto, user: AuthUser) {
     const assessment = await this.getAssessmentOrThrow(id, user);
+    if (assessment.decidedAt) {
+      throw new BadRequestException('La evaluación ya fue decidida: no se vuelve a decidir.');
+    }
     const items = await this.prisma.qaipAssessmentItem.findMany({
       where: { assessmentId: id },
       include: { standard: true },

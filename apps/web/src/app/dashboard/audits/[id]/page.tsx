@@ -105,6 +105,7 @@ export default function AuditDetailPage() {
   }, []);
   const [showStatusModal,    setShowStatusModal]    = useState(false);
   const [statusComment,      setStatusComment]      = useState('');
+  const [elegido,            setElegido]            = useState('');
   const [showRollForward,    setShowRollForward]    = useState(false);
   const [showIndexReport,    setShowIndexReport]    = useState(false);
   const [showAiTests,        setShowAiTests]        = useState(false);
@@ -182,6 +183,7 @@ export default function AuditDetailPage() {
     }
     setShowStatusModal(false);
     setStatusComment('');
+    setElegido('');
   }
 
   async function handleDescargarBackup() {
@@ -458,9 +460,9 @@ export default function AuditDetailPage() {
               {nextStatuses.map((s) => (
                 <button
                   key={s}
-                  onClick={() => handleStatusChange(s)}
-                  disabled={updateStatus.isPending || faltaMotivo}
-                  className="w-full disabled:opacity-50 flex items-center justify-between px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-nc-text hover:bg-blue-50/30 transition-colors text-left"
+                  onClick={() => setElegido(s)}
+                  aria-pressed={elegido === s}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 hover:border-nc-text hover:bg-blue-50/30 transition-colors text-left ${elegido === s ? 'border-nc-text bg-blue-50/30' : 'border-gray-200'}`}
                 >
                   <span className="font-medium text-gray-800">{STATUS_LABELS[s] ?? s}</span>
                   <span className={`px-2 py-0.5 rounded-[3px] text-xs font-medium ${STATUS_STYLES[s] ?? SEM_NEUTRAL_CLASS}`}>
@@ -470,16 +472,30 @@ export default function AuditDetailPage() {
               ))}
             </div>
 
-            <textarea
-              value={statusComment}
-              onChange={(e) => setStatusComment(e.target.value)}
-              placeholder={cerrada ? 'Motivo de la reapertura (al menos 10 caracteres)...' : 'Comentario (opcional)...'}
-              rows={3}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30 mb-4"
-            />
+            {cerrada && (
+              <textarea
+                value={statusComment}
+                onChange={(e) => setStatusComment(e.target.value)}
+                placeholder="Motivo de la reapertura (al menos 10 caracteres)..."
+                rows={3}
+                className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30 mb-4"
+              />
+            )}
+            {elegido === 'CLOSED' && (
+              <p className="mb-4 text-sm text-amber-700">
+                Al cerrar se bloquean los papeles, hallazgos y evidencias. Solo un gerente puede reabrir, dejando el motivo.
+              </p>
+            )}
 
             <button
-              onClick={() => setShowStatusModal(false)}
+              onClick={() => handleStatusChange(elegido)}
+              disabled={!elegido || updateStatus.isPending || faltaMotivo}
+              className="w-full mb-2 py-2 rounded-xl bg-nc-accent text-white text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50"
+            >
+              {updateStatus.isPending ? 'Guardando…' : 'Confirmar'}
+            </button>
+            <button
+              onClick={() => { setShowStatusModal(false); setElegido(''); }}
               className="w-full py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium"
             >
               Cancelar

@@ -1,5 +1,6 @@
 'use client';
 
+import { useExpediente } from '@/hooks/useExpediente';
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -83,17 +84,9 @@ function NewWorkingPaperInner() {
     }
   }
 
-  // Pre-fill code based on folder ref (if available)
-  const [folderRef, setFolderRef] = useState('');
-  useEffect(() => {
-    if (!audit || !folderId) return;
-    interface FolderShape { id: string; ref: string; phaseId: string; parentId: string | null }
-    interface AuditShape { phases?: Array<{ folders?: FolderShape[] }> }
-    const a = audit as unknown as AuditShape;
-    const allFolders = (a.phases ?? []).flatMap(p => p.folders ?? []);
-    const folder = allFolders.find(f => f.id === folderId);
-    if (folder?.ref) setFolderRef(folder.ref);
-  }, [audit, folderId]);
+  // La carpeta sale del expediente (el encargo no trae fases ni carpetas).
+  const { data: expediente } = useExpediente(auditId);
+  const folderRef = (expediente ?? []).flatMap(p => p.folders ?? []).find(f => f.id === folderId)?.ref ?? '';
 
   if (!auditId) {
     return (
@@ -149,7 +142,8 @@ function NewWorkingPaperInner() {
       const newPaper = await create.mutateAsync({
         title:        title.trim(),
         type:         type as never,
-        indexSection: folderRef || 'A',
+        // Con carpeta no se manda sección: el API toma la de la carpeta.
+        indexSection: (folderId ? undefined : 'A') as string,
         auditId,
         folderId:     folderId || undefined,
         wpKind,

@@ -81,6 +81,7 @@ export default function NewAuditPage() {
       ...(field === 'type' ? { subtype: '' } : {}),
     }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+    if (field === 'type') setTemplateId('');
   }
 
   function validate(): boolean {

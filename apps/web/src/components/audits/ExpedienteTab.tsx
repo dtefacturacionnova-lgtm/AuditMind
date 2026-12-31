@@ -1283,7 +1283,10 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
                         </button>
                         <button
                           type="button"
-                          onClick={() => signOff.mutate(phase.id)}
+                          onClick={() => {
+                            if (!window.confirm(`¿Cerrar la fase «${phase.name}»? Desde la pantalla no se puede reabrir.`)) return;
+                            signOff.mutate(phase.id, { onError: err => alert((err as Error).message) });
+                          }}
                           disabled={signOff.isPending}
                           title="Cerrar fase"
                           className={cn('rounded p-0.5 opacity-60 hover:bg-white/70 hover:opacity-100', cfg.color)}

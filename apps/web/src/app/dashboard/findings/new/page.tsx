@@ -138,8 +138,12 @@ function NewFindingForm() {
       isRecurring,
     };
 
-    await createFinding.mutateAsync(data);
-    router.push('/dashboard/findings');
+    try {
+      const creado = await createFinding.mutateAsync(data);
+      router.push(`/dashboard/findings/${creado.id}`);
+    } catch (err) {
+      alert((err as Error).message || 'No se pudo crear el hallazgo. Lo escrito sigue en pantalla.');
+    }
   }
 
   const hasGeneratedContent = generatedFields.size > 0;

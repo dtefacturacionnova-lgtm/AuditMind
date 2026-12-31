@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useAudits } from '@/hooks/useAudits';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -42,85 +44,29 @@ const STATUS_ICONS: Partial<Record<WpStatus, React.ElementType>> = {
 
 // ─── Create modal ─────────────────────────────────────────────────────────────
 function CreateWpModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [form, setForm] = useState<CreateWpData>({
-    auditId: '', title: '', type: 'CONTROL_EVALUATION', indexSection: 'B',
-  });
-  const create = useCreateWorkingPaper();
-
-  const TYPE_SECTION_MAP: Record<WpType, string> = {
-    PLANNING_UNDERSTANDING: 'A',
-    CONTROL_EVALUATION:     'B',
-    SUBSTANTIVE_TEST:       'C',
-    DATA_ANALYSIS:          'AD',
-    FINDING:                'D',
-    CLOSURE_CONCLUSION:     'E',
-    INTERVIEW:              'I',
-    CONFIRMATION:           'CF',
-    NORMATIVE_ANALYSIS:     'N',
-  };
-
+  const router = useRouter();
+  const { data, isLoading } = useAudits({ limit: 100 });
+  const [auditId, setAuditId] = useState('');
   if (!open) return null;
-
-  const handleTypeChange = (type: WpType) => {
-    setForm(p => ({ ...p, type, indexSection: TYPE_SECTION_MAP[type] ?? p.indexSection }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await create.mutateAsync(form);
-      onClose();
-      setForm({ auditId: '', title: '', type: 'CONTROL_EVALUATION', indexSection: 'B' });
-    } catch { /* error shown below */ }
-  };
-
-  const inputCls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
-  const field = (label: string, node: React.ReactNode) => (
-    <div className="flex flex-col gap-1">
-      <label className="text-xs font-medium text-gray-600">{label}</label>
-      {node}
-    </div>
-  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 mx-4">
-        <h2 className="text-base font-semibold text-gray-800 mb-4">Nuevo papel de trabajo</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {field('ID de Auditoría *',
-            <input required value={form.auditId} onChange={e => setForm(p => ({ ...p, auditId: e.target.value }))}
-              placeholder="ej. clxxx..." className={inputCls} />
-          )}
-          {field('Título *',
-            <input required value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
-              placeholder="ej. Prueba de controles de tesorería" className={inputCls} />
-          )}
-          {field('Tipo *',
-            <select value={form.type} onChange={e => handleTypeChange(e.target.value as WpType)} className={inputCls + ' bg-white'}>
-              {Object.entries(WP_TYPE_CONFIG).filter(([k]) => k !== 'NORMATIVE_ANALYSIS').map(([k, v]) => (
-                <option key={k} value={k}>{v.section} — {v.label}</option>
-              ))}
-            </select>
-          )}
-          {field('Sección / Índice',
-            <input value={form.indexSection} onChange={e => setForm(p => ({ ...p, indexSection: e.target.value }))}
-              placeholder="A, B, C, D, E, AD" className={inputCls} />
-          )}
-
-          {create.isError && (
-            <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">
-              {(create.error as Error)?.message ?? 'Error al crear'}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50">Cancelar</button>
-            <button type="submit" disabled={create.isPending}
-              className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60">
-              {create.isPending ? 'Creando...' : 'Crear papel'}
-            </button>
-          </div>
-        </form>
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 mx-4 space-y-4">
+        <h2 className="text-base font-semibold text-gray-800">Nuevo papel de trabajo</h2>
+        <label className="block text-xs font-medium text-gray-600">
+          ¿En qué encargo?
+          <select value={auditId} onChange={e => setAuditId(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+            <option value="">{isLoading ? 'Cargando…' : 'Selecciona un encargo…'}</option>
+            {(data?.data ?? []).filter(a => a.status !== 'CLOSED').map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+          </select>
+        </label>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50">Cancelar</button>
+          <button type="button" disabled={!auditId} onClick={() => router.push(`/dashboard/working-papers/new?auditId=${auditId}`)}
+            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60">
+            Continuar
+          </button>
+        </div>
       </div>
     </div>
   );

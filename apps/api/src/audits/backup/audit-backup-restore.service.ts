@@ -1,4 +1,4 @@
-import { Injectable, Logger, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, NotFoundException, ForbiddenException, ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -7,6 +7,7 @@ import { prepareEntryDeletion } from '../../collections/invoiced-hours.guard';
 import { AuthUser } from '../../auth/jwt.strategy';
 import { AuditBackupPackageService } from './audit-backup-package.service';
 import { AuditBackupFilesService } from './audit-backup-files.service';
+import { AuditBackupService } from './audit-backup.service';
 import { verificarBackupManifest } from './audit-backup-manifest';
 import {
   AUDIT_SCOPED_MODELS, AuditBackupAdvertencia, ModoRestauracion, SECRETOS_PORTAL_PBC,
@@ -31,12 +32,15 @@ import { obtenerFksDeModelo } from './audit-backup-schema';
 export class AuditBackupRestoreService {
   private readonly logger = new Logger(AuditBackupRestoreService.name);
   private readonly manifestSecret: string;
+  /** Encargos que se están restaurando encima: dos a la vez se borrarían entre sí (el API corre en un solo proceso). */
+  private readonly enCurso = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly packageSvc: AuditBackupPackageService,
     private readonly filesSvc: AuditBackupFilesService,
     private readonly config: ConfigService,
+    private readonly backupSvc: AuditBackupService,
   ) {
     this.manifestSecret = this.config.get<string>('AUDIT_BACKUP_SECRET') || this.config.get<string>('JWT_SECRET', '');
   }
@@ -296,6 +300,27 @@ export class AuditBackupRestoreService {
     // WorkingPaper — inofensivo como filtro (paperId solo puede calzar con
     // los que sí son papeles), solo un poco más amplio de lo estrictamente necesario.
     const idsCandidatos = Array.from(idMap.values());
+    for (const [modelo, campos] of [
+      ['pbcFile', ['safePath', 'quarantinePath']], ['fieldEvidence', ['storageKey']], ['stepEvidence', ['storageKey']], ['auditRequestDocument', ['fileUrl']],
+    ] as const) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const delegate = (this.prisma as any)[modelo];
+      if (!delegate?.findMany) continue;
+      for (const fila of await delegate.findMany({ where: { id: { in: idsCandidatos } } })) {
+        const data: Record<string, string> = {};
+        for (const campo of campos) {
+          const antes = fila[campo] as string | null | undefined;
+          const despues = antes ? this.reemplazarRutas(antes, mapaRutas) : antes;
+          if (despues && despues !== antes) data[campo] = despues;
+        }
+        if (Object.keys(data).length === 0) continue;
+        try {
+          await delegate.update({ where: { id: fila.id }, data });
+        } catch (e) {
+          advertencias.push({ modelo, filaId: fila.id, mensaje: `No se pudo actualizar la ruta del archivo: ${(e as Error).message}` });
+        }
+      }
+    }
     const secciones = await this.prisma.paperSection.findMany({
       where: { paperId: { in: idsCandidatos } },
     });
@@ -393,6 +418,28 @@ export class AuditBackupRestoreService {
 
   /** Ejecuta la restauración destructiva. `confirmarTitulo` debe calzar EXACTO con el título actual del encargo — confirmación escrita, no solo un clic. */
   async restaurarDestructivo(auditId: string, buffer: Buffer, user: AuthUser, confirmarTitulo: string) {
+    if (this.enCurso.has(auditId)) throw new ConflictException('Este encargo ya se está restaurando: espere a que termine.');
+    this.enCurso.add(auditId);
+    try {
+      return await this.restaurarEncima(auditId, buffer, user, confirmarTitulo);
+    } finally {
+      this.enCurso.delete(auditId);
+    }
+  }
+
+  /** Antes de borrar se guarda cómo estaba el encargo; si esa copia no se puede guardar, no se toca nada. */
+  private async guardarCopiaPrevia(auditId: string, user: AuthUser): Promise<string> {
+    const ruta = `restore-snapshots/${auditId}/${new Date().toISOString().replace(/[:.]/g, '-')}.zip`;
+    try {
+      const { buffer } = await this.backupSvc.exportar(auditId, user);
+      await this.filesSvc.subirArchivo(ruta, buffer, 'application/zip');
+    } catch (e) {
+      throw new BadRequestException(`No se pudo guardar la copia previa del encargo, así que no se tocó nada: ${(e as Error).message}`);
+    }
+    return ruta;
+  }
+
+  private async restaurarEncima(auditId: string, buffer: Buffer, user: AuthUser, confirmarTitulo: string) {
     const auditActual = await this.prisma.audit.findUnique({ where: { id: auditId } });
     if (!auditActual) throw new NotFoundException('Auditoría no encontrada');
     if (auditActual.organizationId !== user.organizationId) throw new ForbiddenException();
@@ -425,6 +472,8 @@ export class AuditBackupRestoreService {
 
     // ── 1. Borrar TODO lo existente del encargo (el Audit mismo se conserva, solo se actualiza) ──
     await this.asegurarHorasDeLaCopiaAbiertas(data, user); // antes de borrar: si falla aquí, el encargo queda intacto
+    const copiaPrevia = await this.guardarCopiaPrevia(auditId, user);
+    try {
     await this.eliminarDatosExistentes(auditId, advertencias);
 
     // ── 2. Actualizar los campos propios del Audit desde el backup ──
@@ -474,7 +523,13 @@ export class AuditBackupRestoreService {
     const auditFinal = await this.prisma.audit.findUniqueOrThrow({ where: { id: auditId } });
     this.logger.log(`Restauración DESTRUCTIVA del encargo '${auditId}': ${totalFilasCreadas} filas, ${totalArchivosSubidos}/${archivos.size} archivos, ${advertencias.length} advertencia(s)`);
 
-    return { audit: auditFinal, totalFilasCreadas, totalArchivosSubidos, advertencias };
+    return { audit: auditFinal, totalFilasCreadas, totalArchivosSubidos, advertencias, copiaPrevia };
+    } catch (e) {
+      this.logger.error(`Restauración de '${auditId}' interrumpida; copia previa en ${copiaPrevia}: ${(e as Error).message}`);
+      throw new InternalServerErrorException(
+        `La restauración se interrumpió a medias. El estado anterior quedó guardado en ${copiaPrevia}; pida que se restaure desde ahí. Detalle: ${(e as Error).message}`,
+      );
+    }
   }
 
   /** IDs actuales de cada modelo con alcance de encargo — recorre `AUDIT_SCOPED_MODELS` en orden hacia adelante (igual que la exportación) para poder construir las familias de las que dependen los niveles siguientes. Público: reutilizado también por `AuditsDeleteService` (borrado completo de encargos, 2026-08-20). */

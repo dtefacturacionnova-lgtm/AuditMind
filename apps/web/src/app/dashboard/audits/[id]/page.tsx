@@ -188,6 +188,7 @@ export default function AuditDetailPage() {
   }
 
   async function handleDescargarBackup() {
+    if (!window.confirm('Este respaldo NO incluye las solicitudes de firma ni sus PDF firmados, la revisión de calidad del encargo, el informe de investigación ni las corridas automáticas de análisis. ¿Descargar?')) return;
     setDescargandoBackup(true);
     try {
       await apiClient.downloadFile(

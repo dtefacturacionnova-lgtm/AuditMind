@@ -140,7 +140,8 @@ async function empaquetar(data: Record<string, Fila[]>, auditId = AUDIT): Promis
 
 function servicio(prisma: any) {
   const config: any = { get: (k: string, d?: string) => (k === 'AUDIT_BACKUP_SECRET' ? SECRET : d) };
-  return new AuditBackupRestoreService(prisma, new AuditBackupPackageService(), {} as any, config);
+  const copia: any = { exportar: async () => ({ buffer: Buffer.from('') }) };
+  return new AuditBackupRestoreService(prisma, new AuditBackupPackageService(), { subirArchivo: async () => undefined } as any, config, copia);
 }
 
 const USUARIO: any = { id: USER_ID, organizationId: ORG };

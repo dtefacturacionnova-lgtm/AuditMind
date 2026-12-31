@@ -778,7 +778,7 @@ describe('Restaurar o borrar un encargo no esquiva el cierre', () => {
 
   it('el borrado completo de un encargo (y el modo destructivo) se rechaza ANTES de borrar nada', async () => {
     const { db } = await conSeptiembreCerrado();
-    const svc = new AuditBackupRestoreService(db as any, {} as any, {} as any, { get: () => 'secreto' } as any);
+    const svc = new AuditBackupRestoreService(db as any, {} as any, {} as any, { get: () => 'secreto' } as any, {} as any);
     const recolectar = jest.spyOn(svc, 'recolectarIdsExistentes');
     await expect(svc.eliminarDatosExistentes('aud1', [])).rejects.toThrow(/meses ya cerrados/);
     expect(recolectar).not.toHaveBeenCalled();
@@ -787,14 +787,14 @@ describe('Restaurar o borrar un encargo no esquiva el cierre', () => {
 
   it('restaurar una copia con horas de un mes cerrado se rechaza antes de crear nada; si el mes está abierto pasa', async () => {
     const { db, u } = await conSeptiembreCerrado();
-    const svc = new AuditBackupRestoreService(db as any, {} as any, {} as any, { get: () => 'secreto' } as any) as any;
+    const svc = new AuditBackupRestoreService(db as any, {} as any, {} as any, { get: () => 'secreto' } as any, {} as any) as any;
     const copia = (workDate: string) => ({ timeEntry: [{ id: 'x', userId: u.auditor.id, workDate, hours: 2 }] });
     await expect(svc.asegurarHorasDeLaCopiaAbiertas(copia('2026-09-20T00:00:00.000Z'), u.manager)).rejects.toThrow(/Restaurar esta copia/);
     await expect(svc.asegurarHorasDeLaCopiaAbiertas(copia('2026-10-20T00:00:00.000Z'), u.manager)).resolves.toBeUndefined();
   });
 
   it('una hora restaurada entra como provisional: se descartan el costo, la tarifa y el cierre que traía la copia', () => {
-    const svc = new AuditBackupRestoreService({} as any, {} as any, {} as any, { get: () => 'secreto' } as any) as any;
+    const svc = new AuditBackupRestoreService({} as any, {} as any, {} as any, { get: () => 'secreto' } as any, {} as any) as any;
     const fila = { id: 'x', workDate: '2026-10-20T00:00:00.000Z', hours: 2, costRateSnapshot: '12.5', billRateSnapshot: '40', closedAt: '2026-11-07T00:00:00.000Z', afterClose: true, category: 'ADMIN' };
     const out = svc.remapearFila('timeEntry', fila, new Map(), { User: new Set(), AuditEntity: new Set(), AuditTemplate: new Set() }, { organizationId: 'org1' }, []);
     expect(out).not.toHaveProperty('costRateSnapshot');

@@ -91,7 +91,7 @@ export class AuditBackupFilesService {
    * quedaban huérfanos en Storage tanto al hacer backup como al borrar un
    * encargo completo. Encontrado al diseñar el borrado completo de encargos.
    */
-  private static readonly PREFIJOS_BARE = ['sections/', 'procedures/', 'docevidence/', 'acct-schedule/', 'evidence/'];
+  private static readonly PREFIJOS_BARE = ['sections/', 'procedures/', 'docevidence/', 'acct-schedule/', 'evidence/', 'pbc-requests/'];
 
   private extraerRutaDeTexto(texto: string): string | null {
     // URL pública completa: .../storage/v1/object/public/audit-files/<ruta>

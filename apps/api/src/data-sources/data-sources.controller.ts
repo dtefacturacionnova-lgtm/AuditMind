@@ -12,6 +12,7 @@ import { DataSourceType, ConnectorStatus, UserRole } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { Request } from 'express';
 import type { AuthUser } from '../auth/jwt.strategy';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 class CreateDataSourceDto {
   @IsString() @IsNotEmpty() name!: string;
@@ -34,6 +35,7 @@ class RunImportDto {
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Roles(UserRole.AUDITOR)
+@LocksWithAudit()
 @Controller('data-sources')
 export class DataSourcesController {
   constructor(private readonly service: DataSourcesService) {}

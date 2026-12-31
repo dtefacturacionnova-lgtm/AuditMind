@@ -43,6 +43,7 @@ import { AiTestsOrchestratorModal }   from '@/components/audits/AiTestsOrchestra
 import { WorkingPaperIndexReport }    from '@/components/audits/WorkingPaperIndexReport';
 import { DestructiveRestoreModal }    from '@/components/audits/DestructiveRestoreModal';
 import { DeleteAuditModal }           from '@/components/audits/DeleteAuditModal';
+import { ClosedAuditNotice } from '@/components/audits/ClosedAuditNotice';
 
 // Estado de la auditoría en el semáforo del manual de marca: en revisión = amarillo; cerrada y cancelada = gris; planificación y en progreso, neutros.
 const STATUS_STYLES: Record<string, string> = Object.fromEntries(
@@ -64,7 +65,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   PLANNING: ['IN_PROGRESS'],
   IN_PROGRESS: ['REVIEW', 'CANCELLED'],
   REVIEW: ['CLOSED', 'IN_PROGRESS'],
-  CLOSED: [],
+  CLOSED: ['REVIEW'],
   CANCELLED: [],
 };
 
@@ -146,7 +147,10 @@ export default function AuditDetailPage() {
     );
   }
 
-  const nextStatuses = STATUS_TRANSITIONS[audit.status] ?? [];
+  const cerrada = audit.status === 'CLOSED';
+  // Reabrir una auditoría cerrada es de gerente o superior.
+  const nextStatuses = cerrada && !hasAuditRole(['AUDIT_MANAGER']) ? [] : STATUS_TRANSITIONS[audit.status] ?? [];
+  const faltaMotivo = cerrada && statusComment.trim().length < 10;
   const progressPct = audit.estimatedHours > 0
     ? Math.min(100, Math.round((audit.actualHours / audit.estimatedHours) * 100))
     : 0;
@@ -169,7 +173,12 @@ export default function AuditDetailPage() {
   ];
 
   async function handleStatusChange(newStatus: string) {
-    await updateStatus.mutateAsync({ id, status: newStatus, comment: statusComment });
+    try {
+      await updateStatus.mutateAsync({ id, status: newStatus, comment: statusComment });
+    } catch (err) {
+      alert((err as Error).message || 'No se pudo cambiar el estado');
+      return;
+    }
     setShowStatusModal(false);
     setStatusComment('');
   }
@@ -203,6 +212,7 @@ export default function AuditDetailPage() {
               <ChevronRight className="h-4 w-4" />
               <span className="text-gray-800 font-medium truncate max-w-[240px]">{audit.title}</span>
             </nav>
+            <ClosedAuditNotice auditId={id} closed={cerrada} />
 
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
@@ -437,16 +447,18 @@ export default function AuditDetailPage() {
       {showStatusModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h3 className="text-lg font-bold text-gray-900 mb-1">Cambiar Estado</h3>
-            <p className="text-sm text-gray-500 mb-4">Selecciona el nuevo estado para esta auditoría.</p>
+            <h3 className="text-lg font-bold text-gray-900 mb-1">{cerrada ? 'Reabrir auditoría' : 'Cambiar Estado'}</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {cerrada ? 'Escribe el motivo de la reapertura; quedará registrado con tu nombre.' : 'Selecciona el nuevo estado para esta auditoría.'}
+            </p>
 
             <div className="space-y-2 mb-4">
               {nextStatuses.map((s) => (
                 <button
                   key={s}
                   onClick={() => handleStatusChange(s)}
-                  disabled={updateStatus.isPending}
-                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-nc-text hover:bg-blue-50/30 transition-colors text-left"
+                  disabled={updateStatus.isPending || faltaMotivo}
+                  className="w-full disabled:opacity-50 flex items-center justify-between px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-nc-text hover:bg-blue-50/30 transition-colors text-left"
                 >
                   <span className="font-medium text-gray-800">{STATUS_LABELS[s] ?? s}</span>
                   <span className={`px-2 py-0.5 rounded-[3px] text-xs font-medium ${STATUS_STYLES[s] ?? SEM_NEUTRAL_CLASS}`}>
@@ -459,7 +471,7 @@ export default function AuditDetailPage() {
             <textarea
               value={statusComment}
               onChange={(e) => setStatusComment(e.target.value)}
-              placeholder="Comentario (opcional)..."
+              placeholder={cerrada ? 'Motivo de la reapertura (al menos 10 caracteres)...' : 'Comentario (opcional)...'}
               rows={3}
               className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30 mb-4"
             />

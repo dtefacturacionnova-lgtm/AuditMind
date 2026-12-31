@@ -15,6 +15,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
 import { UserRole } from '@prisma/client';
+import { LocksWithAudit, StaysOpenAfterClose } from '../common/guards/closed-audit.guard';
 
 class AddCommentDto {
   @ApiProperty()
@@ -29,6 +30,7 @@ class AddCommentDto {
 
 @ApiTags('Hallazgos')
 @ApiBearerAuth()
+@LocksWithAudit({ id: 'finding' })
 @Controller('findings')
 export class FindingsController {
   constructor(private readonly service: FindingsService) {}
@@ -147,6 +149,7 @@ export class FindingsController {
     return this.service.reject(id, dto, user);
   }
 
+  @StaysOpenAfterClose()
   @Patch(':id/assign')
   @Roles(UserRole.AUDIT_MANAGER)
   @ApiOperation({ summary: 'Asignar responsable y fecha límite (solo hallazgos APPROVED)' })
@@ -158,6 +161,7 @@ export class FindingsController {
     return this.service.assignResponsible(id, dto, user);
   }
 
+  @StaysOpenAfterClose()
   @Patch(':id/close')
   @Roles(UserRole.AUDIT_MANAGER)
   @HttpCode(HttpStatus.OK)
@@ -167,6 +171,7 @@ export class FindingsController {
   }
 
   // ─── Actions ──────────────────────────────────────────────────────────────
+  @StaysOpenAfterClose()
   @Post(':id/actions')
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Agregar acción de seguimiento al hallazgo' })
@@ -178,6 +183,7 @@ export class FindingsController {
     return this.service.createAction(id, dto, user);
   }
 
+  @StaysOpenAfterClose()
   @Patch('actions/:actionId')
   @Roles(UserRole.AUDITOR)
   @HttpCode(HttpStatus.OK)
@@ -191,6 +197,7 @@ export class FindingsController {
   }
 
   // ─── Comments ─────────────────────────────────────────────────────────────
+  @StaysOpenAfterClose()
   @Post(':id/comments')
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Agregar comentario o nota interna al hallazgo' })

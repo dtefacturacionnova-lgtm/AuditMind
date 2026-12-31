@@ -6,10 +6,12 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { AuthUser } from '../../auth/jwt.strategy';
 import { AuditVisitsService } from './audit-visits.service';
 import { CreateBridgeStepsDto, EnableVisitsDto, ImportVisitBalanceDto, UpdateVisitDto } from './dto/visits.dto';
+import { LocksWithAudit } from '../../common/guards/closed-audit.guard';
 
 /** Visitas del encargo (planificación, interina y final). Mismo prefijo `audits` que el resto de las rutas del encargo. */
 @ApiTags('Visitas de auditoría')
 @ApiBearerAuth()
+@LocksWithAudit({ id: 'audit', visitId: 'visit' })
 @Controller('audits')
 export class AuditVisitsController {
   constructor(private readonly service: AuditVisitsService) {}

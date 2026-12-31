@@ -16,6 +16,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { AuditProceduresService } from './audit-procedures.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 // ─── DTOs ──────────────────────────────────────────────────────────────────
 
@@ -259,6 +260,7 @@ class UpdateStepDto extends CreateStepDto {}
 @ApiTags('Programa de Auditoría — Procedimientos')
 @ApiBearerAuth()
 @Roles(UserRole.AUDITOR)
+@LocksWithAudit({ sectionId: 'section', id: 'procedure', procedureId: 'procedure', stepId: 'step' })
 @Controller('audit-procedures')
 export class AuditProceduresController {
   constructor(private readonly svc: AuditProceduresService) {}

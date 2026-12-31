@@ -12,6 +12,7 @@ import { UserRole } from '@prisma/client';
 import { AuditBackupService } from './audit-backup.service';
 import { AuditBackupRestoreService } from './audit-backup-restore.service';
 import { AuditDeleteService } from './audit-delete.service';
+import { LocksWithAudit, StaysOpenAfterClose } from '../../common/guards/closed-audit.guard';
 
 /**
  * Backup y restauración de encargos (BKP-01..13). Ver
@@ -23,6 +24,7 @@ import { AuditDeleteService } from './audit-delete.service';
  */
 @ApiTags('Backup de Encargos')
 @ApiBearerAuth()
+@LocksWithAudit({ id: 'audit' })
 @Controller('audits')
 export class AuditBackupController {
   constructor(
@@ -72,6 +74,7 @@ export class AuditBackupController {
   // ADMIN o superior (un nivel arriba de CAE, que basta para exportar/
   // restaurar como nuevo) — es la acción de mayor blast-radius del feature,
   // per el diseño en docs/backup-restauracion-encargos.md §4/§5 (BKP-12).
+  @StaysOpenAfterClose()
   @Post(':id/backup/restore-preview')
   @Roles(UserRole.ADMIN)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))

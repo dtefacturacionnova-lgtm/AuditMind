@@ -234,7 +234,7 @@ export class WorkingPapersService {
         ...includeFull(user),
         audit: {
           select: {
-            id: true, title: true, type: true, scope: true,
+            id: true, title: true, type: true, scope: true, status: true,
             organizationId: true,
             isInvestigationMode: true,
             requiresEqr: true,

@@ -55,6 +55,7 @@ import { SubscriptionGuard } from './billing/subscription.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { SignaturesModule } from './signatures/signatures.module';
 import { InterviewSignatureModule } from './working-papers/interview-signature/interview-signature.module';
+import { ClosedAuditGuard } from './common/guards/closed-audit.guard';
 
 @Module({
   imports: [
@@ -118,6 +119,8 @@ import { InterviewSignatureModule } from './working-papers/interview-signature/i
     { provide: APP_GUARD, useClass: RolesGuard },
     // Plan y vigencia: módulos incluidos y solo lectura al vencer (con el interruptor en OFF no hace nada).
     { provide: APP_GUARD, useClass: SubscriptionGuard },
+    // Auditoría cerrada: sus papeles, hallazgos y evidencias no se modifican hasta reabrirla.
+    { provide: APP_GUARD, useClass: ClosedAuditGuard },
     // Bucket `audit-files` privado: firma las URLs de adjuntos al responder.
     StorageUrlService,
     { provide: APP_INTERCEPTOR, useClass: StorageUrlInterceptor },

@@ -9,6 +9,7 @@ import { CaatsHistoryService } from './caats-history.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 class ClassifySpreadsheetBody {
   @IsString()
@@ -65,6 +66,7 @@ class CreateCaatsAutoRunBody {
 // informe SHERLOCK, aunque comparta el mismo prefijo de auditoría.
 @ApiTags('Investigador Forense — CAATs auto-detectado (Fase 2c)')
 @ApiBearerAuth()
+@LocksWithAudit({ auditId: 'audit' })
 @Controller('audits/:auditId/investigation-report/caats')
 export class CaatsAutoRunController {
   constructor(

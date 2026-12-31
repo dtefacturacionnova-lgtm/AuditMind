@@ -45,9 +45,11 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
 import { UserRole } from '@prisma/client';
+import { LocksWithAudit, StaysOpenAfterClose } from '../common/guards/closed-audit.guard';
 
 @ApiTags('Auditorías')
 @ApiBearerAuth()
+@LocksWithAudit({ id: 'audit', tbId: 'trialBalance' })
 @Controller('audits')
 export class AuditsController {
   constructor(private readonly service: AuditsService) {}
@@ -112,6 +114,14 @@ export class AuditsController {
     return this.service.update(id, dto, user);
   }
 
+  @Get(':id/reopenings')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Reaperturas de la auditoría, con su motivo' })
+  findReopenings(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.service.findReopenings(id, user);
+  }
+
+  @StaysOpenAfterClose()
   @Patch(':id/status')
   @Roles(UserRole.AUDIT_MANAGER)
   @ApiOperation({ summary: 'Cambiar estado de auditoría con validación de transición' })
@@ -124,6 +134,7 @@ export class AuditsController {
   }
 
   // ─── Equipo del encargo — alta, baja y cambio de rol ───────────────────────────
+  @StaysOpenAfterClose()
   @Post(':id/team')
   @Roles(UserRole.AUDIT_MANAGER)
   @ApiOperation({ summary: 'Agregar un miembro al equipo del encargo' })
@@ -131,6 +142,7 @@ export class AuditsController {
     return this.service.addTeamMember(id, dto, user);
   }
 
+  @StaysOpenAfterClose()
   @Patch(':id/team/:memberId')
   @Roles(UserRole.AUDIT_MANAGER)
   @ApiOperation({ summary: 'Cambiar el rol y/o las horas presupuestadas de un miembro del equipo' })
@@ -143,6 +155,7 @@ export class AuditsController {
     return this.service.updateTeamMember(id, memberId, dto, user);
   }
 
+  @StaysOpenAfterClose()
   @Delete(':id/team/:memberId')
   @Roles(UserRole.AUDIT_MANAGER)
   @ApiOperation({ summary: 'Quitar un miembro del equipo del encargo' })
@@ -162,6 +175,7 @@ export class AuditsController {
     return this.service.getTeamMemberRateOptions(id, memberId, user);
   }
 
+  @StaysOpenAfterClose()
   @Patch(':id/team/:memberId/rate')
   @Roles(UserRole.CAE)
   @ApiOperation({ summary: 'Asignar qué tarifa se pactó con el cliente para este miembro (congela el monto en $)' })
@@ -175,6 +189,7 @@ export class AuditsController {
   }
 
   // ─── F6.1 Roll-forward ────────────────────────────────────────────────────────
+  @StaysOpenAfterClose()
   @Post(':id/roll-forward')
   @Roles(UserRole.AUDIT_MANAGER)
   @ApiOperation({ summary: 'F6.1 — Roll-forward: crea nueva auditoría copiando estructura de la anterior' })

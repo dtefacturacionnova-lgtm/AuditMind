@@ -310,6 +310,7 @@ export class AuditsService {
       [AuditStatus.PLANNING]:   [AuditStatus.IN_PROGRESS, AuditStatus.CANCELLED],
       [AuditStatus.IN_PROGRESS]:[AuditStatus.REVIEW, AuditStatus.CANCELLED],
       [AuditStatus.REVIEW]:     [AuditStatus.CLOSED, AuditStatus.IN_PROGRESS],
+      [AuditStatus.CLOSED]:     [AuditStatus.REVIEW], // reapertura: gerente o superior (ruta), con motivo
     };
 
     const allowed = allowedTransitions[audit.status as AuditStatus] ?? [];
@@ -317,6 +318,16 @@ export class AuditsService {
       throw new BadRequestException(
         `Transición no permitida: ${audit.status} → ${dto.status}`,
       );
+    }
+
+    // Reabrir desbloquea papeles, hallazgos y evidencias: queda registrado quién lo hizo y por qué.
+    if (audit.status === AuditStatus.CLOSED) {
+      const reason = dto.comment?.trim() ?? '';
+      if (reason.length < 10) throw new BadRequestException('Para reabrir una auditoría cerrada indique el motivo (al menos 10 caracteres).');
+      return this.prisma.$transaction(async (tx) => {
+        await tx.auditReopening.create({ data: { organizationId: user.organizationId, auditId: id, reason, reopenedById: user.id } });
+        return tx.audit.update({ where: { id }, data: { status: dto.status } });
+      });
     }
 
     // Cerrar el encargo exige la Revisión de Calidad del Encargo (EQR, NIGC 2) completada cuando fue marcada como requerida: es la misma
@@ -339,6 +350,20 @@ export class AuditsService {
       where: { id },
       data: { status: dto.status },
     });
+  }
+
+  async findReopenings(id: string, user: AuthUser) {
+    await this.findOne(id, user);
+    const filas = await this.prisma.auditReopening.findMany({
+      where: { auditId: id, organizationId: user.organizationId },
+      orderBy: { createdAt: 'desc' },
+    });
+    const personas = await this.prisma.user.findMany({
+      where: { id: { in: filas.map(f => f.reopenedById) }, organizationId: user.organizationId },
+      select: { id: true, name: true },
+    });
+    const nombres = new Map(personas.map(p => [p.id, p.name]));
+    return filas.map(f => ({ id: f.id, reason: f.reason, createdAt: f.createdAt, reopenedBy: nombres.get(f.reopenedById) ?? '—' }));
   }
 
   // ─── Reintentar el armado del expediente ────────────────────────────────────────

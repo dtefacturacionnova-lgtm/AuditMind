@@ -1,5 +1,5 @@
 import { PartialType, OmitType } from '@nestjs/swagger';
-import { IsEnum } from 'class-validator';
+import { IsEnum, MaxLength } from 'class-validator';
 import { AuditStatus } from '@prisma/client';
 import { CreateAuditDto } from './create-audit.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -17,5 +17,6 @@ export class UpdateAuditStatusDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   comment?: string;
 }

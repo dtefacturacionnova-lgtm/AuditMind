@@ -9,6 +9,7 @@ import { InvestigationReportService } from './investigation-report.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 class IniciarInformeBody {
   @IsString()
@@ -30,6 +31,7 @@ class CrearContextoBody {
 
 @ApiTags('Investigador Forense — SHERLOCK')
 @ApiBearerAuth()
+@LocksWithAudit({ auditId: 'audit' })
 @Controller('audits/:auditId/investigation-report')
 export class InvestigationReportController {
   constructor(private readonly svc: InvestigationReportService) {}

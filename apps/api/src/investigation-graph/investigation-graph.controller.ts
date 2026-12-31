@@ -6,6 +6,7 @@ import { InvestigationGraphService } from './investigation-graph.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 class MergeEntitiesBody {
   @IsString()
@@ -17,6 +18,7 @@ class MergeEntitiesBody {
 
 @ApiTags('Grafo de Evidencia')
 @ApiBearerAuth()
+@LocksWithAudit({ auditId: 'audit' })
 @Controller('investigation-graph')
 export class InvestigationGraphController {
   constructor(private readonly svc: InvestigationGraphService) {}

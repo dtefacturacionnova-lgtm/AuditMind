@@ -6,8 +6,8 @@ export function isLockedStatus(status: string): boolean {
   return LOCKED_STATUSES.has(status);
 }
 
-export function isPaperLocked(paper: { status: string; signedOffAt?: string | null }): boolean {
-  return LOCKED_STATUSES.has(paper.status) || !!paper.signedOffAt;
+export function isPaperLocked(paper: { status: string; signedOffAt?: string | null; audit?: { status?: string } | null }): boolean {
+  return LOCKED_STATUSES.has(paper.status) || !!paper.signedOffAt || paper.audit?.status === 'CLOSED';
 }
 
 export function canReopenPaper(role: string | undefined): boolean {

@@ -15,9 +15,11 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
 import { ConfirmationStatus, UserRole } from '@prisma/client';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 @ApiTags('Confirmaciones Externas (NIA 505)')
 @ApiBearerAuth()
+@LocksWithAudit({ id: 'confirmation' })
 @Controller('confirmations')
 export class ConfirmationsController {
   constructor(

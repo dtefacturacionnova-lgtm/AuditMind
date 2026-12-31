@@ -48,6 +48,21 @@ enum ScaffoldStatus {
   FAILED
 }
 
+// Reaperturas de una auditoría cerrada: quién, cuándo y por qué.
+model AuditReopening {
+  id             String   @id @default(cuid())
+  organizationId String
+  auditId        String
+  reason         String
+  reopenedById   String
+  createdAt      DateTime @default(now())
+
+  audit Audit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@index([auditId])
+  @@map("audit_reopenings")
+}
+
 enum AuditStatus {
   PLANNING
   IN_PROGRESS
@@ -1613,6 +1628,7 @@ model Audit {
   template   AuditTemplate? @relation(fields: [templateId], references: [id])
 
   restoreLogs          AuditRestoreLog[]
+  reopenings           AuditReopening[]
   fieldEvidences       FieldEvidence[]
   graphEntities        GraphEntity[]
   graphRelations       GraphRelation[]

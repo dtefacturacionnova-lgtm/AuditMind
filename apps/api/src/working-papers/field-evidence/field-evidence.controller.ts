@@ -10,6 +10,7 @@ import { FieldEvidenceService } from './field-evidence.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthUser } from '../../auth/jwt.strategy';
+import { LocksWithAudit } from '../../common/guards/closed-audit.guard';
 
 class AceptarHallazgoBody {
   @IsOptional()
@@ -50,6 +51,7 @@ class CrearEvidenciaBody {
 
 @ApiTags('Evidencia de Campo')
 @ApiBearerAuth()
+@LocksWithAudit({ paperId: 'paper' })
 @Controller('working-papers/:paperId/evidence')
 export class FieldEvidenceController {
   constructor(private readonly svc: FieldEvidenceService) {}

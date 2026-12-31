@@ -129,6 +129,15 @@ export function useUpdateAuditStatus() {
   });
 }
 
+export function useAuditReopenings(id: string) {
+  return useQuery<{ id: string; reason: string; createdAt: string; reopenedBy: string }[]>({
+    queryKey: ['audits', id, 'reopenings'],
+    queryFn:  () => apiClient.get(`/audits/${id}/reopenings`),
+    enabled:  !!id,
+    retry:    false,
+  });
+}
+
 // ─── Backup / restauración (BKP-09) ──────────────────────────────────────────
 
 export interface RestoreBackupResultado {

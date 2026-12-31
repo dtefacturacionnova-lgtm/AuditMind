@@ -88,9 +88,11 @@ import { UserRole, WorkingPaperStatus } from '@prisma/client';
 import { ExcelTemplateEngineService } from './excel-templates/excel-template-engine.service';
 import { getExcelTemplate } from './excel-templates/excel-templates.registry';
 import { PrismaService } from '../prisma/prisma.service';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 @ApiTags('Papeles de Trabajo')
 @ApiBearerAuth()
+@LocksWithAudit({ id: 'paper', entryId: 'tickEntry', commentId: 'comment', linkId: 'pbcLink', auditId: 'audit' })
 @Controller('working-papers')
 export class WorkingPapersController {
   constructor(

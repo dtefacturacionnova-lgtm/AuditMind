@@ -14,9 +14,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
 import { UserRole } from '@prisma/client';
+import { LocksWithAudit } from '../common/guards/closed-audit.guard';
 
 @ApiTags('Expediente de Auditoría')
 @ApiBearerAuth()
+@LocksWithAudit({ auditId: 'audit', folderId: 'folder', phaseId: 'phase', paperId: 'paper' })
 @Controller('audits/:auditId/expediente')
 export class AuditFoldersController {
   constructor(private readonly service: AuditFoldersService) {}

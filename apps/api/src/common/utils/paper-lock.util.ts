@@ -69,14 +69,29 @@ export function assertCanFinalize(next: string, role: string): void {
  * lo que falte.
  */
 export function assertCanSign(
-  paper: LockablePaper & { preparedAt?: Date | null; reviewedAt?: Date | null },
+  paper: LockablePaper & { preparedAt?: Date | null; reviewedAt?: Date | null; preparedById?: string | null; reviewedById?: string | null },
   level: 'prepare' | 'review' | 'signoff',
+  user?: { id: string; role: string },
 ): void {
+  // La firma de otra persona solo la sustituye un gerente o superior.
+  const deOtro = level === 'prepare' ? (paper.preparedAt ? paper.preparedById : null)
+    : level === 'review' ? (paper.reviewedAt ? paper.reviewedById : null) : null;
+  if (user && deOtro && deOtro !== user.id && !REOPEN_ROLES.has(user.role)) {
+    throw new ForbiddenException('Este nivel ya lo firmó otra persona. Solo un gerente de auditoría o superior puede sustituir la firma.');
+  }
   const yaFirmado = level === 'prepare' ? paper.preparedAt : level === 'review' ? paper.reviewedAt : null;
   if (paper.signedOffAt || (isLockedStatus(paper.status) && yaFirmado)) {
     throw new BadRequestException(
       'Este papel ya está firmado. Para volver a firmarlo, un gerente de auditoría o superior debe reabrirlo indicando el motivo.',
     );
+  }
+}
+
+/** Dar un papel por revisado es un acto del revisor: desde Auditor Senior. */
+export function assertCanMarkReviewed(next: string, role: string): void {
+  const revision: string[] = [WorkingPaperStatus.REVIEWED, WorkingPaperStatus.APPROVED];
+  if (revision.includes(next) && (role === UserRole.AUDITOR || role === UserRole.AUDITEE || role === UserRole.READ_ONLY)) {
+    throw new ForbiddenException('Solo un Auditor Senior o superior puede marcar un papel como revisado.');
   }
 }
 

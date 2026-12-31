@@ -63,6 +63,8 @@ class MultiYearAnalysisDto {
 @ApiTags('AI')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
+// Todo el controlador exige Auditor o superior («Solo lectura» puede consultar); cada ruta puede pedir más.
+@Roles(UserRole.AUDITOR)
 @Controller('ai')
 export class AiController {
   constructor(

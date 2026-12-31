@@ -17,6 +17,7 @@ import {
 import {
   ProcStatus, StepStatus, StepConclusion, TestType, AuditNature, AuditTiming,
 } from '@prisma/client';
+import { assertCanSelfReview } from '../common/utils/tenant.util';
 import { assertPaperEditable } from '../common/utils/paper-lock.util';
 
 export interface CreateProcedureDto {
@@ -144,6 +145,35 @@ export class AuditProceduresService {
         ? 'Solo puedes registrarte a ti mismo como revisor de la actividad.'
         : 'Solo puedes registrarte a ti mismo como ejecutor de la actividad.',
     );
+  }
+
+  /**
+   * Nombre, iniciales y fecha de «Realizado por» / «Revisado por». Con una firma propia salen del usuario; el texto libre
+   * no vale (antes se podía escribir el nombre de otra persona). Lo que ya estaba guardado se conserva.
+   */
+  private async datosDeFirma(
+    tipo: 'performed' | 'reviewed',
+    dto: CreateStepDto | UpdateStepDto,
+    actual: { id?: string | null; name?: string | null },
+    user: AuthUser,
+  ) {
+    const id = tipo === 'performed' ? dto.performedById : dto.reviewedById;
+    const name = tipo === 'performed' ? dto.performedByName : dto.reviewedByName;
+    const fecha = tipo === 'performed' ? dto.datePerformed : dto.dateReviewed;
+    const campos = (v: { id: string | null; name: string | null; initials: string | null; date: Date | null }) =>
+      tipo === 'performed'
+        ? { performedById: v.id, performedByName: v.name, performedByInitials: v.initials, datePerformed: v.date }
+        : { reviewedById: v.id, reviewedByName: v.name, reviewedByInitials: v.initials, dateReviewed: v.date };
+
+    if (id === user.id && actual.id !== user.id) {
+      const yo = await this.prisma.user.findUnique({ where: { id: user.id }, select: { initials: true } });
+      return campos({ id: user.id, name: user.name, initials: yo?.initials ?? null, date: fecha ? new Date(fecha) : new Date() });
+    }
+    if (id === '' || (id === undefined && name === '')) return campos({ id: null, name: null, initials: null, date: null });
+    if (name && name !== actual.name && id !== user.id) {
+      throw new ForbiddenException('La firma se registra con «Asignarme»: no se puede escribir el nombre de otra persona.');
+    }
+    return {};
   }
 
   private async assertStepAccess(stepId: string, user: AuthUser) {
@@ -285,6 +315,9 @@ export class AuditProceduresService {
     assertPaperEditable((await this.assertProcedureAccess(procedureId, user)).section.paper);
     this.assertSignature('performedById', dto.performedById, null, user);
     this.assertSignature('reviewedById', dto.reviewedById, null, user);
+    if (dto.reviewedById === user.id && dto.performedById === user.id) assertCanSelfReview(user.role);
+    const firmaEjecucion = await this.datosDeFirma('performed', dto, {}, user);
+    const firmaRevision = await this.datosDeFirma('reviewed', dto, {}, user);
     const count = await this.prisma.auditStep.count({ where: { procedureId } });
     return this.prisma.auditStep.create({
       data: {
@@ -297,14 +330,8 @@ export class AuditProceduresService {
         timing:           dto.timing         ?? AuditTiming.YEAR_END,
         extent:           dto.extent         ?? null,
         population:       dto.population     ?? null,
-        performedByName:  dto.performedByName ?? null,
-        performedByInitials: dto.performedByInitials ?? null,
-        performedById:    dto.performedById   ?? null,
-        datePerformed:    dto.datePerformed   ? new Date(dto.datePerformed) : null,
-        reviewedByName:   dto.reviewedByName  ?? null,
-        reviewedByInitials: dto.reviewedByInitials ?? null,
-        reviewedById:     dto.reviewedById    ?? null,
-        dateReviewed:     dto.dateReviewed    ? new Date(dto.dateReviewed) : null,
+        ...firmaEjecucion,
+        ...firmaRevision,
         wpRef:            dto.wpRef           ?? null,
         resultDescription: dto.resultDescription ?? null,
         conclusion:       dto.conclusion      ?? StepConclusion.PENDING,
@@ -326,10 +353,15 @@ export class AuditProceduresService {
     this.assertSignature('performedById', dto.performedById, existing.performedById, user);
     this.assertSignature('reviewedById', dto.reviewedById, existing.reviewedById, user);
 
+    const firmaEjecucion = await this.datosDeFirma('performed', dto, { id: existing.performedById, name: existing.performedByName }, user);
+    const firmaRevision = await this.datosDeFirma('reviewed', dto, { id: existing.reviewedById, name: existing.reviewedByName }, user);
+    const firmaRevisionNueva = dto.reviewedById === user.id && existing.reviewedById !== user.id;
+    if (firmaRevisionNueva && (dto.performedById ?? existing.performedById) === user.id) assertCanSelfReview(user.role);
+
     // Status machine validation: SUBMITTED requires executor + date
     if (dto.status === StepStatus.SUBMITTED) {
-      const name = dto.performedByName ?? existing.performedByName;
-      const date = dto.datePerformed   ?? (existing.datePerformed ? existing.datePerformed.toISOString() : null);
+      const name = 'performedByName' in firmaEjecucion ? firmaEjecucion.performedByName : existing.performedByName;
+      const date = 'datePerformed' in firmaEjecucion ? firmaEjecucion.datePerformed : existing.datePerformed;
       if (!name || !date) {
         throw new BadRequestException(
           'Para marcar como "En revisión" se requiere el nombre del auditor ejecutor y la fecha de ejecución.',
@@ -348,14 +380,8 @@ export class AuditProceduresService {
         ...(dto.timing           !== undefined && { timing:           dto.timing }),
         ...(dto.extent           !== undefined && { extent:           dto.extent }),
         ...(dto.population       !== undefined && { population:       dto.population }),
-        ...(dto.performedByName  !== undefined && { performedByName:  dto.performedByName }),
-        ...(dto.performedByInitials !== undefined && { performedByInitials: dto.performedByInitials }),
-        ...(dto.performedById    !== undefined && { performedById:    dto.performedById }),
-        ...(dto.datePerformed    !== undefined && { datePerformed:    dto.datePerformed ? new Date(dto.datePerformed) : null }),
-        ...(dto.reviewedByName   !== undefined && { reviewedByName:   dto.reviewedByName }),
-        ...(dto.reviewedByInitials !== undefined && { reviewedByInitials: dto.reviewedByInitials }),
-        ...(dto.reviewedById     !== undefined && { reviewedById:     dto.reviewedById }),
-        ...(dto.dateReviewed     !== undefined && { dateReviewed:     dto.dateReviewed ? new Date(dto.dateReviewed) : null }),
+        ...firmaEjecucion,
+        ...firmaRevision,
         ...(dto.wpRef            !== undefined && { wpRef:            dto.wpRef }),
         ...(dto.resultDescription !== undefined && { resultDescription: dto.resultDescription }),
         ...(dto.conclusion       !== undefined && { conclusion:       dto.conclusion }),

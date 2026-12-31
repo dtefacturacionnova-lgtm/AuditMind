@@ -1,3 +1,5 @@
+import { Roles } from '../common/decorators/roles.decorator';
+import { UserRole } from '@prisma/client';
 import {
   Controller,
   Post,
@@ -24,6 +26,7 @@ const PDF_TOOLS_MERGE_MAX_SIZE = 20 * 1024 * 1024; // 20MB por archivo — fusio
 @ApiTags('PDF Tools')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
+@Roles(UserRole.AUDITOR)
 @Controller('pdf-tools')
 export class PdfToolsController {
   constructor(

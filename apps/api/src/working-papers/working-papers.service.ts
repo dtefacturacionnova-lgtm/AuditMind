@@ -24,7 +24,7 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { PdfToolsService } from '../pdf-tools/pdf-tools.service';
 import { SigningIdentityService } from '../pdf-tools/signing-identity.service';
 import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
-import { assertCanFinalize, assertCanSign, assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
+import { assertCanFinalize, assertCanMarkReviewed, assertCanSign, assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -56,6 +56,7 @@ async function generateWpCode(
 const includeFull = (user: Pick<AuthUser, 'id' | 'role' | 'organizationId'>) => ({
   preparedBy:  { select: { id: true, name: true, avatarUrl: true } },
   reviewedBy:  { select: { id: true, name: true, avatarUrl: true } },
+  signedOffBy: { select: { id: true, name: true, avatarUrl: true } },
   findings:    { select: { id: true, title: true, severity: true, status: true } },
   tickEntries: { orderBy: { createdAt: 'asc' as const } },
   comments:    { orderBy: { createdAt: 'asc' as const } },
@@ -787,6 +788,7 @@ export class WorkingPapersService {
 
     const reopening = assertStatusChange(wp, dto.status, user.role, dto.reviewNotes);
     assertCanFinalize(dto.status, user.role);
+    assertCanMarkReviewed(dto.status, user.role);
 
     if (dto.status === WorkingPaperStatus.APPROVED) {
       const approverRoles: string[] = [UserRole.AUDIT_MANAGER, UserRole.CAE, UserRole.SENIOR_AUDITOR];
@@ -822,15 +824,24 @@ export class WorkingPapersService {
       ? { retentionUntil: new Date(Date.now() + 7 * 365.25 * 24 * 3600 * 1000) }
       : {};
 
-    return this.prisma.workingPaper.update({
+    const firma = dto.status === WorkingPaperStatus.SIGNED_OFF && !wp.signedOffAt;
+
+    const updated = await this.prisma.workingPaper.update({
       where:   { id },
       data:    {
         status: dto.status,
         ...retentionData,
+        ...(firma && { signedOffById: user.id, signedOffAt: new Date() }),
         ...(reopening && { signedOffById: null, signedOffAt: null, signedOffPdfPath: null }),
       },
       include: includeFull(user),
     });
+    if (!firma) return updated;
+
+    const signedOffPdfPath = await this.signAndStorePaperPdf(id, wp.auditId, 'signoff', user);
+    return signedOffPdfPath
+      ? this.prisma.workingPaper.update({ where: { id }, data: { signedOffPdfPath }, include: includeFull(user) })
+      : updated;
   }
 
   async remove(id: string, user: AuthUser): Promise<{ deleted: boolean }> {
@@ -1174,7 +1185,7 @@ export class WorkingPapersService {
     user: AuthUser,
   ) {
     const wp = await this.findOne(id, user);
-    assertCanSign(wp, level);
+    assertCanSign(wp, level, user);
 
     if (level === 'review' || level === 'signoff') {
       const managerRoles: string[] = [
@@ -1203,7 +1214,12 @@ export class WorkingPapersService {
     const data: Record<string, unknown> =
       level === 'prepare'  ? { preparedById:  user.id, preparedAt:  new Date() } :
       level === 'review'   ? { reviewedById:  user.id, reviewedAt:  new Date() } :
-                             { signedOffById: user.id, signedOffAt: new Date() };
+                             {
+                               signedOffById: user.id, signedOffAt: new Date(),
+                               // La firma final deja el papel aprobado (salvo que ya esté cerrado o archivado).
+                               ...(wp.status !== WorkingPaperStatus.CLOSED && wp.status !== WorkingPaperStatus.ARCHIVED
+                                 && { status: WorkingPaperStatus.SIGNED_OFF }),
+                             };
 
     const updated = await this.prisma.workingPaper.update({
       where:   { id },

@@ -684,8 +684,12 @@ function SignOffPanel({ paperId, wp }: { paperId: string; wp: WorkingPaper }) {
   const signOff = useSignOff(paperId);
   const isLocked = wp.status === 'SIGNED_OFF' || wp.status === 'CLOSED';
 
+  const [error, setError] = useState('');
+
   async function handleSign(level: SignOffLevel) {
-    try { await signOff.mutateAsync(level); } catch {}
+    setError('');
+    try { await signOff.mutateAsync(level); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo firmar.'); }
   }
 
   const levels: Array<{
@@ -718,18 +722,16 @@ function SignOffPanel({ paperId, wp }: { paperId: string; wp: WorkingPaper }) {
         {levels.map(l => (
           <div key={l.level} className={`rounded-lg border p-3 ${colorMap[l.color]}`}>
             <p className="text-[10px] font-semibold uppercase tracking-wider opacity-70 mb-1">{l.label}</p>
-            {l.name ? (
+            {l.date ? (
               <div>
-                <p className="text-xs font-bold">{l.name}</p>
-                {l.date && (
-                  <p className="text-[10px] opacity-60 mt-0.5">
-                    {new Date(l.date).toLocaleDateString('es', { day: '2-digit', month: 'short', year: '2-digit' })}
-                  </p>
-                )}
+                <p className="text-xs font-bold">{l.name ?? 'Firmado'}</p>
+                <p className="text-[10px] opacity-60 mt-0.5">
+                  {new Date(l.date).toLocaleDateString('es', { day: '2-digit', month: 'short', year: '2-digit' })}
+                </p>
               </div>
             ) : (
               <div className="space-y-1.5">
-                <p className="text-[10px] opacity-50">Sin firma</p>
+                <p className="text-[10px] opacity-50">Sin firma{l.name && l.level !== 'signoff' ? ` · asignado: ${l.name}` : ''}</p>
                 {!isLocked && (
                   <button
                     onClick={() => handleSign(l.level)}
@@ -745,6 +747,7 @@ function SignOffPanel({ paperId, wp }: { paperId: string; wp: WorkingPaper }) {
           </div>
         ))}
       </div>
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
@@ -1085,6 +1088,9 @@ export default function WpDetailPage() {
     if (!wp) return;
     setStatusError('');
     if (dirty && !(await handleSave())) return; // no se cambia de estado con cambios sin guardar
+    const sinResolver = (wp.comments ?? []).filter(c => !c.resolved).length;
+    if (sinResolver > 0 && ['REVIEWED', 'SIGNED_OFF', 'CLOSED'].includes(next)
+      && !window.confirm(`Este papel tiene ${sinResolver} comentario(s) sin resolver. ¿Continuar de todos modos?`)) return;
     try {
       await updateStatus.mutateAsync({ id: params.id, status: next, reviewNotes: reviewNotes || undefined });
     } catch (err) {

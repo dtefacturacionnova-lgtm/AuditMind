@@ -44,6 +44,7 @@ import { WorkingPaperIndexReport }    from '@/components/audits/WorkingPaperInde
 import { DestructiveRestoreModal }    from '@/components/audits/DestructiveRestoreModal';
 import { DeleteAuditModal }           from '@/components/audits/DeleteAuditModal';
 import { ClosedAuditNotice } from '@/components/audits/ClosedAuditNotice';
+import { EditAuditData } from '@/components/audits/EditAuditData';
 import { PendingList } from '@/components/dashboard/PendingList';
 
 // Estado de la auditoría en el semáforo del manual de marca: en revisión = amarillo; cerrada y cancelada = gris; planificación y en progreso, neutros.
@@ -349,7 +350,10 @@ export default function AuditDetailPage() {
 
             <div className="p-6">
               {activeTab === 'overview' && (
-                <OverviewTab audit={audit} progressPct={progressPct} />
+                <>
+                  {!cerrada && hasAuditRole(['AUDIT_MANAGER']) && <EditAuditData audit={audit} />}
+                  <OverviewTab audit={audit} progressPct={progressPct} />
+                </>
               )}
               {activeTab === 'progress' && (
                 <AuditProgressTab audit={audit} progressPct={progressPct} />

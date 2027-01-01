@@ -30,6 +30,7 @@ import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
 import { assertCanFinalize, assertCanMarkReviewed, assertCanSign, assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
 import { estadosDeFiltro } from './paper-status';
 import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
+import { PaperConsolidationService } from './paper-consolidation.service';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -1402,6 +1403,14 @@ export class WorkingPapersService {
     if (wp.wpKind !== WpKind.MASTER) {
       throw new BadRequestException(
         'Solo los papeles MASTER pueden ser consolidados mediante este endpoint',
+      );
+    }
+
+    // Estos maestros no tienen consolidación con IA: aceptarla los dejaría «Al día» sin haber leído ni cambiado nada.
+    const code = wp.paperCode ?? null;
+    if (!/^PT-FIN-B0[1-6]$/.test(code ?? '') && !PaperConsolidationService.GENERIC_CONSOLIDATION_CODES.has(code)) {
+      throw new BadRequestException(
+        'Este papel no se consolida con IA. Sus datos se traen con el botón «Propagar» o «Consolidar» de cada sección; después, confirme las secciones marcadas.',
       );
     }
 

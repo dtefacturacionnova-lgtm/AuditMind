@@ -2079,10 +2079,12 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } },
     });
     const existentes = Array.isArray(s1?.value) ? (s1!.value as Array<Record<string, unknown>>) : [];
-    const conservadas = existentes.filter(r => r['_origen'] !== MARCA_ORIGEN);
+    // Lo ya traído se conserva tal cual: el auditor pudo haberlo evaluado. Solo se agrega lo que falta.
+    const texto = (v: unknown) => String(v ?? '').toLowerCase().trim().replace(/\s+/g, ' ');
+    const yaEstan = new Set(existentes.flatMap(r => [texto(r['_clave']), texto(r['Riesgo'])]).filter(Boolean));
 
-    let seq = conservadas.length;
-    const nuevas = inadecuadas.map(row => {
+    let seq = existentes.length;
+    const nuevas = inadecuadas.flatMap(row => {
       const procesoCol = findKey(row, [/proceso/, /ciclo/]);
       const incompatCol = findKey(row, [/incompatibilidad/]);
       const compensCol = findKey(row, [/control compensatorio/]);
@@ -2092,23 +2094,33 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       const compensatorio = compensCol ? String(row[compensCol] ?? '').trim() : '';
       const residual = residualCol ? String(row[residualCol] ?? '').trim() : '';
 
+      const riesgo = `Segregación de funciones inadecuada en ${proceso}${incompat ? ` — ${incompat}` : ''}`;
+      if (yaEstan.has(texto(riesgo))) return [];
+      yaEstan.add(texto(riesgo));
+
       seq++;
-      return {
+      return [{
         '_origen': MARCA_ORIGEN,
+        '_clave': texto(riesgo),
         '#': String(seq),
-        'Riesgo': `Segregación de funciones inadecuada en ${proceso}${incompat ? ` — ${incompat}` : ''}`,
+        'Riesgo': riesgo,
         'Ref. Riesgo (PT-A2/PT-A5)': 'PT-A3::S10',
         'Control Mitigante': compensatorio || 'Ninguno identificado',
         'Ref. Control (PT-A3/PT-ITGC)': 'PT-A3::S10',
         'Diseño Efectivo (Sí/No)': compensatorio ? 'Sí' : 'No',
         'Operando Efectivamente (Sí/No)': 'No',
         'Riesgo Residual (Bajo/Moderado/Alto/Muy Alto)': residual || 'Moderado',
-        'Impacto Potencial en el Dictamen': 'Ninguno',
+        // La conclusión sobre el dictamen es del auditor: nace vacía.
+        'Impacto Potencial en el Dictamen': '',
         'Ref. PT Ejecución': '',
-      };
+      }];
     });
 
-    const value = [...conservadas, ...nuevas];
+    if (nuevas.length === 0) {
+      return { added: 0, message: 'Las incompatibilidades de PT-A3 S10 ya están en la matriz. No se cambió ninguna fila.' };
+    }
+
+    const value = [...existentes, ...nuevas];
     await this.prisma.paperSection.update({
       where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2295,8 +2307,9 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     // ── 2. Agregar filas nuevas (ADD-only, idempotente por _origen) ────────
     const MARCA_ORIGEN = 'PT_A2';
-    const conservadas = filasEnriquecidas.filter(r => r['_origen'] !== MARCA_ORIGEN);
-    const yaRepresentados = conservadas.map(r => normArea(String(r[findRiesgoKey(r)] ?? '')));
+    // Todas las filas se conservan (pueden tener controles y conclusiones). `_clave` reconoce el riesgo aunque se haya corregido su texto.
+    const conservadas = filasEnriquecidas;
+    const yaRepresentados = conservadas.flatMap(r => [normArea(String(r[findRiesgoKey(r)] ?? '')), normArea(String(r['_clave'] ?? ''))]).filter(Boolean);
 
     let seq = conservadas.length;
     const nuevas: Record<string, unknown>[] = [];
@@ -2308,6 +2321,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       seq++;
       nuevas.push({
         '_origen': MARCA_ORIGEN,
+        '_clave': textoNorm,
         '#': String(seq),
         [COL_RIESGO]: cand.texto,
         [COL_REF]: enriquecePorArea.has(cand.area) ? `${cand.ref} + PT-A5::S1` : cand.ref,
@@ -2386,7 +2400,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const filasActuales = Array.isArray(s6?.value) ? (s6!.value as Record<string, unknown>[]) : [];
 
     const MARCA_ORIGEN = 'AUDIT_TEAM';
-    const conservadas = filasActuales.filter(r => r['_origen'] !== MARCA_ORIGEN);
+    const conservadas = filasActuales; // las filas ya traídas pueden tener horas digitadas
     const normNombre = (s: string) => s.toLowerCase().trim().replace(/\s+/g, ' ');
     const yaRepresentados = conservadas
       .map(r => normNombre(String(r['Nombre'] ?? '')))

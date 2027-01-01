@@ -213,6 +213,8 @@ export function MasterPaperView({
   // MASTER papers (e.g. PT-PROG, whose S1/S2/S6 mean something else entirely) fall
   // through to the plain "narrative" view instead of being mislabeled under this card set.
   const isMemoShape = !paperCode || paperCode === 'PT-MEMO';
+  // Solo estos maestros se consolidan con IA; los demás traen sus datos con el botón de cada sección.
+  const canConsolidate = !paperCode || paperCode === 'PT-MEMO' || paperCode === 'PT-PROG';
   const S2 = isMemoShape ? sections.find(s => s.sectionKey === 'S2') : undefined;
   const S3 = isMemoShape ? sections.find(s => s.sectionKey === 'S3') : undefined;
   const S4 = isMemoShape ? sections.find(s => s.sectionKey === 'S4') : undefined;
@@ -238,7 +240,7 @@ export function MasterPaperView({
             )}
           </div>
 
-          {(syncStatus === 'DRAFT' || syncStatus === 'SYNCED') && !isRegenerating && (
+          {canConsolidate && (syncStatus === 'DRAFT' || syncStatus === 'SYNCED') && !isRegenerating && (
             <button
               onClick={handleConsolidate}
               disabled={consolidate.isPending}
@@ -265,23 +267,27 @@ export function MasterPaperView({
             <div>
               <p className="text-sm font-semibold text-amber-800">Una fuente cambió</p>
               <p className="text-xs text-amber-600 mt-0.5">
-                {computedStaleCount > 0
+                {!canConsolidate
+                  ? 'Revise las secciones marcadas: use el botón de cada una para traer los datos y después confírmelas.'
+                  : computedStaleCount > 0
                   ? `${computedStaleCount} sección${computedStaleCount !== 1 ? 'es' : ''} desactualizada${computedStaleCount !== 1 ? 's' : ''} — revísalas individualmente o reconsolida el papel completo.`
                   : 'Uno o más papeles fuente se han actualizado. ¿Deseas reconsolidar?'}
               </p>
             </div>
           </div>
-          <button
-            onClick={handleConsolidate}
-            disabled={consolidate.isPending}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-amber-600 rounded-xl hover:bg-amber-700 disabled:opacity-50 shrink-0 transition-colors"
-          >
-            {consolidate.isPending ? (
-              <><Loader2 className="w-4 h-4 animate-spin" /> Procesando…</>
-            ) : (
-              <><RefreshCw className="w-4 h-4" /> Consolidar ahora</>
-            )}
-          </button>
+          {canConsolidate && (
+            <button
+              onClick={handleConsolidate}
+              disabled={consolidate.isPending}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-amber-600 rounded-xl hover:bg-amber-700 disabled:opacity-50 shrink-0 transition-colors"
+            >
+              {consolidate.isPending ? (
+                <><Loader2 className="w-4 h-4 animate-spin" /> Procesando…</>
+              ) : (
+                <><RefreshCw className="w-4 h-4" /> Consolidar ahora</>
+              )}
+            </button>
+          )}
         </div>
       )}
 
@@ -378,7 +384,7 @@ export function MasterPaperView({
       )}
 
       {/* ── Empty DRAFT state ── */}
-      {!isRegenerating && (syncStatus === 'DRAFT') && (
+      {canConsolidate && !isRegenerating && (syncStatus === 'DRAFT') && (
         <div className="flex flex-col items-center py-16 gap-4 bg-white rounded-2xl border border-gray-200 shadow-sm text-center">
           <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center">
             <Sparkles className="w-8 h-8 text-gray-300" />

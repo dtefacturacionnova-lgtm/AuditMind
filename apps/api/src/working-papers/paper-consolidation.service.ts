@@ -175,10 +175,6 @@ export class PaperConsolidationService {
         `[Consolidation] "${paperCode}" no tiene un flujo de consolidación genérica — se omite. ` +
         `Use el botón de propagación específico de este papel.`,
       );
-      await this.prisma.workingPaper.update({
-        where: { id: paperId },
-        data:  { syncStatus: SyncStatus.SYNCED, lastSyncedAt: new Date() },
-      }).catch(() => { /* ignore secondary failure */ });
       return;
     }
 

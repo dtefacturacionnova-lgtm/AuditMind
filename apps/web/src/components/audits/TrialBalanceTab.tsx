@@ -432,7 +432,12 @@ export function TrialBalanceTab({ auditId }: { auditId: string }) {
                 <p className="text-sm font-semibold text-slate-700">{fmt(tb.totalCredit)}</p>
               </div>
               <button
-                onClick={e => { e.stopPropagation(); deleteTb.mutateAsync(tb.id); }}
+                onClick={e => {
+                  e.stopPropagation();
+                  const linked = tb._count.paperLinks ? ` Está vinculada a ${tb._count.paperLinks} papel(es).` : '';
+                  if (!confirm(`¿Eliminar la balanza «${tb.filename}» (${tb.periodLabel})?${linked} No se puede deshacer.`)) return;
+                  deleteTb.mutate(tb.id, { onError: err => alert(`No se pudo eliminar: ${(err as Error).message}`) });
+                }}
                 disabled={deleteTb.isPending}
                 className="text-slate-300 hover:text-red-400 transition-colors p-1"
                 title="Eliminar"

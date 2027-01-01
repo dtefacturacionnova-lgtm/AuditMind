@@ -66,6 +66,18 @@ export default function TimesheetPage() {
   const overDays = overCapDays(totals);
   const hasDraft = Object.values(values).some(v => Object.values(v).some(x => String(x ?? '').trim() !== ''));
 
+  // Las horas sin guardar solo viven en esta pantalla: se pregunta antes de perderlas.
+  const changeWeek = (next: Parameters<typeof setAnchor>[0]) => {
+    if (hasDraft && !confirm('Hay horas sin guardar en esta semana y se van a perder. ¿Cambiar de semana?')) return;
+    setAnchor(next);
+  };
+  useEffect(() => {
+    if (!hasDraft) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasDraft]);
+
   const billableDraft = draft.entries.filter(e => e.category === 'CLIENT_BILLABLE').reduce((s, e) => s + e.hours, 0);
   const otherDraft = draft.entries.reduce((s, e) => s + e.hours, 0) - billableDraft;
   const savedTotal = saved.reduce((s, e) => s + e.hours, 0);
@@ -163,18 +175,18 @@ export default function TimesheetPage() {
         {/* Navegador de semana */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <button onClick={() => setAnchor(a => addDays(a, -7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana anterior">
+            <button onClick={() => changeWeek(a => addDays(a, -7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana anterior">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white">
               <CalendarDays className="w-4 h-4 text-blue-600" />
               <span className="text-sm font-semibold text-gray-800">Semana del {fmtLong(dateFrom)} al {fmtLong(dateTo)}</span>
             </div>
-            <button onClick={() => setAnchor(a => addDays(a, 7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana siguiente">
+            <button onClick={() => changeWeek(a => addDays(a, 7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana siguiente">
               <ChevronRight className="w-4 h-4" />
             </button>
             {!days.includes(todayKey) && (
-              <button onClick={() => setAnchor(todayKey)} className="px-3 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-600">
+              <button onClick={() => changeWeek(todayKey)} className="px-3 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-600">
                 Esta semana
               </button>
             )}

@@ -380,7 +380,10 @@ function EvidenciaCard({
         </div>
         {puedeEliminar && (
           <button
-            onClick={() => eliminar.mutate(evidencia.id)}
+            onClick={() => {
+              if (!confirm('¿Eliminar esta evidencia de campo y sus archivos? No se puede deshacer.')) return;
+              eliminar.mutate(evidencia.id, { onError: err => alert(`No se pudo eliminar: ${(err as Error).message}`) });
+            }}
             disabled={eliminar.isPending}
             title="Eliminar evidencia"
             className="text-gray-300 hover:text-red-600 shrink-0"

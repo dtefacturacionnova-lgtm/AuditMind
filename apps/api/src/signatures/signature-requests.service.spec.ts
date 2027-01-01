@@ -3,6 +3,7 @@ import { buildHarness, INFO, makePdf, useClock, user } from './testing/harness';
 import { decryptSecret } from '../common/utils/signing-key.util';
 import { hashToken, sha256Hex } from './signature-crypto.util';
 import { verifyChain } from './signature-event-chain.util';
+import { signingDeadline } from './signature-requests.service';
 import { OTP_KEY } from './testing/harness';
 
 const DAY = 86_400_000;
@@ -45,9 +46,9 @@ describe('Firma interna · crear', () => {
     const h = buildHarness();
     const a = await h.create({ targetId: 'a' });
     const b = await h.create({ targetId: 'b', expiresInDays: 40 });
-    const days = (id: string) => Math.round((h.fake.requests.find((r) => r.id === id)!.expiresAt.getTime() - Date.now()) / DAY);
-    expect(days(a.id)).toBe(15);
-    expect(days(b.id)).toBe(40);
+    const vence = (id: string) => h.fake.requests.find((r) => r.id === id)!.expiresAt;
+    expect(vence(a.id)).toEqual(signingDeadline(new Date(), 15));
+    expect(vence(b.id)).toEqual(signingDeadline(new Date(), 40));
   });
 
   it('si el correo falla, la solicitud queda vigente y se avisa (queda "Copiar enlace")', async () => {
@@ -154,7 +155,7 @@ describe('Firma interna · reenviar', () => {
     const out = await h.requests.resend(user('AUDITOR'), id, { expiresInDays: 7 }, INFO);
     const row = h.fake.requests.find((r) => r.id === id)!;
     expect(row.status).toBe('PENDING');
-    expect(Math.round((row.expiresAt.getTime() - Date.now()) / DAY)).toBe(7);
+    expect(row.expiresAt).toEqual(signingDeadline(new Date(), 7));
     await expect(h.public.getRequest(h.tokenOf(out.signUrl))).resolves.toBeDefined();
   });
 
@@ -419,5 +420,13 @@ describe('Firma interna · firma presencial (sin correo con el enlace)', () => {
     expect(row().expiresAt.getTime()).toBeGreaterThan(Date.now() + 2 * DAY);
     expect(r.emailSkipped).toBe(true);
     await expect(h.requests.inPerson(user('READ_ONLY'), id, {} as any, INFO)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('plazo para firmar', () => {
+  it('vence al terminar el último día en El Salvador, se envíe a la hora que se envíe', () => {
+    const fin = new Date('2027-01-18T05:59:59Z'); // 17 de enero, 23:59:59 en El Salvador
+    expect(signingDeadline(new Date('2027-01-02T14:10:00Z'), 15)).toEqual(fin); // 2 de enero, 8:10
+    expect(signingDeadline(new Date('2027-01-03T05:30:00Z'), 15)).toEqual(fin); // 2 de enero, 23:30
   });
 });

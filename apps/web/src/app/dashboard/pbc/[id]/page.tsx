@@ -254,7 +254,7 @@ function Board() {
             </div>
 
             <aside className="space-y-4">
-              <PortalLinkCard packageId={id} canWrite={canWrite} />
+              <PortalLinkCard packageId={id} canWrite={canWrite} expiresAt={pkg.portalTokenExpiresAt} />
 
               {pkg.description && (
                 <div className="rounded-xl border border-gray-200 bg-white p-4">

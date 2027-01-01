@@ -1,6 +1,6 @@
 import {
   ALLOWED, AWAITING_CLIENT, canClientDeliver, canDeleteItem, canEditContent, canEditSchedule, canMarkOverdue, canReview, cleanText, DELIVER_FROM,
-  derivePackageStatus, doneBlockReason, doneRequiresNote, FINAL, hasDeliverableContent, isAwaitingClient, isFinal, ITEM_STATUSES, nextClientDue,
+  derivePackageStatus, doneBlockReason, doneRequiresNote, FINAL, hasDeliverableContent, isAwaitingClient, isFinal, ITEM_STATUSES, nextClientDue, portalExpiryFor, reminderAnchorFor,
   packageProgress, PbcItemStatus, PbcPackageStatus, PbcReviewDecision, PbcTextError, planReminderAnchor, planReview, reasonRequired, REVIEW_DECISIONS,
   safeCellText, statusAfterDueDateChange,
 } from './pbc-items.util';
@@ -296,6 +296,19 @@ describe('Paquete PBC · packageProgress (§4.3)', () => {
     const p = packageProgress([row('PENDING', '2026-12-01')], late);
     expect(p.overdue).toBe(0);
     expect(p.dueThisWeek).toBe(1);
+  });
+});
+
+describe('Paquete PBC · fecha de referencia de los recordatorios y vigencia del enlace', () => {
+  it('salta lo que ya agotó sus recordatorios; si no queda otra fecha, la más próxima', () => {
+    const viejo = row('OVERDUE', '2026-11-15');
+    expect(reminderAnchorFor([viejo, row('PENDING', '2026-12-20')], NOW)).toEqual(day('2026-12-20'));
+    expect(reminderAnchorFor([row('OVERDUE', '2026-11-28'), row('PENDING', '2026-12-20')], NOW)).toEqual(day('2026-11-28')); // hoy le toca el último
+    expect(reminderAnchorFor([viejo, row('OVERDUE', '2026-11-20')], NOW)).toEqual(day('2026-11-15'));
+    expect(reminderAnchorFor([row('ACCEPTED')], NOW)).toBeNull();
+  });
+  it('el enlace sirve hasta 30 días después de la fecha más lejana', () => {
+    expect(portalExpiryFor([day('2026-12-01'), day('2027-02-01'), day('2026-12-20')])).toEqual(day('2027-03-03'));
   });
 });
 

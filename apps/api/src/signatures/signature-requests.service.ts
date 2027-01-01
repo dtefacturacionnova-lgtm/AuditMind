@@ -22,6 +22,7 @@ import { SignatureSealingService } from './signature-sealing.service';
 import { SignatureAttachmentsService } from './signature-attachments.service';
 import { requestFolder, SignatureStorageService } from './signature-storage.service';
 import { internalRequestView } from './signature-views';
+import { salvadorDay } from '../pbc/pbc-reminders.util';
 
 // Un acta puede llegar a 50 000 caracteres (con tildes ocupan más bytes); el cuerpo de la petición ya está acotado a ~100 KB.
 const MAX_PAYLOAD_BYTES = 100_000;
@@ -29,6 +30,10 @@ const ACTIVE = ['PENDING', 'VIEWED'] as const;
 const RESEAL_COOLDOWN_MS = 60_000;
 const fmtDeadline = (d: Date) =>
   new Intl.DateTimeFormat('es-SV', { timeZone: 'America/El_Salvador', dateStyle: 'long' }).format(d);
+
+/** El plazo vence al TERMINAR el último día en El Salvador: el correo y la pantalla solo dicen la fecha. */
+export const signingDeadline = (from: Date, days: number): Date =>
+  new Date(`${salvadorDay(new Date(from.getTime() + days * 864e5))}T23:59:59-06:00`);
 
 /**
  * Operaciones INTERNAS (con sesión) de la firma por enlace (docs/firma-externa-por-enlace.md §9.2):
@@ -160,7 +165,7 @@ export class SignatureRequestsService {
 
     const token = generateToken();
     const days = dto.expiresInDays ?? adapter.defaultExpiryDays;
-    const expiresAt = new Date(Date.now() + days * 24 * 3600 * 1000);
+    const expiresAt = signingDeadline(new Date(), days);
 
     let created: SignatureRequest;
     let replaced: SignatureRequest[] = [];
@@ -278,8 +283,8 @@ export class SignatureRequestsService {
     const token = generateToken();
     const now = new Date();
     const expiresAt = dto.expiresInDays
-      ? new Date(now.getTime() + dto.expiresInDays * 864e5)
-      : r0.expiresAt > now ? r0.expiresAt : new Date(now.getTime() + adapter.defaultExpiryDays * 864e5);
+      ? signingDeadline(now, dto.expiresInDays)
+      : r0.expiresAt > now ? r0.expiresAt : signingDeadline(now, adapter.defaultExpiryDays);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.events.lock(tx, id);

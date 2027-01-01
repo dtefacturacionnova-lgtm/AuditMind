@@ -19,7 +19,7 @@ import { PBC_EVENT, PbcEventsService } from './pbc-events.service';
 import { NewItemSpec, PbcItemsService, cleanOrThrow, teamActor, toItemView } from './pbc-items.service';
 import { PBC_TX_OPTIONS, lockPackage, recomputePackage } from './pbc-package-lock';
 import { PBC_MAX_ITEMS_PER_PACKAGE, PBC_TEXT_LIMITS } from './pbc-limits';
-import { AWAITING_CLIENT, PbcItemStatus, packageProgress } from './pbc-items.util';
+import { AWAITING_CLIENT, nextClientDue, PbcItemStatus, packageProgress, portalExpiryFor } from './pbc-items.util';
 import { portalLockOf, withoutPortalSecrets } from './pbc-secrets.util';
 
 // Se siguen exportando desde aquí: otros módulos y pruebas los importan de `pbc.service`.
@@ -28,13 +28,9 @@ export { portalLockOf, withoutPortalSecrets };
 /**
  * Vencimiento del enlace del portal público (decisión 2026-10-18): 30 días
  * después de la fecha límite de la solicitud (o desde hoy, si esa fecha ya
- * pasó). "Regenerar enlace" lo renueva. Antes los enlaces no vencían nunca.
+ * pasó). Mover una fecha lo extiende (`recomputePackage`) y "Regenerar enlace" lo renueva. Antes los enlaces no vencían nunca.
  */
-const PORTAL_LINK_GRACE_DAYS = 30;
-function portalExpiry(dueDate: Date): Date {
-  const base = Math.max(dueDate.getTime(), Date.now());
-  return new Date(base + PORTAL_LINK_GRACE_DAYS * 24 * 3600 * 1000);
-}
+const portalExpiry = (...dueDates: Date[]): Date => portalExpiryFor([...dueDates, new Date()]);
 
 /**
  * Paquetes del portal PBC para el equipo (docs/requerimientos-f2-diseno.md). `PbcRequest` ES el paquete; sus ítems los maneja `PbcItemsService`. Todo cambio de
@@ -97,7 +93,7 @@ export class PbcService {
     return {
       ...withoutPortalSecrets(rest),
       progress: packageProgress(effective, now),
-      nextDue: row.reminderAnchor ? row.reminderAnchor.toISOString() : null,
+      nextDue: nextClientDue(effective)?.toISOString() ?? null,
     };
   }
 
@@ -162,7 +158,7 @@ export class PbcService {
       ...withoutPortalSecrets(created),
       items: rows.map((r) => toItemView(r)),
       progress: packageProgress(rows as Array<{ status: PbcItemStatus; dueDate: Date }>, now),
-      nextDue: created.reminderAnchor ? created.reminderAnchor.toISOString() : null,
+      nextDue: nextClientDue(rows as Array<{ status: PbcItemStatus; dueDate: Date }>)?.toISOString() ?? null,
       inviteSent,
     };
   }
@@ -340,10 +336,11 @@ export class PbcService {
     // Bajo el candado del paquete: el portal escribe esos mismos contadores bajo el mismo candado.
     const updated = await this.prisma.$transaction(async (tx) => {
       await lockPackage(tx, id);
+      const items = await tx.pbcItem.findMany({ where: { packageId: id }, select: { dueDate: true } });
       const u = await tx.pbcRequest.update({
         where: { id },
         data: {
-          ...stored, portalTokenExpiresAt: portalExpiry(request.dueDate),
+          ...stored, portalTokenExpiresAt: portalExpiry(request.dueDate, ...items.map((i) => i.dueDate)),
           portalOtpHash: null, portalOtpExpiresAt: null, portalOtpAttempts: 0, portalOtpFailuresHour: 0, portalOtpWindowStart: null,
           portalOtpSentCount: 0, portalOtpLastSentAt: null, portalLockedUntil: null, portalLockCount: 0,
         },
@@ -395,6 +392,11 @@ export class PbcService {
     if (!key) throw new ServiceUnavailableException('Falta la clave de cifrado del servidor (ENCRYPTION_KEY).');
     if (!pkg.portalTokenEncrypted) {
       throw new ConflictException('Esta solicitud no tiene un enlace guardado. Usa «Regenerar enlace» para crear uno nuevo.');
+    }
+    // No se manda un enlace que el cliente no podrá abrir
+    const expired = !!pkg.portalTokenExpiresAt && pkg.portalTokenExpiresAt.getTime() < Date.now();
+    if (expired || portalLockOf(pkg)?.permanent) {
+      throw new ConflictException(`El enlace del cliente ${expired ? 'venció' : 'está bloqueado'}: use «Regenerar enlace» y vuelva a avisarle.`);
     }
     let token: string;
     try {

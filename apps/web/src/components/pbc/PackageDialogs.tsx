@@ -58,7 +58,7 @@ export function EditPackageDialog({ pkg, onClose, onSaved }: { pkg: PbcPackageDe
         </Field>
         <Field
           label="Fecha general *" htmlFor="ep-date"
-          help="No cambia el vencimiento del enlace del portal: si la extiendes mucho, regenera el enlace."
+          help="El enlace del cliente se extiende solo: sirve hasta 30 días después de la fecha más lejana."
         >
           <input id="ep-date" type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={INPUT_CLS} />
         </Field>

@@ -237,7 +237,7 @@ export class PbcNotifierService {
    * `pendingCount` = cuántos requerimientos esperan (el texto lo dice si son 2 o más). `SENT` solo si el correo salió; `FAILED` si debía salir y no salió
    * (el scheduler reintenta unas veces).
    */
-  async sendReminder(r: NoticeRequest, left: number, pendingCount?: number): Promise<SendOutcome> {
+  async sendReminder(r: NoticeRequest, left: number, pendingCount?: number, overdueCount?: number): Promise<SendOutcome> {
     try {
       if (!this.clientNoticesEnabled() || !r.clientNoticesEnabled) return 'SKIPPED';
       const url = this.linkOf(r);
@@ -245,6 +245,7 @@ export class PbcNotifierService {
       const res = await this.email.sendPbcReminder(r.requestedToEmail, {
         orgName: await this.orgName(r.organizationId), title: r.title, when: dueSentence(left), overdue: left < 0, portalUrl: url, replyTo: await this.replyTo(r),
         ...(pendingCount !== undefined && { pendingCount }),
+        ...(overdueCount ? { overdueCount } : {}), // hay otros ya vencidos además del que se recuerda
       });
       return res.sent ? 'SENT' : 'FAILED';
     } catch (err) {

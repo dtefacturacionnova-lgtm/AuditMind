@@ -11,7 +11,7 @@
  */
 import { NotFoundException } from '@nestjs/common';
 import { PbcRequest, Prisma } from '@prisma/client';
-import { derivePackageStatus, nextClientDue, planReminderAnchor, type PbcItemStatus, type PbcPackageStatus } from './pbc-items.util';
+import { derivePackageStatus, planReminderAnchor, portalExpiryFor, reminderAnchorFor, type PbcItemStatus, type PbcPackageStatus } from './pbc-items.util';
 
 /** Opciones de las transacciones interactivas del módulo (las mismas de `pbc-portal.service.ts`). */
 export const PBC_TX_OPTIONS = { timeout: 30_000, maxWait: 10_000 } as const;
@@ -88,7 +88,7 @@ export async function recomputePackage(
 ): Promise<RecomputeResult> {
   const pkg = await tx.pbcRequest.findUnique({
     where: { id: packageId },
-    select: { status: true, clientDoneAt: true, reminderAnchor: true, reminderStage: true },
+    select: { status: true, clientDoneAt: true, reminderAnchor: true, reminderStage: true, dueDate: true, portalTokenExpiresAt: true },
   });
   if (!pkg) throw new NotFoundException('Solicitud no encontrada');
   const items = (await tx.pbcItem.findMany({ where: { packageId }, select: { status: true, dueDate: true } })) as Array<{ status: PbcItemStatus; dueDate: Date }>;
@@ -106,8 +106,12 @@ export async function recomputePackage(
     if (previousStatus === 'ACCEPTED' && status !== 'ACCEPTED') data.acceptedAt = null;
   }
   Object.assign(data, planReminderAnchor({
-    currentAnchor: pkg.reminderAnchor, next: nextClientDue(items), now, resetStageToToday: opts.resetStageToToday,
+    currentAnchor: pkg.reminderAnchor, next: reminderAnchorFor(items, now), now, resetStageToToday: opts.resetStageToToday,
   }));
+
+  // Si alguna fecha se movió más allá, el enlace del cliente se extiende con ella; nunca se acorta.
+  const expiry = portalExpiryFor([pkg.dueDate, ...items.map((i) => i.dueDate)]);
+  if (pkg.portalTokenExpiresAt && expiry.getTime() > pkg.portalTokenExpiresAt.getTime()) data.portalTokenExpiresAt = expiry;
 
   if (Object.keys(data).length > 0) await tx.pbcRequest.update({ where: { id: packageId }, data });
   return { previousStatus, status, changed: status !== previousStatus };

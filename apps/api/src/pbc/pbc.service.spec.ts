@@ -166,6 +166,19 @@ describe('Portal PBC · el equipo auditor y su organización', () => {
   });
 });
 
+describe('«Avisar al cliente» con un enlace que ya no sirve', () => {
+  it('no manda el correo ni dice que salió si el enlace venció o quedó bloqueado', async () => {
+    const { svc, db, notifier } = makeKit();
+    const a: any = await svc.create(dto, user);
+    notifier.sendInvite.mockClear();
+    db.pbcRequest[0].portalTokenExpiresAt = new Date(Date.now() - 1000);
+    await expect(svc.notifyClient(a.id, user)).rejects.toThrow(/venció/);
+    Object.assign(db.pbcRequest[0], { portalTokenExpiresAt: dayFromToday(30), portalLockCount: 99 });
+    await expect(svc.notifyClient(a.id, user)).rejects.toThrow(/bloqueado/);
+    expect(notifier.sendInvite).not.toHaveBeenCalled();
+  });
+});
+
 describe('Portal PBC · avisos (fase F1)', () => {
   it('crear sin pedirlo NO manda la invitación; con sendInvite sí, con el token del enlace y el título de la auditoría', async () => {
     const a = makeKit();
@@ -322,7 +335,7 @@ describe('F2 · listados, detalle y estadísticas', () => {
     for (const row of [org.data[0], audit[0]]) {
       expect(row.items).toBeUndefined();
       expect(row.progress).toMatchObject({ total: 4, accepted: 1, received: 2, toReview: 1, overdue: 1, percentAccepted: 25 });
-      expect(row.nextDue).toBe(dayFromToday(3).toISOString());
+      expect(row.nextDue).toBe(dayFromToday(-2).toISOString()); // lo más atrasado, igual que en el detalle; no la fecha de los recordatorios
     }
   });
 

@@ -5,7 +5,7 @@
  * Los estados son uniones de cadenas propias (no tipos de `@prisma/client`): este archivo no depende del esquema. Los valores coinciden con los enums
  * `PbcItemStatus` y `PbcRequestStatus` de la base; si un enum cambia, el compilador lo avisa donde un servicio pase el valor de Prisma a estas funciones.
  */
-import { daysLeft, overdueCutoff, ReminderStage, reminderStageFor } from './pbc-reminders.util';
+import { daysLeft, LAST_REMINDER_DAYS_LEFT, overdueCutoff, ReminderStage, reminderStageFor } from './pbc-reminders.util';
 import { PBC_DUE_THIS_WEEK_DAYS } from './pbc-limits';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -196,6 +196,18 @@ export function nextClientDue(items: { status: PbcItemStatus; dueDate: Date }[])
   }
   return min ? new Date(min.getTime()) : null;
 }
+
+/**
+ * Ancla de los recordatorios: la fecha más próxima que todavía tiene recordatorios por mandar (el último sale 3 días después de vencer). Así un
+ * requerimiento muy atrasado no apaga los avisos de los que vencen después. Si todas las fechas ya agotaron los suyos, la más próxima.
+ */
+export function reminderAnchorFor(items: { status: PbcItemStatus; dueDate: Date }[], now: Date): Date | null {
+  return nextClientDue(items.filter((i) => daysLeft(i.dueDate, now) >= LAST_REMINDER_DAYS_LEFT)) ?? nextClientDue(items);
+}
+
+/** El enlace del portal sirve hasta 30 días después de la fecha límite más lejana del paquete (decisión 2026-10-18, ampliada 2027-01-01). */
+const PORTAL_LINK_GRACE_MS = 30 * 24 * 3600 * 1000;
+export const portalExpiryFor = (dates: Date[]): Date => new Date(Math.max(...dates.map((d) => d.getTime())) + PORTAL_LINK_GRACE_MS);
 
 export interface ReminderAnchorPatch {
   reminderAnchor?: Date | null;

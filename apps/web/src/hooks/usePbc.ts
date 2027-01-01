@@ -174,6 +174,7 @@ export interface PbcPackageDetail extends PbcRequest {
   progress: PbcProgress;
   nextDue: string | null;
   portalLock: { permanent: boolean; until: string | null } | null;
+  portalTokenExpiresAt?: string | null;
 }
 
 export interface CreatePbcData {

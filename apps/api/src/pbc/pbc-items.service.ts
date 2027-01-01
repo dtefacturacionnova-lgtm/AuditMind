@@ -376,8 +376,8 @@ export class PbcItemsService {
   // ─── Datos generales del paquete ──────────────────────────────────────────────────────────────────────────────
   /**
    * Cambia título, descripción y fecha general. Al mover la fecha, `dueDateScope` decide a qué ítems NO cerrados se la pasa (def. los que tenían la
-   * fecha vieja del paquete); un ítem vencido que recibe una fecha de hoy o futura vuelve a PENDING. NO se toca el vencimiento del enlace del portal:
-   * si el equipo extiende mucho la fecha, debe regenerar el enlace.
+   * fecha vieja del paquete); un ítem vencido que recibe una fecha de hoy o futura vuelve a PENDING. El enlace del portal se
+   * extiende solo si hace falta (`recomputePackage`).
    */
   async updatePackage(packageId: string, dto: UpdatePackageDto, user: AuthUser) {
     const pkg0 = await this.loadPackage(packageId, user);

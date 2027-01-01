@@ -11,7 +11,7 @@ const at = (iso: string) => new Date(iso);
 /** Un PAQUETE (`pbc_requests`): el estado está derivado de sus ítems y la fecha que manda es `reminderAnchor`. */
 type Row = {
   id: string; status: string; reminderAnchor: Date | null; clientDoneAt: Date | null; clientNoticesEnabled: boolean; reminderStage: number; lastReminderAt: Date | null;
-  reminderFailures: number; portalTokenEncrypted: string | null; createdAt: Date;
+  reminderFailures: number; portalTokenEncrypted: string | null; createdAt: Date; items?: Array<{ status: string; dueDate: Date }>;
 };
 const row = (o: Partial<Row> & { id: string }): Row => ({
   status: 'PENDING', reminderAnchor: day('2026-12-04'), clientDoneAt: null, clientNoticesEnabled: true, reminderStage: 0, lastReminderAt: null, reminderFailures: 0,
@@ -32,6 +32,10 @@ function setup(rows: Row[], opts: Opts = {}) {
     pbcRequest: {
       findMany: async ({ where, take, orderBy }: any) => {
         expect(orderBy).toEqual({ id: 'asc' });
+        if (where.items) { // avance de la fecha de referencia
+          return rows.filter((r) => r.id > where.id.gt && r.reminderStage === where.reminderStage && where.status.in.includes(r.status) && !r.clientDoneAt
+            && r.items?.some((i) => where.items.some.status.in.includes(i.status) && i.dueDate >= where.items.some.dueDate.gte)).map((r) => ({ ...r }));
+        }
         const found = rows
           .filter((r) => r.id > where.id.gt && where.status.in.includes(r.status) && r.clientDoneAt === where.clientDoneAt
             && r.clientNoticesEnabled === where.clientNoticesEnabled && r.reminderStage < where.reminderStage.lt
@@ -78,6 +82,21 @@ describe('Scheduler PBC · recordatorios por paquete', () => {
     const { sched, sent } = setup([row({ id: 'a', reminderAnchor: day('2026-12-08') })]);
     for (const d of ['2026-12-01', '2026-12-05', '2026-12-08', '2026-12-11']) await sched.sendReminders(new Date(`${d}T18:00:00Z`));
     expect(sent.map((s) => s.left)).toEqual([7, 3, 0, -3]);
+  });
+
+  it('un requerimiento atrasado no apaga los recordatorios de los que vencen después, y sale un solo correo por día', async () => {
+    const items = [{ status: 'OVERDUE', dueDate: day('2026-12-05') }, { status: 'PENDING', dueDate: day('2026-12-10') }, { status: 'PENDING', dueDate: day('2026-12-30') }];
+    const { sched, sent, rows } = setup([row({ id: 'a', reminderAnchor: day('2026-12-05'), items })]);
+    const dias: string[] = [];
+    for (let d = 1; d <= 31; d++) {
+      const fecha = `2026-12-${String(d).padStart(2, '0')}`;
+      const antes = sent.length;
+      for (const h of ['15', '17', '20']) await sched.sendReminders(new Date(`${fecha}T${h}:00:00Z`));
+      expect(sent.length - antes).toBeLessThanOrEqual(1);
+      if (sent.length > antes) dias.push(fecha.slice(8));
+    }
+    expect(dias).toEqual(['01', '02', '05', '08', '10', '13', '23', '27', '30']);
+    expect(rows[0].reminderAnchor).toEqual(day('2026-12-30'));
   });
 
   it('con el sistema caído varios días manda solo el que corresponde hoy, no los atrasados', async () => {

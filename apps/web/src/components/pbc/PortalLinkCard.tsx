@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { Check, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import { useRegenerateToken, usePortalLink } from '@/hooks/usePbc';
 import { errorText } from '@/lib/pbc/items';
+import { formatDate } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
 
 /**
  * Enlace del portal del auditado: copiar, abrir y regenerar. El enlace ya no viaja en el detalle (en la base solo existe su huella): al pedirlo, la API
  * descifra el enlace vigente. El token va en el #fragmento, que no llega a los registros del servidor. Regenerar pide confirmación dentro de la página.
  */
-export function PortalLinkCard({ packageId, canWrite }: { packageId: string; canWrite: boolean }) {
+export function PortalLinkCard({ packageId, canWrite, expiresAt }: { packageId: string; canWrite: boolean; expiresAt?: string | null }) {
+  const expired = !!expiresAt && new Date(expiresAt).getTime() < Date.now();
   const regenerate = useRegenerateToken();
   const portalLink = usePortalLink();
   const [note, setNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -55,7 +57,10 @@ export function PortalLinkCard({ packageId, canWrite }: { packageId: string; can
   return (
     <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-700">Enlace del portal</p>
-      <p className="text-xs leading-relaxed text-gray-500">Comparte este enlace con el auditado. No requiere contraseña.</p>
+      <p className="text-xs leading-relaxed text-gray-500">Comparte este enlace con el auditado. No requiere contraseña: le pediremos un código que llega a su correo.</p>
+      {expiresAt && (expired
+        ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">El enlace venció el {formatDate(expiresAt)}: el cliente ya no puede entrar. Regenéralo y vuelve a enviárselo.</p>
+        : <p className="text-xs text-gray-600">Enlace vigente hasta el {formatDate(expiresAt)}</p>)}
       <div className="flex gap-2">
         <button
           type="button" onClick={() => void copy()} disabled={portalLink.isPending}

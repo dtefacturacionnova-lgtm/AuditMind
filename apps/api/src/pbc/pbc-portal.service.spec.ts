@@ -39,6 +39,7 @@ function build(env: Record<string, string> = { ENCRYPTION_KEY: KEY }, emailOk = 
   };
   const calls = { findUnique: 0 };
   const prisma: any = {
+    pbcItem: { findMany: async () => [] },
     organization: { findUniqueOrThrow: async () => ({ name: 'Despacho Demo' }) },
     user: { findUnique: async () => ({ email: 'creador@despacho.test' }) },
     audit: { findFirst: async () => ({ id: 'aud1', isInvestigationMode: false, team: [] }) },

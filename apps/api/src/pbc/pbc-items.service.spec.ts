@@ -608,11 +608,13 @@ describe('updatePackage', () => {
     expect(eventsOf(kit, id, 'PACKAGE_UPDATED')).toHaveLength(1);
   });
 
-  it('no toca el vencimiento del enlace del portal (para extenderlo se regenera el enlace)', async () => {
+  it('mover la fecha extiende el enlace del cliente a 30 días después de la más lejana, y adelantarla no lo acorta', async () => {
     const kit = makeKit();
     const { id } = seedPackage(kit, { portalTokenExpiresAt: dayFromToday(30) }, [{}]);
     await kit.items.updatePackage(id, { dueDate: iso(dayFromToday(200)) }, user);
-    expect(pkgOf(kit, id).portalTokenExpiresAt).toEqual(dayFromToday(30));
+    expect(pkgOf(kit, id).portalTokenExpiresAt).toEqual(dayFromToday(230));
+    await kit.items.updatePackage(id, { dueDate: iso(dayFromToday(10)) }, user);
+    expect(pkgOf(kit, id).portalTokenExpiresAt).toEqual(dayFromToday(230));
   });
 });
 

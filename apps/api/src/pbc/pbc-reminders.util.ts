@@ -9,6 +9,8 @@
 /** Etapas: 1 = 7 días antes, 2 = 3 días antes, 3 = el día del vencimiento, 4 = 3 días después. 0 = todavía no toca. */
 export type ReminderStage = 0 | 1 | 2 | 3 | 4;
 export const LAST_REMINDER_STAGE: ReminderStage = 4;
+/** Días que «faltan» cuando toca el último recordatorio (3 días después de vencer). */
+export const LAST_REMINDER_DAYS_LEFT = -3;
 
 const DAY_MS = 24 * 3600 * 1000;
 const TZ = 'America/El_Salvador';
@@ -38,7 +40,7 @@ export function daysLeft(dueDate: Date, now: Date): number {
 
 /** Etapa que corresponde hoy. Si el sistema estuvo caído, se salta a la última que ya toca: no se mandan los recordatorios atrasados uno tras otro. */
 export function reminderStageFor(left: number): ReminderStage {
-  if (left <= -3) return 4;
+  if (left <= LAST_REMINDER_DAYS_LEFT) return 4;
   if (left <= 0) return 3;
   if (left <= 3) return 2;
   if (left <= 7) return 1;

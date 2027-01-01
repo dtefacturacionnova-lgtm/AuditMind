@@ -612,7 +612,7 @@ export class EmailService {
   }
 
   /** Recordatorio de vencimiento (7, 3 y 0 días antes y 3 después). Mismo enlace de la solicitud; no se rota el token. */
-  sendPbcReminder(to: string, p: { orgName: string; title: string; when: string; overdue: boolean; portalUrl: string; replyTo?: string; pendingCount?: number }) {
+  sendPbcReminder(to: string, p: { orgName: string; title: string; when: string; overdue: boolean; portalUrl: string; replyTo?: string; pendingCount?: number; overdueCount?: number }) {
     // F2: un recordatorio por PAQUETE. `when` se refiere a la fecha más próxima de lo que falta. Con 2 o más pendientes se dice cuántos; con uno (o sin dato)
     // el texto es el de siempre.
     const many = (p.pendingCount ?? 0) > 1;
@@ -626,7 +626,7 @@ export class EmailService {
           : (p.overdue ? 'Tienes una solicitud de información vencida' : 'Te recordamos una solicitud de información pendiente'),
         paragraphs: [
           many
-            ? `<strong>${escHtml(p.orgName)}</strong> espera tu respuesta en «${escHtml(p.title)}»: tienes <strong>${p.pendingCount} requerimientos pendientes</strong> y el más próximo <strong>${escHtml(p.when)}</strong>.`
+            ? `<strong>${escHtml(p.orgName)}</strong> espera tu respuesta en «${escHtml(p.title)}»: tienes <strong>${p.pendingCount} requerimientos pendientes</strong>${p.overdueCount ? ` (${p.overdueCount === 1 ? '1 ya venció' : `${p.overdueCount} ya vencieron`}); el siguiente` : ' y el más próximo'} <strong>${escHtml(p.when)}</strong>.`
             : `<strong>${escHtml(p.orgName)}</strong> espera tu respuesta a «${escHtml(p.title)}», que <strong>${escHtml(p.when)}</strong>.`,
           'Por seguridad, antes de entrar te pediremos un código de verificación que enviaremos a este mismo correo. El enlace es personal: no lo compartas. Si ya la entregaste, ignora este mensaje.',
         ],

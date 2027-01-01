@@ -21,5 +21,8 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script_stop: true
           # next build puede tomar >2 min; nohup + log para que SSH no cierre la conexión
+          # Este flujo usa el método ANTERIOR y se niega si producción ya se despliega por versiones (docs/despliegue-por-versiones.md).
+          # La negativa va aquí, en una sola línea, porque la carpeta del servidor puede tener todavía un deploy.sh sin ella.
           script: |
+            [ ! -L /home/deploy/auditmind-current ] || { echo "Producción se despliega por versiones: hágalo en el servidor con desplegar.sh."; exit 1; }
             cd /home/deploy/auditmind && ./deploy/deploy.sh

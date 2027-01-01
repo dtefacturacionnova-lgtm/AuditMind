@@ -21,7 +21,7 @@ PDF, imágenes, audio y video no cambian: no pasan por ningún visor externo ni 
 
 - **Decisión del responsable (2026-12-03): el visor de Microsoft queda APAGADO en producción.** La variable **no está definida en `ecosystem.config.cjs`** a propósito, y solo se documenta en `.env.example`. Como el API corre desde `apps/api` y no lee el `.env` de la raíz (cada variable se pasa por `ecosystem.config.cjs`), poner la variable en el `.env` del servidor **no la enciende**: es una segunda barrera.
 - Solo el valor `true` lo enciende. Ausente, vacío o cualquier otra cosa = apagado.
-- **Para encenderlo en el futuro** (decisión explícita): agregar `OFFICE_ONLINE_VIEWER_ENABLED: e.OFFICE_ONLINE_VIEWER_ENABLED || ''` al bloque del API en `ecosystem.config.cjs`, poner `OFFICE_ONLINE_VIEWER_ENABLED=true` en `/home/deploy/auditmind/.env` y recargar (`pm2 reload ecosystem.config.cjs --only auditmind-api --update-env`). No hace falta recompilar el web.
+- **Para encenderlo en el futuro** (decisión explícita): agregar `OFFICE_ONLINE_VIEWER_ENABLED: e.OFFICE_ONLINE_VIEWER_ENABLED || ''` al bloque del API en `ecosystem.config.cjs`, poner `OFFICE_ONLINE_VIEWER_ENABLED=true` en `/home/deploy/auditmind/.env` y recargar (`bash /home/deploy/auditmind/deploy/recargar.sh api`). No hace falta recompilar el web.
 - Apagado: el botón «Ver con Microsoft» no aparece, el servidor responde 403 a `POST /working-papers/:id/office-viewer-url` sin firmar nada, y la pantalla no contiene ninguna dirección de Microsoft ni hace ninguna petición hacia allá (se comprobó en el navegador: 0 referencias y 0 peticiones).
 - La pantalla ya no sabe armar la URL de Microsoft: la arma el servidor y la pantalla solo acepta una dirección `https://view.officeapps.live.com/` antes de ponerla en un iframe.
 

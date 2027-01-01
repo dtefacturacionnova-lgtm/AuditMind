@@ -3,6 +3,7 @@
 #
 # Ejecutar en el VPS COMO el usuario `deploy` (nunca como root):
 #     cd /home/deploy/auditmind && bash deploy/rotar-clave-interna.sh
+# Sirve con los dos métodos de despliegue: pregunta a PM2 qué versión está en producción y recarga esa.
 #
 # Qué hace (cada paso se verifica; si algo falla, restaura el .env anterior y recarga):
 #   1. Genera una clave nueva y deja la vigente como «anterior» (AI_SERVICE_INTERNAL_KEY_PREVIOUS). Recarga SOLO el servicio de IA: acepta las dos.
@@ -13,17 +14,25 @@
 # NUNCA imprime una clave: solo códigos de estado y «sí / no». Requisito: el código con la clave anterior opcional ya está desplegado.
 set -euo pipefail
 
-REPO="/home/deploy/auditmind"
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=deploy/versiones.sh
+source "$AQUI/versiones.sh" # define REPO
 ENVF="$REPO/.env"
 IA="http://127.0.0.1:8003/agents/multi-year-analysis"   # ruta protegida y sin efectos: 422 si la clave vale, 401 si no
 API="http://127.0.0.1:4003/api/v1/audits"                # 401 = la API está viva y exige sesión
 
-if [ "$(id -u)" = "0" ]; then echo "ERROR: no corras este script como root (usa el usuario deploy)." >&2; exit 1; fi
+requisitos_comunes openssl sha256sum
+if [ -d "$COMPARTIDO" ]; then tomar_turno; fi # que no coincida con un despliegue
 cd "$REPO"
-[ -f "$ENVF" ] || { echo "ERROR: no existe $ENVF" >&2; exit 1; }
+ACTUAL="$(version_en_uso)" || fallar "no se sabe qué versión está en producción. Revise «pm2 list»."
+ECO="$(ruta_de "$ACTUAL")/ecosystem.config.cjs"
+[ -f "$ECO" ] || fallar "no existe $ECO"
+AJENOS_AL_INICIO="$(ajenos)" || fallar "no se pudo leer la lista de PM2."
+echo "En producción: $ACTUAL"
 
 # PM2 y dotenv deben ver EXACTAMENTE lo que dice el .env: dotenv no pisa variables que ya existan en el entorno, y una clave vieja heredada
 # del demonio de PM2 se quedaría. Por eso se carga el .env en el entorno antes de cada recarga.
+# shellcheck disable=SC1090
 cargar() { unset AI_SERVICE_INTERNAL_KEY AI_SERVICE_INTERNAL_KEY_PREVIOUS INTERNAL_API_KEY INTERNAL_API_KEY_PREVIOUS; set -a; . "$ENVF"; set +a; }
 leer()   { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- || true; }
 poner()  { if grep -qE "^$1=" "$ENVF"; then sed -i "s|^$1=.*|$1=$2|" "$ENVF"; else printf '%s=%s\n' "$1" "$2" >> "$ENVF"; fi; }
@@ -50,8 +59,8 @@ echo "Copia del .env anterior: $BK (contiene la clave vieja: bórrala cuando ter
 restaurar() {
   echo "FALLÓ un paso: se restaura el .env anterior y se recargan la IA y la API…" >&2
   cp -p "$BK" "$ENVF"; cargar
-  pm2 reload ecosystem.config.cjs --only auditmind-ai  --update-env >/dev/null 2>&1 || true
-  pm2 reload ecosystem.config.cjs --only auditmind-api --update-env >/dev/null 2>&1 || true
+  pm2_ reload "$ECO" --only auditmind-ai  --update-env >/dev/null 2>&1 || true
+  pm2_ reload "$ECO" --only auditmind-api --update-env >/dev/null 2>&1 || true
   echo "Restaurado. La clave vigente sigue siendo la anterior; revisa los registros (pm2 logs) antes de reintentar." >&2
 }
 trap restaurar ERR
@@ -60,16 +69,16 @@ echo "== Paso 1/3: la IA acepta la clave nueva y la anterior (la API sigue con l
 poner AI_SERVICE_INTERNAL_KEY_PREVIOUS "$OLD"
 poner AI_SERVICE_INTERNAL_KEY "$NEW"
 cargar
-pm2 reload ecosystem.config.cjs --only auditmind-ai --update-env >/dev/null
+pm2_ reload "$ECO" --only auditmind-ai --update-env >/dev/null
 espera_ia "$NEW"
 exige "IA con la clave NUEVA"    "$NEW"              422
 exige "IA con la clave ANTERIOR" "$OLD"              422
 exige "IA con una clave falsa"   "clave-falsa-0000"  401
 
 echo "== Paso 2/3: la API pasa a la clave nueva"
-pm2 reload ecosystem.config.cjs --only auditmind-api --update-env >/dev/null
+pm2_ reload "$ECO" --only auditmind-api --update-env >/dev/null
 for _ in $(seq 1 30); do [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$API" || true)" = "401" ] && break; sleep 2; done
-APID="$(pm2 pid auditmind-api | head -1)"
+APID="$(pm2_ pid auditmind-api | head -1)"
 ENV_API="$(tr '\0' '\n' < "/proc/$APID/environ" | grep '^AI_SERVICE_INTERNAL_KEY=' | head -1 | cut -d= -f2-)"
 [ "$(huella "$ENV_API")" = "$(huella "$NEW")" ] || { echo "ERROR: la API no cargó la clave nueva" >&2; false; }
 echo "  ok · la API tiene la clave nueva cargada (comparada por huella, sin mostrarla)"
@@ -79,13 +88,13 @@ echo "  ok · la API responde"
 echo "== Paso 3/3: se quita la clave anterior (la vieja deja de valer)"
 poner AI_SERVICE_INTERNAL_KEY_PREVIOUS ""
 cargar
-pm2 reload ecosystem.config.cjs --only auditmind-ai --update-env >/dev/null
+pm2_ reload "$ECO" --only auditmind-ai --update-env >/dev/null
 espera_ia "$NEW"
 exige "IA con la clave NUEVA"    "$NEW" 422
 exige "IA con la clave ANTERIOR" "$OLD" 401
 
 trap - ERR
-pm2 save >/dev/null
+guardar_pm2 || true
 echo
 echo "LISTO: clave rotada sin corte. Falta, a mano:"
 echo "  1) Comprobar en la aplicación una función de IA (chat de un agente o búsqueda RAG)."

@@ -208,7 +208,7 @@ SALES_CONTACT_EMAIL=tu-correo-de-ventas@…        # y/o
 SALES_CONTACT_WHATSAPP=50370000000               # país + número, solo dígitos
 ```
 ```powershell
-ssh vps-muestreo "su - deploy -c 'cd /home/deploy/auditmind && pm2 reload ecosystem.config.cjs --only auditmind-api --update-env'"
+ssh vps-muestreo "su - deploy -c 'bash /home/deploy/auditmind/deploy/recargar.sh api'"
 curl.exe -s -o NUL -w "public/plans (espera 200): %{http_code}`n" https://auditoria.ianovatechsystems.com/api/v1/public/plans
 ```
 Abre `https://auditoria.ianovatechsystems.com/precios`. Sin correo ni WhatsApp la página se ve, pero sin botones de contacto. Para despublicar: `PUBLIC_PRICING_ENABLED=false` y recargar el API (la web guarda la respuesta 60 s).
@@ -237,7 +237,7 @@ Debe terminar en `TODO EN ORDEN` con **10 tablas** (la nueva con RLS y sin permi
 
 **Qué no cuenta:** los PDF sellados de los papeles y los archivos de la firma por enlace (no tienen tamaño guardado o salen por su propia ruta), y las descargas del portal de auditados. Mejor medir de menos que inventar un tamaño.
 
-**Apagar:** `EGRESS_METER_ENABLED=false` en `/home/deploy/auditmind/.env` y `pm2 reload ecosystem.config.cjs --only auditmind-api --update-env`. Corre sola en producción; en desarrollo local no corre (comparte base con producción) salvo `=true`.
+**Apagar:** `EGRESS_METER_ENABLED=false` en `/home/deploy/auditmind/.env` y `bash /home/deploy/auditmind/deploy/recargar.sh api`. Corre sola en producción; en desarrollo local no corre (comparte base con producción) salvo `=true`.
 
 **Reversa:** `…3-descargas.REVERSA.sql` borra solo la tabla de mediciones (no toca cobros, planes ni archivos).
 

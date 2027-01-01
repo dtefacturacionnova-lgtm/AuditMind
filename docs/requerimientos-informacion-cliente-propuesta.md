@@ -259,7 +259,7 @@ Ningún correo lleva el contenido del mensaje ni nombres de archivos; todos remi
 
 - Aplicar el SQL **antes** del código y desplegar enseguida: una solicitud creada por el código viejo entre ambos pasos nace con los avisos encendidos.
 - **En la primera corrida, la tarea automática pasa a «Vencida» todas las solicitudes pendientes cuya fecha ya terminó, en todas las organizaciones** (incluida Pérez Cortez). Es el comportamiento pedido, pero el SQL de reversa **no lo deshace**.
-- Encender los correos: `PBC_CLIENT_NOTICES_ENABLED=true` en `/home/deploy/auditmind/.env` y `pm2 reload auditmind-api --update-env`. Apagarlos: quitarlo o ponerlo en `false` y recargar.
+- Encender los correos: `PBC_CLIENT_NOTICES_ENABLED=true` en `/home/deploy/auditmind/.env` y `bash /home/deploy/auditmind/deploy/recargar.sh api`. Apagarlos: quitarlo o ponerlo en `false` y recargar.
 
 **Conocido y aceptado**
 

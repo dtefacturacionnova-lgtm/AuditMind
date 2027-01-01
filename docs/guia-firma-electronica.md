@@ -285,7 +285,7 @@ La firma por enlace se enciende con la variable `SIGNATURES_PUBLIC_ENABLED` en `
 Para **encenderla**, pide aprobación al responsable del despacho. Mientras esté encendida, los gerentes y auditores de las organizaciones reales ven el botón de envío. Como usuario `deploy`:
 
 1. Poner `SIGNATURES_PUBLIC_ENABLED=true` en el `.env`.
-2. Recargar la API con las variables nuevas: `pm2 startOrReload ecosystem.config.cjs --only auditmind-api --update-env`.
+2. Recargar la API con las variables nuevas: `bash /home/deploy/auditmind/deploy/recargar.sh api`.
 3. Comprobar con una petición de prueba a `/api/v1/public/signatures/request` con un token falso: **503** si está apagada, **404** si está encendida.
 
 Para **apagarla**, el mismo procedimiento con `false`. La copia del `.env` anterior a encenderla por primera vez está en `/home/deploy/.env.bak-antes-firma` (modo 600, fuera del repositorio).

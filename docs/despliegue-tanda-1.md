@@ -1,5 +1,7 @@
 # Despliegue de la tanda 1 (preparado el 2027-01-01, **sin ejecutar**)
 
+> Si ya se despliega **por versiones** (`despliegue-por-versiones.md`), no use `deploy.sh` ni `pm2 reload ecosystem.config.cjs`: esa guía manda.
+
 ## Qué sube
 La rama `fix/etapa6-hallazgos-informe` completa: unos 80 commits sobre `main` (`4764640`, que es lo que corre hoy en el servidor).
 No es solo la tanda 1: incluye también las etapas anteriores de corrección (cálculos, no perder trabajo, seguridad, cierre de auditoría,

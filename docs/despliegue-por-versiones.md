@@ -46,11 +46,19 @@ Los registros quedan en `/home/deploy/auditmind-shared/registros`. Volver de ver
 
 Después del primer despliegue bueno, probar `volver.sh` a propósito y volver a la nueva.
 
-## No usar después del primer despliegue (falta el paso V6)
+## Lo que cambia en el trabajo diario
 
-- `deploy/deploy.sh` y el flujo `deploy-vps.yml` de GitHub: trabajan sobre la carpeta vieja y pueden devolver producción a ella.
-- `deploy/rotar-clave-interna.sh`: recarga con la configuración vieja. No rotar la clave hasta hacer V6.
-- `pm2 reload ecosystem.config.cjs` desde `/home/deploy/auditmind`. Para aplicar un cambio del `.env` sin recompilar: `volver.sh <versión activa>`.
+Cada despliegue bueno actualiza `/home/deploy/auditmind/deploy/` (solo los guiones; el código y lo compilado allí no cambian).
+
+| Necesidad | Orden (como `deploy`) |
+|---|---|
+| Aplicar un cambio del `.env` sin recompilar | `bash /home/deploy/auditmind/deploy/recargar.sh <api\|ai\|web\|todo>` |
+| Rotar la clave interna | `bash /home/deploy/auditmind/deploy/rotar-clave-interna.sh` |
+| Usar el método anterior a propósito | `bash /home/deploy/auditmind/deploy/deploy.sh --forzar-metodo-anterior` |
+
+`deploy.sh` sin esa opción y el flujo `deploy-vps.yml` de GitHub se niegan mientras producción se despliegue por versiones.
+No usar `pm2 reload ecosystem.config.cjs` a mano desde la carpeta vieja: mezclaría versiones.
+Si un despliegue avisa que **no** pudo actualizar `deploy/` en la carpeta vieja, no usar los guiones de allí: usar los de `/home/deploy/auditmind-current/deploy/`.
 
 ## Lo que este método no cubre
 

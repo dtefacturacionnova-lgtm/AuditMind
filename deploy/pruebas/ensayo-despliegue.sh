@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ensayo de deploy/desplegar.sh y deploy/volver.sh en una carpeta temporal (Linux; lo corre el CI). No toca ningún servidor:
+# Ensayo de deploy/desplegar.sh, volver.sh, recargar.sh, deploy.sh y rotar-clave-interna.sh en una carpeta temporal (Linux; lo corre el CI). No toca ningún servidor:
 #   bash deploy/pruebas/ensayo-despliegue.sh [texto del caso]
 # pm2, npm, curl, git, docker, python3.12, ss, df, id y sleep son falsos. Lo demás es real: los guiones, ecosystem.config.cjs, comprobar.sh,
 # respaldo-bd.sh y los procesos (un «sleep» por servicio), así que los enlaces y las carpetas de ejecución se revisan de verdad.
@@ -44,8 +44,16 @@ F
   cat >./git <<'F'
 #!/usr/bin/env bash
 . "$(dirname "$0")/comun"
-shift 2 # -C carpeta
+if [ "$1" = -C ]; then shift 2; fi
+V="$T/deploy/auditmind"
 case "$1" in
+  checkout)
+    [ "$*" = "checkout --quiet abcdef1234567890abcdef1234567890abcdef12 -- deploy" ] || { echo "PROHIBIDO git $*" >>"$T/llamadas"; exit 1; }
+    if falla checkout; then exit 1; fi
+    cp "$T"/fuente/deploy/*.sh "$V/deploy/" ;;
+  reset) # solo deploy.sh, forzado: la carpeta de siempre pasa a tener el código nuevo
+    falla deploy-viejo && [ "$*" = "reset --hard origin/main" ] || { echo "PROHIBIDO git $*" >>"$T/llamadas"; exit 1; }
+    cp -r "$T/fuente/." "$V/" ;;
   fetch) ! falla fetch ;;
   rev-parse) if falla commit; then exit 1; else echo abcdef1234567890abcdef1234567890abcdef12; fi ;;
   merge-base) ! falla rama ;;
@@ -56,7 +64,7 @@ F
   cat >./npm <<'F'
 #!/usr/bin/env bash
 . "$(dirname "$0")/comun"
-[ -z "${JWT_SECRET:-}" ] || echo "PROHIBIDO npm recibió claves" >>"$T/llamadas"
+[ -z "${JWT_SECRET:-}" ] || falla deploy-viejo || echo "PROHIBIDO npm recibió claves" >>"$T/llamadas"
 if falla npm-lento; then touch "$T/npm-en-curso"; /bin/sleep 20; fi
 if falla npm; then exit 1; fi
 mkdir -p node_modules/.bin node_modules/dotenv
@@ -130,7 +138,14 @@ case $ruta in
   /dashboard) responder 307 x ;;
   # v0 es la versión que está hoy en producción: su salud no informa de la base ni de la IA.
   /api/v1/auth/health) if [ "$v" = v0 ]; then responder 200 '{"status":"ok","version":"1.0.0"}'; else responder 200 '{"db":true,"ai":true}'; fi ;;
-  /api/v1/auth/me) responder 401 x ;;
+  /api/v1/auth/me | /api/v1/audits) responder 401 x ;;
+  /agents/multi-year-analysis) # el servicio de IA acepta la clave vigente y, si la hay, la anterior
+    clave=""; for a in "$@"; do case "$a" in "x-internal-key: "*) clave="${a#x-internal-key: }" ;; esac; done
+    for k in INTERNAL_API_KEY INTERNAL_API_KEY_PREVIOUS; do
+      valor="$(tr '\0' '\n' <"/proc/$pid/environ" | sed -n "s/^$k=//p")"
+      if [ -n "$valor" ] && [ "$valor" = "$clave" ]; then responder 422 x; fi
+    done
+    responder 401 x ;;
 esac
 responder 404 x
 F
@@ -139,6 +154,14 @@ F
 #!/usr/bin/env bash
 . "$(dirname "$0")/comun"
 mkdir -p "$T/pm2"
+apps() { # nombre|carpeta|clave de la API|clave de la IA|clave anterior
+  node -e 'for (const a of require(process.argv[1]).apps) { const e = a.env || {};
+    console.log([a.name, a.cwd, e.AI_SERVICE_INTERNAL_KEY || "", e.INTERNAL_API_KEY || "", e.INTERNAL_API_KEY_PREVIOUS || ""].join("|")); }' "$1"
+}
+lanzar() { # carpeta, claves: deja PID
+  (cd "$1" && AI_SERVICE_INTERNAL_KEY="$2" INTERNAL_API_KEY="$3" INTERNAL_API_KEY_PREVIOUS="$4" exec /bin/sleep 600) </dev/null >/dev/null 2>&1 &
+  PID=$!
+}
 case "$1" in
   jlist)
     if falla jlist; then echo "esto no es una lista SECRETO-PM2"; exit 0; fi
@@ -151,18 +174,30 @@ case "$1" in
     done
     echo "]" ;;
   start)
-    [ "${AUDITMIND_CANDIDATA:-}" = 1 ] || [ "${3:-}" = --only ] || { echo "PROHIBIDO pm2 start sin --only" >>"$T/llamadas"; exit 1; }
+    [ "${AUDITMIND_CANDIDATA:-}" = 1 ] || [ "${3:-}" = --only ] || falla deploy-viejo || { echo "PROHIBIDO pm2 start sin --only" >>"$T/llamadas"; exit 1; }
     if falla senal && [ "${4:-}" = auditmind-api ]; then kill -TERM "$(cat "$T/pid")"; kill -HUP "$(cat "$T/pid")"; fi
-    node -e 'for (const a of require(process.argv[1]).apps) console.log(a.name + "\t" + a.cwd)' "$2" | while IFS=$'\t' read -r nombre cwd; do
+    apps "$2" | while IFS='|' read -r nombre cwd k1 k2 k3; do
       [ -z "${4:-}" ] || [ "$nombre" = "$4" ] || continue
       [ ! -e "$T/pm2/$nombre" ] || echo "PROHIBIDO arrancar $nombre dos veces" >>"$T/llamadas"
       if falla ajeno && [ "$nombre" = auditmind-web ]; then printf '7\tstopped\t0\t/srv/otro\n' >"$T/pm2/otro-proyecto"; fi
       real="$cwd"
       if falla carpeta && [ "$nombre" = auditmind-api ] && [[ $2 == *releases* ]]; then real="$T/deploy/auditmind/apps/api"; fi
       if falla "arranque-$nombre" && mala "$(cat "$(dirname "$2")/VERSION.txt")"; then printf '9\terrored\t0\t%s\n' "$cwd" >"$T/pm2/$nombre"; continue; fi
-      (cd "$real" && exec /bin/sleep 600) </dev/null >/dev/null 2>&1 &
-      printf '9\tonline\t%s\t%s\n' "$!" "$cwd" >"$T/pm2/$nombre"
+      lanzar "$real" "$k1" "$k2" "$k3"
+      printf '9\tonline\t%s\t%s\n' "$PID" "$cwd" >"$T/pm2/$nombre"
     done ;;
+  reload) # reload <ecosystem> --only <nombre> --update-env: solo vale si es el ecosystem de la versión que ya corre
+    nombre="${4:-}"
+    [ "${3:-}" = --only ] && [ -f "$T/pm2/$nombre" ] || { echo "PROHIBIDO pm2 $*" >>"$T/llamadas"; exit 1; }
+    IFS='|' read -r _ cwd k1 k2 k3 < <(apps "$2" | grep "^$nombre|")
+    IFS=$'\t' read -r _ _ pid actual <"$T/pm2/$nombre"
+    [ "$cwd" = "$actual" ] || { echo "PROHIBIDO recargar $nombre mezclando versiones: $actual con $cwd" >>"$T/llamadas"; exit 1; }
+    echo "recargado $nombre $2" >>"$T/llamadas"
+    [ "$pid" = 0 ] || kill "$pid" 2>/dev/null
+    lanzar "$cwd" "$k1" "$k2" "$k3"
+    printf '9\tonline\t%s\t%s\n' "$PID" "$cwd" >"$T/pm2/$nombre" ;;
+  pid) cut -f3 "$T/pm2/$2" ;;
+  list) for f in "$T"/pm2/*; do basename "$f"; done ;;
   delete)
     [ $# = 2 ] && [[ $2 =~ ^auditmind-(cand-)?(web|api|ai)$ ]] && [ -f "$T/pm2/$2" ] || { echo "PROHIBIDO pm2 $*" >>"$T/llamadas"; exit 1; }
     pid="$(cut -f3 "$T/pm2/$2")"; [ "$pid" = 0 ] || kill "$pid" 2>/dev/null
@@ -185,19 +220,20 @@ poner_version() { # v1|v2…: el código que entregará git archive
 montar() {
   T="$BASE/caso-$casos"
   D="$T/deploy"
-  mkdir -p "$T/fuente/apps/web" "$T/fuente/apps/api/scripts" "$T/fuente/apps/ai-service" "$T/fuente/infrastructure/db-migrations" "$T/fuente/deploy" "$T/pm2" "$T/respaldos" "$T/pm2home"
+  mkdir -p "$T/fuente/apps/web" "$T/fuente/apps/api/scripts" "$T/fuente/apps/ai-service" "$T/fuente/apps/api/src/auth" "$T/fuente/infrastructure/db-migrations" "$T/fuente/deploy" "$T/pm2" "$T/respaldos" "$T/pm2home"
   cp "$GUIONES/../ecosystem.config.cjs" "$T/fuente/"
   cp "$GUIONES"/*.sh "$T/fuente/deploy/"
   echo "x==1" >"$T/fuente/apps/ai-service/requirements.txt"
   echo "x==1" >"$T/fuente/apps/ai-service/constraints.txt"
   echo "process.exit(process.env.DIRECT_URL ? Number(process.env.ESQUEMA || 0) : 2)" >"$T/fuente/apps/api/scripts/comparar-esquema.js"
   echo "select 1" >"$T/fuente/infrastructure/db-migrations/2027-01-viejo.sql"
+  : >"$T/fuente/apps/api/src/auth/health.util.ts"
 
   mkdir "$D"
   cp -r "$T/fuente" "$D/auditmind"
   R="$D/auditmind"
   echo v0 >"$R/VERSION.txt"
-  rm "$R/deploy/comprobar.sh" # la versión de hoy no lo tiene: se usa el de la versión nueva
+  rm "$R/deploy/comprobar.sh" "$R/apps/api/src/auth/health.util.ts" # la versión de hoy no los tiene
   cat >"$R/.env" <<'F'
 DIRECT_URL=postgresql://u:SECRETO-ENV@bd.invalid:5432/x
 DATABASE_URL=postgresql://u:SECRETO-ENV@bd.invalid:5432/x
@@ -205,16 +241,18 @@ JWT_SECRET=SECRETO-ENV
 NEXT_PUBLIC_API_URL=https://ejemplo.invalid/api/v1
 NEXT_PUBLIC_SUPABASE_URL=https://ejemplo.invalid
 NEXT_PUBLIC_SUPABASE_ANON_KEY=publica
+AI_SERVICE_INTERNAL_KEY=SECRETO-CLAVE-VIEJA
 F
   mkdir -p "$R/apps/api/dist" "$R/apps/web/.next/static/chunks" "$R/apps/ai-service/venv/bin" "$R/node_modules/dotenv"
   echo 'module.exports = { config: () => ({ parsed: {} }) };' >"$R/node_modules/dotenv/index.js"
   touch "$R/apps/api/dist/main.js" "$R/apps/web/.next/static/chunks/v0.js"
   echo v0 >"$R/apps/web/.next/BUILD_ID"
-  printf '#!/bin/sh\n' >"$R/apps/ai-service/venv/bin/uvicorn"; chmod +x "$R/apps/ai-service/venv/bin/uvicorn"
+  for b in uvicorn pip; do printf '#!/bin/sh\n' >"$R/apps/ai-service/venv/bin/$b"; chmod +x "$R/apps/ai-service/venv/bin/$b"; done
 
   echo $$ >"$T/pm2home/pm2.pid"
   export T BIN="$BASE/bin" PM2_HOME="$T/pm2home" AUDITMIND_RAIZ="$D" BACKUP_DIR="$T/respaldos" PATH="$BASE/bin:$RUTA_REAL"
   export FALLA="" MALA=v2 ESQUEMA=0
+  VIEJA=v0 # versión que debe tener la carpeta de siempre al terminar
   (cd "$R" && for s in web api ai; do pm2 start "$R/ecosystem.config.cjs" --only "auditmind-$s"; done)
   printf '7\tonline\t%s\t/srv/otro\n' $$ >"$T/pm2/otro-proyecto"
   echo "VOLCADO BUENO" >"$T/respaldos/auditmind-20270101-000000.dump"
@@ -277,7 +315,7 @@ siempre() { # lo que vale para todos los casos
   ! grep -rq SECRETO "$T/salidas" "$D/auditmind-shared/registros" 2>/dev/null || mal "mostró una clave"
   [ -z "$(find "$D/auditmind-shared/registros" -type f ! -perm 600 2>/dev/null)" ] || mal "un registro no tiene permiso 600"
   [ -f "$T/pm2/otro-proyecto" ] || mal "desapareció el proyecto ajeno"
-  [ "$(cat "$R/VERSION.txt")" = v0 ] || mal "cambió la carpeta de siempre"
+  [ "$(cat "$R/VERSION.txt")" = "$VIEJA" ] || mal "cambió la carpeta de siempre"
   if [ -d "$D/auditmind-shared" ]; then flock -n "$D/auditmind-shared/despliegue.lock" true || mal "quedó tomado el turno"; fi
 }
 
@@ -419,6 +457,62 @@ env_incompleto() { sed -i '/NEXT_PUBLIC_API_URL/d' "$R/.env"; falla_antes "" "NE
 env_suelto() { echo X=SECRETO >"$R/apps/api/.env"; desplegar; termina 0; dice "la versión nueva NO lo lleva"; }
 argumentos() { correr desplegar.sh; termina 1; dice "Uso:"; correr desplegar.sh main; termina 1; correr desplegar.sh abcdef1 --otra; termina 1; correr desplegar.sh -- --x; termina 1; produccion_intacta v0; }
 
+guiones_al_dia() {
+  desplegar; termina 0; llamo "^git .* checkout"
+  [ -f "$R/deploy/comprobar.sh" ] || mal "no actualizó los guiones de la carpeta de siempre"
+  [ ! -e "$R/apps/api/src/auth/health.util.ts" ] || mal "cambió el código de la carpeta de siempre"
+  poner_version v2; FALLA=checkout desplegar; termina 0; produccion_en v2; dice "NO use los guiones"
+}
+guiones_sin_cambio() { MALA=v1 FALLA=responde-api desplegar; termina 1; no_llamo "^git .* checkout"; }
+deploy_viejo_bloqueado() {
+  desplegar; : >"$T/llamadas"; rm -f "$T/guardado"
+  correr deploy.sh; termina 1; dice "se despliega por versiones"; produccion_intacta v1; no_llamo "^git"; no_llamo "^npm"
+  correr deploy.sh --otra; termina 1; dice "Uso:"; produccion_intacta v1
+}
+deploy_viejo_forzado() {
+  local s pid
+  desplegar; poner_version v3; VIEJA=v3
+  FALLA=deploy-viejo correr deploy.sh --forzar-metodo-anterior; termina 0; dice "Deploy completado"; guardo
+  [ ! -L "$D/auditmind-current" ] || mal "quedó el enlace auditmind-current"
+  for s in web api ai; do
+    pid="$(cut -f3 "$T/pm2/auditmind-$s" 2>/dev/null)"
+    [[ $(readlink "/proc/${pid:-x}/cwd") == "$R"/apps/* ]] || mal "auditmind-$s no corre desde la carpeta de siempre"
+  done
+}
+recargar_metodo_anterior() {
+  correr recargar.sh api; termina 0; llamo "^recargado auditmind-api $R/ecosystem.config.cjs"
+  no_llamo "^recargado auditmind-web"; no_llamo "^recargado auditmind-ai"; produccion_en v0; guardo
+  correr recargar.sh; termina 1; dice "uso:"; correr recargar.sh otro; termina 1
+}
+recargar_version() {
+  desplegar; : >"$T/llamadas"
+  correr recargar.sh todo; termina 0; produccion_en v1; llamo "^recargado auditmind-web $D/auditmind-releases/"
+  [ "$(grep -c '^recargado' "$T/llamadas")" = 3 ] || mal "no recargó los tres servicios"
+  no_llamo "^recargado .* $R/ecosystem"
+  FALLA=responde-api MALA=v1 correr recargar.sh api; termina 1; dice "no respondió"
+}
+clave() { sed -n "s/^$1=//p" "$R/.env"; }
+rotada() { # la clave cambió, la anterior ya no vale y ninguna se mostró
+  local nueva
+  nueva="$(clave AI_SERVICE_INTERNAL_KEY)"
+  termina 0; dice "LISTO: clave rotada"; guardo
+  [[ $nueva =~ ^[0-9a-f]{48}$ ]] || mal "la clave del .env no cambió"
+  [ -z "$(clave AI_SERVICE_INTERNAL_KEY_PREVIOUS)" ] || mal "quedó la clave anterior en el .env"
+  ! grep -rqF "${nueva:-sin-clave}" "$T/salida" "$D/auditmind-shared" 2>/dev/null || mal "mostró la clave nueva"
+}
+rotar_metodo_anterior() { correr rotar-clave-interna.sh; rotada; llamo "^recargado auditmind-ai $R/ecosystem.config.cjs"; produccion_en v0; }
+rotar_version() {
+  desplegar; : >"$T/llamadas"; rm -f "$T/guardado"
+  correr rotar-clave-interna.sh; rotada; produccion_en v1; llamo "^recargado auditmind-api $D/auditmind-releases/"; no_llamo "^recargado .* $R/ecosystem"
+}
+rotar_que_falla() {
+  desplegar; : >"$T/llamadas"; rm -f "$T/guardado"
+  FALLA=responde-ai MALA=v1 correr rotar-clave-interna.sh
+  [ "$CODIGO" != 0 ] || mal "terminó bien"
+  dice "se restaura el .env"; produccion_en v1; no_guardo
+  [ "$(clave AI_SERVICE_INTERNAL_KEY)" = SECRETO-CLAVE-VIEJA ] || mal "no restauró el .env"
+}
+
 crear_falsos
 caso "primera vez, desde el método anterior" primera_vez
 caso "segundo despliegue, volver y avanzar de nuevo" ida_y_vuelta
@@ -462,6 +556,15 @@ caso "restos de un despliegue cortado de golpe" resto_de_otro
 caso "interrumpido mientras compila" interrumpido
 caso "interrumpido durante el cambio" senal_en_el_cambio
 caso "se corta la conexión" terminal_cerrada
+caso "al terminar pone al día los guiones de la carpeta de siempre" guiones_al_dia
+caso "si el despliegue falla no toca los guiones" guiones_sin_cambio
+caso "deploy.sh se niega mientras se despliega por versiones" deploy_viejo_bloqueado
+caso "deploy.sh forzado vuelve al método anterior" deploy_viejo_forzado
+caso "recargar con el método anterior" recargar_metodo_anterior
+caso "recargar una versión" recargar_version
+caso "rotar la clave con el método anterior" rotar_metodo_anterior
+caso "rotar la clave en una versión" rotar_version
+caso "rotar la clave: si falla, restaura" rotar_que_falla
 
 echo
 echo "$casos casos, $errores errores."

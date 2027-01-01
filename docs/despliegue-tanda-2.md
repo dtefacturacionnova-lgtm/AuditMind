@@ -1,5 +1,7 @@
 # Despliegue de la tanda 2 (operación, respaldo y seguridad del servidor)
 
+> Si ya se despliega **por versiones** (`despliegue-por-versiones.md`), no use `deploy.sh` ni `pm2 reload ecosystem.config.cjs`: esa guía manda.
+
 La rama `fix/tanda2` va encima de la tanda 1: desplegarla publica las dos. Por eso **los SQL de la tanda 1 siguen siendo obligatorios**
 (`docs/despliegue-tanda-1.md`). La tanda 2 no agrega SQL ni cambia el esquema.
 

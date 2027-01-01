@@ -7,16 +7,34 @@ set -euo pipefail
 # API (NestJS):   puerto 4003  — público vía nginx /api/
 # ai-service:     puerto 8003  — interno solo (127.0.0.1)
 #
+# MÉTODO ANTERIOR. Si ya se despliega por versiones (docs/despliegue-por-versiones.md) este guion se niega;
+# para volver a él a propósito: deploy.sh --forzar-metodo-anterior
+#
 # IMPORTANTE: correr como usuario 'deploy', nunca como root.
 # Si corres como root los archivos de build quedan con owner root
 # y el siguiente deploy falla con EACCES.
 
-REPO_DIR="/home/deploy/auditmind"
+RAIZ="${AUDITMIND_RAIZ:-/home/deploy}" # solo el ensayo la cambia
+REPO_DIR="$RAIZ/auditmind"
+ENLACE="$RAIZ/auditmind-current"       # existe mientras producción se despliega por versiones
 
 # Guardia: abortar si se corre como root
 if [ "$(id -u)" = "0" ]; then
   echo "ERROR: No corras este script como root." >&2
   echo "  Usa: su deploy -c 'cd $REPO_DIR && ./deploy/deploy.sh'" >&2
+  exit 1
+fi
+
+FORZADO=0
+case "${1:-}" in
+  "") ;;
+  --forzar-metodo-anterior) FORZADO=1 ;;
+  *) echo "Uso: deploy.sh [--forzar-metodo-anterior]" >&2; exit 1 ;;
+esac
+if [ -L "$ENLACE" ] && [ "$FORZADO" = 0 ]; then
+  echo "ERROR: producción se despliega por versiones; este guion la devolvería a la carpeta vieja." >&2
+  echo "  Use:  bash $ENLACE/deploy/desplegar.sh <commit>    (docs/despliegue-por-versiones.md)" >&2
+  echo "  Si de verdad quiere el método anterior: deploy.sh --forzar-metodo-anterior" >&2
   exit 1
 fi
 
@@ -30,6 +48,7 @@ if [ -f "$REPO_DIR/.env" ]; then
   source "$REPO_DIR/.env"
   set +o allexport
 fi
+unset AUDITMIND_BASE AUDITMIND_CANDIDATA # cambiarían desde dónde arranca PM2
 
 echo "==> [1/7] Pull latest code"
 git fetch origin main
@@ -97,7 +116,12 @@ else
 fi
 
 echo "==> [7/7] Reload PM2 processes"
-if pm2 list | grep -q "auditmind-web\|auditmind-api\|auditmind-ai"; then
+if [ -L "$ENLACE" ]; then
+  # Venimos del método por versiones: una recarga podría conservar la carpeta anterior, así que se borran y se crean.
+  for p in web api ai; do pm2 delete "auditmind-$p" || true; done
+  pm2 start "$REPO_DIR/ecosystem.config.cjs"
+  rm -f "$ENLACE"
+elif pm2 list | grep -q "auditmind-web\|auditmind-api\|auditmind-ai"; then
   pm2 reload "$REPO_DIR/ecosystem.config.cjs" --update-env
 else
   pm2 start "$REPO_DIR/ecosystem.config.cjs"

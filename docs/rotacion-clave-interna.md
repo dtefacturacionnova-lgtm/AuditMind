@@ -30,15 +30,15 @@ Rama `fix/seguridad-clave-interna-sello` · 2026-12-03. Cierra los hallazgos 1, 
 ## Despliegue (orden y comprobaciones)
 
 1. **Antes** (solo lectura): `ssh vps-muestreo 'sudo -u deploy bash -s' < deploy/verificar-clave-interna.sh`. Debe marcar OK en la sección 1 (la variable existe en el `.env` y en los procesos con el nombre exacto que lee el código); la sección 2 fallará hasta desplegar.
-2. Desplegar como siempre (`bash ./deploy/deploy.sh` como `deploy`). `pm2 reload ecosystem.config.cjs` recarga en el orden del archivo: **la API (que ya manda la clave en todo) antes que el servicio de IA (que ya la exige en todo)**, así no hay una ventana en la que una llamada sin clave llegue a una IA que la exige. El servicio de IA tarda en volver (hasta ~90 s) y, como siempre, no atiende durante ese tiempo.
+2. Desplegar (como `deploy`): por versiones (`despliegue-por-versiones.md`) o con `bash ./deploy/deploy.sh` si aún no se usa. Con `deploy.sh`, `pm2 reload` recarga en el orden del archivo: **la API (que ya manda la clave en todo) antes que el servicio de IA (que ya la exige en todo)**, así no hay una ventana en la que una llamada sin clave llegue a una IA que la exige. El servicio de IA tarda en volver (hasta ~90 s) y, como siempre, no atiende durante ese tiempo.
 3. **Después**: el mismo script. Debe terminar en `TODO EN ORDEN` (todas las rutas responden 401 sin clave, `/docs` 404, la clave del `.env` pasa).
 4. Probar en la aplicación una función de IA (chat de un agente, búsqueda RAG) para confirmar que la API sigue hablando con la IA.
 
-Si el servicio de IA no levanta (`pm2 logs auditmind-ai`): el mensaje dice que falta la clave. Poner `AI_SERVICE_INTERNAL_KEY` en el `.env` y `pm2 reload ecosystem.config.cjs --update-env` desde un shell con el `.env` cargado (`set -a; . .env; set +a`). **No** se necesita rotar la clave para este despliegue: la de producción ya no es la del repositorio (comprobado el 2026-12-03).
+Si el servicio de IA no levanta (`pm2 logs auditmind-ai`): el mensaje dice que falta la clave. Poner `AI_SERVICE_INTERNAL_KEY` en el `.env` y `bash /home/deploy/auditmind/deploy/recargar.sh todo` (carga el `.env` y recarga la versión en producción). **No** se necesita rotar la clave para este despliegue: la de producción ya no es la del repositorio (comprobado el 2026-12-03).
 
 ## Rotación sin corte (cuando se decida)
 
-Con el script (usuario `deploy`): `cd /home/deploy/auditmind && bash deploy/rotar-clave-interna.sh`. Lo que hace, con verificación en cada paso y restauración automática del `.env` si algo falla:
+Con el script (usuario `deploy`): `cd /home/deploy/auditmind && bash deploy/rotar-clave-interna.sh`. Sirve con los dos métodos de despliegue: pregunta a PM2 qué versión está en producción y recarga esa. Lo que hace, con verificación en cada paso y restauración automática del `.env` si algo falla:
 
 1. Genera la clave nueva y deja la vigente como anterior. **Recarga solo el servicio de IA**, que acepta las dos (la API sigue con la vieja y no se entera).
 2. **Recarga solo la API** con la clave nueva (verificada por huella, sin mostrarla).

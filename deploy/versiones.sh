@@ -206,12 +206,14 @@ activar() { # versión, parar|seguir
   comprobar_en "$carpeta"
 }
 
+# La salud de la API informa de la IA desde la tanda 2 (auth/health.util.ts). Se mira el CÓDIGO y no si hay comprobar.sh:
+# los guiones de la carpeta de siempre se actualizan en cada despliegue, pero lo compilado allí sigue siendo lo anterior.
+salud_informa_ia() { [ -f "$1/apps/api/src/auth/health.util.ts" ] && [ -f "$1/deploy/comprobar.sh" ]; } # carpeta
+
 comprobar_en() { # carpeta cuya comprobación se usa (cada versión sabe qué debe responder)
-  local guion="$1/deploy/comprobar.sh"
-  # Sin guion propio es la versión de antes de la tanda 2: su salud no informa de la IA y no debe darse por caída por eso.
   # Sin «return» suelto: dentro de un trap devolvería el código anterior al trap, no el de la comprobación.
-  if [ -f "$guion" ]; then
-    bash "$guion"
+  if salud_informa_ia "$1"; then
+    bash "$1/deploy/comprobar.sh"
   else
     SALUD_SIN_IA=1 bash "$AQUI/comprobar.sh"
   fi
@@ -223,7 +225,7 @@ ordenes_a_mano() { # versión a la que hay que regresar
   echo "    for p in web api ai; do pm2 delete auditmind-\$p; done"
   if [ "$1" = "$METODO_ANTERIOR" ]; then echo "    rm -f $ENLACE"; else echo "    ln -sfn $VERSIONES/$1 $ENLACE"; fi
   echo "    pm2 start $(ruta_de "$1")/ecosystem.config.cjs"
-  if [ -f "$(ruta_de "$1")/deploy/comprobar.sh" ]; then echo "    bash $(ruta_de "$1")/deploy/comprobar.sh"; else echo "    SALUD_SIN_IA=1 bash $AQUI/comprobar.sh"; fi
+  if salud_informa_ia "$(ruta_de "$1")"; then echo "    bash $(ruta_de "$1")/deploy/comprobar.sh"; else echo "    SALUD_SIN_IA=1 bash $AQUI/comprobar.sh"; fi
 }
 
 listar_versiones() { # las que pasaron la prueba, de la más nueva a la más vieja

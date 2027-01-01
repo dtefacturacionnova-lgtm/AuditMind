@@ -259,6 +259,13 @@ limpiar_viejas() {
   done
 }
 
+# La carpeta de siempre conserva los guiones de cuando dejó de usarse: un deploy.sh o una rotación de clave lanzados desde allí
+# no sabrían de las versiones. Se le pone solo deploy/ al día; el código y lo compilado allí no cambian (volver.sh los necesita).
+actualizar_guiones() {
+  git -C "$REPO" checkout --quiet "$COMMIT" -- deploy ||
+    aviso "no se actualizó $REPO/deploy: NO use los guiones de esa carpeta; use los de $ENLACE/deploy."
+}
+
 uso() { echo "Uso: desplegar.sh <commit> [--solo-revisar | --solo-candidata]" >&2; exit 1; }
 
 main() {
@@ -319,6 +326,7 @@ main() {
   cambiar
   borrar_candidata || aviso "no se pudo borrar la candidata; se intentará de nuevo al salir."
   guardar_pm2 || true
+  actualizar_guiones
   limpiar_viejas || aviso "no se pudieron borrar todas las versiones viejas."
   echo
   echo "Listo: producción corre $VERSION."

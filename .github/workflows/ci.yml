@@ -316,8 +316,8 @@ jobs:
 
       - name: Syntax and shellcheck
         run: |
-          for f in deploy/desplegar.sh deploy/volver.sh deploy/versiones.sh deploy/comprobar.sh deploy/pruebas/ensayo-despliegue.sh; do bash -n "$f"; done
-          shellcheck --external-sources --severity=warning deploy/desplegar.sh deploy/volver.sh deploy/versiones.sh deploy/comprobar.sh deploy/pruebas/ensayo-despliegue.sh
+          for f in deploy/desplegar.sh deploy/volver.sh deploy/versiones.sh deploy/comprobar.sh deploy/recargar.sh deploy/rotar-clave-interna.sh deploy/deploy.sh deploy/pruebas/ensayo-despliegue.sh; do bash -n "$f"; done
+          shellcheck --external-sources --severity=warning deploy/desplegar.sh deploy/volver.sh deploy/versiones.sh deploy/comprobar.sh deploy/recargar.sh deploy/rotar-clave-interna.sh deploy/deploy.sh deploy/pruebas/ensayo-despliegue.sh
 
       - name: Rehearse every failure
         run: bash deploy/pruebas/ensayo-despliegue.sh

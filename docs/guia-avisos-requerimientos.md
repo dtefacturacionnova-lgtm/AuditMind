@@ -154,7 +154,7 @@ Para **encender**:
 2. Recargar la API para que lea la variable:
 
 ```bash
-su deploy -c "pm2 reload auditmind-api --update-env"
+su - deploy -c "bash /home/deploy/auditmind/deploy/recargar.sh api"
 ```
 
 Para **apagar**: quitar la variable o ponerla en `false` y recargar igual. La variable viaja a la API por `ecosystem.config.cjs`; sin esa línea, el `.env` solo no basta.

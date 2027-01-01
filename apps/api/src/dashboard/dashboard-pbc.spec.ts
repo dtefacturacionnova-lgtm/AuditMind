@@ -18,6 +18,7 @@ function setup() {
     audit: { ...base.audit, count: async () => 0, findMany: async () => [] },
     finding: { count: async () => 0, findMany: async () => [] },
     aIInteraction: { count: async () => 0 },
+    auditPlan: { findFirst: async () => null },
     workingPaper: { findMany: async () => [] },
   };
   return { db, svc: new DashboardService(prisma) };

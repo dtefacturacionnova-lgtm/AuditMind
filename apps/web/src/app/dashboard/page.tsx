@@ -370,8 +370,8 @@ export default function DashboardPage() {
           />
           <KpiCard
             title="Cumplimiento del Plan"
-            value={kpis ? `${kpis.planComplianceRate}%` : '—'}
-            subtitle={`${kpis?.auditsCompleted ?? 0} completadas`}
+            value={!kpis ? '—' : kpis.planComplianceRate === null ? 'Sin plan' : `${kpis.planComplianceRate}%`}
+            subtitle={kpis?.planTotal ? `${kpis.planDone} de ${kpis.planTotal} del plan del año con informe firmado` : 'No hay un plan aprobado para este año'}
             icon={TrendingUp}
             variant="success"
             loading={kpisLoading}

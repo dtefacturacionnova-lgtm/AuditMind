@@ -26,8 +26,7 @@ export class DashboardService {
       openFindings,
       criticalFindings,
       overduePbc,
-      totalAudits,
-      closedThisYear,
+      plan,
       aiInteractions,
     ] = await Promise.all([
       this.prisma.audit.count({
@@ -53,16 +52,7 @@ export class DashboardService {
         },
       }),
       this.countOverduePbcItems(orgId, scope, now),
-      this.prisma.audit.count({
-        where: { ...scope, status: { not: AuditStatus.CANCELLED } },
-      }),
-      this.prisma.audit.count({
-        where: {
-          ...scope,
-          status: AuditStatus.CLOSED,
-          updatedAt: { gte: new Date(now.getFullYear(), 0, 1) },
-        },
-      }),
+      this.planCompliance(user, now.getFullYear()),
       this.prisma.aIInteraction.count({
         where: {
           organizationId: orgId,
@@ -71,19 +61,39 @@ export class DashboardService {
       }),
     ]);
 
-    const planComplianceRate = totalAudits > 0
-      ? Math.round((closedThisYear / totalAudits) * 100)
-      : 0;
-
     return {
       auditsInProgress,
       auditsCompleted: auditsClosed,
       openFindings,
       criticalFindings,
       overduePbcRequests: overduePbc,
-      planComplianceRate,
+      planComplianceRate: plan && plan.total > 0 ? Math.round((plan.done / plan.total) * 100) : null,
+      planDone: plan?.done ?? 0,
+      planTotal: plan?.total ?? 0,
       aiInteractionsThisMonth: aiInteractions,
     };
+  }
+
+  /**
+   * «Cumplimiento del Plan»: líneas del plan del año cuyo informe final ya está firmado, la misma regla del tablero del Comité.
+   * null si no hay un plan aprobado para el año.
+   */
+  private async planCompliance(user: AuthUser, year: number): Promise<{ done: number; total: number } | null> {
+    const plan = await this.prisma.auditPlan.findFirst({
+      where:  { organizationId: user.organizationId, year, status: { not: 'DRAFT' } },
+      select: { items: { select: { audit: { select: { id: true, isInvestigationMode: true, team: { select: { userId: true } } } } } } },
+    });
+    if (!plan) return null;
+    const items = plan.items.filter(i => !i.audit || canSeeAudit(i.audit, user));
+    const auditIds = items.flatMap(i => (i.audit ? [i.audit.id] : []));
+    const signed = auditIds.length
+      ? await this.prisma.workingPaper.findMany({
+        where:  { auditId: { in: auditIds }, isCompletionTrigger: true, status: { in: ['SIGNED_OFF', 'CLOSED', 'APPROVED', 'ARCHIVED'] } },
+        select: { auditId: true },
+      })
+      : [];
+    const done = new Set(signed.map(p => p.auditId));
+    return { done: items.filter(i => i.audit && done.has(i.audit.id)).length, total: items.length };
   }
 
   /**

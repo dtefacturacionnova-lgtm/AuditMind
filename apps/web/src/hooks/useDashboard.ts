@@ -8,7 +8,9 @@ export interface DashboardKpis {
   openFindings: number;
   criticalFindings: number;
   overduePbcRequests: number;
-  planComplianceRate: number;
+  planComplianceRate: number | null;
+  planDone: number;
+  planTotal: number;
   aiInteractionsThisMonth: number;
 }
 

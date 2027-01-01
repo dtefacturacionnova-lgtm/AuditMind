@@ -602,7 +602,7 @@ function HallazgosSyncBar({ paperId }: { paperId: string }) {
     <div className="pt-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-[11px] text-gray-400">
-          Crea o actualiza un Hallazgo (tabla del dashboard) por cada fila de esta tabla — distinto del seguimiento de informes anteriores, que no se cuenta aquí.
+          Crea el hallazgo en el módulo de Hallazgos o actualiza el que siga en borrador. El seguimiento de informes anteriores no se cuenta aquí.
         </p>
         <button
           type="button"
@@ -1492,7 +1492,7 @@ export function SmartPaperSections({
           }
 
           // PT-HALL S1: botón "Sincronizar con Hallazgos del Dashboard".
-          if (paperCode === 'PT-HALL' && section.sectionKey === 'S1') {
+          if ((paperCode === 'PT-HALL' || paperCode === 'PT-GOV-HAL') && section.sectionKey === 'S1') {
             return (
               <SectionErrorBoundary key="S1" label={section.label}>
                 <div>

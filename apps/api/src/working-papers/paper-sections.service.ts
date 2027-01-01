@@ -2505,8 +2505,9 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
   async propagateHallazgosToFindings(paperId: string, user: AuthUser) {
     const wp = await this.assertPaperAccess(paperId, user);
 
-    if (wp.paperCode !== 'PT-HALL') {
-      throw new BadRequestException('Solo el papel PT-HALL puede sincronizar hallazgos al dashboard');
+    const esGobierno = wp.paperCode === 'PT-GOV-HAL';
+    if (wp.paperCode !== 'PT-HALL' && !esGobierno) {
+      throw new BadRequestException('Solo los papeles de hallazgo (PT-HALL y PT-GOV-HAL) pueden sincronizar con el módulo de Hallazgos');
     }
 
     const norm = (v: unknown): string => (v == null ? '' : String(v)).trim();
@@ -2524,61 +2525,109 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const sections = await this.prisma.paperSection.findMany({ where: { paperId } });
     const byKey = new Map(sections.map(s => [s.sectionKey, s]));
 
-    const s1Rows = asRows(byKey.get('S1')?.value);
-    if (s1Rows.length === 0) {
-      return { created: 0, updated: 0, message: 'S1 (Identificación del Hallazgo) no tiene filas — nada que sincronizar.' };
-    }
+    const pendiente = (donde: string) => `(pendiente de documentar — ver ${donde})`;
+    const text = (k: string) => norm(byKey.get(k)?.value);
+    /** Un hallazgo leído del papel; `conEstado` indica que el papel dice en qué estado está. */
+    type PaperFinding = {
+      title: string; condition: string; criteria: string; cause: string; effect: string; recommendation: string;
+      severity: FindingSeverity; status: FindingStatus; isRecurring: boolean; conEstado: boolean;
+    };
+    const items: PaperFinding[] = [];
+    let filas = 1;
 
-    const condition      = norm(byKey.get('S2')?.value) || '(pendiente de documentar — ver S2 Condición)';
-    const criteria       = norm(byKey.get('S3')?.value) || '(pendiente de documentar — ver S3 Criterio)';
-    const cause          = norm(byKey.get('S4')?.value) || '(pendiente de documentar — ver S4 Causa)';
-    const recommendation = norm(byKey.get('S6')?.value) || '(pendiente de documentar — ver S6 Recomendación)';
-    const effectRows     = asRows(byKey.get('S5')?.value);
-    const effectKey      = effectRows.length > 0 ? findKey(effectRows[0], ['descripcion']) : undefined;
-    const effect = effectRows.length > 0
-      ? effectRows.map(r => norm(effectKey ? r[effectKey] : '')).filter(Boolean).join(' | ') || '(pendiente de documentar — ver S5 Efecto e Impacto)'
-      : '(pendiente de documentar — ver S5 Efecto e Impacto)';
-
-    const estadoRaw = norm(byKey.get('S8')?.value).toLowerCase();
-    let status: FindingStatus = FindingStatus.DRAFT;
-    let isRecurring = false;
-    if (estadoRaw.startsWith('cerrado'))   status = FindingStatus.CLOSED;
-    else if (estadoRaw.startsWith('vigente'))  status = FindingStatus.IN_PROGRESS;
-    else if (estadoRaw.startsWith('vencido'))  status = FindingStatus.OVERDUE;
-    else if (estadoRaw.startsWith('reabierto')) { status = FindingStatus.IN_PROGRESS; isRecurring = true; }
-    else if (estadoRaw.startsWith('diferido')) status = FindingStatus.ACCEPTED_RISK;
-
-    const SEVERITY_MAP: Record<string, FindingSeverity> = { alto: FindingSeverity.HIGH, medio: FindingSeverity.MEDIUM, bajo: FindingSeverity.LOW };
-
-    let created = 0, updated = 0;
-    for (const row of s1Rows) {
-      const idKey = findKey(row, ['id hallazgo', 'id']);
-      const areaKey = findKey(row, ['area']);
-      const riesgoKey = findKey(row, ['clasificacion de riesgo', 'riesgo']);
-      const idHallazgo = idKey ? norm(row[idKey]) : '';
-      const area = areaKey ? norm(row[areaKey]) : '';
-      const title = [idHallazgo, area].filter(Boolean).join(' — ') || wp.title;
-      const severityRaw = (riesgoKey ? norm(row[riesgoKey]) : '').toLowerCase();
-      const severity = SEVERITY_MAP[severityRaw] ?? FindingSeverity.MEDIUM;
-
-      const existing = await this.prisma.finding.findFirst({ where: { workingPaperId: paperId, auditId: wp.auditId, title } });
-      const data = {
-        title, condition, criteria, cause, effect, risk: effect, recommendation,
-        severity, status, isRecurring,
-        workingPaperId: paperId, auditId: wp.auditId, organizationId: user.organizationId,
+    if (esGobierno) {
+      // Hoja gubernamental: un hallazgo por papel, con cada elemento en su sección (NAIG).
+      if (!text('S2') && !text('S3')) {
+        return { created: 0, updated: 0, message: 'Documente al menos la condición (S2) o el criterio (S3) antes de sincronizar.' };
+      }
+      const GRAVEDAD: Record<string, FindingSeverity> = {
+        LEVE: FindingSeverity.LOW, MODERADO: FindingSeverity.MEDIUM, GRAVE: FindingSeverity.HIGH, MUY_GRAVE: FindingSeverity.CRITICAL,
       };
-      if (existing) {
-        await this.prisma.finding.update({ where: { id: existing.id }, data });
-        updated++;
-      } else {
-        await this.prisma.finding.create({ data: { ...data, qualityScore: 0, aiDraftUsed: false } });
-        created++;
+      items.push({
+        title:          text('S1').slice(0, 200) || wp.title,
+        condition:      text('S2') || pendiente('S2 Condición'),
+        criteria:       text('S3') || pendiente('S3 Criterio'),
+        cause:          text('S4') || pendiente('S4 Causa'),
+        effect:         text('S5') || pendiente('S5 Efecto'),
+        recommendation: text('S6') || pendiente('S6 Recomendación'),
+        severity:       GRAVEDAD[text('S7').toUpperCase()] ?? FindingSeverity.MEDIUM,
+        status:         FindingStatus.DRAFT,
+        isRecurring:    false,
+        conEstado:      false,
+      });
+    } else {
+      const s1Rows = asRows(byKey.get('S1')?.value);
+      if (s1Rows.length === 0) {
+        return { created: 0, updated: 0, message: 'S1 (Identificación del Hallazgo) no tiene filas — nada que sincronizar.' };
+      }
+      filas = s1Rows.length;
+
+      const effectRows = asRows(byKey.get('S5')?.value);
+      const effectKey  = effectRows.length > 0 ? findKey(effectRows[0], ['descripcion']) : undefined;
+      const effect     = effectRows.map(r => norm(effectKey ? r[effectKey] : '')).filter(Boolean).join(' | ') || pendiente('S5 Efecto e Impacto');
+
+      const estadoRaw = text('S8').toLowerCase();
+      let status: FindingStatus = FindingStatus.DRAFT;
+      let isRecurring = false;
+      if (estadoRaw.startsWith('cerrado'))   status = FindingStatus.CLOSED;
+      else if (estadoRaw.startsWith('vigente'))  status = FindingStatus.IN_PROGRESS;
+      else if (estadoRaw.startsWith('vencido'))  status = FindingStatus.OVERDUE;
+      else if (estadoRaw.startsWith('reabierto')) { status = FindingStatus.IN_PROGRESS; isRecurring = true; }
+      else if (estadoRaw.startsWith('diferido')) status = FindingStatus.ACCEPTED_RISK;
+
+      const SEVERITY_MAP: Record<string, FindingSeverity> = { alto: FindingSeverity.HIGH, medio: FindingSeverity.MEDIUM, bajo: FindingSeverity.LOW };
+
+      for (const row of s1Rows) {
+        const idKey = findKey(row, ['id hallazgo', 'id']);
+        const areaKey = findKey(row, ['area']);
+        const riesgoKey = findKey(row, ['clasificacion de riesgo', 'riesgo']);
+        const idHallazgo = idKey ? norm(row[idKey]) : '';
+        const area = areaKey ? norm(row[areaKey]) : '';
+        const severityRaw = (riesgoKey ? norm(row[riesgoKey]) : '').toLowerCase();
+        items.push({
+          title:          [idHallazgo, area].filter(Boolean).join(' — ') || wp.title,
+          condition:      text('S2') || pendiente('S2 Condición'),
+          criteria:       text('S3') || pendiente('S3 Criterio'),
+          cause:          text('S4') || pendiente('S4 Causa'),
+          effect,
+          recommendation: text('S6') || pendiente('S6 Recomendación'),
+          severity:       SEVERITY_MAP[severityRaw] ?? FindingSeverity.MEDIUM,
+          status, isRecurring, conEstado: estadoRaw !== '',
+        });
       }
     }
 
+    let created = 0, updated = 0, kept = 0;
+    for (const { conEstado, ...item } of items) {
+      const existing = await this.prisma.finding.findFirst({
+        where: { workingPaperId: paperId, auditId: wp.auditId, ...(esGobierno ? {} : { title: item.title }) },
+      });
+      const data = {
+        ...item, risk: item.effect,
+        workingPaperId: paperId, auditId: wp.auditId, organizationId: user.organizationId,
+      };
+      if (!existing) {
+        await this.prisma.finding.create({ data: { ...data, qualityScore: 0, aiDraftUsed: false } });
+        created++;
+      } else if (existing.status !== FindingStatus.DRAFT) {
+        kept++; // ya se revisó o está en seguimiento: desde entonces manda el módulo de Hallazgos
+      } else {
+        // Sin estado escrito en el papel, no se toca el que tiene en el módulo.
+        const { status, isRecurring, ...content } = data;
+        await this.prisma.finding.update({ where: { id: existing.id }, data: conEstado ? data : content });
+        updated++;
+      }
+    }
+
+    const avisos = [
+      kept ? `${kept} no se tocaron porque ya salieron de borrador: corríjalos en el módulo de Hallazgos.` : '',
+      filas > 1 ? `Este papel tiene un solo juego de condición, criterio, causa y recomendación: las ${filas} filas los comparten; use un papel por hallazgo si son distintos.` : '',
+      items.some(i => i.isRecurring) ? 'Marcado(s) como seguimiento de período anterior (Reabierto): no cuentan en el total principal.' : '',
+    ].filter(Boolean);
+
     return {
       created, updated,
-      message: `${created} hallazgo(s) nuevos y ${updated} actualizados sincronizados al contador del dashboard.${isRecurring ? ' Marcado(s) como seguimiento de período anterior (Reabierto) — no cuentan en el total principal.' : ''}`,
+      message: [`${created} hallazgo(s) nuevos y ${updated} actualizados en el módulo de Hallazgos.`, ...avisos].join(' '),
     };
   }
 

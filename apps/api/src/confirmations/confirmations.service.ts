@@ -172,11 +172,13 @@ export class ConfirmationsService {
     id: string,
     organizationId: string,
     data: { responseContent: string; responseAmount?: number | null; at?: Date },
+    /** Estados desde los que se acepta. La firma por enlace solo desde SENT; el registro manual admite respuestas tardías. */
+    from: ConfirmationStatus[] = [ConfirmationStatus.SENT],
   ) {
     const conf = await tx.externalConfirmation.findFirst({ where: { id, audit: { organizationId } } });
     if (!conf) throw new NotFoundException('Confirmación no encontrada');
-    if (conf.status !== ConfirmationStatus.SENT) {
-      throw new ForbiddenException('Solo se puede registrar respuesta en estado SENT');
+    if (!from.includes(conf.status)) {
+      throw new ForbiddenException('No se puede registrar una respuesta en el estado actual de la confirmación');
     }
 
     // Calcular diferencia si se proporciona responseAmount
@@ -187,7 +189,7 @@ export class ConfirmationsService {
 
     // Condicional: solo una respuesta gana (registro manual y firma por enlace al mismo tiempo).
     const res = await tx.externalConfirmation.updateMany({
-      where: { id, status: ConfirmationStatus.SENT },
+      where: { id, status: { in: from } },
       data: {
         status:             ConfirmationStatus.RECEIVED,
         responseContent:    data.responseContent,
@@ -203,12 +205,14 @@ export class ConfirmationsService {
   /** Registro MANUAL de la respuesta (llegó por otro medio). Cierra la solicitud por enlace vigente. */
   async receiveResponse(id: string, dto: ReceiveResponseDto, user: AuthUser) {
     const conf = await this.getConfirmationOrThrow(id, user);
-    if (conf.status !== ConfirmationStatus.SENT) {
-      throw new ForbiddenException('Solo se puede registrar respuesta en estado SENT');
+    // La respuesta puede llegar después de marcar «sin respuesta» o de aplicar el procedimiento alternativo: se registra igual.
+    const from: ConfirmationStatus[] = [ConfirmationStatus.SENT, ConfirmationStatus.NO_RESPONSE, ConfirmationStatus.ALT_PROCEDURE];
+    if (!from.includes(conf.status)) {
+      throw new ForbiddenException('Solo se puede registrar la respuesta de una confirmación ya enviada');
     }
     return this.prisma.$transaction(async (tx) => {
       await this.revokeSignatures(tx, id, user, 'La respuesta se registró de forma manual');
-      return this.applyResponse(tx, id, user.organizationId, { responseContent: dto.responseContent, responseAmount: dto.responseAmount });
+      return this.applyResponse(tx, id, user.organizationId, { responseContent: dto.responseContent, responseAmount: dto.responseAmount }, from);
     }, TX_OPTIONS);
   }
 

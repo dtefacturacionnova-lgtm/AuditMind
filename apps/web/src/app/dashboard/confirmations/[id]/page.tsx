@@ -265,12 +265,14 @@ export default function ConfirmationDetailPage() {
                       <p className="text-xs text-gray-600">{conf.differenceExplanation}</p>
                     </div>
                   )}
-                  {conf.alternativeProcedure && (
-                    <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
-                      <p className="text-xs font-medium text-gray-700 mb-1">Procedimiento alternativo aplicado:</p>
-                      <p className="text-xs text-gray-600">{conf.alternativeProcedure}</p>
-                    </div>
-                  )}
+                </div>
+              )}
+
+              {/* Procedimiento alternativo: se ve aunque no haya habido respuesta */}
+              {conf.alternativeProcedure && (
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Procedimiento alternativo aplicado</p>
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{conf.alternativeProcedure}</p>
                 </div>
               )}
 
@@ -301,12 +303,12 @@ export default function ConfirmationDetailPage() {
                 </div>
               )}
 
-              {/* ── Action: Receive response ── */}
-              {conf.status === 'SENT' && (
+              {/* ── Action: Receive response (incluye las que llegan tarde) ── */}
+              {(conf.status === 'SENT' || conf.status === 'NO_RESPONSE' || conf.status === 'ALT_PROCEDURE') && (
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
                   <p className="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
                     <Mail className="w-4 h-4 text-amber-600" />
-                    Registrar respuesta recibida
+                    {conf.status === 'SENT' ? 'Registrar respuesta recibida' : 'Registrar una respuesta que llegó tarde'}
                   </p>
                   <p className="text-xs text-gray-400 -mt-1 mb-3">
                     Para respuestas que llegaron por otro medio. Si hay una solicitud de firma por enlace vigente, se cancela al registrar la respuesta a mano
@@ -327,9 +329,9 @@ export default function ConfirmationDetailPage() {
                         Monto confirmado (USD) <span className="text-gray-400">(opcional)</span>
                       </label>
                       <input
-                        type="number" value={responseAmount}
+                        type="number" step="0.01" value={responseAmount}
                         onChange={e => setRespAmount(e.target.value)}
-                        placeholder={conf.amount ? String(conf.amount) : 'ej. 1500000'}
+                        placeholder={conf.amount ? String(conf.amount) : 'ej. 15000.00'}
                         className={inputCls}
                       />
                     </div>
@@ -339,10 +341,12 @@ export default function ConfirmationDetailPage() {
                         <Mail className="w-3.5 h-3.5" />
                         {receiveResp.isPending ? 'Guardando...' : 'Registrar respuesta'}
                       </button>
-                      <button type="button" onClick={handleNoResponse} disabled={noResponse.isPending}
-                        className="px-4 py-2 border border-red-200 text-red-600 text-xs font-semibold rounded-lg hover:bg-red-50 disabled:opacity-60">
-                        Sin respuesta
-                      </button>
+                      {conf.status === 'SENT' && (
+                        <button type="button" onClick={handleNoResponse} disabled={noResponse.isPending}
+                          className="px-4 py-2 border border-red-200 text-red-600 text-xs font-semibold rounded-lg hover:bg-red-50 disabled:opacity-60">
+                          Sin respuesta
+                        </button>
+                      )}
                     </div>
                   </form>
                 </div>

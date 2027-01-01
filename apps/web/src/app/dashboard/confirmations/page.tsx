@@ -90,7 +90,7 @@ function CreateConfirmationModal({ open, onClose, fixedAuditId }: {
               placeholder="ej. confirmaciones@banco.com.sv" className={cls} />
           )}
           {field('Monto a confirmar (USD)',
-            <input type="number" value={form.amount ?? ''}
+            <input type="number" step="0.01" value={form.amount ?? ''}
               onChange={e => setForm(p => ({ ...p, amount: e.target.value ? +e.target.value : undefined }))}
               placeholder="ej. 15000.00" className={cls} />
           )}

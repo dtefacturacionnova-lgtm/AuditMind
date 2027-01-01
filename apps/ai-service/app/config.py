@@ -37,9 +37,13 @@ class Settings(BaseSettings):
     # Anthropic (Claude) directo — último recurso de la cadena (OpenRouter → Gemini → Claude).
     # Si está vacío se salta; una clave inválida solo agrega un intento fallido al final.
     ANTHROPIC_API_KEY: str = ""
-    ANTHROPIC_DEFAULT_MODEL: str = "claude-sonnet-4-5"
-    ANTHROPIC_OPUS_MODEL: str = "claude-opus-4-5"
-    ANTHROPIC_HAIKU_MODEL: str = "claude-haiku-4-5"
+    ANTHROPIC_DEFAULT_MODEL: str = "claude-sonnet-5-6"
+    # Opus 5.5 y no 5.6: el 5.6 exige 30 días de retención de datos y falla en cuentas con cero retención.
+    ANTHROPIC_OPUS_MODEL: str = "claude-opus-5-5"
+    ANTHROPIC_HAIKU_MODEL: str = "claude-haiku-5-5"
+
+    # Gemini para texto (segundo de la cadena). gemini-2.5-flash fue retirado el 2026-12-01.
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # Supabase / PostgreSQL
     DATABASE_URL: str

@@ -3,7 +3,7 @@ LLM Router — tres proveedores en cascada: OpenRouter (primario) → Gemini →
 
 Cadena de respaldo (2026-11-21):
   1. OPENROUTER → Claude por saldo de OpenRouter (Haiku / Sonnet / Opus según la complejidad)
-  2. GEMINI     → gemini-2.5-flash (capa gratuita de AI Studio; se agota con 429 bajo carga)
+  2. GEMINI     → settings.GEMINI_MODEL (capa gratuita de AI Studio; se agota con 429 bajo carga)
   3. CLAUDE     → API directa de Anthropic (último recurso)
 
 Un proveedor sin clave configurada se salta (no cuenta como intento). Si TODOS fallan se lanza
@@ -67,12 +67,9 @@ TASK_COMPLEXITY_MAP: dict[str, TaskComplexity] = {
 
 # ─── Model maps ───────────────────────────────────────────────────────────────
 
-# Gemini models — gemini-2.5-flash available on free tier (AI Studio key)
-GEMINI_MODEL_MAP: dict[TaskComplexity, str] = {
-    TaskComplexity.SIMPLE:   "models/gemini-2.5-flash",
-    TaskComplexity.STANDARD: "models/gemini-2.5-flash",
-    TaskComplexity.COMPLEX:  "models/gemini-2.5-flash",  # 2.5-pro needs billing
-}
+# Un solo modelo de Gemini para las tres complejidades; se cambia con GEMINI_MODEL.
+_GEMINI_ID = f"models/{settings.GEMINI_MODEL.removeprefix('models/')}"
+GEMINI_MODEL_MAP: dict[TaskComplexity, str] = {complexity: _GEMINI_ID for complexity in TaskComplexity}
 
 # Claude models — requires Anthropic API credits
 CLAUDE_MODEL_MAP: dict[TaskComplexity, str] = {
@@ -145,7 +142,6 @@ async def _chat_gemini(
             system_instruction=system_prompt,
             max_output_tokens=max_tokens,
             temperature=0.7,
-            thinking_config=genai_types.ThinkingConfig(thinking_budget=0),
         ),
     )
 
@@ -161,6 +157,28 @@ async def _chat_gemini(
     }
 
 
+# Los modelos con respaldo del lado de Anthropic: si declinan, la misma llamada la atiende otro modelo.
+_CLAUDE_WITH_FALLBACK = {"claude-sonnet-5-6", "claude-opus-5-6", "claude-opus-5-5"}
+
+
+def _claude_options(model: str) -> dict:
+    """Parámetros propios de los modelos actuales. Razonan antes de responder y eso cuenta contra `max_tokens`: «low» lo
+    reduce. Van por `extra_body` para no depender de la versión del SDK instalada."""
+    options: dict = {"extra_body": {"output_config": {"effort": "low"}}}
+    if model in _CLAUDE_WITH_FALLBACK:
+        options["extra_body"]["fallbacks"] = "default"
+        options["extra_headers"] = {"anthropic-beta": "server-side-fallback-2026-07-01"}
+    return options
+
+
+def _claude_text(response) -> str:
+    """Solo cuentan los bloques de texto: antes pueden venir bloques de razonamiento."""
+    text = "".join(block.text for block in response.content if block.type == "text")
+    if response.stop_reason == "refusal" or not text:
+        raise RuntimeError(f"Claude no devolvió texto (stop_reason={response.stop_reason})")
+    return text
+
+
 async def _chat_claude(
     model: str,
     system_prompt: str,
@@ -172,9 +190,10 @@ async def _chat_claude(
         max_tokens=max_tokens,
         system=system_prompt,
         messages=messages,
+        **_claude_options(model),
     )
     return {
-        "content":       response.content[0].text,
+        "content":       _claude_text(response),
         "model":         model,
         "input_tokens":  response.usage.input_tokens,
         "output_tokens": response.usage.output_tokens,
@@ -425,7 +444,6 @@ async def _structured_gemini(
             temperature=temperature,
             response_mime_type="application/json",
             response_schema=response_schema,
-            thinking_config=genai_types.ThinkingConfig(thinking_budget=0),
         ),
     )
     text = _extract_gemini_text(response)
@@ -460,12 +478,12 @@ async def _structured_claude(
     response = await _anthropic.messages.create(
         model=model,
         max_tokens=max_tokens,
-        temperature=temperature,
         system=instruction,
         messages=[{"role": "user", "content": claude_content}],
+        **_claude_options(model),
     )
     return {
-        "parsed": parse_json_response(response.content[0].text, {}),
+        "parsed": parse_json_response(_claude_text(response), {}),
         "model": model,
         "input_tokens": response.usage.input_tokens,
         "output_tokens": response.usage.output_tokens,

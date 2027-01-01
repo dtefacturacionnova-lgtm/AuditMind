@@ -35,7 +35,9 @@ type ConfigReader = Pick<ConfigService, 'get'>;
 const OPENROUTER_DEFAULT_URL = 'https://openrouter.ai/api/v1';
 // Elegido por benchmark real el 2026-11-21 (ver los comentarios de OPENROUTER_MODEL_* en apps/ai-service/app/config.py): el más barato que respondió bien en todo.
 const OPENROUTER_DEFAULT_MODEL = 'openai/gpt-6-luna';
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+// gemini-2.5-flash fue retirado el 2026-12-01. Se cambia con GEMINI_MODEL, igual que en el servicio de IA.
+const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const geminiUrl = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 const JSON_ONLY = 'Responde ÚNICAMENTE con JSON válido, sin texto adicional ni bloques markdown.';
 
 const logger = new Logger('LlmClient');
@@ -99,7 +101,8 @@ async function viaOpenRouter(config: ConfigReader, req: LlmRequest): Promise<str
 
 async function viaGemini(config: ConfigReader, req: LlmRequest): Promise<string> {
   const apiKey = readKey(config, 'GEMINI_API_KEY');
-  const res = await fetch(GEMINI_URL, {
+  const model = (readKey(config, 'GEMINI_MODEL') || GEMINI_DEFAULT_MODEL).replace(/^models\//, '');
+  const res = await fetch(geminiUrl(model), {
     method: 'POST',
     // La clave va en cabecera, no en la URL: así no aparece en registros ni en mensajes de error.
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },

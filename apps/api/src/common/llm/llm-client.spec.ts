@@ -124,7 +124,7 @@ describe('generateText — Gemini de respaldo', () => {
     expect(out).toBe('Hola desde Gemini');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const c = llamada(0);
-    expect(c.url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+    expect(c.url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
     expect(c.url).not.toContain(CLAVE_GEM);
     expect(c.headers['x-goog-api-key']).toBe(CLAVE_GEM);
     expect(c.body.systemInstruction).toEqual({ parts: [{ text: 'SISTEMA' }] });

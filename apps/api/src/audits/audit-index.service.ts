@@ -293,6 +293,7 @@ const INDEX_GOVERNMENTAL: PaperDef[] = [
     type:     WorkingPaperType.CLOSURE_CONCLUSION,
     wpKind:   WpKind.MASTER,
     paperCode: 'PT-MEMO',
+    isCompletionTrigger: true,
   },
   // ─── Sección SEG — Seguimiento ────────────────────────────────────────────────
   {
@@ -548,6 +549,7 @@ const INDEX_IT_SECURITY: PaperDef[] = [
     type:     WorkingPaperType.CLOSURE_CONCLUSION,
     wpKind:   WpKind.MASTER,
     paperCode: 'PT-MEMO',
+    isCompletionTrigger: true,
   },
 ];
 
@@ -641,6 +643,7 @@ const INDEX_BCP_CONTINUITY: PaperDef[] = [
     type:     WorkingPaperType.CLOSURE_CONCLUSION,
     wpKind:   WpKind.MASTER,
     paperCode: 'PT-MEMO',
+    isCompletionTrigger: true,
   },
 ];
 
@@ -732,6 +735,7 @@ const INDEX_IT_SYSTEMS: PaperDef[] = [
     type:     WorkingPaperType.CLOSURE_CONCLUSION,
     wpKind:   WpKind.MASTER,
     paperCode: 'PT-MEMO',
+    isCompletionTrigger: true,
   },
 ];
 
@@ -832,6 +836,7 @@ const INDEX_AML: PaperDef[] = [
     type:     WorkingPaperType.CLOSURE_CONCLUSION,
     wpKind:   WpKind.MASTER,
     paperCode: 'PT-MEMO',
+    isCompletionTrigger: true,
   },
 ];
 

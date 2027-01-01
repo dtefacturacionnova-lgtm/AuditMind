@@ -809,7 +809,7 @@ export class AuditTemplatesService {
             paperCode: 'PT-FIN-DICT' },
           { code: 'E-02', indexSection: 'E',
             title:  'Informe Final con Firma Digital del Socio / CP',
-            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD },
+            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, isCompletionTrigger: true },
         ],
         // ─── Grafo NIA/ISA ───────────────────────────────────────────────────
         links: [
@@ -991,7 +991,7 @@ export class AuditTemplatesService {
             paperCode: 'PT-MEMO' },
           { code: 'INF-02', indexSection: 'INF',
             title:  'Informe Final — Papel Membretado con Firma del Jefe UAI',
-            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD },
+            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, isCompletionTrigger: true },
           // ── SEG — Seguimiento ───────────────────────────────────────────
           { code: 'SEG-01', indexSection: 'SEG',
             title:  'Plan de Implementación de Recomendaciones (NAIG Art. 61-62)',
@@ -1157,7 +1157,7 @@ export class AuditTemplatesService {
             paperCode: 'PT-MEMO' },
           { code: 'E-02', indexSection: 'E',
             title:  'Informe Forense Final — Versión Ejecutiva con Cadena de Custodia',
-            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD },
+            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, isCompletionTrigger: true },
           { code: 'E-03', indexSection: 'E',
             title:  'Anexos Técnicos al Informe — Evidencia Digital y CAATs',
             type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD },
@@ -1324,7 +1324,7 @@ export class AuditTemplatesService {
           { code: 'D-04', indexSection: 'D',
             title:    'Informe de Auditoría de Seguridad de la Información con Mapa de Riesgo',
             type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-MEMO' },
+            paperCode: 'PT-MEMO', isCompletionTrigger: true },
         ],
         // ─── Grafo IT Security (ISO 27001 + NRP-23/32 + D.L. 143) ────────────
         links: [
@@ -1493,7 +1493,7 @@ export class AuditTemplatesService {
           { code: 'D-04', indexSection: 'D',
             title:    'Informe ALD — Formato CVPCPA Guía V3 (Resolución 129/2022)',
             type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-MEMO' },
+            paperCode: 'PT-MEMO', isCompletionTrigger: true },
           { code: 'D-05', indexSection: 'D',
             title:  'Resumen de Incumplimientos, Observaciones y Plan de Subsanación',
             type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER },
@@ -1873,7 +1873,7 @@ export class AuditTemplatesService {
           { code: 'D-07', indexSection: 'D',
             title:    'Dictamen Fiscal — Modelo Oficial NACOT Anexo 1 (3 Tipos de Opinión) — SDF 31 de Mayo',
             type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-FISC-DICT' },
+            paperCode: 'PT-FISC-DICT', isCompletionTrigger: true },
           { code: 'D-08', indexSection: 'D',
             title:  'Plan de Subsanación de Incumplimientos Identificados',
             type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD },

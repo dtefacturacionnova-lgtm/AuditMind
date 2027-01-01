@@ -14,6 +14,7 @@ import pandas as pd
 
 from app.services.caats.name_patterns import is_generic_vendor_name
 from app.services.caats.parsing import DataQuality, format_date, identity_key, parse_closing_date
+from .ordering import as_records, shown
 
 
 @dataclass
@@ -82,7 +83,7 @@ def analyze_vendor_master(
                 record_count=len(offenders),
                 description=f"{len(offenders)} NIT/RUC compartido(s) por más de un proveedor registrado con nombre o ID distinto. "
                             f"Posible proveedor duplicado para fraccionar compras o encubrir la identidad real del beneficiario.",
-                sample_records=offenders[:10],
+                sample_records=offenders[:shown()],
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -106,7 +107,7 @@ def analyze_vendor_master(
                 record_count=len(offenders),
                 description=f"{len(offenders)} cuenta(s) bancaria(s) compartida(s) por más de un proveedor — "
                             f"señal fuerte de que un mismo beneficiario controla proveedores registrados como independientes.",
-                sample_records=offenders[:10],
+                sample_records=offenders[:shown()],
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -130,7 +131,7 @@ def analyze_vendor_master(
                 record_count=len(offenders),
                 description=f"{len(offenders)} dirección(es) compartida(s) por más de un proveedor. "
                             f"Revisar si son entidades genuinamente distintas o el mismo domicilio bajo nombres diferentes.",
-                sample_records=offenders[:10],
+                sample_records=offenders[:shown()],
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -153,8 +154,7 @@ def analyze_vendor_master(
                     record_count=len(reactivated),
                     description=f"{len(reactivated)} proveedor(es) marcado(s) como inactivo/suspendido con actividad en los "
                                 f"{inactivity_window_days} días anteriores al cierre ({format_date(closing_ts)}) o después — verificar autorización de reactivación.",
-                    sample_records=reactivated[[vendor_id_field, vendor_name_field, status_field, last_activity_field]]
-                        .head(10).to_dict("records"),
+                    sample_records=as_records(reactivated[[vendor_id_field, vendor_name_field, status_field, last_activity_field]].head(shown())),
                 ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ def analyze_vendor_master(
             record_count=len(weak_identity),
             description=f"{len(weak_identity)} proveedor(es) con nombre genérico/sospechoso o sin NIT ni dirección registrada — "
                         f"no hay forma de verificar la existencia legal del proveedor con los datos del maestro.",
-            sample_records=weak_identity[cols].head(10).to_dict("records"),
+            sample_records=as_records(weak_identity[cols].head(shown())),
         ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

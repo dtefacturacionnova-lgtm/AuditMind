@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from app.services.caats.parsing import UNREADABLE, DataQuality, parse_closing_date, parse_hour
-from .ordering import largest
+from .ordering import as_records, largest
 
 
 @dataclass
@@ -89,7 +89,7 @@ def analyze_gl(
             record_count=len(round_entries),
             description=f"{len(round_entries)} asientos con montos redondos (≥${round_threshold:,.0f}), "
                         f"representan el {pct:.1f}% del total. Posible fragmentación o estimación manual.",
-            sample_records=largest(round_entries).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
+            sample_records=as_records(largest(round_entries).drop(columns=["_amount", "_date"], errors="ignore")),
         ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ def analyze_gl(
                 description=f"{len(eop_entries)} asientos en los últimos {end_of_period_days} días antes del cierre del período "
                             f"({closing_ts.date().isoformat()}): {eop_pct_count:.1f}% del total, ${eop_amount:,.0f}. "
                             f"Revisar si corresponden a ajustes de cierre válidos.",
-                sample_records=largest(eop_entries).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(eop_entries).drop(columns=["_amount", "_date"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ def analyze_gl(
                     record_count=len(dups),
                     description=f"{len(dups)} asientos repiten {', '.join(compared[:-1])} y {compared[-1]}. "
                                 f"Posible doble registro: confirme con el comprobante de cada uno.",
-                    sample_records=largest(dups).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
+                    sample_records=as_records(largest(dups).drop(columns=["_amount", "_date"], errors="ignore")),
                 ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -170,7 +170,7 @@ def analyze_gl(
                 record_count=len(weekend_entries),
                 description=f"{len(weekend_entries)} asientos registrados en fines de semana. "
                             f"Requieren justificación de negocio.",
-                sample_records=largest(weekend_entries).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(weekend_entries).drop(columns=["_amount", "_date"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -206,7 +206,7 @@ def analyze_gl(
                 description=f"{len(off_hours_entries)} asientos registrados fuera del horario laboral habitual "
                             f"({business_hours_start:02d}:00–{business_hours_end:02d}:00), {pct:.1f}% del total. "
                             f"Requieren justificación de negocio — indicio típico de registro manual evitando supervisión.",
-                sample_records=largest(off_hours_entries).drop(columns=["_amount", "_date", "_hour"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(off_hours_entries).drop(columns=["_amount", "_date", "_hour"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────

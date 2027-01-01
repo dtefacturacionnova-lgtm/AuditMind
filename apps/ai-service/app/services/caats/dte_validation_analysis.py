@@ -37,6 +37,7 @@ from jsonschema.exceptions import ValidationError
 
 from app.services.caats.dte_mh import clasificar_estado, dte_monto, monto_diferente
 from app.services.caats.dte_signature import signed_content_differences
+from .ordering import shown as case_limit
 from app.services.caats.dte_versions import (
     ENVELOPE_KEYS, detect_dte_version, extract_firma, extract_respuesta, extract_sello, is_confirmed_v1, v1_structure_problems,
 )
@@ -348,7 +349,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(structural_errors)} documento(s) no cumplen la estructura del esquema técnico oficial "
                         f"de Hacienda para su tipo de DTE (en los de formato V1, los bloques esenciales del documento) — "
                         f"posible documento corrupto, editado manualmente, o generado por un sistema no homologado.",
-            sample_records=structural_errors[:10],
+            sample_records=structural_errors[:case_limit()],
         ))
 
     v1_late = [d for d in v1_docs if _is_date(d["fecha_emision"]) and d["fecha_emision"] >= V2_MANDATORY_SINCE]
@@ -363,7 +364,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(v1_late)} documento(s) en formato V1 con fecha de emisión desde el {V2_MANDATORY_SINCE}, cuando la "
                         f"V2.0 ya era obligatoria según el calendario que usa este validador. Revise con el emisor por qué no usó "
                         f"la V2.0 y confirme con Hacienda si existe una prórroga que le aplique.",
-            sample_records=v1_late[:10],
+            sample_records=v1_late[:case_limit()],
         ))
 
     if v1_earlier:
@@ -377,7 +378,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
                         f"V2.0 y, como no se tienen los esquemas oficiales V1, su estructura se verificó solo en lo esencial. El "
                         f"sello, la firma, los duplicados y los correlativos sí se revisaron. No es evidencia de un problema, es "
                         f"una limitación de cobertura del validador.{undated_note}",
-            sample_records=v1_earlier[:10],
+            sample_records=v1_earlier[:case_limit()],
         ))
 
     if unsupported:
@@ -388,7 +389,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(unsupported)} documento(s) con un tipo de DTE no cubierto por los esquemas cargados "
                         f"en este motor — no se pudo validar su estructura (no es evidencia de un problema, es una "
                         f"limitación de cobertura del validador).",
-            sample_records=unsupported[:10],
+            sample_records=unsupported[:case_limit()],
         ))
 
     if missing_sello:
@@ -399,7 +400,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(missing_sello)} documento(s) sin Sello de Recepción de Hacienda — el documento no "
                         f"tiene evidencia de haber sido recibido/validado por el Ministerio de Hacienda y no debería "
                         f"soportar un registro contable como transacción válida.",
-            sample_records=missing_sello[:10],
+            sample_records=missing_sello[:case_limit()],
         ))
 
     if rejected:
@@ -410,7 +411,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(rejected)} documento(s) con estado de Hacienda distinto de PROCESADO (rechazado, "
                         f"invalidado, en contingencia, u observado) — verificar que no estén contabilizados como "
                         f"transacciones válidas.",
-            sample_records=rejected[:10],
+            sample_records=rejected[:case_limit()],
         ))
 
     if signature_issues:
@@ -420,7 +421,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(signature_issues),
             description=f"{len(signature_issues)} documento(s) con problemas de firma electrónica — ausente, "
                         f"malformada, o cuyo contenido firmado no coincide con el documento recibido.",
-            sample_records=signature_issues[:10],
+            sample_records=signature_issues[:case_limit()],
         ))
 
     duplicates = [{"codigoGeneracion": k, "documentos": ", ".join(d["documento"] for d in v)}
@@ -432,7 +433,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(duplicates),
             description=f"{len(duplicates)} código(s) de generación (UUID único por documento) repetido(s) en más "
                         f"de un DTE del lote — posible doble registro contable del mismo documento.",
-            sample_records=duplicates[:10],
+            sample_records=duplicates[:case_limit()],
         ))
 
     # El mismo código repetido ya salió arriba: aquí solo el mismo número en documentos DISTINTOS
@@ -445,7 +446,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(repeated_control),
             description=f"{len(repeated_control)} número(s) de control usados por más de un documento del mismo emisor. "
                         f"El número debe ser único: confirme cuál es el válido.",
-            sample_records=repeated_control[:10],
+            sample_records=repeated_control[:case_limit()],
         ))
 
     gap_groups = []
@@ -475,7 +476,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
                         f"emisor/tipo/establecimiento — documentos pre-numerados ausentes del lote. Es indicio solo "
                         f"en documentos emitidos por el auditado (ingreso no registrado o anulado sin nota de invalidación); en compras "
                         f"los saltos son normales.",
-            sample_records=gap_groups[:10],
+            sample_records=gap_groups[:case_limit()],
         ))
 
     if ambiente_pruebas:
@@ -485,7 +486,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(ambiente_pruebas),
             description=f"{len(ambiente_pruebas)} documento(s) generado(s) en ambiente de Pruebas (00) mezclado(s) "
                         f"con el lote — no deberían formar parte de transacciones reales de producción.",
-            sample_records=ambiente_pruebas[:10],
+            sample_records=ambiente_pruebas[:case_limit()],
         ))
 
     if mh_no_encontrado:
@@ -496,7 +497,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(mh_no_encontrado)} documento(s) que Hacienda NO tiene registrados con ese código de generación y fecha de "
                         f"emisión — posible documento no emitido, falso o con datos alterados. Antes de concluir, confirmar que la "
                         f"fecha de emisión y el ambiente del archivo sean los correctos.",
-            sample_records=mh_no_encontrado[:10],
+            sample_records=mh_no_encontrado[:case_limit()],
         ))
 
     if mh_adverso:
@@ -506,7 +507,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(mh_adverso),
             description=f"{len(mh_adverso)} documento(s) que Hacienda tiene hoy como invalidados, anulados, rechazados u otro estado distinto "
                         f"de procesado — aunque el archivo muestre otro estado. No deberían soportar un registro contable.",
-            sample_records=mh_adverso[:10],
+            sample_records=mh_adverso[:case_limit()],
         ))
 
     if mh_monto:
@@ -516,7 +517,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(mh_monto),
             description=f"{len(mh_monto)} documento(s) cuyo monto en el archivo difiere del que Hacienda tiene registrado — posible alteración "
                         f"del documento después de su emisión.",
-            sample_records=mh_monto[:10],
+            sample_records=mh_monto[:case_limit()],
         ))
 
     if mh_sello:
@@ -526,7 +527,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(mh_sello),
             description=f"{len(mh_sello)} documento(s) cuyo sello de recepción en el archivo no es el que Hacienda registró — el sello no "
                         f"corresponde a este documento.",
-            sample_records=mh_sello[:10],
+            sample_records=mh_sello[:case_limit()],
         ))
 
     if mh_inconsistente:
@@ -535,7 +536,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             risk_level="MEDIUM",
             record_count=len(mh_inconsistente),
             description=f"{len(mh_inconsistente)} documento(s) en los que Hacienda reporta inconsistencias en los datos del documento.",
-            sample_records=mh_inconsistente[:10],
+            sample_records=mh_inconsistente[:case_limit()],
         ))
 
     if mh_sin_consulta:
@@ -545,7 +546,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             record_count=len(mh_sin_consulta),
             description=f"{len(mh_sin_consulta)} documento(s) que no se pudieron confirmar con Hacienda (sin código de generación, error de "
                         f"conexión o respuesta vacía). No es evidencia de un problema: el documento quedó sin confirmar y conviene repetir la consulta.",
-            sample_records=mh_sin_consulta[:10],
+            sample_records=mh_sin_consulta[:case_limit()],
         ))
 
     risk_weights = {"CRITICAL": 35, "HIGH": 20, "MEDIUM": 10, "LOW": 3}

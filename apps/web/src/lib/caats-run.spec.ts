@@ -17,6 +17,14 @@ beforeEach(() => {
 });
 
 describe('runCaatsAnalysis', () => {
+  it('para el Excel de excepciones manda el archivo aunque quepa en la pantalla (da la fila de cada caso); sanciones sigue por filas', async () => {
+    await runCaatsAnalysis({ engine: 'gl', payload: { records: rows, field_mapping: { amount: 'monto' } }, main: small, fullExceptions: true });
+    const form = postForm.mock.calls[0][1] as FormData;
+    expect(JSON.parse(form.get('params') as string)).toEqual({ field_mapping: { amount: 'monto' }, full_exceptions: true, header_row: 0 });
+    await runCaatsAnalysis({ engine: 'sanctions_screening', payload: { records: rows }, main: small, fullExceptions: true });
+    expect(post).toHaveBeenCalledWith('/ai/analytics/sanctions_screening', { records: rows, full_exceptions: true });
+  });
+
   it('un archivo que cabe en la pantalla sigue por el camino de siempre', async () => {
     const payload = { records: rows, field_mapping: { amount: 'monto' } };
     expect(await runCaatsAnalysis({ engine: 'gl', payload, main: small })).toEqual({ ok: 1 });

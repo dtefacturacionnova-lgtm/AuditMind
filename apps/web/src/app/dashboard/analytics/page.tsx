@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
@@ -26,6 +26,7 @@ import { DteJsonUpload } from '@/components/caats/DteJsonUpload';
 import { DteMhOption } from '@/components/caats/DteMhOption';
 import { ejecutarValidacionDte } from '@/lib/dte-mh';
 import { rowsNote, runCaatsAnalysis } from '@/lib/caats-run';
+import { exceptionSheets, hasExceptions } from '@/lib/caats-exceptions';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
   normColName, autoMatchColumn, autoDetectNumericColumns,
@@ -729,7 +730,9 @@ export default function AnalyticsPage() {
   const [error, setError]       = useState('');
   const [showPayload, setShowPayload] = useState(false);
   const [showMethodology, setShowMethodology] = useState(false);
-  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | 'exceptions' | null>(null);
+  // Repite el análisis que está en pantalla, con los mismos datos, pidiendo todas las excepciones (aunque después se cambie el formulario).
+  const rerunFull = useRef<{ run: () => Promise<Record<string, unknown>>; file: string | null } | null>(null);
   const [showSaveAsPaper, setShowSaveAsPaper] = useState(false);
 
   const [dataMode, setDataMode] = useState<'sample' | 'upload'>('sample');
@@ -878,20 +881,30 @@ export default function AnalyticsPage() {
       }
 
       // «Validación DTE» puede confirmar los documentos con la consulta pública de Hacienda (lib/dte-mh.ts reparte los lotes)
-      const data = selected.id === 'dte_validation' && dataMode === 'upload' && dteRecords
-        ? await ejecutarValidacionDte(dteRecords, {
-            consultarMh,
-            post: (path, body) => apiClient.post<unknown>(path, body),
-            onProgreso: (hecho, total) => setMhProgreso({ hecho, total }),
-          })
-        : dataMode === 'sample' || isJsonEngine || !parsed
-          ? await apiClient.post<Record<string, unknown>>(`/ai/analytics/${selected.id}`, payload)
-          : await runCaatsAnalysis({
-              engine: selected.id, payload, benfordColumn,
-              main: { data: parsed, file: uploadedFile },
-              reference: secondaryConfig && secondaryData ? { data: secondaryData, file: secondaryData.file } : null,
-            });
-      setResult(data as Record<string, unknown>);
+      const engine = selected.id;
+      const post = (body: unknown) => apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, body);
+      let data: Record<string, unknown>;
+      if (engine === 'dte_validation' && dataMode === 'upload' && dteRecords) {
+        let lastBody: unknown = payload; // con lo que ya contestó Hacienda: el Excel de excepciones no la consulta otra vez
+        data = await ejecutarValidacionDte(dteRecords, {
+          consultarMh,
+          post: (path, body) => { lastBody = body; return apiClient.post<unknown>(path, body); },
+          onProgreso: (hecho, total) => setMhProgreso({ hecho, total }),
+        });
+        rerunFull.current = { run: () => post({ ...(lastBody as object), full_exceptions: true }), file: null };
+      } else if (dataMode === 'sample' || isJsonEngine || !parsed) {
+        data = await post(payload);
+        rerunFull.current = { run: () => post({ ...(payload as object), full_exceptions: true }), file: null };
+      } else {
+        const params = {
+          engine, payload, benfordColumn,
+          main: { data: parsed, file: uploadedFile },
+          reference: secondaryConfig && secondaryData ? { data: secondaryData, file: secondaryData.file } : null,
+        };
+        data = await runCaatsAnalysis(params);
+        rerunFull.current = { run: () => runCaatsAnalysis({ ...params, fullExceptions: true }), file: uploadedFile?.name ?? null };
+      }
+      setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
@@ -908,6 +921,29 @@ export default function AnalyticsPage() {
       await apiClient.postDownload(withPaper(`/ai/analytics/${selected.id}/pdf`), { result, label: selected.label }, filename);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo generar el PDF');
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  async function exportExceptions() {
+    const last = rerunFull.current;
+    if (!last) return;
+    setExporting('exceptions');
+    setError('');
+    try {
+      const full = await last.run();
+      const wb = XLSX.utils.book_new();
+      for (const s of exceptionSheets(full, { analysis: selected.label, file: last.file, date: new Date() })) {
+        const ws = XLSX.utils.aoa_to_sheet(s.rows);
+        ws['!cols'] = s.name === 'Índice'
+          ? [22, 45, 16, 20, 16, 80].map(wch => ({ wch }))
+          : s.rows[0].map(h => ({ wch: /^(Respuesta|Conclusión)/.test(String(h)) ? 40 : Math.max(12, String(h).length + 2) }));
+        XLSX.utils.book_append_sheet(wb, ws, s.name);
+      }
+      XLSX.writeFile(wb, `nova-auditech_excepciones_${selected.id}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo generar el Excel de excepciones');
     } finally {
       setExporting(null);
     }
@@ -943,7 +979,7 @@ export default function AnalyticsPage() {
 
         (result.findings as FindingLike[]).forEach((f, i) => {
           if (f.sample_records && f.sample_records.length > 0) {
-            const sheetName = `Muestra ${i + 1} - ${testLabel(f.test_name)}`.slice(0, 31);
+            const sheetName = `Muestra ${i + 1} - ${testLabel(f.test_name)}`.replace(/[:\\/?*[\]]/g, '-').slice(0, 31);
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(f.sample_records), sheetName);
           }
         });
@@ -1391,6 +1427,17 @@ export default function AnalyticsPage() {
                     {exporting === 'excel' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Table2 className="w-3.5 h-3.5" />}
                     Excel
                   </button>
+                  {hasExceptions(result) && (
+                    <button
+                      onClick={exportExceptions}
+                      disabled={exporting !== null}
+                      title="Todos los casos de cada prueba, con su fila del archivo y columnas para la respuesta del cliente y la conclusión del auditor"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg disabled:opacity-50 transition-colors"
+                    >
+                      {exporting === 'exceptions' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Table2 className="w-3.5 h-3.5" />}
+                      Excepciones para seguimiento
+                    </button>
+                  )}
                   <button
                     onClick={exportPdf}
                     disabled={exporting !== null}

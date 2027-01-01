@@ -10,7 +10,7 @@ import pandas as pd
 
 from app.services.caats.name_patterns import is_generic_vendor_name
 from app.services.caats.parsing import DataQuality
-from .ordering import largest
+from .ordering import as_records, largest, shown
 
 
 @dataclass
@@ -142,7 +142,7 @@ def analyze_ap(
                             f"para distinguirlas (posible pago doble; {extra_count} copia(s) de más). "
                             f"Impacto potencial (solo las copias de más): ${extra_amount:,.0f}"
                             + (f"; además ${credit_amount:,.0f} en notas de crédito repetidas." if credit_amount else ""),
-                sample_records=largest(dups.loc[suspicious]).drop(columns=helper_cols, errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(dups.loc[suspicious]).drop(columns=helper_cols, errors="ignore")),
             ))
         if recurring:
             findings.append(APFinding(
@@ -151,7 +151,7 @@ def analyze_ap(
                 record_count=len(recurring),
                 description=f"{len(recurring)} facturas repiten proveedor y monto en fechas separadas y con distinto número "
                             f"(suele ser un pago periódico). Sin impacto calculado; verifique el contrato.",
-                sample_records=largest(dups.loc[recurring]).drop(columns=helper_cols, errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(dups.loc[recurring]).drop(columns=helper_cols, errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -182,7 +182,7 @@ def analyze_ap(
                     record_count=int(splits["count"].sum()),
                     description=f"Posible fraccionamiento detectado en {len(splits)} combinaciones proveedor/semana. "
                                 f"Múltiples facturas individuales < ${approval_threshold:,.0f} que suman ≥ umbral de aprobación.",
-                    sample_records=sorted(split_rows, key=lambda r: -r["suma_gastos"])[:10],
+                    sample_records=sorted(split_rows, key=lambda r: -r["suma_gastos"])[:shown()],
                 ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -199,7 +199,7 @@ def analyze_ap(
                 record_count=len(ghosts),
                 description=f"{len(ghosts)} facturas de proveedores con nombre sospechoso o vacío. "
                             f"Total: ${ghosts['_amount'].sum():,.0f}. Verificar existencia legal del proveedor.",
-                sample_records=largest(ghosts).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(ghosts).drop(columns=["_amount", "_date"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -218,7 +218,7 @@ def analyze_ap(
                     risk_level="HIGH",
                     record_count=len(early),
                     description=f"{len(early)} pagos realizados ANTES de la fecha de factura. Posible fraude o error.",
-                    sample_records=largest(early).drop(columns=["_amount", "_date", "_payment_date", "_days_to_pay"], errors="ignore").to_dict("records"),
+                    sample_records=as_records(largest(early).drop(columns=["_amount", "_date", "_payment_date", "_days_to_pay"], errors="ignore")),
                 ))
             if len(late) > 0:
                 findings.append(APFinding(

@@ -17,6 +17,7 @@ import pandas as pd
 from rapidfuzz import fuzz, process
 
 from app.services.caats.parsing import DataQuality
+from .ordering import shown
 
 
 @dataclass
@@ -205,7 +206,7 @@ def analyze_related_parties(
             description=f"{len(matched_by_tax)} parte(s) relacionada(s) con transacciones confirmadas por NIT/RUC — "
                         f"coincidencia exacta de identidad tributaria, no solo de nombre. Verificar si estas transacciones "
                         f"fueron reveladas como partes relacionadas en los estados financieros.",
-            sample_records=sorted(matched_by_tax, key=lambda m: -m["monto_total"])[:10],
+            sample_records=sorted(matched_by_tax, key=lambda m: -m["monto_total"])[:shown()],
         ))
 
     if matched_by_name:
@@ -216,7 +217,7 @@ def analyze_related_parties(
             description=f"{len(matched_by_name)} parte(s) relacionada(s) con transacciones coincidentes solo por nombre "
                         f"(sin NIT que lo confirme) — señal más débil, puede incluir falsos positivos por nombres similares "
                         f"entre entidades distintas. Requiere confirmación manual antes de concluir.",
-            sample_records=sorted(matched_by_name, key=lambda m: -m["monto_total"])[:10],
+            sample_records=sorted(matched_by_name, key=lambda m: -m["monto_total"])[:shown()],
         ))
 
     employee_matches = [m for m in (matched_by_tax + matched_by_name) if _norm("Empleado") in _norm(m["relacion"]).split(", ")]
@@ -227,7 +228,7 @@ def analyze_related_parties(
             record_count=len(employee_matches),
             description=f"{len(employee_matches)} empleado(s) de la nómina propia aparece(n) como contraparte de una "
                         f"transacción — posible participación oculta de un empleado en un proveedor/cliente sin revelar.",
-            sample_records=employee_matches[:10],
+            sample_records=employee_matches[:shown()],
         ))
 
     exposure_by_party = sorted(exposure.values(), key=lambda e: -e["monto_total"])

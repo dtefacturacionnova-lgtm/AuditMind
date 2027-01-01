@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pandas as pd
+from .ordering import shown
 
 
 @dataclass
@@ -156,7 +157,7 @@ def analyze_sod(
                 risk_level=severity,
                 record_count=len(offenders),
                 description=f"{len(offenders)} usuario(s) con el conflicto \"{pair_name}\". {why}",
-                sample_records=offenders[:10],
+                sample_records=offenders[:shown()],
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -183,7 +184,7 @@ def analyze_sod(
                         f"sensibles (creación de maestros, aprobación de pagos, registro contable, conciliación, "
                         f"administración de accesos, compras) — riesgo de control total sin contrapeso, aunque "
                         f"ninguna combinación puntual esté en el catálogo de conflictos conocidos.",
-            sample_records=concentration_offenders[:10],
+            sample_records=concentration_offenders[:shown()],
         ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality
+from .ordering import shown
 
 
 @dataclass
@@ -97,7 +98,7 @@ def analyze_bid_rigging(
             description=f"{len(uniform_tenders)} licitación(es) con ofertas anormalmente uniformes entre sí (variación "
                         f"< {uniformity_cv_threshold*100:.0f}%, {min_bidders_for_uniformity}+ oferentes) — señal fuerte "
                         f"de acuerdo previo de precios entre competidores.",
-            sample_records=sorted(uniform_tenders, key=lambda t: t["coef_variacion_pct"])[:10],
+            sample_records=sorted(uniform_tenders, key=lambda t: t["coef_variacion_pct"])[:shown()],
         ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ def analyze_bid_rigging(
             description=f"{len(close_losers)} oferta(s) perdedora(s) dentro del {close_losing_margin*100:.0f}% por encima "
                         f"de la oferta ganadora — patrón típico de \"cover bidding\" (oferta diseñada para perder, no "
                         f"para competir realmente).",
-            sample_records=sorted(close_losers, key=lambda c: c["diferencia_pct"])[:10],
+            sample_records=sorted(close_losers, key=lambda c: c["diferencia_pct"])[:shown()],
         ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -153,7 +154,7 @@ def analyze_bid_rigging(
             description=f"{len(favored)} proveedor(es) adjudicado(s) en el 50% o más de las licitaciones en las que "
                         f"participa(n) (con 3 o más participaciones) — revisar si el proceso realmente es competitivo "
                         f"para ese proveedor.",
-            sample_records=[b for b in bidder_win_rate if b["proveedor"] in favored.index][:10],
+            sample_records=[b for b in bidder_win_rate if b["proveedor"] in favored.index][:shown()],
         ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

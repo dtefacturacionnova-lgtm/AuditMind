@@ -34,6 +34,7 @@ from typing import Any, Optional, get_type_hints
 from app.config import settings
 from app.routers.connectors import MAX_ANALYSIS_ROWS, as_browser_sends, read_table
 from app.services.auth import verify_internal_key
+from app.services.caats.ordering import all_exceptions
 from app.services.caats.parsing import PARTIAL_PREFIX, DataQuality, adapt_amounts
 from app.services.caats.gl_analysis import analyze_gl
 from app.services.caats.ap_analysis import analyze_ap
@@ -69,7 +70,8 @@ def _en_turno(funcion):
         if not _TURNOS.acquire(timeout=_ESPERA_SEGUNDOS):
             raise HTTPException(status_code=503, detail="Hay otros análisis en curso. Intente de nuevo en un momento.")
         try:
-            return funcion(*args, **kwargs)
+            with all_exceptions(getattr(kwargs.get("request"), "full_exceptions", False)):
+                return funcion(*args, **kwargs)
         finally:
             _TURNOS.release()
     return envuelta
@@ -110,7 +112,11 @@ def _respond(report: Any) -> dict:
 
 
 # ─── Shared request models ─────────────────────────────────────────────────────
-class RecordsRequest(BaseModel):
+class DetailRequest(BaseModel):
+    full_exceptions: bool = Field(False, description="Devolver todas las excepciones de cada prueba (Excel de seguimiento), no solo la muestra de la pantalla")
+
+
+class RecordsRequest(DetailRequest):
     records: list[dict[str, Any]] = Field(..., description="Lista de registros a analizar")
     field_mapping: Optional[dict[str, str]] = Field(
         None,
@@ -138,13 +144,13 @@ class AmountsRequest(BaseModel):
     records: Optional[list[dict[str, Any]]] = Field(None, description="Registros originales (opcional, para muestreo)")
 
 
-class AnomalyRequest(BaseModel):
+class AnomalyRequest(DetailRequest):
     records: list[dict[str, Any]] = Field(..., description="Lista de registros")
     numeric_fields: list[str] = Field(..., description="Campos numéricos a usar como features")
     contamination: float = Field(0.05, ge=0.01, le=0.5, description="Fracción esperada de anomalías")
 
 
-class DualRecordsRequest(BaseModel):
+class DualRecordsRequest(DetailRequest):
     """Único motor CAATs que necesita DOS datasets — transacciones a analizar
     más un registro de referencia (partes relacionadas) contra el cual cruzarlas."""
     records: list[dict[str, Any]] = Field(..., description="Transacciones a analizar")
@@ -198,7 +204,7 @@ def analyze_whole_file(
 
     def rows_of(upload: UploadFile, header_key: str) -> list[dict]:
         header = body.pop(header_key, None)
-        table = read_table(upload.filename or "", upload.file.read(), header if isinstance(header, int) else None, MAX_ANALYSIS_ROWS)
+        table = read_table(upload.filename or "", upload.file.read(), header if isinstance(header, int) else None, MAX_ANALYSIS_ROWS, row_numbers=True)
         tables.append(table)
         return [{k: as_browser_sends(v) for k, v in row.items()} for row in table.pop("rows")]
 
@@ -217,7 +223,8 @@ def analyze_whole_file(
         request = get_type_hints(run)["request"](**body)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=f"Parámetros del análisis no válidos: {e.errors()[0]['msg']}")
-    result = run.__wrapped__(request, x_internal_key)   # sin volver a pedir turno: este ya lo tiene
+    with all_exceptions(getattr(request, "full_exceptions", False), tables[0]["rowNumbers"]):
+        result = run.__wrapped__(request, x_internal_key)   # sin volver a pedir turno: este ya lo tiene
     coverage = _partial_coverage(tables)
     return {**result, "coverage": coverage} if coverage else result
 
@@ -678,12 +685,13 @@ async def sanctions_screening_analysis(
     verify_internal_key(x_internal_key)
     fm = request.field_mapping or {}
     try:
-        result = await analyze_sanctions_screening(
-            vendors=request.records,
-            vendor_name_field=fm.get("vendor_name", "vendor_name"),
-            tax_id_field=fm.get("tax_id", "tax_id"),
-            jurisdiction_field=fm.get("jurisdiction", "jurisdiction"),
-        )
+        with all_exceptions(request.full_exceptions):
+            result = await analyze_sanctions_screening(
+                vendors=request.records,
+                vendor_name_field=fm.get("vendor_name", "vendor_name"),
+                tax_id_field=fm.get("tax_id", "tax_id"),
+                jurisdiction_field=fm.get("jurisdiction", "jurisdiction"),
+            )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     return _serialize(result)

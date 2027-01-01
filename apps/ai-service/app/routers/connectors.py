@@ -353,8 +353,14 @@ def as_browser_sends(value: Any) -> Any:
     return value
 
 
-def read_table(filename: str, content: bytes, header_row: Optional[int], max_rows: int) -> dict:
-    """Lectura de `/connectors/parse`, también usada por `/analytics/{motor}/archivo`."""
+def _row_numbers(raw_rows: list[list[str]], header_idx: int, total: int) -> list[int] | None:
+    """Fila del archivo (como la numera Excel) de cada registro. pandas salta las líneas en blanco; si la cuenta no cuadra, no se inventa."""
+    numbers = [i + 1 for i, r in enumerate(raw_rows) if i > header_idx and (len(r) > 1 or (len(r) == 1 and r[0].strip()))]
+    return numbers if len(numbers) == total else None
+
+
+def read_table(filename: str, content: bytes, header_row: Optional[int], max_rows: int, row_numbers: bool = False) -> dict:
+    """Lectura de `/connectors/parse`, también usada por `/analytics/{motor}/archivo`. Con `row_numbers`, además la fila de cada registro."""
     ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     if ext not in ("csv", "xlsx", "xls"):
         raise HTTPException(status_code=400, detail="Solo se aceptan archivos .csv, .xlsx o .xls")
@@ -437,6 +443,7 @@ def read_table(filename: str, content: bytes, header_row: Optional[int], max_row
     df = df.astype(object).where(df.notna(), None)
 
     return {
+        **({"rowNumbers": _row_numbers(raw_rows, idx, total_rows)} if row_numbers else {}),
         "columns":            [str(c) for c in df.columns.tolist()],
         "rows":               df.to_dict("records"),
         "rowCount":           len(df),

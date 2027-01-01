@@ -10,6 +10,7 @@ from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
 from app.services.caats.parsing import MAX_UNREADABLE_RATIO, DataQuality, empty_rows, parse_amount
+from .ordering import file_row, shown
 
 
 @dataclass
@@ -126,12 +127,12 @@ def detect_anomalies(
             anomaly_score=round(float(df.loc[idx, "_if_score"]), 4),
             z_scores=row_z,
             flags=flags,
-            record={k: v for k, v in records[idx].items()},
+            record={**file_row(idx), **records[idx]},
         ))
 
     # Sort by most anomalous (lowest score)
     anomaly_records.sort(key=lambda r: r.anomaly_score)
-    top_anomalies = anomaly_records[:top_n]
+    top_anomalies = anomaly_records[:shown(top_n)]
 
     # ── Feature statistics ────────────────────────────────────────────────────
     feature_stats: dict = {}

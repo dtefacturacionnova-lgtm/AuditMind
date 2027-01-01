@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality
+from .ordering import shown
 
 
 @dataclass
@@ -127,7 +128,7 @@ def analyze_missing_trader(
                             f"\"missing trader\": aparece y factura fuerte en poco tiempo. Vea cuántos días lleva sin actividad antes de concluir "
                             f"que dejó de operar. No confirma que el IVA "
                             f"facturado no fue enterado — es un indicio transaccional, requiere cruce con DGII.",
-                sample_records=sample[:10],
+                sample_records=sample[:shown()],
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -154,7 +155,7 @@ def analyze_missing_trader(
                 sample_records=[
                     {"proveedor": v, "monto_total": round(float(r["monto_total"]), 2)}
                     for v, r in weak_high_value.sort_values("monto_total", ascending=False).iterrows()
-                ][:10],
+                ][:shown()],
             ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

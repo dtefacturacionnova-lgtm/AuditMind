@@ -16,10 +16,10 @@ export interface CaatsSource {
 }
 
 /** El navegador recibe solo las primeras filas de un archivo grande: en ese caso se manda el archivo para que se analice entero. */
-export function sendsWholeFile(engine: AnalysisId, main: CaatsSource, reference?: CaatsSource | null): boolean {
+export function sendsWholeFile(engine: AnalysisId, main: CaatsSource, reference?: CaatsSource | null, always = false): boolean {
   if (SCREEN_ROWS_ONLY.includes(engine)) return false;
   const sources = reference ? [main, reference] : [main];
-  if (!sources.some(s => s.data.truncated)) return false;
+  if (!always && !sources.some(s => s.data.truncated)) return false;
   if (sources.some(s => !s.file)) return false;
   return sources.reduce((sum, s) => sum + s.file!.size, 0) <= MAX_SEND_BYTES;
 }
@@ -35,16 +35,21 @@ export function rowsNote(engine: AnalysisId | null | '', main: CaatsSource): str
     : ` a la vista; se analizarán las ${n(totalRows)} del archivo`;
 }
 
-/** Ejecuta un motor tabular con las filas de la pantalla o, si no están todas, con el archivo completo. */
+/**
+ * Ejecuta un motor tabular con las filas de la pantalla o, si no están todas, con el archivo completo. Con `fullExceptions` devuelve todas las
+ * excepciones y siempre prefiere el archivo, porque solo así se sabe la fila de cada una.
+ */
 export async function runCaatsAnalysis(params: {
   engine: AnalysisId;
   payload: unknown;
   main: CaatsSource;
   reference?: CaatsSource | null;
   benfordColumn?: string;
+  fullExceptions?: boolean;
 }): Promise<Record<string, unknown>> {
-  const { engine, payload, main, reference, benfordColumn } = params;
-  if (!sendsWholeFile(engine, main, reference)) {
+  const { engine, main, reference, benfordColumn, fullExceptions = false } = params;
+  const payload = fullExceptions ? { ...(params.payload as Record<string, unknown>), full_exceptions: true } : params.payload;
+  if (!sendsWholeFile(engine, main, reference, fullExceptions)) {
     const result = await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload);
     return withCoverage(result, main.data, reference?.data);
   }

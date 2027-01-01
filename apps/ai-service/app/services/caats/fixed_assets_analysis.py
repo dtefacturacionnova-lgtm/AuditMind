@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality, format_date, parse_closing_date, parse_date
+from .ordering import as_records, shown
 
 
 @dataclass
@@ -135,7 +136,7 @@ def analyze_fixed_assets(
                             f"(línea recta) en más del {depreciation_mismatch_threshold_pct:.0f}% de lo esperado — verificar "
                             f"método/vida útil aplicada o error de cálculo. Efecto neto: ${abs(net_effect):,.2f} "
                             f"{'de menos' if net_effect > 0 else 'de más'} registrado; compárelo con la materialidad.",
-                sample_records=sample.sort_values("diferencia", ascending=False).head(10).to_dict("records"),
+                sample_records=as_records(sample.sort_values("diferencia", ascending=False).head(shown())),
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -153,7 +154,7 @@ def analyze_fixed_assets(
                 record_count=len(stuck),
                 description=f"{len(stuck)} activo(s) totalmente depreciado(s) (98%+ del costo) pero marcado(s) como "
                             f"en uso — evaluar si corresponde dar de baja, revaluar, o extender vida útil formalmente.",
-                sample_records=stuck[id_cols + [status_field]].head(10).to_dict("records"),
+                sample_records=as_records(stuck[id_cols + [status_field]].head(shown())),
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -177,7 +178,7 @@ def analyze_fixed_assets(
                     f"{len(no_check)} activo(s) sin ninguna verificación física registrada — riesgo de existencia, incluir en el "
                     f"próximo conteo físico."
                 ),
-                sample_records=no_check[id_cols].head(10).to_dict("records"),
+                sample_records=as_records(no_check[id_cols].head(shown())),
             ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

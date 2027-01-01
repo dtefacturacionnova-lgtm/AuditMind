@@ -101,6 +101,51 @@ class ArchivoCompleto(unittest.TestCase):
         self.assertEqual((r["coverage"]["analyzed_rows"], r["coverage"]["total_rows"]), (60, 80))
         self.assertIn("RESULTADO PARCIAL: se analizaron 60 de 80 filas (75.0 %)", r["coverage"]["notice"])
 
+    def test_todas_las_excepciones_con_su_fila_del_archivo(self):
+        filas = [{"fecha": "2026-03-10", "monto": 1_000 * (i + 1), "usuario": "ana", "cuenta": "1101"} for i in range(40)]
+        lineas = _csv(filas).decode().splitlines()
+        contenido = "\n".join(["Empresa de prueba", "Diario de marzo", *lineas[:6], "", *lineas[6:]]).encode()   # título y una línea en blanco
+        params = {"field_mapping": {"amount": "monto", "date": "fecha", "user": "usuario", "account": "cuenta"}}
+
+        def redondos(**extra):
+            codigo, r = _post("/analytics/gl/archivo", files={"file": ("m.csv", contenido)}, data={"params": json.dumps({**params, **extra})})
+            self.assertEqual(codigo, 200, r)
+            return next(f for f in r["findings"] if f["test_name"] == "ROUND_AMOUNTS")
+
+        self.assertEqual(len(redondos()["sample_records"]), 10)
+        self.assertNotIn("Fila del archivo", redondos()["sample_records"][0])
+        todas = redondos(full_exceptions=True)
+        self.assertEqual(len(todas["sample_records"]), todas["record_count"])
+        fisicas = contenido.decode().splitlines()
+        for r in todas["sample_records"]:
+            self.assertIn(f",{r['monto']},", fisicas[r["Fila del archivo"] - 1])
+
+    def test_el_detalle_completo_no_cambia_el_resultado_y_cada_fila_es_la_suya(self):
+        for motor in sorted(analytics.FILE_ENGINES - {"benford"}):
+            muestra = MUESTRAS[motor]
+            params = {k: v for k, v in muestra.items() if k not in ("records", "reference_records")}
+            if motor in CIERRE:
+                params["closing_date"] = CIERRE[motor]
+            files = {"file": ("d.csv", _csv(muestra["records"]))}
+            if "reference_records" in muestra:
+                files["reference_file"] = ("r.csv", _csv(muestra["reference_records"]))
+            with self.subTest(motor=motor):
+                _, corto = _post(f"/analytics/{motor}/archivo", files=files, data={"params": json.dumps(params)})
+                _, largo = _post(f"/analytics/{motor}/archivo", files=files, data={"params": json.dumps({**params, "full_exceptions": True})})
+                resumen = lambda r: [(f["test_name"], f["risk_level"], f["record_count"], f["description"]) for f in r.get("findings", [])]
+                self.assertEqual(resumen(largo), resumen(corto))
+                self.assertEqual(largo["risk_score"], corto["risk_score"])
+                casos = [c for f in largo.get("findings", []) for c in f["sample_records"]] + [a["record"] for a in largo.get("top_anomalies", [])]
+                for caso in casos:
+                    if "Fila del archivo" not in caso:
+                        continue   # casos agrupados: no son una fila
+                    original = muestra["records"][caso["Fila del archivo"] - 2]
+                    for campo in original.keys() & caso.keys():
+                        if isinstance(original[campo], (int, float)) and not isinstance(original[campo], bool):
+                            self.assertAlmostEqual(float(caso[campo]), original[campo])
+                        elif isinstance(original[campo], str) and isinstance(caso[campo], str):
+                            self.assertEqual(caso[campo][:10], original[campo][:10])
+
     def test_peticiones_no_validas(self):
         archivo = {"file": ("m.csv", b"a,b\n1,2\n")}
         for motor, params, codigo in (("sanctions_screening", "{}", 404), ("dte_validation", "{}", 404), ("no_existe", "{}", 404),

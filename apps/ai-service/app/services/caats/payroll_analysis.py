@@ -10,7 +10,7 @@ import pandas as pd
 
 from app.services.caats.parsing import DataQuality
 from scipy import stats
-from .ordering import largest
+from .ordering import as_records, largest, shown
 
 
 @dataclass
@@ -78,7 +78,7 @@ def analyze_payroll(
                 record_count=len(ghosts),
                 description=f"{len(ghosts)} empleados con datos incompletos (sin nombre, depto o cargo). "
                             f"Total pagado: ${ghosts['_gross'].sum():,.0f}. Posibles empleados fantasma.",
-                sample_records=largest(ghosts, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(ghosts, "_gross").drop(columns=["_gross", "_net"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ def analyze_payroll(
                 description=f"{len(outliers)} pago(s) que superan {1 + min_outlier_difference:g} veces el salario típico "
                             f"(mediana ${df['_gross'].median():,.0f}) y quedan fuera de lo habitual para el grupo. "
                             f"Posibles errores o pagos no autorizados.",
-                sample_records=largest(outliers, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(outliers, "_gross").drop(columns=["_gross", "_net"], errors="ignore")),
             ))
 
     # Pago doble: la misma persona, el mismo período y el mismo monto más de una vez
@@ -137,7 +137,7 @@ def analyze_payroll(
                 record_count=len(repeated),
                 description=f"{len(repeated)} registros repiten empleado, período y monto — posible pago doble "
                             f"(pagado de más: ${extra:,.2f}). Confirme contra el comprobante del banco.",
-                sample_records=largest(repeated, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(repeated, "_gross").drop(columns=["_gross", "_net"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -152,7 +152,7 @@ def analyze_payroll(
                 record_count=len(net_gt_gross),
                 description=f"{len(net_gt_gross)} registros donde el pago neto supera el bruto. "
                             f"Error en cálculo de retenciones o manipulación.",
-                sample_records=largest(net_gt_gross, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(net_gt_gross, "_gross").drop(columns=["_gross", "_net"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -169,7 +169,7 @@ def analyze_payroll(
                 record_count=people,
                 description=f"{people} empleado(s) sin cuenta bancaria registrada (vacía, «EFECTIVO» u otro texto de relleno). "
                             f"Verifique los recibos firmados y la identidad de quien cobra.",
-                sample_records=largest(unbanked, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=as_records(largest(unbanked, "_gross").drop(columns=["_gross", "_net"], errors="ignore")),
             ))
         acct_counts = df[accounts != ""].groupby(accounts[accounts != ""])[employee_id_field].nunique()
         shared_accts = acct_counts[acct_counts > 1]
@@ -181,7 +181,7 @@ def analyze_payroll(
                 record_count=len(shared_records),
                 description=f"{len(shared_accts)} cuentas bancarias usadas por más de un empleado. "
                             f"Alta probabilidad de empleados fantasma o fraude.",
-                sample_records=shared_records.head(10).drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=as_records(shared_records.head(shown()).drop(columns=["_gross", "_net"], errors="ignore")),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────

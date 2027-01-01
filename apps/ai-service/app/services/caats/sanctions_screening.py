@@ -12,6 +12,7 @@ calibración de compliance — ver docs/... (plan de diseño de esta feature).
 import asyncio
 from dataclasses import dataclass, field
 from typing import Any
+from .ordering import shown
 
 from app.services.watchlists.matcher import (
     screen_names, risk_level_for_score, get_lists_consulted_summary, DEFAULT_THRESHOLD,
@@ -128,7 +129,7 @@ async def analyze_sanctions_screening(
                 f"Requiere verificación manual — el matching difuso puede producir falsos positivos "
                 f"(homónimos, nombres comunes) tanto como falsos negativos (variantes no capturadas)."
             ),
-            sample_records=sorted(sample_records, key=lambda r: -r["score"])[:20],
+            sample_records=sorted(sample_records, key=lambda r: -r["score"])[:shown(20)],
         ))
 
     risk_weights = {"CRITICAL": 35, "HIGH": 20, "MEDIUM": 10, "LOW": 3}

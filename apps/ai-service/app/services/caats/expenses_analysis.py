@@ -11,7 +11,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality
-from .ordering import largest
+from .ordering import as_records, largest, shown
 
 
 @dataclass
@@ -83,7 +83,7 @@ def analyze_expenses(
             description=f"{len(near_threshold)} gasto(s) dentro del {near_threshold_margin*100:.0f}% por debajo del umbral "
                         f"de aprobación (${approval_threshold:,.0f}) — patrón típico de gasto ajustado a propósito para "
                         f"evitar una aprobación adicional.",
-            sample_records=largest(near_threshold)[display_cols].to_dict("records"),
+            sample_records=as_records(largest(near_threshold)[display_cols]),
         ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ def analyze_expenses(
                     record_count=int(splits["count"].sum()),
                     description=f"Posible fraccionamiento en {len(splits)} combinación(es) empleado/semana — múltiples "
                                 f"gastos individuales < ${approval_threshold:,.0f} que suman ≥ el umbral de aprobación.",
-                    sample_records=sorted(split_rows, key=lambda r: -r["suma_gastos"])[:10],
+                    sample_records=sorted(split_rows, key=lambda r: -r["suma_gastos"])[:shown()],
                 ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ def analyze_expenses(
                 record_count=len(weekend),
                 description=f"{len(weekend)} gasto(s) registrados en fin de semana — requieren justificación de negocio "
                             f"(viaje, evento con cliente, etc.).",
-                sample_records=largest(weekend)[display_cols].to_dict("records"),
+                sample_records=as_records(largest(weekend)[display_cols]),
             ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ def analyze_expenses(
                 risk_level="HIGH",
                 record_count=len(dups),
                 description=f"{len(dups)} gasto(s) con el mismo empleado, monto y fecha — posible reembolso duplicado.",
-                sample_records=largest(dups)[display_cols].to_dict("records"),
+                sample_records=as_records(largest(dups)[display_cols]),
             ))
 
     # ─────────────────────────────────────────────────────────────────────

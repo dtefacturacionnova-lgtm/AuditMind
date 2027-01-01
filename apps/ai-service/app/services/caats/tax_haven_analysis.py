@@ -18,6 +18,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality
+from .ordering import as_records, shown
 
 # Catálogo de referencia — no oficial, ver aviso arriba. Nombres normalizados
 # (minúsculas, sin acentos) para comparar contra el país/jurisdicción cargado.
@@ -133,7 +134,7 @@ def analyze_tax_haven_concentration(
             description=f"{len(flagged)} transacción(es) por ${flagged_amount:,.0f} hacia jurisdicciones del catálogo "
                         f"de referencia (baja tributación) — verificar sustancia económica real de la contraparte y "
                         f"cotejar contra la lista OFICIAL vigente de Hacienda antes de concluir (Art. 199-A CT).",
-            sample_records=flagged.sort_values("_amount", ascending=False)[display_cols].head(10).to_dict("records"),
+            sample_records=as_records(flagged.sort_values("_amount", ascending=False)[display_cols].head(shown())),
         ))
 
     # ─────────────────────────────────────────────────────────────────────

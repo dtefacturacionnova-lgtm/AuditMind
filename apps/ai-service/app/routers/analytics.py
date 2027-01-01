@@ -226,6 +226,7 @@ def payroll_analysis(
             position_field=fm.get("position", "position"),
             approver_field=fm.get("approved_by", "approved_by"),
             bank_account_field=fm.get("bank_account", "bank_account"),
+            period_field=fm.get("pay_period", "pay_period"),
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
@@ -480,6 +481,7 @@ def fixed_assets_analysis(
             status_field=fm.get("status", "status"),
             last_check_field=fm.get("last_physical_check_date", "last_physical_check_date"),
             closing_date=request.closing_date,
+            residual_value_field=fm.get("residual_value", "residual_value"),
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))

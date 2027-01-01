@@ -54,6 +54,8 @@ def analyze_missing_trader(
     burst_window_days: int = 30,
     volume_percentile: float = 0.75,
     min_vendors_for_percentile: int = 4,
+    min_coverage_windows: int = 3,
+    min_operations: int = 2,
 ) -> MissingTraderReport:
     """Detecta el patrón transaccional de proveedores tipo 'missing trader'."""
     if not records:
@@ -97,14 +99,22 @@ def analyze_missing_trader(
     # TEST 1 — Actividad concentrada en una ventana corta (aparece, factura
     # fuerte, desaparece) — la firma transaccional del missing trader
     # ─────────────────────────────────────────────────────────────────────
-    if len(vendor_stats) >= min_vendors_for_percentile:
+    # Con un mes de datos TODOS tienen «30 días o menos de actividad»: la prueba necesita un período que permita ver que alguien desapareció
+    coverage_days = int((df["_date"].max() - df["_date"].min()).days)
+    enough_coverage = coverage_days >= burst_window_days * min_coverage_windows
+    if not enough_coverage:
+        quality.add(f"No evaluada la actividad concentrada: el archivo cubre {coverage_days} día(s) y hacen falta al menos "
+                    f"{burst_window_days * min_coverage_windows}. Cargue un período más largo.")
+    if enough_coverage and len(vendor_stats) >= min_vendors_for_percentile:
         threshold = vendor_stats["monto_total"].quantile(volume_percentile)
-        burst = vendor_stats[(vendor_stats["dias_actividad"] <= burst_window_days) & (vendor_stats["monto_total"] >= threshold)]
+        burst = vendor_stats[(vendor_stats["dias_actividad"] <= burst_window_days) & (vendor_stats["monto_total"] >= threshold)
+                             & (vendor_stats["transacciones"] >= min_operations)]
         if len(burst) > 0:
             sample = [
                 {
                     "proveedor": v, "dias_actividad": int(r["dias_actividad"]),
                     "monto_total": round(float(r["monto_total"]), 2), "transacciones": int(r["transacciones"]),
+                    "dias_sin_actividad_al_final": int((df["_date"].max() - r["ultima_transaccion"]).days),
                 }
                 for v, r in burst.sort_values("monto_total", ascending=False).iterrows()
             ]
@@ -114,7 +124,8 @@ def analyze_missing_trader(
                 record_count=len(burst),
                 description=f"{len(burst)} proveedor(es) con actividad concentrada en {burst_window_days} día(s) o menos "
                             f"Y volumen dentro del {(1-volume_percentile)*100:.0f}% más alto — patrón consistente con "
-                            f"\"missing trader\": aparece, factura fuerte, deja de operar. No confirma que el IVA "
+                            f"\"missing trader\": aparece y factura fuerte en poco tiempo. Vea cuántos días lleva sin actividad antes de concluir "
+                            f"que dejó de operar. No confirma que el IVA "
                             f"facturado no fue enterado — es un indicio transaccional, requiere cruce con DGII.",
                 sample_records=sample[:10],
             ))

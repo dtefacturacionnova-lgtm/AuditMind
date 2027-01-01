@@ -85,6 +85,7 @@ export const FIELD_DEFS: Partial<Record<AnalysisId, FieldDef[]>> = {
     { key: 'position',      label: 'Cargo' },
     { key: 'approved_by',   label: 'Aprobado por' },
     { key: 'bank_account',  label: 'Cuenta bancaria' },
+    { key: 'pay_period',    label: 'Período de pago' },
   ],
   sod: [
     { key: 'user',       label: 'Usuario (ID o login)',        required: true },
@@ -139,6 +140,7 @@ export const FIELD_DEFS: Partial<Record<AnalysisId, FieldDef[]>> = {
   ],
   fixed_assets: [
     { key: 'asset_name',                label: 'Nombre del Activo',           required: true },
+    { key: 'residual_value',            label: 'Valor residual' },
     { key: 'cost',                      label: 'Costo de Adquisición',        required: true },
     { key: 'acquisition_date',          label: 'Fecha de Adquisición',        required: true },
     { key: 'useful_life_years',         label: 'Vida Útil (años)',            required: true },

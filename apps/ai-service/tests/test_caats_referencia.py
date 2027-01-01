@@ -13,9 +13,12 @@ os.environ.setdefault("GEMINI_API_KEY", "x")
 from app.services.caats.ap_analysis import analyze_ap
 from app.services.caats.ar_aging_analysis import analyze_ar_aging
 from app.services.caats.benford import _first_digit
+from app.services.caats.fixed_assets_analysis import analyze_fixed_assets
 from app.services.caats.gl_analysis import analyze_gl
+from app.services.caats.missing_trader_analysis import analyze_missing_trader
 from app.services.caats.parsing import identity_key, parse_hour
 from app.services.caats.payroll_analysis import analyze_payroll
+from app.services.caats.related_parties_analysis import analyze_related_parties
 from app.services.caats.revenue_cutoff_analysis import analyze_revenue_cutoff
 from app.services.caats.sanctions_screening import _name_of
 from app.services.caats.structuring_analysis import analyze_structuring
@@ -153,6 +156,83 @@ class PitufeoYBenford(unittest.TestCase):
     def test_sanciones_una_celda_vacia_no_es_un_nombre(self):
         for fila in ({"vendor_name": None}, {"vendor_name": float("nan")}, {}):
             self.assertEqual(_name_of(fila, "vendor_name"), "")
+
+
+
+class ActivoFijo(unittest.TestCase):
+    """Cierre 31/12/2026."""
+
+    def _correr(self, costo, vida, desde, registrada, residual=None):
+        fila = {"asset_name": "Equipo", "cost": costo, "useful_life_years": vida, "acquisition_date": desde, "accumulated_depreciation": registrada}
+        if residual is not None:
+            fila["residual_value"] = residual
+        return analyze_fixed_assets([fila], closing_date="2026-12-31")
+
+    def test_depreciacion_omitida(self):
+        for costo, vida, desde in ((2000000, 40, "01/01/2023"), (1000000, 10, "01/01/2026")):
+            self.assertIn("DEPRECIATION_MISMATCH", _hallazgos(self._correr(costo, vida, desde, 0)), costo)
+
+    def test_saldo_acreedor_y_valor_residual_calculados_bien(self):
+        # 60,000 / 10 años × 6 años = 36,000; con residual del 20 %: 48,000 / 10 × 6 = 28,800
+        self.assertNotIn("DEPRECIATION_MISMATCH", _hallazgos(self._correr(60000, 10, "31/12/2020", "(36000.00)")))
+        self.assertNotIn("DEPRECIATION_MISMATCH", _hallazgos(self._correr(60000, 10, "31/12/2020", 28800, residual=12000)))
+
+
+class PartesRelacionadas(unittest.TestCase):
+    def _correr(self, proveedor, partes, monto=50000):
+        return analyze_related_parties([{"vendor_name": proveedor, "amount": monto}], [{"party_name": n, "relationship": r} for n, r in partes])
+
+    def test_la_puntuacion_no_oculta_la_coincidencia(self):
+        reporte = self._correr("Comercial Pérez, S.A. de C.V.", [("Comercial Pérez SA de CV", "Filial")])
+        self.assertEqual((reporte.matched_transaction_count, reporte.matched_amount), (1, 50000))
+
+    def test_un_nombre_de_pila_no_coincide_con_media_empresa(self):
+        reporte = self._correr("Ferretería Santa Ana", [("Ana", "Empleado")])
+        self.assertEqual((reporte.matched_transaction_count, reporte.risk_score), (0, 0))
+
+    def test_dos_cargos_no_duplican_el_monto(self):
+        reporte = self._correr("Juan Pérez", [("Juan Pérez", "Accionista"), ("Juan Pérez", "Director")])
+        self.assertEqual((reporte.matched_transaction_count, reporte.matched_amount), (1, 50000))
+        self.assertEqual(reporte.exposure_by_party[0]["relacion"], "Accionista, Director")
+
+
+class PitufeoPorSentido(unittest.TestCase):
+    def test_un_retiro_no_anula_dos_depositos(self):
+        filas = [{"account_holder": "Alfa", "amount": m, "date": f"0{d}/06/2026"} for d, m in ((1, 6000), (2, -6000), (3, 6000))]
+        grupo = _hallazgos(analyze_structuring(filas))["STRUCTURING_PATTERN"].sample_records
+        self.assertEqual([(g["sentido"], g["suma"]) for g in grupo], [("entradas", 12000)])
+
+    def test_el_mismo_titular_escrito_distinto(self):
+        filas = [{"account_holder": "Juan Perez", "amount": 6000, "date": "01/06/2026"},
+                 {"account_holder": "JUAN  PÉREZ", "amount": 6000, "date": "02/06/2026"}]
+        self.assertIn("STRUCTURING_PATTERN", _hallazgos(analyze_structuring(filas)))
+
+
+class NominaAtipicosYPagoDoble(unittest.TestCase):
+    def test_dos_salarios_extremos_no_se_esconden(self):
+        filas = [{"employee_id": f"E{i}", "employee_name": f"P{i}", "gross_pay": 500 if i < 10 else 50000} for i in range(12)]
+        self.assertEqual(_hallazgos(analyze_payroll(filas))["PAY_OUTLIERS"].record_count, 2)
+
+    def test_pago_doble_en_el_periodo(self):
+        def fila(periodo):
+            return {"employee_id": "3", "employee_name": "Ana", "gross_pay": 503.50, "pay_period": periodo}
+        self.assertEqual(_hallazgos(analyze_payroll([fila("2026-06"), fila("2026-06")]))["DUPLICATE_PAYMENT"].record_count, 2)
+        self.assertNotIn("DUPLICATE_PAYMENT", _hallazgos(analyze_payroll([fila("2026-05"), fila("2026-06")])))
+
+
+class ProveedorFugaz(unittest.TestCase):
+    def _compras(self, meses):
+        return [{"vendor_name": f"Proveedor {chr(65 + i)}", "amount": 1000 * (i + 1), "date": f"{d:02}/{m:02}/2026"}
+                for i in range(8) for m in meses for d in (3, 17)]
+
+    def test_un_libro_de_un_mes_no_permite_evaluar(self):
+        reporte = analyze_missing_trader(self._compras([6]))
+        self.assertNotIn("BURST_ACTIVITY", _hallazgos(reporte))
+        self.assertTrue(any("cubre 14 día" in aviso for aviso in reporte.data_warnings))
+
+    def test_una_sola_compra_grande_no_es_un_patron(self):
+        filas = self._compras([1, 6]) + [{"vendor_name": "Única", "amount": 900000, "date": "15/03/2026"}]
+        self.assertNotIn("BURST_ACTIVITY", _hallazgos(analyze_missing_trader(filas)))
 
 
 if __name__ == "__main__":

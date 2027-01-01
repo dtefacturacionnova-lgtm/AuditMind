@@ -5,9 +5,11 @@ activos, GAFI Rec. 20) — transacciones individuales justo bajo el
 umbral, y patrones de múltiples transacciones del mismo titular que
 sumadas superan el umbral en una ventana corta de tiempo.
 """
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality
@@ -34,6 +36,14 @@ class StructuringReport:
     data_warnings: list[str] = field(default_factory=list)
 
 
+def _holder_key(value: Any) -> str:
+    """«Juan Perez» y «JUAN PÉREZ» son el mismo titular; un documento de identidad se compara sin guiones."""
+    if value is None or value != value:
+        return ""
+    normalized = unicodedata.normalize("NFD", str(value).lower())
+    return " ".join("".join(c if c.isalnum() else " " for c in normalized if unicodedata.category(c) != "Mn").split())
+
+
 def analyze_structuring(
     records: list[dict[str, Any]],
     account_holder_field: str = "account_holder",
@@ -57,6 +67,10 @@ def analyze_structuring(
     df["_amount"] = quality.amounts(df, amount_field, required=True)
     df["_date"] = quality.dates(df, date_field, required=True)
     total_amount = float(df["_amount"].sum())
+    # Un retiro (monto negativo) no compensa un depósito: cada sentido se evalúa aparte y con el monto sin signo
+    df["_flow"] = np.where(df["_amount"] < 0, "salidas", "entradas")
+    df["_abs"] = df["_amount"].abs()
+    df["_holder"] = df[account_holder_field].map(_holder_key)
 
     findings: list[StructuringFinding] = []
     display_cols = [account_holder_field, amount_field, date_field]
@@ -65,8 +79,8 @@ def analyze_structuring(
     # TEST 1 — Transacciones individuales justo bajo el umbral de reporte
     # ─────────────────────────────────────────────────────────────────────
     near_threshold = df[
-        (df["_amount"] >= reporting_threshold * (1 - near_threshold_margin)) &
-        (df["_amount"] < reporting_threshold)
+        (df["_abs"] >= reporting_threshold * (1 - near_threshold_margin)) &
+        (df["_abs"] < reporting_threshold)
     ]
     if len(near_threshold) > 0:
         findings.append(StructuringFinding(
@@ -76,7 +90,7 @@ def analyze_structuring(
             description=f"{len(near_threshold)} transacción(es) dentro del {near_threshold_margin*100:.0f}% por debajo "
                         f"del umbral de reporte (${reporting_threshold:,.0f}) — patrón típico de fraccionamiento "
                         f"deliberado para evitar el reporte regulatorio.",
-            sample_records=largest(near_threshold)[display_cols].to_dict("records"),
+            sample_records=largest(near_threshold, "_abs")[display_cols].to_dict("records"),
         ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -84,20 +98,21 @@ def analyze_structuring(
     # corta que suman por encima del umbral (fraccionamiento propiamente)
     # ─────────────────────────────────────────────────────────────────────
     if not df["_date"].isna().all():
-        below = df[df["_amount"] < reporting_threshold].copy().sort_values("_date")
+        below = df[(df["_abs"] < reporting_threshold) & (df["_abs"] > 0) & df["_date"].notna() & (df["_holder"] != "")].copy()
         structuring_groups: list[dict] = []
-        for holder, group in below.groupby(account_holder_field):
+        for (_, flow), group in below.groupby(["_holder", "_flow"]):
             group = group.sort_values("_date").reset_index(drop=True)
             i = 0
             while i < len(group):
                 # N días calendario contando el primero (antes entraban N+1)
                 window_end = group.loc[i, "_date"].normalize() + pd.Timedelta(days=structuring_window_days - 1)
                 window = group[(group["_date"] >= group.loc[i, "_date"]) & (group["_date"].dt.normalize() <= window_end)]
-                if len(window) >= 2 and float(window["_amount"].sum()) >= reporting_threshold:
+                if len(window) >= 2 and float(window["_abs"].sum()) >= reporting_threshold:
                     structuring_groups.append({
-                        account_holder_field: holder,
+                        account_holder_field: str(group.loc[i, account_holder_field]).strip(),
+                        "sentido":            flow,
                         "ventana":            f"{group.loc[i, '_date'].date()} a {window_end.date()}",
-                        "suma":               round(float(window["_amount"].sum()), 2),
+                        "suma":               round(float(window["_abs"].sum()), 2),
                         "cantidad":           int(len(window)),
                     })
                     i += len(window)
@@ -121,7 +136,7 @@ def analyze_structuring(
     summary = {
         "total_transactions": len(df),
         "total_amount":       round(total_amount, 2),
-        "account_count":      int(df[account_holder_field].nunique()),
+        "account_count":      int(df.loc[df["_holder"] != "", "_holder"].nunique()),
         "findings_count":     len(findings),
         "critical_count":     sum(1 for f in findings if f.risk_level == "CRITICAL"),
         "risk_score":         risk_score,
@@ -130,7 +145,7 @@ def analyze_structuring(
     return StructuringReport(
         total_transactions=len(df),
         total_amount=round(total_amount, 2),
-        account_count=int(df[account_holder_field].nunique()),
+        account_count=int(df.loc[df["_holder"] != "", "_holder"].nunique()),
         findings=findings,
         risk_score=risk_score,
         summary=summary,

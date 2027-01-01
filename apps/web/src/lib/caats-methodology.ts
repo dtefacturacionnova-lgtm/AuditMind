@@ -100,17 +100,19 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     objetivo:
       'Detectar anomalías en el ciclo de nómina — empleados que no deberían existir en planilla, pagos desproporcionados, y controles débiles en el proceso de aprobación de pagos.',
     metodologia:
-      'Combina reglas de negocio con análisis estadístico (Z-score) sobre la distribución de salarios brutos, para separar variación normal de outliers genuinos.',
+      'Combina reglas de negocio con un puntaje robusto (mediana y desviación absoluta mediana) sobre los salarios brutos, por cargo cuando hay al menos 5 personas.',
     normativa: 'NIA 240 (fraude en nómina — uno de los esquemas de fraude ocupacional más comunes según ACFE)',
     pruebas: [
       { nombre: 'Empleados Fantasma', descripcion: 'Registros sin nombre o con datos incompletos — posible empleado inexistente cobrando salario real.' },
-      { nombre: 'Pagos Atípicos (Z-score)', descripcion: 'Salarios que se desvían significativamente (>2-3 desviaciones estándar) del resto de la planilla — investigar justificación.' },
+      { nombre: 'Pagos Atípicos', descripcion: 'Pagos que superan el doble del salario típico y quedan fuera de lo habitual del grupo — investigar justificación.' },
+      { nombre: 'Pago Doble en el Período', descripcion: 'El mismo empleado, período y monto más de una vez (requiere la columna de período).' },
+      { nombre: 'Empleados sin Cuenta Bancaria', descripcion: 'Cuenta vacía, «EFECTIVO» u otro relleno — verificar recibos firmados.' },
       { nombre: 'Neto Excede al Bruto', descripcion: 'Error aritmético o de fórmula — el salario neto no puede ser mayor al bruto.' },
       { nombre: 'Cuentas Bancarias Compartidas', descripcion: 'Dos o más "empleados" distintos reciben su pago en la misma cuenta bancaria — señal fuerte de nómina fantasma.' },
       { nombre: 'Concentración de Aprobadores', descripcion: 'Un solo aprobador autoriza una porción desproporcionada de la nómina — riesgo de segregación de funciones.' },
     ],
     limitaciones:
-      'El Z-score requiere una base de comparación razonable (>10 empleados) para ser confiable — con planillas muy pequeñas o muy homogéneas, algunos outliers reales pueden no destacarse estadísticamente.',
+      'La prueba de pagos atípicos necesita al menos 5 empleados y solo marca los que superan el doble del salario típico: un exceso menor no aparece.',
     estructuraMinima: {
       campos: [
         { nombre: 'Salario bruto', requerido: true, tipo: 'numérico' },
@@ -363,7 +365,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
       'Depreciación línea recta: (años transcurridos ÷ vida útil) × costo, comparado contra la depreciación acumulada registrada. La fecha de referencia es el cierre que indica el auditor; sin ella no se recalcula la depreciación.',
     normativa: 'NIA 500 (evidencia de auditoría — existencia), NIC 16 (Propiedad, Planta y Equipo)',
     pruebas: [
-      { nombre: 'Depreciación Registrada vs. Esperada', descripcion: 'Activos donde la depreciación registrada difiere de la esperada (línea recta) en más del 10% del costo.' },
+      { nombre: 'Depreciación Registrada vs. Esperada', descripcion: 'Activos donde la registrada difiere de la esperada (línea recta, descontando el valor residual si se indica) en más del 10% de lo esperado y de un mes de depreciación.' },
       { nombre: 'Totalmente Depreciado y Aún Activo', descripcion: 'Activos con 98%+ del costo depreciado pero marcados como en uso — evaluar baja, revaluación o extensión formal de vida útil.' },
       { nombre: 'Sin Verificación Física Reciente', descripcion: 'Activos sin conteo físico en los últimos 2 años (o nunca verificados) — riesgo de existencia.' },
     ],

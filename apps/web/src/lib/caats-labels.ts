@@ -157,6 +157,7 @@ export const TEST_NAME_LABELS: Record<string, string> = {
   VENDOR_CONCENTRATION: 'Concentración de Proveedores',
   GHOST_EMPLOYEES: 'Empleados Fantasma',
   NO_BANK_ACCOUNT: 'Empleados sin Cuenta Bancaria',
+  DUPLICATE_PAYMENT: 'Posible Pago Doble',
   PAY_OUTLIERS: 'Pagos Atípicos',
   NET_EXCEEDS_GROSS: 'Neto Excede al Bruto',
   SHARED_BANK_ACCOUNTS: 'Cuentas Bancarias Compartidas',

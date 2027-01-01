@@ -49,6 +49,7 @@ def analyze_fixed_assets(
     depreciation_mismatch_threshold_pct: float = 10.0,
     stale_check_years: int = 2,
     closing_date: str | None = None,
+    residual_value_field: str = "residual_value",
 ) -> FixedAssetReport:
     """Analiza el registro de activos fijos para existencia y depreciación."""
     if not records:
@@ -75,6 +76,11 @@ def analyze_fixed_assets(
     df["_acq_date"] = quality.dates(df, acquisition_date_field, required=True).dt.normalize()
     if accumulated_depreciation_field in df.columns:
         df["_accum_dep"] = quality.amounts(df, accumulated_depreciation_field)
+        # Muchos sistemas exportan la acumulada con saldo acreedor (negativa): sin voltear el signo, todo el auxiliar salía mal
+        nonzero = df["_accum_dep"][df["_accum_dep"].notna() & (df["_accum_dep"] != 0)]
+        if len(nonzero) and (nonzero < 0).mean() > 0.5:
+            df["_accum_dep"] = -df["_accum_dep"]
+            quality.add(f"«{accumulated_depreciation_field}» viene en negativo (saldo acreedor): se leyó con el signo invertido.")
     else:
         df["_accum_dep"] = float("nan")
         quality.add("No se indicó la columna de depreciación acumulada: no se evaluaron la depreciación ni los activos totalmente depreciados.")
@@ -98,23 +104,38 @@ def analyze_fixed_assets(
     valid = df[df["_acq_date"].notna() & (df["_useful_life"] > 0) & (df["_cost"] > 0)].copy()
     if closing_ts is not None and len(valid) > 0:
         years_elapsed = (closing_ts - valid["_acq_date"]).dt.days / 365.25
-        expected_dep = (years_elapsed / valid["_useful_life"] * valid["_cost"]).clip(lower=0, upper=valid["_cost"])
+        if residual_value_field in valid.columns:
+            residual = quality.amounts(valid, residual_value_field).fillna(0).clip(lower=0, upper=valid["_cost"])
+        else:
+            residual = pd.Series(0.0, index=valid.index)
+            quality.add("No se indicó el valor residual: la depreciación esperada se calculó sobre todo el costo.")
+        depreciable = valid["_cost"] - residual
+        monthly = depreciable / valid["_useful_life"] / 12
+        expected_dep = (years_elapsed / valid["_useful_life"] * depreciable).clip(lower=0, upper=depreciable)
         valid["_expected_dep"] = expected_dep
-        valid["_dep_diff_pct"] = ((valid["_accum_dep"] - valid["_expected_dep"]).abs() / valid["_cost"] * 100).round(2)
-        mismatched = valid[valid["_dep_diff_pct"] > depreciation_mismatch_threshold_pct]
+        difference = (valid["_accum_dep"] - valid["_expected_dep"]).abs()
+        valid["_dep_diff"] = difference
+        valid["_dep_diff_pct"] = (difference / valid["_expected_dep"].clip(lower=1) * 100).round(2)
+        # Se compara contra lo esperado (no contra el costo, que dejaba pasar años omitidos), con un mes de tolerancia por la
+        # fecha en que cada entidad empieza a depreciar
+        mismatched = valid[(difference > valid["_expected_dep"] * depreciation_mismatch_threshold_pct / 100)
+                           & (difference > monthly.clip(lower=1))]
         if len(mismatched) > 0:
             sample = mismatched[id_cols].copy()
             sample["depreciacion_registrada"] = mismatched["_accum_dep"].round(2)
             sample["depreciacion_esperada"] = mismatched["_expected_dep"].round(2)
+            sample["diferencia"] = mismatched["_dep_diff"].round(2)
             sample["diferencia_pct"] = mismatched["_dep_diff_pct"]
+            net_effect = float((mismatched["_expected_dep"] - mismatched["_accum_dep"]).sum())
             findings.append(FixedAssetFinding(
                 test_name="DEPRECIATION_MISMATCH",
                 risk_level="HIGH",
                 record_count=len(mismatched),
                 description=f"{len(mismatched)} activo(s) con depreciación registrada que difiere de la esperada "
-                            f"(línea recta) en más del {depreciation_mismatch_threshold_pct:.0f}% del costo — verificar "
-                            f"método/vida útil aplicada o error de cálculo.",
-                sample_records=sample.sort_values("diferencia_pct", ascending=False).head(10).to_dict("records"),
+                            f"(línea recta) en más del {depreciation_mismatch_threshold_pct:.0f}% de lo esperado — verificar "
+                            f"método/vida útil aplicada o error de cálculo. Efecto neto: ${abs(net_effect):,.2f} "
+                            f"{'de menos' if net_effect > 0 else 'de más'} registrado; compárelo con la materialidad.",
+                sample_records=sample.sort_values("diferencia", ascending=False).head(10).to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────

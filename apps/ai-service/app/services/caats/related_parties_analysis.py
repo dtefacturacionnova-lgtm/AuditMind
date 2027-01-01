@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pandas as pd
+from rapidfuzz import fuzz
 
 from app.services.caats.parsing import DataQuality
 
@@ -59,13 +60,32 @@ def _tax_key(value: Any) -> str:
     return "".join(c for c in text.upper() if c.isalnum()).lstrip("0")
 
 
+# Formas societarias y conectores: «Comercial Pérez, S.A. de C.V.» y «Comercial Pérez SA de CV» son la misma
+_LEGAL_WORDS = {"sa", "de", "cv", "sas", "srl", "ltda", "limitada", "sociedad", "anonima", "capital", "variable", "inc", "llc", "y", "the"}
+_FUZZY_THRESHOLD = 90
+
+
+def _name_words(name: str) -> tuple[str, ...]:
+    """Palabras significativas de un nombre ya normalizado, sin puntuación ni forma societaria."""
+    plain = name.replace(".", "")   # «S.A.» → «sa», «C.V.» → «cv»
+    words = "".join(c if c.isalnum() else " " for c in plain).split()
+    return tuple(w for w in words if w not in _LEGAL_WORDS)
+
+
 def _name_match(a: str, b: str) -> bool:
-    """Substring en cualquier dirección tras normalizar — mismo criterio que
-    autoMatchColumn en el frontend, para nombres que no son idénticos letra
-    por letra (ej. "Juan Pérez Comercial SA" vs "Juan Pérez")."""
-    if not a or not b:
+    """Coincidencia solo por nombre: palabras completas en cualquier orden, o un parecido muy alto (errores de digitación).
+    Con una sola palabra se exige que sea el nombre entero: «Ana» no es «Ferretería Santa Ana»."""
+    wa, wb = _name_words(a), _name_words(b)
+    if not wa or not wb:
         return False
-    return a in b or b in a
+    sa, sb = set(wa), set(wb)
+    if sa == sb:
+        return True
+    if min(len(sa), len(sb)) < 2:
+        return False
+    if sa <= sb or sb <= sa:
+        return True
+    return fuzz.token_sort_ratio(" ".join(wa), " ".join(wb)) >= _FUZZY_THRESHOLD
 
 
 def analyze_related_parties(
@@ -101,12 +121,19 @@ def analyze_related_parties(
 
     rp["_party_name_norm"] = rp[party_name_field].apply(_norm)
     rp["_party_tax_norm"] = rp[party_tax_id_field].apply(_tax_key) if party_tax_id_field in rp.columns else ""
-    rp = rp[rp["_party_name_norm"] != ""]
+    rp = rp[rp["_party_name_norm"] != ""].copy()
+    # Una persona con dos cargos (accionista y director) es UNA parte: se juntan los cargos para no sumar dos veces sus operaciones
+    roles = rp[relationship_field].map(lambda v: str(v).strip() if pd.notna(v) and str(v).strip() else "Sin especificar")
+    same = rp["_party_name_norm"].map(lambda n: " ".join(sorted(_name_words(n)))) + "|" + rp["_party_tax_norm"].astype(str)
+    joined = roles.groupby(same, sort=False).agg(lambda s: ", ".join(dict.fromkeys(s)))
+    rp[relationship_field] = same.map(joined)
+    rp = rp[~same.duplicated()]
 
     findings: list[RelatedPartyFinding] = []
     matched_by_tax: list[dict] = []
     matched_by_name: list[dict] = []
     exposure: dict[str, dict] = {}
+    matched_rows: set = set()
 
     for _, party in rp.iterrows():
         party_name = str(party[party_name_field]).strip()
@@ -119,6 +146,8 @@ def analyze_related_parties(
         name_matches = tx[tx["_vendor_name_norm"].apply(lambda v: _name_match(v, party["_party_name_norm"]))]
         if len(tax_matches) > 0:
             name_matches = name_matches[~name_matches.index.isin(tax_matches.index)]
+        matched_rows.update(tax_matches.index)
+        matched_rows.update(name_matches.index)
 
         if len(tax_matches) > 0:
             total = float(tax_matches["_amount"].sum())
@@ -162,7 +191,7 @@ def analyze_related_parties(
             sample_records=sorted(matched_by_name, key=lambda m: -m["monto_total"])[:10],
         ))
 
-    employee_matches = [m for m in (matched_by_tax + matched_by_name) if _norm(m["relacion"]) == _norm("Empleado")]
+    employee_matches = [m for m in (matched_by_tax + matched_by_name) if _norm("Empleado") in _norm(m["relacion"]).split(", ")]
     if employee_matches:
         findings.append(RelatedPartyFinding(
             test_name="EMPLOYEE_AS_COUNTERPARTY",
@@ -177,8 +206,9 @@ def analyze_related_parties(
     for e in exposure_by_party:
         e["monto_total"] = round(e["monto_total"], 2)
 
-    matched_amount = sum(e["monto_total"] for e in exposure_by_party)
-    matched_transaction_count = sum(e["transacciones"] for e in exposure_by_party)
+    # Cada operación cuenta una vez aunque coincida con varias partes: el total nunca puede pasar del archivo
+    matched_amount = float(tx.loc[tx.index.isin(matched_rows), "_amount"].sum())
+    matched_transaction_count = len(matched_rows)
 
     risk_weights = {"CRITICAL": 35, "HIGH": 20, "MEDIUM": 10, "LOW": 3}
     risk_score = min(100.0, sum(risk_weights.get(f.risk_level, 0) for f in findings))

@@ -46,7 +46,8 @@ def analyze_payroll(
     period_field: str = "pay_period",
     approver_field: str = "approved_by",
     bank_account_field: str = "bank_account",
-    z_score_threshold: float = 3.0,
+    z_score_threshold: float = 3.5,
+    min_outlier_difference: float = 1.0,
 ) -> PayrollReport:
     """Analyze payroll data for ghost employees and compensation anomalies."""
     if not records:
@@ -81,19 +82,62 @@ def analyze_payroll(
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
-    # TEST 2 — Pay outliers (Z-score en salario bruto)
+    # TEST 2 — Pagos atípicos. Puntaje robusto de Iglewicz-Hoaglin (mediana y desviación absoluta mediana), por cargo cuando hay
+    # suficientes personas. Con la media y la desviación estándar, dos salarios enormes inflaban la escala y no se marcaba ninguno.
     # ─────────────────────────────────────────────────────────────────────────
-    if len(df) > 10:
-        z = np.abs(stats.zscore(df["_gross"].values, nan_policy="omit"))
-        outliers = df[z > z_score_threshold]
+    if len(df) >= 5:
+        outlier_index: list = []
+        groups = [df]
+        if position_field in df.columns:
+            sizes = df[position_field].map(df[position_field].value_counts())
+            large = df[sizes >= 5]
+            rest = df[~(sizes >= 5)]
+            groups = [g for _, g in large.groupby(position_field)] + ([rest] if len(rest) else [])
+        for group in groups:
+            values = group["_gross"].dropna()
+            if len(group) < 2 or values.empty:
+                continue
+            median = float(values.median())
+            above = values - median
+            deviation = above.abs()
+            mad = float(deviation.median())
+            if mad > 0:
+                score = 0.6745 * deviation / mad
+            elif deviation.mean() > 0:   # más de la mitad gana lo mismo: se usa la desviación absoluta media
+                score = deviation / (1.253314 * float(deviation.mean()))
+            else:
+                continue
+            # Solo por arriba (un pago bajo suele ser un mes incompleto), y la diferencia debe ser relevante: en una planilla muy
+            # pareja unos pocos dólares ya puntúan alto
+            flagged = (score > z_score_threshold) & (above > min_outlier_difference * abs(median))
+            outlier_index.extend(values[flagged].index)
+        outliers = df.loc[outlier_index]
         if len(outliers) > 0:
             findings.append(PayrollFinding(
                 test_name="PAY_OUTLIERS",
                 risk_level="HIGH",
                 record_count=len(outliers),
-                description=f"{len(outliers)} empleados con salario bruto más de {z_score_threshold}σ "
-                            f"sobre la media (${df['_gross'].mean():,.0f}). Posibles errores o pagos no autorizados.",
+                description=f"{len(outliers)} pago(s) que superan {1 + min_outlier_difference:g} veces el salario típico "
+                            f"(mediana ${df['_gross'].median():,.0f}) y quedan fuera de lo habitual para el grupo. "
+                            f"Posibles errores o pagos no autorizados.",
                 sample_records=largest(outliers, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+            ))
+
+    # Pago doble: la misma persona, el mismo período y el mismo monto más de una vez
+    if employee_id_field in df.columns and period_field in df.columns:
+        paid = df[df["_gross"].notna() & (df["_gross"] != 0) & df[employee_id_field].notna() & df[period_field].notna()]
+        keys = pd.DataFrame({"who": paid[employee_id_field].astype(str).str.strip(), "when": paid[period_field].astype(str).str.strip(),
+                             "cents": paid["_gross"].round(2)})
+        repeated = paid[keys.duplicated(keep=False) & (keys["who"] != "") & (keys["when"] != "")]
+        if len(repeated) > 0:
+            extra = float(repeated.loc[keys.loc[repeated.index].duplicated(), "_gross"].sum())
+            findings.append(PayrollFinding(
+                test_name="DUPLICATE_PAYMENT",
+                risk_level="HIGH",
+                record_count=len(repeated),
+                description=f"{len(repeated)} registros repiten empleado, período y monto — posible pago doble "
+                            f"(pagado de más: ${extra:,.2f}). Confirme contra el comprobante del banco.",
+                sample_records=largest(repeated, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────

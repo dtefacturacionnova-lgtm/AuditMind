@@ -60,7 +60,7 @@ if [ ! -d "venv" ]; then
   echo "   Creando virtualenv Python 3.12..."
   python3.12 -m venv venv
 fi
-venv/bin/pip install --quiet --no-cache-dir -r requirements.txt
+venv/bin/pip install --quiet --no-cache-dir -r requirements.txt -c constraints.txt
 echo "   Python deps OK"
 cd "$REPO_DIR"
 

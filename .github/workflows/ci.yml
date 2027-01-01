@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: '22.22.2' # la del servidor
 
 jobs:
   # ─── 1. Type check (web + api) ─────────────────────────────────────────────
@@ -285,10 +285,12 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: apps/ai-service/requirements-test.txt
+          cache-dependency-path: |
+            apps/ai-service/requirements-test.txt
+            apps/ai-service/constraints.txt
 
       - name: Install test dependencies
-        run: pip install -r requirements-test.txt
+        run: pip install -r requirements-test.txt -c constraints.txt
 
       - name: Pytest — ai-service
         run: python -m pytest -q -p no:cacheprovider

@@ -948,6 +948,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             {section.fieldType === 'SAMPLING_EVALUATION' && paperId && (
               <SamplingEvaluationPanel
                 paperId={paperId}
+                auditId={auditId}
                 value={
                   effectiveValue && typeof effectiveValue === 'object' && !Array.isArray(effectiveValue)
                     ? (effectiveValue as SamplingEvaluationValue)

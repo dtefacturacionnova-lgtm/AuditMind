@@ -25,24 +25,24 @@ import {
 import { useAuditProjects } from '@/hooks/useAuditProjects';
 import { useEntityTree } from '@/hooks/useAuditUniverse2';
 import { useUser } from '@/hooks/useUser';
-import { cn } from '@/lib/utils';
+import { cn, dateOnlyZone } from '@/lib/utils';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(d?: string | null) {
   if (!d) return '—';
   // Las fechas tentativas se guardan como medianoche UTC: en la zona horaria local (UTC−6) se mostraban un día antes.
-  return new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return new Date(d).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** Momento exacto (aprobación): en la zona horaria del navegador. */
 function formatDateTime(d?: string | null) {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+  return new Date(d).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: dateOnlyZone(d) });
 }
 
 function fmtCurrency(v?: number | null) {
   if (!v) return '—';
-  return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v);
+  return new Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v);
 }
 
 function CapacityBar({ pct, allocated, remaining, total }: {
@@ -60,9 +60,9 @@ function CapacityBar({ pct, allocated, remaining, total }: {
         <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${Math.min(pct, 100)}%` }} />
       </div>
       <div className="flex justify-between text-xs text-gray-500">
-        <span>{allocated.toLocaleString('es-CL')} h asignadas</span>
-        <span>{remaining > 0 ? `${remaining.toLocaleString('es-CL')} h disponibles` : 'Capacidad superada'}</span>
-        <span>{total.toLocaleString('es-CL')} h totales</span>
+        <span>{allocated.toLocaleString('es-SV')} h asignadas</span>
+        <span>{remaining > 0 ? `${remaining.toLocaleString('es-SV')} h disponibles` : 'Capacidad superada'}</span>
+        <span>{total.toLocaleString('es-SV')} h totales</span>
       </div>
     </div>
   );
@@ -130,7 +130,7 @@ function ImportFromBancoPanel({ planId, planYear, onClose }: { planId: string; p
             <span className="font-semibold text-gray-700">{selected.size} seleccionado{selected.size > 1 ? 's' : ''}</span>
             {totalHours > 0 && (
               <span className="text-gray-600 flex items-center gap-1">
-                <Clock className="w-3 h-3" /> {totalHours.toLocaleString('es-CL')} h
+                <Clock className="w-3 h-3" /> {totalHours.toLocaleString('es-SV')} h
               </span>
             )}
             {totalBudget > 0 && (
@@ -583,7 +583,7 @@ function PlanItemRow({ item, planId, canEdit }: { item: PlanItem; planId: string
             {pr.label}
           </span>
           <span className="text-xs font-mono text-gray-600 w-16 text-right">
-            {item.estimatedHours.toLocaleString('es-CL')} h
+            {item.estimatedHours.toLocaleString('es-SV')} h
           </span>
           {canEdit && !restricted && (
             <>
@@ -816,7 +816,7 @@ function QuarterlyTimeline({ items, year }: { items: PlanItem[]; year: number })
                     {/* Hours */}
                     <div className="w-14 text-right flex-shrink-0">
                       <span className="text-xs text-gray-500 font-mono">
-                        {item.estimatedHours.toLocaleString('es-CL')}h
+                        {item.estimatedHours.toLocaleString('es-SV')}h
                       </span>
                     </div>
                   </div>
@@ -1294,7 +1294,7 @@ function AuditorViewTab({ plan }: { plan: AuditPlan }) {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-base font-bold text-gray-800">{totalH.toLocaleString('es-CL')} h</p>
+                <p className="text-base font-bold text-gray-800">{totalH.toLocaleString('es-SV')} h</p>
                 {plan.totalHours > 0 && (
                   <p className="text-[11px] text-gray-400">{Math.round((totalH / plan.totalHours) * 100)}% del plan</p>
                 )}
@@ -1401,8 +1401,8 @@ function AnalysisTab({ plan }: { plan: AuditPlan }) {
           },
           {
             label: 'Horas planificadas',
-            value: `${totalHours.toLocaleString('es-CL')} h`,
-            sub:   plan.totalHours > 0 ? `${plan.utilizationPct}% de ${plan.totalHours.toLocaleString('es-CL')} h disponibles` : 'Capacidad sin definir',
+            value: `${totalHours.toLocaleString('es-SV')} h`,
+            sub:   plan.totalHours > 0 ? `${plan.utilizationPct}% de ${plan.totalHours.toLocaleString('es-SV')} h disponibles` : 'Capacidad sin definir',
             icon: <Clock className="w-5 h-5 text-gray-600" />,
             bg:   'bg-gray-50 border-gray-200',
           },
@@ -2116,10 +2116,10 @@ Genera en español un resumen ejecutivo de 3-4 párrafos (máximo 350 palabras) 
                     {[
                       { label: 'Proyectos importados', value: projectItems.length },
                       { label: 'Entidades manuales',   value: sortedItems.filter(i => i.auditEntity).length },
-                      { label: 'Horas asignadas',      value: `${plan.allocatedHours.toLocaleString('es-CL')} h` },
-                      { label: 'Horas restantes',      value: `${Math.max(0, plan.remainingHours).toLocaleString('es-CL')} h` },
+                      { label: 'Horas asignadas',      value: `${plan.allocatedHours.toLocaleString('es-SV')} h` },
+                      { label: 'Horas restantes',      value: `${Math.max(0, plan.remainingHours).toLocaleString('es-SV')} h` },
                       { label: 'Auditorías iniciadas',  value: `${plan.startedItems} de ${sortedItems.length}` },
-                      { label: 'Horas reales',          value: `${plan.realHours.toLocaleString('es-CL')} h` },
+                      { label: 'Horas reales',          value: `${plan.realHours.toLocaleString('es-SV')} h` },
                       { label: 'Prioridad alta',       value: sortedItems.filter(i => i.priority === 1).length },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex justify-between">
@@ -2199,7 +2199,7 @@ Genera en español un resumen ejecutivo de 3-4 párrafos (máximo 350 palabras) 
                           <div key={cat} className="flex justify-between items-center">
                             <span className="text-xs text-gray-600">{cat}</span>
                             <span className="text-xs text-gray-400">
-                              {items.length} · {hrs.toLocaleString('es-CL')} h
+                              {items.length} · {hrs.toLocaleString('es-SV')} h
                             </span>
                           </div>
                         );
@@ -2322,7 +2322,7 @@ Genera en español un resumen ejecutivo de 3-4 párrafos (máximo 350 palabras) 
                               <p className="text-xs text-gray-700">{a.description}</p>
                               <p className="text-[11px] text-gray-400 mt-0.5">
                                 {a.approvedBy && <span className="font-medium">{a.approvedBy} · </span>}
-                                {a.date ? new Date(a.date).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
+                                {a.date ? new Date(a.date).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: dateOnlyZone(a.date) }) : ''}
                               </p>
                             </div>
                           </div>

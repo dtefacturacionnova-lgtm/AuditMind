@@ -23,6 +23,12 @@ export function formatMoney(value: number | string | null | undefined): string {
   return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** Fecha sin hora («2026-03-31» o medianoche UTC exacta): se lee en UTC para que no salga un día antes en El Salvador. */
+export function dateOnlyZone(value: unknown): 'UTC' | undefined {
+  if (value instanceof Date) return value.getTime() % 86_400_000 === 0 ? 'UTC' : undefined;
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(T00:00(:00(\.0+)?)?(Z|\+00:00))?$/.test(value) ? 'UTC' : undefined;
+}
+
 /** `null`/`undefined` (ej. un Audit sin startDate/endDate porque el Engagement
  *  de origen no traía fechas planeadas) devuelve '' en vez de formatear el
  *  epoch — así los call sites que ya hacen `formatDate(x) || '—'` funcionan
@@ -31,10 +37,11 @@ export function formatDate(date: string | Date | null | undefined): string {
   if (!date) return '';
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('es-CL', {
+  return new Intl.DateTimeFormat('es-SV', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
+    timeZone: dateOnlyZone(date),
   }).format(d);
 }
 
@@ -47,7 +54,7 @@ export function formatDateUTC(date: string | Date | null | undefined): string {
   if (!date) return '';
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('es-CL', {
+  return new Intl.DateTimeFormat('es-SV', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

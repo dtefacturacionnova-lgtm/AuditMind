@@ -149,7 +149,7 @@ function StatCard({ label, value, sub, icon, iconBg }: StatCardProps) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-gray-500 font-medium">{label}</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{value.toLocaleString('es-CL')}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">{value.toLocaleString('es-SV')}</p>
           {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
         </div>
         <div className={`p-2.5 rounded-xl flex-shrink-0 ${iconBg}`}>

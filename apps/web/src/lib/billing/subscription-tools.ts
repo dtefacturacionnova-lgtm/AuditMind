@@ -14,7 +14,7 @@ export function shortDate(iso: string | null | undefined, timeZone?: string): st
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', ...(timeZone && { timeZone }) }).format(d);
+  return new Intl.DateTimeFormat('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric', ...(timeZone && { timeZone }) }).format(d);
 }
 
 /** Días enteros desde `now` hasta `iso` (negativo si ya pasó); null si no hay fecha válida. */

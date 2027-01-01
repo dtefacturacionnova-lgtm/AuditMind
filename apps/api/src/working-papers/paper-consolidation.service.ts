@@ -605,7 +605,7 @@ ${claims.join(',\n')}
     const varTotal = totalActual - totalAnterior;
     const varPct   = totalAnterior !== 0
       ? Math.round((varTotal / Math.abs(totalAnterior)) * 100) : 0;
-    const now      = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' });
+    const now      = new Date().toLocaleDateString('es-SV', { day: '2-digit', month: 'long', year: 'numeric' });
 
     const significant = accounts
       .filter(a => {
@@ -653,7 +653,7 @@ ${claims.join(',\n')}
     sourceData: SourcePaperData[],
     auditTitle: string,
   ): SectionMap {
-    const now   = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' });
+    const now   = new Date().toLocaleDateString('es-SV', { day: '2-digit', month: 'long', year: 'numeric' });
     const a1    = sourceData.find(p => p.paperCode === 'PT-FIN-A3-KC' || p.paperCode === 'PT-A1');
     const a2    = sourceData.find(p => p.paperCode === 'PT-A2');
     const a4    = sourceData.find(p => p.paperCode === 'PT-A4');

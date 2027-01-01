@@ -230,7 +230,7 @@ export function MasterPaperView({
             {lastSyncedAt && syncStatus === 'SYNCED' && (
               <span className="text-xs text-gray-400">
                 Última consolidación:{' '}
-                {new Intl.DateTimeFormat('es-CL', {
+                {new Intl.DateTimeFormat('es-SV', {
                   day: '2-digit', month: '2-digit', year: 'numeric',
                   hour: '2-digit', minute: '2-digit',
                 }).format(new Date(lastSyncedAt))}

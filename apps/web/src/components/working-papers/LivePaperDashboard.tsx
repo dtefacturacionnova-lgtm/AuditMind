@@ -279,7 +279,7 @@ export function LivePaperDashboard({ paperId }: LivePaperDashboardProps) {
                 <div className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1.5 shrink-0" />
                 <p className="text-gray-600 flex-1">{a.description}</p>
                 <span className="text-gray-400 shrink-0">
-                  {new Date(a.date).toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' })}
+                  {new Date(a.date).toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit' })}
                 </span>
               </div>
             ))}
@@ -290,7 +290,7 @@ export function LivePaperDashboard({ paperId }: LivePaperDashboardProps) {
       {/* Timestamps */}
       <p className="text-[10px] text-gray-300 text-right">
         <CheckCircle2 className="w-3 h-3 inline mr-1 text-emerald-300" />
-        Actualizado: {new Date(stats.updatedAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+        Actualizado: {new Date(stats.updatedAt).toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
       </p>
     </div>
   );

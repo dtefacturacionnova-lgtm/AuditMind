@@ -45,7 +45,7 @@ import { PaperHeader }              from '@/components/working-papers/PaperHeade
 import type { AiDraftConfig } from '@/components/working-papers/SectionField';
 import { apiClient }            from '@/lib/api-client';
 import { withPaper }            from '@/lib/paper';
-import { formatDate, formatRelativeTime } from '@/lib/utils';
+import { formatDate, formatRelativeTime, dateOnlyZone } from '@/lib/utils';
 import type { WorkingPaper, TickMarkEntry } from '@/hooks/useWorkingPapers';
 import { useSignOff, usePbcLinks, useLinkPbc, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
 import type { SignOffLevel } from '@/hooks/useWorkingPaperSignOff';
@@ -727,7 +727,7 @@ function SignOffPanel({ paperId, wp }: { paperId: string; wp: WorkingPaper }) {
               <div>
                 <p className="text-xs font-bold">{l.name ?? 'Firmado'}</p>
                 <p className="text-[10px] opacity-60 mt-0.5">
-                  {new Date(l.date).toLocaleDateString('es', { day: '2-digit', month: 'short', year: '2-digit' })}
+                  {new Date(l.date).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: '2-digit', timeZone: dateOnlyZone(l.date) })}
                 </p>
               </div>
             ) : (

@@ -31,6 +31,7 @@ import { useAuditTimeEntries } from '@/hooks/usePlans';
 import { usePbcRequestsForAudit } from '@/hooks/usePbc';
 import { useConfirmationsForAudit } from '@/hooks/useConfirmations';
 import { SEMAFORO, SEMAFORO_INK, type SemColor } from '@/lib/brand/semaforo';
+import { dateOnlyZone } from '@/lib/utils';
 
 // ─── Colores / estilos reutilizables ─────────────────────────────────────────
 
@@ -165,12 +166,12 @@ const PHASE_HEADER_COLOR: Record<string, string> = {
 
 function fmt(iso?: string | null) {
   if (!iso) return '—';
-  try { return new Date(iso).toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' }); }
+  try { return new Date(iso).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: dateOnlyZone(iso) }); }
   catch { return '—'; }
 }
 function fmtShort(iso?: string | null) {
   if (!iso) return '—';
-  try { return new Date(iso).toLocaleDateString('es', { day: '2-digit', month: '2-digit', year: '2-digit' }); }
+  try { return new Date(iso).toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: dateOnlyZone(iso) }); }
   catch { return '—'; }
 }
 function nowFull() {

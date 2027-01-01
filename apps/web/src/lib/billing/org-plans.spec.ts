@@ -139,7 +139,7 @@ describe('plan de cada organización en la tabla', () => {
   it('con suscripción: el plan real, su estado y su vencimiento', () => {
     const v = orgPlanView('professional', sub());
     expect(v).toMatchObject({ name: 'Empresa Despacho', exempt: false, fromSubscription: true });
-    expect(v.detail).toBe('Prueba · vence 04-12-2026'); // la fecha se muestra en hora de El Salvador (como en todo «Planes y suscripciones»)
+    expect(v.detail).toBe('Prueba · vence 04/12/2026'); // la fecha se muestra en hora de El Salvador (como en todo «Planes y suscripciones»)
   });
   it('exenta (Piloto o Interno): «Exenta», sin fecha', () => {
     expect(orgPlanView('professional', sub({ planName: 'Piloto / Fundador', exempt: true, endsAt: null }))).toEqual({ name: 'Piloto / Fundador', detail: 'Exenta', exempt: true, fromSubscription: true });

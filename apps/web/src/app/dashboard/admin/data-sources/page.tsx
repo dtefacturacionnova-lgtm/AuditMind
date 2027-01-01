@@ -237,11 +237,11 @@ export default function DataSourcesPage() {
                       <div className="flex items-center gap-4 text-xs text-gray-400">
                         {ds.lastTestedAt && (
                           <span>
-                            Último test: {new Date(ds.lastTestedAt).toLocaleDateString('es-CL')}
+                            Último test: {new Date(ds.lastTestedAt).toLocaleDateString('es-SV')}
                           </span>
                         )}
                         {ds.lastImportAt && (
-                          <span>Última importación: {new Date(ds.lastImportAt).toLocaleDateString('es-CL')}</span>
+                          <span>Última importación: {new Date(ds.lastImportAt).toLocaleDateString('es-SV')}</span>
                         )}
                         <span>{ds.totalImports} imports totales</span>
                       </div>

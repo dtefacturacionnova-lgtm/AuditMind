@@ -126,7 +126,7 @@ function RestoreModal({
 
         <div className="bg-gray-50 rounded-xl p-3 text-xs space-y-1 mb-3">
           <p><strong>Autor:</strong> {version.changedBy}</p>
-          <p><strong>Fecha:</strong> {new Date(version.changedAt).toLocaleString('es-CL')}</p>
+          <p><strong>Fecha:</strong> {new Date(version.changedAt).toLocaleString('es-SV')}</p>
           {version.reason && <p><strong>Razón original:</strong> {version.reason}</p>}
         </div>
 
@@ -202,7 +202,7 @@ function VersionItem({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold text-gray-900">
-              {new Date(v.changedAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}
+              {new Date(v.changedAt).toLocaleString('es-SV', { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
             {isLatest && (
               <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-[3px]">
@@ -286,7 +286,7 @@ function ComparePanel({ paperId, fromVersion, onClose }: { paperId: string; from
                 v{data.fromVersion} <ChevronRight className="inline w-3 h-3" /> v{data.toVersion === 0 ? 'actual' : data.toVersion}
               </p>
               <p className="text-[11px] text-gray-600 mt-0.5">
-                {new Date(data.fromDate).toLocaleString('es-CL')} → {new Date(data.toDate).toLocaleString('es-CL')}
+                {new Date(data.fromDate).toLocaleString('es-SV')} → {new Date(data.toDate).toLocaleString('es-SV')}
               </p>
             </div>
           </div>

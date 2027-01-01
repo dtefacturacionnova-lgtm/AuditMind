@@ -15,11 +15,12 @@ import {
   CONFIRMATION_STATUS_CONFIG, CONFIRMATION_TYPE_CONFIG, formatAmount,
   ConfirmationStatus,
 } from '@/hooks/useConfirmations';
+import { dateOnlyZone } from '@/lib/utils';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(d?: string | null) {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' });
+  return new Date(d).toLocaleDateString('es-SV', { day: '2-digit', month: 'long', year: 'numeric', timeZone: dateOnlyZone(d) });
 }
 
 function StatusBadge({ status }: { status: ConfirmationStatus }) {

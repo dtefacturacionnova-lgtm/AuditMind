@@ -30,6 +30,7 @@ import { CaatsAnalysisPanel } from './CaatsAnalysisPanel';
 import type { CaatsAnalysisValue } from './CaatsAnalysisPanel';
 import { useLeaveWarning } from '@/hooks/useLeaveWarning';
 import { OriginalLink } from './OriginalLink';
+import { formatDate } from '@/lib/utils';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ function displayValue(value: unknown, fieldType: SectionFieldType): string {
     case 'PERCENTAGE':
       return `${value}%`;
     case 'DATE':
-      return new Intl.DateTimeFormat('es-CL').format(new Date(String(value)));
+      return formatDate(String(value)) || String(value);
     default:
       return String(value);
   }

@@ -476,7 +476,7 @@ export default function NewAuditPage() {
                         <div key={item.label} className="text-center">
                           <p className="text-xs text-gray-500 font-medium">{item.label}</p>
                           <p className="font-bold text-gray-800 font-mono text-sm">
-                            ${item.value.toLocaleString('es-CL', { maximumFractionDigits: 0 })}
+                            ${item.value.toLocaleString('es-SV', { maximumFractionDigits: 0 })}
                           </p>
                         </div>
                       ))}

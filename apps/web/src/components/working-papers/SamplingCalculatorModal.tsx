@@ -80,12 +80,12 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
       return [
         `═══════ Muestreo MUS (NIA 530) ═══════`,
         `Tamaño de muestra: ${musResult.sample_size}`,
-        `Intervalo de muestreo: ${musResult.sampling_interval.toLocaleString('es-CL')}`,
+        `Intervalo de muestreo: ${musResult.sampling_interval.toLocaleString('es-SV')}`,
         ``,
         `Parámetros:`,
-        `  • Valor en libros: ${(musResult.parameters.book_value as number).toLocaleString('es-CL')}`,
-        `  • Materialidad de ejecución: ${(musResult.parameters.tolerable_misstatement as number).toLocaleString('es-CL')}`,
-        `  • Error esperado: ${(musResult.parameters.expected_misstatement as number).toLocaleString('es-CL')}`,
+        `  • Valor en libros: ${(musResult.parameters.book_value as number).toLocaleString('es-SV')}`,
+        `  • Materialidad de ejecución: ${(musResult.parameters.tolerable_misstatement as number).toLocaleString('es-SV')}`,
+        `  • Error esperado: ${(musResult.parameters.expected_misstatement as number).toLocaleString('es-SV')}`,
         `  • Nivel de confianza: ${musResult.parameters.confidence_level}%`,
         `  • Factor de confianza: ${musResult.confidence_factor}`,
         ``,
@@ -290,8 +290,8 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
                 <h3 className="font-bold text-gray-900">Resultado MUS</h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Metric label="Tamaño de muestra" value={musResult.sample_size.toLocaleString('es-CL')} highlight />
-                <Metric label="Intervalo de muestreo" value={musResult.sampling_interval.toLocaleString('es-CL', { maximumFractionDigits: 2 })} />
+                <Metric label="Tamaño de muestra" value={musResult.sample_size.toLocaleString('es-SV')} highlight />
+                <Metric label="Intervalo de muestreo" value={musResult.sampling_interval.toLocaleString('es-SV', { maximumFractionDigits: 2 })} />
                 <Metric label="Factor de confianza" value={String(musResult.confidence_factor)} />
                 <Metric label="Factor de expansión" value={String(musResult.expansion_factor)} />
               </div>
@@ -307,7 +307,7 @@ export function SamplingCalculatorModal({ open, onClose, onInsert }: SamplingCal
                 <CheckCircle2 className="w-5 h-5 text-gray-600" />
                 <h3 className="font-bold text-gray-900">Resultado Atributos</h3>
               </div>
-              <Metric label="Tamaño de muestra" value={attrResult.sample_size.toLocaleString('es-CL')} highlight />
+              <Metric label="Tamaño de muestra" value={attrResult.sample_size.toLocaleString('es-SV')} highlight />
               <p className="text-xs text-gray-800 italic leading-relaxed">{attrResult.methodology_note}</p>
               <ActionRow onCopy={handleCopy} onInsert={onInsert ? handleInsert : undefined} />
             </div>

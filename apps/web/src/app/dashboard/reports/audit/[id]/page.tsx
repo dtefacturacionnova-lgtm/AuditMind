@@ -3,7 +3,7 @@
 import { use, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuditReport, type ReportFinding } from '@/hooks/useReports';
-import { formatDate } from '@/lib/utils';
+import { formatDate, dateOnlyZone } from '@/lib/utils';
 import { getTypeLabel } from '@/lib/audit-types';
 import { STATUS_CONFIG, type FindingStatus } from '@/hooks/useFindings';
 import { WP_STATUS_CONFIG, type WpStatus } from '@/hooks/useWorkingPapers';
@@ -195,8 +195,8 @@ function FindingBlock({ finding, index, isPreliminary }: {
                       </td>
                       <td className="px-2 py-1.5 text-gray-500 border border-gray-100">
                         {a.completionDate
-                          ? `Comp. ${new Date(a.completionDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short' })}`
-                          : new Date(a.dueDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          ? `Comp. ${new Date(a.completionDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', timeZone: dateOnlyZone(a.completionDate) })}`
+                          : new Date(a.dueDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: dateOnlyZone(a.dueDate) })}
                       </td>
                     </tr>
                   ))}

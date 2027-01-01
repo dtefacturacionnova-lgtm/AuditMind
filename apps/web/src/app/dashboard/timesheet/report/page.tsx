@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
+import { cn, dateOnlyZone } from '@/lib/utils';
 import { useUser } from '@/hooks/useUser';
 import { usePlans } from '@/hooks/usePlans';
 import {
@@ -99,7 +99,7 @@ function aggregateBreakdown(breakdown: TimesheetReportRow[], groupBy: TimesheetR
       case 'audit': key = row.auditId ?? 'none';     label = row.auditTitle ?? 'Sin encargo'; break;
       case 'plan':  key = row.planItemId ?? 'none';  label = row.planItemLabel ?? 'Sin ítem de plan'; break;
       case 'date':
-      default:      key = row.date ?? '—';           label = row.date ? new Date(row.date).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+      default:      key = row.date ?? '—';           label = row.date ? new Date(row.date).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: dateOnlyZone(row.date) }) : '—';
     }
     const existing = map.get(key) ?? { key, label, billable: 0, nonBillable: 0, total: 0 };
     if (row.category === 'CLIENT_BILLABLE') existing.billable += row.hours;
@@ -362,9 +362,9 @@ export default function TimesheetReportPage() {
             ) : (
               <div className="space-y-5">
                 <p className="text-sm font-semibold text-gray-700">
-                  {distribution.userName} — {new Date(`${distribution.dateFrom}T00:00:00`).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  {distribution.userName} — {new Date(`${distribution.dateFrom}T00:00:00`).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' })}
                   {' '}al{' '}
-                  {new Date(`${distribution.dateTo}T00:00:00`).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  {new Date(`${distribution.dateTo}T00:00:00`).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' })}
                 </p>
 
                 {/* Barra apilada */}

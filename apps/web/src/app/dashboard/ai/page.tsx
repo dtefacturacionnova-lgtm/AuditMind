@@ -316,7 +316,7 @@ export default function AIPage() {
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
                   <p className={cn('text-xs mt-1', msg.role === 'user' ? 'text-white/90' : 'text-gray-400')}>
-                    {msg.timestamp.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
+                    {msg.timestamp.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
               </div>

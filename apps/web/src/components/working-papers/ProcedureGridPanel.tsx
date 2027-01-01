@@ -10,6 +10,7 @@ import {
 import { apiClient } from '@/lib/api-client';
 import { useUser, useMyProfile } from '@/hooks/useUser';
 import { semToneClass } from '@/lib/brand/semaforo';
+import { formatDate } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -889,13 +890,13 @@ function StepRow({ step, papers, onUpdate, onDelete, onAddEvidence, onDeleteEvid
             {step.performedByName && (
               <span className="text-[10px] text-gray-600" title={step.performedByName}>
                 ✍ {step.performedByInitials || step.performedByName}
-                {step.datePerformed && ` · ${new Date(step.datePerformed).toLocaleDateString('es-CL')}`}
+                {step.datePerformed && ` · ${formatDate(step.datePerformed)}`}
               </span>
             )}
             {step.reviewedByName && (
               <span className="text-[10px] text-gray-600" title={step.reviewedByName}>
                 ✔ {step.reviewedByInitials || step.reviewedByName}
-                {step.dateReviewed && ` · ${new Date(step.dateReviewed).toLocaleDateString('es-CL')}`}
+                {step.dateReviewed && ` · ${formatDate(step.dateReviewed)}`}
               </span>
             )}
             {step.wpRef && (

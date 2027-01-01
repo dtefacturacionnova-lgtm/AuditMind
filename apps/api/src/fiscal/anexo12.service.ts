@@ -141,7 +141,7 @@ export class Anexo12Service {
     lines.push(`ANEXO 12 — DETALLE DE INCUMPLIMIENTOS`);
     lines.push(`Contribuyente,${escape(data.contribuyente)}`);
     lines.push(`Período,${escape(data.periodo)}`);
-    lines.push(`Generado,${escape(new Date(data.generatedAt).toLocaleString('es-CL'))}`);
+    lines.push(`Generado,${escape(new Date(data.generatedAt).toLocaleString('es-SV'))}`);
     lines.push('');
     lines.push(header.join(','));
 

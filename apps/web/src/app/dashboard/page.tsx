@@ -280,12 +280,12 @@ function AuditorPanel() {
           </div>
           <div className="flex items-center gap-4">
             <div>
-              <p className="text-2xl font-bold text-gray-900">{k.hoursActual.toLocaleString('es-CL')}</p>
+              <p className="text-2xl font-bold text-gray-900">{k.hoursActual.toLocaleString('es-SV')}</p>
               <p className="text-xs text-gray-500">horas consumidas</p>
             </div>
             <div className="text-gray-300 text-xl">/</div>
             <div>
-              <p className="text-2xl font-bold text-gray-400">{k.hoursPlanned.toLocaleString('es-CL')}</p>
+              <p className="text-2xl font-bold text-gray-400">{k.hoursPlanned.toLocaleString('es-SV')}</p>
               <p className="text-xs text-gray-400">planificadas</p>
             </div>
             <div className="ml-auto text-lg font-bold text-nc-text">
@@ -330,7 +330,7 @@ export default function DashboardPage() {
               {greeting}, {user?.name?.split(' ')[0] ?? 'Auditor'} 👋
             </h2>
             <p className="text-sm text-gray-500 mt-0.5">
-              {new Intl.DateTimeFormat('es-CL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date())}
+              {new Intl.DateTimeFormat('es-SV', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date())}
             </p>
           </div>
           <Link

@@ -115,11 +115,11 @@ export function DgiiNrcPanel() {
             <h3 className="text-sm font-bold text-gray-900">Padrón DGII — caché local</h3>
             {stats && stats.total > 0 ? (
               <p className="text-xs text-gray-600 mt-0.5">
-                <strong>{stats.total.toLocaleString('es-CL')}</strong> contribuyentes cargados ·{' '}
+                <strong>{stats.total.toLocaleString('es-SV')}</strong> contribuyentes cargados ·{' '}
                 {Object.entries(stats.byEstado).map(([k, v]) => (
                   <span key={k} className="mr-2"><strong>{v}</strong> {k.toLowerCase()}</span>
                 ))}
-                {stats.lastImportAt && <span className="text-gray-400"> · última carga {new Date(stats.lastImportAt).toLocaleString('es-CL')}</span>}
+                {stats.lastImportAt && <span className="text-gray-400"> · última carga {new Date(stats.lastImportAt).toLocaleString('es-SV')}</span>}
               </p>
             ) : (
               <p className="text-xs text-gray-500 mt-0.5">Sin padrón cargado todavía. Importa el archivo de contribuyentes activos publicado por DGII.</p>
@@ -161,7 +161,7 @@ export function DgiiNrcPanel() {
             <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-gray-800">{filename}</p>
-                <p className="text-xs text-gray-600">{parsedRecords.length.toLocaleString('es-CL')} contribuyentes listos</p>
+                <p className="text-xs text-gray-600">{parsedRecords.length.toLocaleString('es-SV')} contribuyentes listos</p>
               </div>
             </div>
             <label className="flex items-center gap-2 text-xs text-gray-700">
@@ -177,7 +177,7 @@ export function DgiiNrcPanel() {
                 className="flex items-center gap-2 px-4 py-2 bg-nc-accent text-white text-sm font-semibold rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
               >
                 {importMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
-                Importar {parsedRecords.length.toLocaleString('es-CL')} registros
+                Importar {parsedRecords.length.toLocaleString('es-SV')} registros
               </button>
             </div>
           </div>
@@ -189,7 +189,7 @@ export function DgiiNrcPanel() {
             <div className="flex-1">
               <p className="text-sm font-semibold text-emerald-900">Importación exitosa</p>
               <p className="text-xs text-emerald-700 mt-0.5">
-                {importResult.imported.toLocaleString('es-CL')} registros procesados · {importResult.created} creados · {importResult.updated} actualizados
+                {importResult.imported.toLocaleString('es-SV')} registros procesados · {importResult.created} creados · {importResult.updated} actualizados
               </p>
             </div>
             <button onClick={() => setImportResult(null)} className="text-emerald-600 hover:text-emerald-800">

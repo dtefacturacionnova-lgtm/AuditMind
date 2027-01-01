@@ -40,10 +40,10 @@ function RowsTable({ rows, title, color }: { rows: Anexo12Row[]; title: string; 
                 <p className="text-gray-400">{r.articulo}</p>
               </td>
               <td className="px-3 py-2 text-right font-mono text-gray-700">
-                {r.monto > 0 ? r.monto.toLocaleString('es-CL', { minimumFractionDigits: 2 }) : '—'}
+                {r.monto > 0 ? r.monto.toLocaleString('es-SV', { minimumFractionDigits: 2 }) : '—'}
               </td>
               <td className="px-3 py-2 text-right font-mono font-semibold text-gray-800">
-                {r.impactoFiscal > 0 ? r.impactoFiscal.toLocaleString('es-CL', { minimumFractionDigits: 2 }) : '—'}
+                {r.impactoFiscal > 0 ? r.impactoFiscal.toLocaleString('es-SV', { minimumFractionDigits: 2 }) : '—'}
               </td>
               <td className="px-3 py-2 text-center">
                 <SeverityBadge severity={r.severidad} />
@@ -120,8 +120,8 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
         <div className="grid grid-cols-4 gap-2 mt-4">
           <KPI label="Formales" value={data.totales.countFormales} color="bg-blue-50 text-blue-700 border-blue-200" />
           <KPI label="Sustantivos" value={data.totales.countSustantivos} color="bg-amber-50 text-amber-700 border-amber-200" />
-          <KPI label="Monto total" value={`USD ${data.totales.montoTotal.toLocaleString('es-CL', { minimumFractionDigits: 0 })}`} color="bg-gray-50 text-gray-700 border-gray-200" />
-          <KPI label="Impacto fiscal" value={`USD ${data.totales.impactoTotal.toLocaleString('es-CL', { minimumFractionDigits: 0 })}`} color="bg-red-50 text-red-700 border-red-200" />
+          <KPI label="Monto total" value={`USD ${data.totales.montoTotal.toLocaleString('es-SV', { minimumFractionDigits: 0 })}`} color="bg-gray-50 text-gray-700 border-gray-200" />
+          <KPI label="Impacto fiscal" value={`USD ${data.totales.impactoTotal.toLocaleString('es-SV', { minimumFractionDigits: 0 })}`} color="bg-red-50 text-red-700 border-red-200" />
         </div>
       </div>
 
@@ -153,7 +153,7 @@ export function Anexo12Panel({ auditId }: { auditId: string }) {
       <RowsTable rows={data.sustantivos} title="Sección B — Incumplimientos Sustantivos"  color="border-nc-line text-nc-text" />
 
       <p className="text-[10px] text-gray-400 text-center">
-        Generado {new Date(data.generatedAt).toLocaleString('es-CL')} · El archivo CSV es compatible con el formato del Sistema del Dictamen Fiscal (SDF) DGII.
+        Generado {new Date(data.generatedAt).toLocaleString('es-SV')} · El archivo CSV es compatible con el formato del Sistema del Dictamen Fiscal (SDF) DGII.
       </p>
     </div>
   );

@@ -111,7 +111,7 @@ const LEVEL_BADGE: Record<string, { label: string; bg: string; text: string; dot
 
 function fmtCurrency(v?: number | null) {
   if (!v) return '—';
-  return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v);
+  return new Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v);
 }
 
 // ─── Category card ────────────────────────────────────────────────────────────
@@ -206,7 +206,7 @@ function CategoryCard({
             {/* hours */}
             {hours > 0 && (
               <p className="text-xs text-gray-500 flex items-center gap-1">
-                <Clock className="w-3 h-3" />{hours.toLocaleString('es-CL')} h planificadas
+                <Clock className="w-3 h-3" />{hours.toLocaleString('es-SV')} h planificadas
               </p>
             )}
           </div>
@@ -464,7 +464,7 @@ export function RiskCatalogView() {
                       { label: 'Proyectos', value: selectedProjs.length },
                       { label: 'En plan',   value: selectedProjs.filter(p => p.includeInPlan).length },
                       { label: 'Presupuesto', value: fmtCurrency(selectedProjs.reduce((s, p) => s + (p.totalBudget ?? 0), 0)) },
-                      { label: 'Horas',     value: `${selectedProjs.reduce((s, p) => s + (p.plannedHours ?? 0), 0).toLocaleString('es-CL')} h` },
+                      { label: 'Horas',     value: `${selectedProjs.reduce((s, p) => s + (p.plannedHours ?? 0), 0).toLocaleString('es-SV')} h` },
                     ].map(({ label, value }) => (
                       <div key={label}>
                         <p className="text-xs text-gray-400">{label}</p>

@@ -26,7 +26,7 @@ import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
 import { SEM_NEUTRAL_CLASS, semToneClass } from '@/lib/brand/semaforo';
 import { AUDIT_STATUS_TONE } from '@/lib/brand/status-visual';
 import { apiClient } from '@/lib/api-client';
-import { formatDate } from '@/lib/utils';
+import { formatDate, dateOnlyZone, formatMoney } from '@/lib/utils';
 import { MinervaAuditPanel } from '@/components/audits/MinervaAuditPanel';
 import { ExpedienteTab } from '@/components/audits/ExpedienteTab';
 import { ScaffoldStatusBanner } from '@/components/audits/ScaffoldStatusBanner';
@@ -1016,7 +1016,7 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
                 <div key={item.label} className="flex items-center justify-between bg-gray-50 rounded-xl p-3">
                   <span className="text-sm text-gray-600">{item.label}</span>
                   <span className={`px-2.5 py-0.5 rounded-[3px] text-xs font-bold font-mono ${item.color}`}>
-                    {item.value ? `$${Number(item.value).toLocaleString('es-CL')}` : '—'}
+                    {item.value ? formatMoney(item.value) : '—'}
                   </span>
                 </div>
               ))}
@@ -1539,7 +1539,7 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
           {
             label: 'Días activos',
             value: activeDays,
-            sub:   `Desde ${startDate.toLocaleDateString('es-CL', { day: '2-digit', month: 'short' })}`,
+            sub:   `Desde ${startDate.toLocaleDateString('es-SV', { day: '2-digit', month: 'short', timeZone: dateOnlyZone(startDate) })}`,
             color: 'border-slate-200 bg-slate-50',
             textColor: 'text-slate-700',
             subColor: 'text-gray-400',
@@ -1605,11 +1605,11 @@ function AuditProgressTab({ audit, progressPct }: { audit: any; progressPct: num
           <div className="space-y-1 text-xs text-gray-600">
             <div className="flex justify-between">
               <span className="text-gray-400">Inicio:</span>
-              <span>{audit.startDate ? new Date(audit.startDate).toLocaleDateString('es-CL') : '—'}</span>
+              <span>{formatDate(audit.startDate) || '—'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Fin planificado:</span>
-              <span>{audit.endDate ? new Date(audit.endDate).toLocaleDateString('es-CL') : '—'}</span>
+              <span>{formatDate(audit.endDate) || '—'}</span>
             </div>
           </div>
         </div>
@@ -1829,7 +1829,7 @@ function TimesheetTab({ auditId }: { auditId: string }) {
               {entries.map(e => (
                 <tr key={e.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
                   <td className="px-4 py-2.5 text-gray-600 whitespace-nowrap">
-                    {new Date(e.workDate).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })}
+                    {new Date(e.workDate).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })}
                   </td>
                   <td className="px-4 py-2.5 text-right font-bold text-gray-800">{e.hours}h</td>
                   <td className="px-4 py-2.5 text-gray-600">{e.description ?? <span className="text-gray-300">—</span>}</td>

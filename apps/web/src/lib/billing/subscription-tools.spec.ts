@@ -49,7 +49,7 @@ describe('textos de la tabla', () => {
   it('fechas: vacías si no son válidas; días contados hacia arriba', () => {
     expect(shortDate(null)).toBe('');
     expect(shortDate('no es fecha')).toBe('');
-    expect(shortDate('2026-12-14T12:00:00.000Z', 'UTC')).toBe('14-12-2026');
+    expect(shortDate('2026-12-14T12:00:00.000Z', 'UTC')).toBe('14/12/2026');
     expect(daysUntil(iso(7), NOW)).toBe(7);
     expect(daysUntil(iso(-2), NOW)).toBe(-2);
     expect(daysUntil(null, NOW)).toBeNull();

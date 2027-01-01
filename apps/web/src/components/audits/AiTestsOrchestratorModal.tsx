@@ -121,7 +121,7 @@ export function AiTestsOrchestratorModal({ auditId, onClose }: AiTestsOrchestrat
               {report?.ranAt && (
                 <div className="flex items-center gap-1.5 mt-2 text-[11px] text-gray-500">
                   <Clock className="w-3 h-3" />
-                  Última ejecución: {new Date(report.ranAt).toLocaleString('es-CL')}
+                  Última ejecución: {new Date(report.ranAt).toLocaleString('es-SV')}
                 </div>
               )}
             </div>

@@ -296,7 +296,7 @@ function ConfirmationsContent() {
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-400">
                           {conf.sentAt
-                            ? new Date(conf.sentAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' })
+                            ? new Date(conf.sentAt).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' })
                             : '—'}
                         </td>
                       </tr>

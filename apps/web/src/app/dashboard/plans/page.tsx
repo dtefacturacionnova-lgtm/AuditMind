@@ -203,13 +203,13 @@ function CapacityBar({ pct, allocated, total }: { pct: number; allocated: number
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs text-gray-500">
-        <span>{allocated.toLocaleString('es-CL')} h asignadas</span>
+        <span>{allocated.toLocaleString('es-SV')} h asignadas</span>
         <span className="font-semibold">{pct}%</span>
       </div>
       <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${Math.min(pct, 100)}%` }} />
       </div>
-      <p className="text-xs text-gray-400">{total.toLocaleString('es-CL')} h totales</p>
+      <p className="text-xs text-gray-400">{total.toLocaleString('es-SV')} h totales</p>
     </div>
   );
 }
@@ -322,7 +322,7 @@ export default function PlansPage() {
                     </span>
                     <span className="flex items-center gap-1">
                       <TrendingUp className="w-3.5 h-3.5" />
-                      {plan.allocatedHours.toLocaleString('es-CL')} h
+                      {plan.allocatedHours.toLocaleString('es-SV')} h
                     </span>
                   </div>
 

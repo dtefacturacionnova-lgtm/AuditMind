@@ -38,7 +38,7 @@ import {
   type Finding,
 } from '@/hooks/useFindings';
 import { useOrgUsersList } from '@/hooks/useCapacity';
-import { formatDate, cn } from '@/lib/utils';
+import { formatDate, cn, dateOnlyZone } from '@/lib/utils';
 import { SEMAFORO } from '@/lib/brand/semaforo';
 import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
 
@@ -789,7 +789,7 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
         <span className={`flex items-center gap-1 ${isOverdue && action.status !== 'COMPLETED' ? 'text-red-600 font-medium' : ''}`}>
           <Clock className="w-3.5 h-3.5" />
           {isOverdue && action.status !== 'COMPLETED' ? 'Vencida: ' : 'Vence: '}
-          {new Date(action.dueDate).toLocaleDateString('es-CL', { year: 'numeric', month: 'short', day: 'numeric' })}
+          {new Date(action.dueDate).toLocaleDateString('es-SV', { year: 'numeric', month: 'short', day: 'numeric', timeZone: dateOnlyZone(action.dueDate) })}
         </span>
         {action.responsible && (
           <span className="flex items-center gap-1">
@@ -800,7 +800,7 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
         {action.completionDate && (
           <span className="flex items-center gap-1 text-emerald-600">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Completada: {new Date(action.completionDate).toLocaleDateString('es-CL', { month: 'short', day: 'numeric', year: 'numeric' })}
+            Completada: {new Date(action.completionDate).toLocaleDateString('es-SV', { month: 'short', day: 'numeric', year: 'numeric', timeZone: dateOnlyZone(action.completionDate) })}
           </span>
         )}
       </div>

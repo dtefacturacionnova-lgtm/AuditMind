@@ -204,7 +204,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
               <Stat label="χ² stat" value={result.chi2_statistic.toFixed(2)} />
               <Stat label="p-valor" value={result.chi2_pvalue.toFixed(4)} />
               <Stat label="Cuentas válidas" value={String(result.valid_records)} />
-              {runAt && <Stat label="Última corrida" value={new Date(runAt).toLocaleString('es-CL')} />}
+              {runAt && <Stat label="Última corrida" value={new Date(runAt).toLocaleString('es-SV')} />}
             </div>
           </div>
 
@@ -342,7 +342,7 @@ export function BenfordPanel({ tbId, auditId }: { tbId: string; auditId: string 
                   <td className="px-5 py-2 font-mono text-gray-700">{acc.code}</td>
                   <td className="px-5 py-2 text-gray-700">{acc.name}</td>
                   <td className="px-5 py-2 text-right font-medium text-gray-800">
-                    {Number(acc.amount).toLocaleString('es-CL', { maximumFractionDigits: 2 })}
+                    {Number(acc.amount).toLocaleString('es-SV', { maximumFractionDigits: 2 })}
                   </td>
                 </tr>
               ))}

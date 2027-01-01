@@ -243,7 +243,7 @@ export default function SubscriptionsPage() {
                     <div>
                       <p className="text-gray-900">{describeEvent(ev, orgNameOf(ev.organizationId))}</p>
                       <p className="text-xs text-gray-600">
-                        <time dateTime={ev.createdAt}>{shortDate(ev.createdAt)} {new Date(ev.createdAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</time>
+                        <time dateTime={ev.createdAt}>{shortDate(ev.createdAt)} {new Date(ev.createdAt).toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit' })}</time>
                         {' · '}{ev.actorId ? 'por la plataforma' : 'automático'}
                       </p>
                     </div>

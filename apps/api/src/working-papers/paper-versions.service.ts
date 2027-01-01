@@ -13,6 +13,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { SyncStatus } from '@prisma/client';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT } from '../common/utils/investigation-scope.util';
 import { assertPaperEditable } from '../common/utils/paper-lock.util';
+import { conservarAdjuntosEnContenido, conservarAdjuntosEnFilas } from './preserve-evidence';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -325,8 +326,13 @@ export class PaperVersionsService {
       },
     });
 
-    // 2. Apply the target version's snapshot back into the live paper
-    for (const s of targetSections) {
+    // 2. Apply the target version's snapshot back into the live paper. La evidencia adjunta no retrocede.
+    const restoredSections = targetSections.map((s) => ({
+      ...s,
+      value: conservarAdjuntosEnFilas(currentSections.find((c) => c.sectionKey === s.sectionKey)?.value, s.value),
+    }));
+    const restoredContent = conservarAdjuntosEnContenido((paper.content ?? {}) as Record<string, unknown>, targetContent);
+    for (const s of restoredSections) {
       await this.prisma.paperSection.updateMany({
         where: { paperId, sectionKey: s.sectionKey },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -338,7 +344,7 @@ export class PaperVersionsService {
       where: { id: paperId },
       data: {
         ...(hasNarrative && { narrative: target.narrative }),
-        ...(hasContent && { content: targetContent as object }),
+        ...(hasContent && { content: restoredContent as object }),
         syncStatus:   SyncStatus.SYNCED,
         lastSyncedAt: new Date(),
         version:      { increment: 1 },
@@ -354,9 +360,9 @@ export class PaperVersionsService {
       data: {
         paperId,
         version:          updatedPaper!.version,
-        content:          (hasContent ? targetContent : (paper.content ?? {})) as object,
+        content:          (hasContent ? restoredContent : (paper.content ?? {})) as object,
         narrative:        hasNarrative ? target.narrative : paper.narrative,
-        sectionsSnapshot: targetSections as unknown as object,
+        sectionsSnapshot: restoredSections as unknown as object,
         reason:           `Restaurada de v${target.version}${reason ? ` — ${reason}` : ''}`,
         consolidatedById: user.id,
         changedBy:        user.id,

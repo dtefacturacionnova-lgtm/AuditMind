@@ -130,6 +130,11 @@ function RestoreModal({
           {version.reason && <p><strong>Razón original:</strong> {version.reason}</p>}
         </div>
 
+        <p className="text-xs text-gray-600 mb-3">
+          Se recuperan los textos y las cifras de esa versión. Los documentos adjuntos se quedan como están hoy, y no se quita
+          ninguna fila que tenga evidencia.
+        </p>
+
         <label className="block">
           <span className="text-xs font-semibold text-gray-700">Razón de la restauración (opcional)</span>
           <textarea

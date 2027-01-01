@@ -1229,6 +1229,9 @@ function TeamMemberRateEditor({ auditId, memberId, onClose }: { auditId: string;
           Este usuario no tiene perfil de costeo para {data.year} — configúralo en Costeo y Tarifas primero.
         </p>
       )}
+      {data?.hasCostProfile && data.year < new Date().getUTCFullYear() && (
+        <p className="text-[11px] text-amber-600">Tarifas del perfil {data.year}: todavía no hay perfil del año en curso.</p>
+      )}
       {data?.options.map((opt) => (
         <button
           key={opt.type}

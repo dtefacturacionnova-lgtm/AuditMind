@@ -1319,10 +1319,13 @@ export class AuditsService {
     });
     if (!member) throw new NotFoundException('Miembro del equipo no encontrado en este encargo');
 
-    const year = new Date().getUTCFullYear();
+    // En enero todavía puede no estar cargado el perfil del año: se usa el más reciente anterior y la respuesta dice de qué año es.
+    const currentYear = new Date().getUTCFullYear();
     const profile = await this.prisma.userCostProfile.findFirst({
-      where: { organizationId: user.organizationId, userId: member.userId, year },
+      where: { organizationId: user.organizationId, userId: member.userId, year: { lte: currentYear } },
+      orderBy: { year: 'desc' },
     });
+    const year = profile?.year ?? currentYear;
 
     const costRate = profile ? Number(profile.effectiveOverrideRate ?? profile.suggestedBillingRate) : null;
     const tierAmount = (v: Prisma.Decimal | null | undefined) => (v != null ? Number(v) : null);

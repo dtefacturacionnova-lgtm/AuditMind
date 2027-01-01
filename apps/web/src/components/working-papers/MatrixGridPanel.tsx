@@ -11,11 +11,15 @@ import {
 } from '@/hooks/useWorkingPaperGraph';
 import { usePbcLinksForRow, useLinkPbcToRow, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
 import { padMatrixRows } from '@/lib/matrix-rows';
+import { reconcileLinkedRows } from '@/lib/linked-rows';
 import { ordenarColumnas, parseColumnsFromAiHint } from '@/lib/matrix-columns';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type MatrixRow = Record<string, string>;
+
+// Pausa sin cambios en el origen antes de crear las filas vinculadas.
+const LINKED_ROWS_DELAY_MS = 2000;
 
 interface RowAttachment {
   id: string; filename: string; url: string; mimeType: string; size: number; uploadedAt: string;
@@ -653,26 +657,24 @@ export function MatrixGridPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valueSignature]);
 
-  // Reconcile linked rows: ensure at least one row per row of the source section,
-  // matched by keyColumns. Never removes or overwrites rows the auditor already has.
+  // Filas vinculadas: una por cada registro de la sección de origen. Se espera a que se termine de escribir y no se
+  // toca nada en solo lectura.
   const sourceSignature = linkedFrom ? JSON.stringify(sourceValue ?? null) : '';
-  useEffect(() => {
-    if (!linkedFrom) return;
+  const reconcileRef = useRef<() => void>(() => undefined);
+  reconcileRef.current = () => {
+    if (!linkedFrom || readOnly) return;
     const src = parseValue(sourceValue);
     if (src.length === 0) return;
     const cols = columns.length > 0 ? columns : linkedFrom.keyColumns;
-    const keyOf = (r: MatrixRow) => JSON.stringify(linkedFrom.keyColumns.map(k => r[k] ?? ''));
-    const existingKeys = new Set(rows.map(keyOf));
-    const additions = src
-      .filter(sr => !existingKeys.has(keyOf(sr)))
-      .map(sr => {
-        const row: MatrixRow = {};
-        for (const c of cols) row[c] = linkedFrom.keyColumns.includes(c) ? (sr[c] ?? '') : '';
-        return row;
-      });
-    if (additions.length > 0) commit([...rows, ...additions], cols);
+    const next = reconcileLinkedRows(rows, src, linkedFrom.keyColumns, cols);
+    if (next) commit(enableRowExtras ? withRowIds(next) : next, cols);
+  };
+  useEffect(() => {
+    if (!linkedFrom || readOnly) return;
+    const timer = setTimeout(() => reconcileRef.current(), LINKED_ROWS_DELAY_MS);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceSignature]);
+  }, [sourceSignature, readOnly]);
 
   function commit(nextRows: MatrixRow[], nextColumns: string[]) {
     const padded = padMatrixRows(nextRows, nextColumns);

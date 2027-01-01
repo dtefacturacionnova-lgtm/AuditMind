@@ -60,7 +60,7 @@ export class FieldEvidenceController {
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Ingesta de evidencia de campo (texto o nota de voz) con custodia sellada' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 100 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
   crear(
     @Param('paperId') paperId: string,
     @Body() body: CrearEvidenciaBody,

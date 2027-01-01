@@ -336,7 +336,7 @@ export class AuditsController {
     summary: 'Subir documento de soporte para auditoría imprevista',
     description: 'multipart/form-data: campo "file" (PDF/Word/Excel/imagen). Campo opcional "description".',
   })
-  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 50 * 1024 * 1024, files: 1 } }))
   async addRequestDocument(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,

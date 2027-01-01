@@ -1,5 +1,6 @@
 import { json, urlencoded } from 'express';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { UsageWindow } from '../guards/heavy-route.guard';
 
 // Límite del cuerpo de las peticiones. Express trae 100 KB por defecto, que es poco para el CAATs «Validación DTE»: el navegador
 // manda el JSON completo de cada documento (≈5-15 KB cada uno) y un lote real de unos cientos ya lo supera (413 «request entity
@@ -35,13 +36,37 @@ export function allowsLargeBody(req: Pick<Request, 'path' | 'headers'>): boolean
 }
 
 /**
+ * El token solo se comprueba después de leer el cuerpo, así que los cuerpos grandes tienen además un tope de cuántos se leen a la
+ * vez y cuántos por minuto desde una misma dirección: sin él, varias peticiones a la vez con un token falso llenaban la memoria.
+ * nginx recibe el cuerpo entero antes de pasarlo, así que una subida lenta no ocupa un turno.
+ */
+export const LARGE_BODY_THRESHOLD = 1024 * 1024;
+export const LARGE_BODY_CONCURRENT = 8;
+export const LARGE_BODY_PER_MINUTE = 60;
+
+export function limitLargeBodies(reader: RequestHandler): RequestHandler {
+  let active = 0;
+  const window = new UsageWindow();
+  return (req, res, next) => {
+    if (!(Number(req.headers['content-length'] ?? Infinity) > LARGE_BODY_THRESHOLD)) return reader(req, res, next);
+    if (active >= LARGE_BODY_CONCURRENT || !window.take(req.ip ?? '', LARGE_BODY_PER_MINUTE)) {
+      res.status(429).json({ statusCode: 429, message: 'El servidor está procesando varios envíos grandes. Intente de nuevo en un momento.' });
+      return;
+    }
+    active++;
+    res.once('close', () => { active--; });
+    return reader(req, res, next);
+  };
+}
+
+/**
  * Registra los lectores de cuerpo en lugar de los que Nest trae por defecto (hay que crear la app con `bodyParser: false`).
  * El lector grande va primero: al dejar el cuerpo ya leído, el lector normal de 100 KB lo salta (body-parser ignora lo ya leído).
  */
 export function applyBodyParsers(app: { use: (...handlers: RequestHandler[]) => unknown }): void {
-  const large = json({ limit: ANALYTICS_BODY_LIMIT });
+  const large = limitLargeBodies(json({ limit: ANALYTICS_BODY_LIMIT }));
   app.use((req: Request, res: Response, next: NextFunction) => (allowsLargeBody(req) ? large(req, res, next) : next()));
-  const sheet = json({ limit: SHEET_BODY_LIMIT });
+  const sheet = limitLargeBodies(json({ limit: SHEET_BODY_LIMIT }));
   app.use((req: Request, res: Response, next: NextFunction) => (allowsSheetBody(req) ? sheet(req, res, next) : next()));
   app.use(json({ limit: DEFAULT_BODY_LIMIT }));
   app.use(urlencoded({ extended: true, limit: DEFAULT_BODY_LIMIT }));

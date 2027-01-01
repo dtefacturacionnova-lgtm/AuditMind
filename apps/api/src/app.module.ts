@@ -53,6 +53,7 @@ import { BillingModule } from './billing/billing.module';
 import { RequestContextInterceptor } from './common/request-context';
 import { SubscriptionGuard } from './billing/subscription.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { HeavyRouteGuard } from './common/guards/heavy-route.guard';
 import { SignaturesModule } from './signatures/signatures.module';
 import { InterviewSignatureModule } from './working-papers/interview-signature/interview-signature.module';
 import { ClosedAuditGuard } from './common/guards/closed-audit.guard';
@@ -118,6 +119,8 @@ import { ClosedAuditGuard } from './common/guards/closed-audit.guard';
   providers: [
     // Guards globales — aplican a todos los endpoints excepto los @Public()
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // Después de la autenticación: cuenta por usuario.
+    { provide: APP_GUARD, useClass: HeavyRouteGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     // Plan y vigencia: módulos incluidos y solo lectura al vencer (con el interruptor en OFF no hace nada).
     { provide: APP_GUARD, useClass: SubscriptionGuard },

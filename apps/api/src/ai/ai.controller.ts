@@ -150,7 +150,7 @@ export class AiController {
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Leer un CSV/Excel subido para CAATs — sin normalizar, columnas tal cual vienen' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024, files: 1 } }))
   async parseFile(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: { headerRow?: string },
@@ -220,7 +220,7 @@ export class AiController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Subir PDF normativo al motor RAG (pgvector)' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024, files: 1 } }))
   async ingestPdf(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: { docTitle: string; ragBase: string; orgId?: string; subcategory?: string },

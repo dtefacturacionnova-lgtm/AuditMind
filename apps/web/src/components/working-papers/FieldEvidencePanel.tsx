@@ -536,12 +536,12 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
   }
 
   // Video corto (EVD-15, Fase 4) — límites validados en cliente antes de subir
-  // (180s / 100MB) para no hacer esperar al usuario un rechazo del servidor.
+  // (180s / 50 MB) para no hacer esperar al usuario un rechazo del servidor.
   // La duración se lee con un <video> oculto: se le asigna un Object URL
   // temporal, se espera a "loadedmetadata" para leer .duration, y se revoca
   // el URL — el archivo nunca se sube solo para medirlo.
   const LIMITE_VIDEO_SEG = 180;
-  const LIMITE_VIDEO_BYTES = 100 * 1024 * 1024;
+  const LIMITE_VIDEO_BYTES = 50 * 1024 * 1024;
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [validandoVideo, setValidandoVideo] = useState(false);
@@ -587,7 +587,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
   async function handleVideoSeleccionado(file: File) {
     setError('');
     if (file.size > LIMITE_VIDEO_BYTES) {
-      setError('El video supera el límite de 100MB.');
+      setError('El video supera el límite de 50 MB.');
       return;
     }
     setValidandoVideo(true);
@@ -827,7 +827,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
           <div className="flex items-start gap-2 text-xs text-gray-900 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
             <Video className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <p>
-              Grabación corta en video (máximo 3 minutos, 100MB). Si el video no
+              Grabación corta en video (máximo 3 minutos, 50 MB). Si el video no
               tiene audio, complete el campo de contexto de abajo — sin eso, el
               sistema no podrá generar hallazgos verificables.
             </p>
@@ -836,7 +836,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
           {!videoFile ? (
             <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-lg py-8 cursor-pointer hover:border-gray-300 text-gray-500 text-xs">
               <Video className="w-6 h-6" />
-              Tomar o subir un video corto (máx. 3 min, 100MB)
+              Tomar o subir un video corto (máx. 3 min, 50 MB)
               <input
                 type="file"
                 accept="video/*"
@@ -899,7 +899,7 @@ function CapturaForm({ paperId, sectionKey }: { paperId: string; sectionKey: str
               <p>
                 Separa automáticamente a los hablantes (diarización) y exige confirmar el
                 consentimiento del entrevistado antes de subir la grabación. Puede grabar
-                en vivo o subir un archivo ya grabado (hasta 100MB — una entrevista de
+                en vivo o subir un archivo ya grabado (hasta 50 MB — una entrevista de
                 45 min cabe cómoda).
               </p>
             </div>

@@ -65,7 +65,7 @@ export class InvestigationReportController {
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Capturar una nota de contexto previo (texto o voz) para que SHERLOCK la verifique contra el grafo' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 100 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
   crearContexto(
     @Param('auditId') auditId: string,
     @Body() body: CrearContextoBody,

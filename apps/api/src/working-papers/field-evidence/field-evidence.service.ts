@@ -138,7 +138,7 @@ export class FieldEvidenceService {
       );
     }
     // Video corto — tope de 3 minutos, mismo lugar donde se valida el límite de
-    // tamaño (100MB, ver @UseInterceptors del controller). Mejor esfuerzo: solo
+    // tamaño (50 MB, ver @UseInterceptors del controller). Mejor esfuerzo: solo
     // sabemos parsear MP4/MOV/M4V (caja mvhd) sin ffmpeg/librería de video en
     // Node; si el contenedor no es reconocible esta función devuelve null y no
     // bloquea la subida — el backstop definitivo corre en ai-service, que sí

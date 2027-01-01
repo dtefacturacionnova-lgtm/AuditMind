@@ -7,6 +7,7 @@ import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-sc
 import { PBC_AWAITING_CLIENT, PBC_LEGACY_EMPTY_PACKAGE, PBC_OPEN_ITEM_STATUSES } from '../common/utils/pbc-counts.util';
 import { overdueCutoff } from '../pbc/pbc-reminders.util';
 import { PAPELES_ABIERTOS, PAPELES_EN_REVISION } from '../working-papers/paper-status';
+import { APPROVED_OPEN_FINDING } from '../common/utils/finding-status.util';
 
 @Injectable()
 export class DashboardService {
@@ -359,7 +360,7 @@ export class DashboardService {
     ] = await Promise.all([
       this.prisma.finding.groupBy({
         by: ['severity'],
-        where: { organizationId: orgId, audit: scope, status: { notIn: ['CLOSED', 'ACCEPTED_RISK'] as any } },
+        where: { organizationId: orgId, audit: scope, status: APPROVED_OPEN_FINDING as any },
         _count: { id: true },
       }),
       this.prisma.finding.groupBy({
@@ -391,7 +392,7 @@ export class DashboardService {
       this.prisma.finding.findMany({
         where: {
           organizationId: orgId, audit: scope,
-          status: { notIn: ['CLOSED', 'ACCEPTED_RISK'] as any },
+          status: APPROVED_OPEN_FINDING as any,
           escalationLevel: { not: EscalationLevel.NONE },
         },
         orderBy: [{ severity: 'asc' }, { createdAt: 'asc' }],
@@ -404,7 +405,7 @@ export class DashboardService {
       }),
       this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, createdAt: { gte: yearStart } } }),
       this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, status: 'CLOSED' as any, updatedAt: { gte: yearStart } } }),
-      this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, isMaterial: true, status: { notIn: ['CLOSED', 'ACCEPTED_RISK'] as any } } }),
+      this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, isMaterial: true, status: APPROVED_OPEN_FINDING as any } }),
     ]);
 
     // Postura de riesgo

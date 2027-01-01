@@ -10,14 +10,13 @@ import {
 } from './period.util';
 import { COSO_COMPONENTS, computeCosoAuditScore, cosoBandFor } from './coso-score.util';
 import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { APPROVED_OPEN_FINDING } from '../common/utils/finding-status.util';
 
 // Papel/fase "terminado" para efectos de avance ponderado.
 const PROGRESS_DONE = new Set(['REVIEWED', 'SIGNED_OFF', 'CLOSED', 'APPROVED', 'ARCHIVED']);
 // Umbral más estricto: el disparador de Informe Final necesita firma real.
 const TRIGGER_DONE = new Set(['SIGNED_OFF', 'CLOSED', 'APPROVED', 'ARCHIVED']);
-const OPEN_FINDING = { notIn: ['CLOSED', 'ACCEPTED_RISK'] };
 // Para la postura de riesgo del comité un hallazgo cuenta desde que se aprueba; los borradores se informan aparte.
-const APPROVED_OPEN_FINDING = { notIn: ['DRAFT', 'IN_REVIEW', 'CLOSED', 'ACCEPTED_RISK'] };
 const TOLERANCE_PCT = 8; // margen antes de marcar "en riesgo" vs "a tiempo"
 
 type EngagementState =
@@ -156,7 +155,7 @@ export class CommitteeService {
       }),
       this.prisma.finding.groupBy({
         by: ['severity'],
-        where: { auditId, status: OPEN_FINDING as any },
+        where: { auditId, status: APPROVED_OPEN_FINDING as any },
         _count: { id: true },
       }),
       this.prisma.timeEntry.aggregate({

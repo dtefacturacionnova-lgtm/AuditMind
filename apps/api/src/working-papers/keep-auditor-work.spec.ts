@@ -66,3 +66,10 @@ describe('deficiencias con referencia a su origen', () => {
     expect(mergeDeficiencies([{ ...imported, _attachments: '[{"id":"a"}]' }], [])).toHaveLength(1);
   });
 });
+
+describe('saldos sin cambios', () => {
+  it('una tabla que solo tiene filas a mano (no se reescribe) o una marca de cuenta trasladada no cuentan como cambio', () => {
+    const existing = new Map<string, unknown>([['S2', [{ cuenta: 'M1', saldo_actual: 5 }]], ['S3', [{ cuenta: '11', reclasificada_a: 'B-02a', saldo_actual: 0 }]]]);
+    expect(balancesChanged(['S2', 'S3'], existing, { S3: [] })).toBe(false);
+  });
+});

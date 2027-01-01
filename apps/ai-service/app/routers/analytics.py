@@ -21,7 +21,9 @@ Tareas 2.1–2.16:
   POST /analytics/sanctions_screening → Screening de Sanciones (OFAC SDN + Lista Consolidada ONU)
 """
 import dataclasses
+import functools
 import math
+import threading
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, Field
@@ -51,6 +53,17 @@ from app.services.caats.dte_mh import MAX_LOTE_MH, consultar_lote
 from app.services.caats.sanctions_screening import analyze_sanctions_screening
 
 router = APIRouter()
+
+# Los análisis corren en el grupo de hilos: sin tope, varios archivos grandes a la vez agotan la memoria del servidor.
+_TURNOS = threading.BoundedSemaphore(2)
+
+
+def _en_turno(funcion):
+    @functools.wraps(funcion)
+    def envuelta(*args, **kwargs):
+        with _TURNOS:
+            return funcion(*args, **kwargs)
+    return envuelta
 
 
 def _serialize(obj: Any) -> Any:
@@ -136,6 +149,7 @@ class DualRecordsRequest(BaseModel):
 
 
 @router.post("/gl")
+@_en_turno
 def gl_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
@@ -161,6 +175,7 @@ def gl_analysis(
 
 # ─── AP ───────────────────────────────────────────────────────────────────────
 @router.post("/ap")
+@_en_turno
 def ap_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -185,6 +200,7 @@ def ap_analysis(
 
 # ─── Payroll ──────────────────────────────────────────────────────────────────
 @router.post("/payroll")
+@_en_turno
 def payroll_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -211,6 +227,7 @@ def payroll_analysis(
 
 # ─── Benford ──────────────────────────────────────────────────────────────────
 @router.post("/benford")
+@_en_turno
 def benford_analysis(
     request: AmountsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -238,6 +255,7 @@ def benford_analysis(
 
 # ─── Anomaly Detection ────────────────────────────────────────────────────────
 @router.post("/anomaly")
+@_en_turno
 def anomaly_detection(
     request: AnomalyRequest,
     x_internal_key: str | None = Header(default=None),
@@ -257,6 +275,7 @@ def anomaly_detection(
 
 # ─── Segregación de Funciones (SoD) ───────────────────────────────────────────
 @router.post("/sod")
+@_en_turno
 def sod_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -279,6 +298,7 @@ def sod_analysis(
 
 # ─── Integridad de Maestro de Proveedores ─────────────────────────────────────
 @router.post("/vendor_master")
+@_en_turno
 def vendor_master_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -304,6 +324,7 @@ def vendor_master_analysis(
 
 # ─── Partes Relacionadas y Conflicto de Interés ───────────────────────────────
 @router.post("/related_parties")
+@_en_turno
 def related_parties_analysis(
     request: DualRecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -332,6 +353,7 @@ def related_parties_analysis(
 
 # ─── Gastos de Representación / Viáticos (T&E) ────────────────────────────────
 @router.post("/expenses")
+@_en_turno
 def expenses_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -356,6 +378,7 @@ def expenses_analysis(
 
 # ─── Corte de Ingresos ─────────────────────────────────────────────────────────
 @router.post("/revenue_cutoff")
+@_en_turno
 def revenue_cutoff_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
@@ -380,6 +403,7 @@ def revenue_cutoff_analysis(
 
 # ─── Licitación Colusoria ──────────────────────────────────────────────────────
 @router.post("/bid_rigging")
+@_en_turno
 def bid_rigging_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -402,6 +426,7 @@ def bid_rigging_analysis(
 
 # ─── Antigüedad de Cuentas por Cobrar ──────────────────────────────────────────
 @router.post("/ar_aging")
+@_en_turno
 def ar_aging_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
@@ -427,6 +452,7 @@ def ar_aging_analysis(
 
 # ─── Activo Fijo — Existencia y Depreciación ───────────────────────────────────
 @router.post("/fixed_assets")
+@_en_turno
 def fixed_assets_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
@@ -454,6 +480,7 @@ def fixed_assets_analysis(
 
 # ─── Pitufeo / Smurfing ─────────────────────────────────────────────────────────
 @router.post("/structuring")
+@_en_turno
 def structuring_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -475,6 +502,7 @@ def structuring_analysis(
 
 # ─── Missing Trader / Carrusel de IVA ──────────────────────────────────────────
 @router.post("/missing_trader")
+@_en_turno
 def missing_trader_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -498,6 +526,7 @@ def missing_trader_analysis(
 
 # ─── Concentración en Jurisdicciones de Baja Tributación ───────────────────────
 @router.post("/tax_haven")
+@_en_turno
 def tax_haven_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
@@ -520,6 +549,7 @@ def tax_haven_analysis(
 
 # ─── Suite de Validación DTE ───────────────────────────────────────────────────
 @router.post("/dte_validation")
+@_en_turno
 def dte_validation_analysis(
     request: DteValidationRequest,
     x_internal_key: str | None = Header(default=None),

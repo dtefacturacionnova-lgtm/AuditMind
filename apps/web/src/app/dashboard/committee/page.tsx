@@ -248,7 +248,7 @@ export default function CommitteePage() {
       'consultarlo más adelante ya no recalculará en vivo.',
     );
     if (!ok) return;
-    await publishSnapshot.mutateAsync({ periodType, period: data.period.key });
+    publishSnapshot.mutate({ periodType, period: data.period.key });
   }
 
   if (error) {
@@ -354,6 +354,12 @@ export default function CommitteePage() {
               <Radio className="w-3 h-3 animate-pulse" />
               En vivo — aún no presentado
             </span>
+          )}
+
+          {publishSnapshot.isError && (
+            <p role="alert" className="text-xs text-red-600">
+              No se pudo cerrar el corte: {(publishSnapshot.error as Error).message}
+            </p>
           )}
 
           {!data.meta.frozen && (

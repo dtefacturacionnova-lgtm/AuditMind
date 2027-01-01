@@ -80,6 +80,8 @@ export default function NewAuditPage() {
   const [newUnit, setNewUnit] = useState<string | null>(null);
   const [unitError, setUnitError] = useState('');
   const [creatingUnit, setCreatingUnit] = useState(false);
+  // La recién creada (riesgo 0) puede quedar fuera de las 100 primeras de la lista: se agrega a las opciones.
+  const [createdUnit, setCreatedUnit] = useState<{ id: string; name: string } | null>(null);
 
   async function createUnit() {
     const name = newUnit?.trim();
@@ -89,6 +91,7 @@ export default function NewAuditPage() {
     try {
       const unit = await apiClient.post<{ id: string }>('/audit-universe', { name });
       await queryClient.invalidateQueries({ queryKey: ['audit-universe'] });
+      setCreatedUnit({ id: unit.id, name });
       set('auditableUnitId', unit.id);
       setNewUnit(null);
     } catch (e) {
@@ -258,6 +261,9 @@ export default function NewAuditPage() {
                     {universeData?.data?.map((unit: any) => (
                       <option key={unit.id} value={unit.id}>{unit.name}</option>
                     ))}
+                    {createdUnit && !universeData?.data?.some((unit: any) => unit.id === createdUnit.id) && (
+                      <option value={createdUnit.id}>{createdUnit.name}</option>
+                    )}
                   </select>
                   {errors.auditableUnitId && <FieldError msg={errors.auditableUnitId} />}
                   {newUnit === null ? (

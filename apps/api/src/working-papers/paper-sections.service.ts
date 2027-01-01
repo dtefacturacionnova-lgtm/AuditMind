@@ -13,7 +13,7 @@ import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { binomialUpperRate } from './reliability-factor';
 import { mergeDeficiencies } from './keep-auditor-work';
-import { balanceChanged } from './balance-drift';
+import { BALANCE_CHANGED_MESSAGE, balanceChanged, classificationOutdated } from './balance-drift';
 import { celda } from './matrix-cell';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
@@ -846,9 +846,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     const s1 = await this.prisma.paperSection.findUnique({ where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } } });
     if (balanceChanged(Array.isArray(s1?.value) ? (s1!.value as unknown as MappingRow[]) : [], mapping)) {
-      throw new BadRequestException(
-        'La balanza cambió después de guardar la clasificación: pulse «Sync desde balance», guarde y vuelva a propagar.',
-      );
+      throw new BadRequestException(BALANCE_CHANGED_MESSAGE);
     }
 
     // Agregar por sub-sumaria
@@ -875,10 +873,8 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       byLeadSchedule[paperCode].push(data);
     }
 
-    const targetPaperCodes = Object.keys(byLeadSchedule);
-    if (!targetPaperCodes.length) {
-      return { propagated: 0, message: 'No hay sub-sumarias asignadas para propagar' };
-    }
+    // Se recorren las seis: la que se quedó sin cuentas no puede conservar su total, o el saldo se contaría dos veces.
+    const targetPaperCodes = Object.values(SUB_TO_PAPER);
 
     // Buscar los papeles de cédulas sumarias en la misma auditoría
     const leadSchedulePapers = await this.prisma.workingPaper.findMany({
@@ -890,15 +886,20 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     let lockedSkipped = 0;
     for (const lsPaper of leadSchedulePapers) {
       if (!lsPaper.paperCode) continue;
-      const sectionData = byLeadSchedule[lsPaper.paperCode];
-      if (!sectionData?.length) continue;
+      let sectionData = byLeadSchedule[lsPaper.paperCode];
 
       const s1Section = lsPaper.sections.find(s => s.sectionKey === 'S1');
       if (!s1Section) continue;
+      if (!sectionData?.length) {
+        const previous = Array.isArray(s1Section.value) ? (s1Section.value as Array<Record<string, unknown>>) : [];
+        const manual = previous.filter(r => r.n_cuentas === undefined);
+        if (manual.length === previous.length) continue; // no hay total propagado que retirar
+        sectionData = manual as unknown as NonNullable<typeof sectionData>;
+      }
       if (isPaperLocked(lsPaper)) { lockedSkipped++; continue; }
 
       // Escribir la tabla de totales como MATRIX JSON en S1
-      const sortedData = [...sectionData].sort((a, b) => a.sub_sumaria.localeCompare(b.sub_sumaria));
+      const sortedData = [...sectionData].sort((a, b) => String(a.sub_sumaria ?? '').localeCompare(String(b.sub_sumaria ?? '')));
       await this.prisma.paperSection.update({
         where: { paperId_sectionKey: { paperId: lsPaper.id, sectionKey: 'S1' } },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -909,10 +910,13 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       propagated++;
     }
 
+    if (!propagated && !lockedSkipped) {
+      return { propagated: 0, message: 'No hay sub-sumarias asignadas para propagar' };
+    }
     return {
       propagated,
-      total:   targetPaperCodes.length,
-      message: `${propagated} de ${targetPaperCodes.length} cédulas sumarias actualizadas`
+      total:   propagated + lockedSkipped,
+      message: `${propagated} de ${propagated + lockedSkipped} cédulas sumarias actualizadas`
         + (lockedSkipped ? ` (${lockedSkipped} firmadas o cerradas no se tocaron)` : ''),
     };
   }
@@ -942,14 +946,15 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
     const b00 = await this.prisma.workingPaper.findFirst({
       where:   { auditId: wp.auditId, paperCode: 'PT-FIN-B00' },
-      include: { sections: { where: { sectionKey: 'S2' } } },
+      include: { sections: { where: { sectionKey: { in: ['S1', 'S2'] } } } },
     });
+    if (classificationOutdated(b00?.sections ?? [])) throw new BadRequestException(BALANCE_CHANGED_MESSAGE);
 
     type MappingRow = {
       cuenta: string; descripcion: string;
       saldo_actual: number; saldo_anterior: number; saldo_anterior2: number;
     };
-    const accounts = (b00?.sections[0]?.value ?? []) as unknown as MappingRow[];
+    const accounts = (b00?.sections.find(s => s.sectionKey === 'S2')?.value ?? []) as unknown as MappingRow[];
     if (!Array.isArray(accounts) || accounts.length === 0) {
       throw new BadRequestException(
         'El Clasificador de Cuentas de B-00 (S2) está vacío — cargue y clasifique el balance antes de propagar',

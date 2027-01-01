@@ -29,6 +29,7 @@ import { SigningIdentityService } from '../pdf-tools/signing-identity.service';
 import { assertEqrCompleted, TRIGGER_DONE_STATUSES } from '../qaip/eqr-gate';
 import { assertCanFinalize, assertCanMarkReviewed, assertCanSign, assertPaperDeletable, assertPaperEditable, assertStatusChange } from '../common/utils/paper-lock.util';
 import { estadosDeFiltro } from './paper-status';
+import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
 
 async function generateWpCode(
   prisma: PrismaService,
@@ -596,11 +597,13 @@ export class WorkingPapersService {
     });
     if (!b00) return { accounts: [], message: 'No hay Balance de Comprobación en B-00' };
 
-    const s2 = await this.prisma.paperSection.findUnique({
-      where:  { paperId_sectionKey: { paperId: b00.id, sectionKey: 'S2' } },
-      select: { value: true },
+    const b00Sections = await this.prisma.paperSection.findMany({
+      where:  { paperId: b00.id, sectionKey: { in: ['S1', 'S2'] } },
+      select: { sectionKey: true, value: true },
     });
+    const s2 = b00Sections.find(s => s.sectionKey === 'S2');
     if (!s2?.value) return { accounts: [], message: 'B-00 aún no tiene clasificación guardada' };
+    if (classificationOutdated(b00Sections)) return { accounts: [], message: BALANCE_CHANGED_MESSAGE };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows: any[] = Array.isArray(s2.value) ? s2.value : [];

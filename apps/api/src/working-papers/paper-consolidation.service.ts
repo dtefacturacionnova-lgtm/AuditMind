@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
@@ -8,6 +8,7 @@ import { SyncStatus } from '@prisma/client';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { isPaperLocked } from '../common/utils/paper-lock.util';
 import { balancesChanged, writtenTexts } from './keep-auditor-work';
+import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
 
 // ─── Event payload ────────────────────────────────────────────────────────────
 
@@ -309,12 +310,12 @@ export class PaperConsolidationService {
     // Fetch B-00 S2 (classified account mapping)
     const b00 = await this.prisma.workingPaper.findFirst({
       where:   { auditId, paperCode: 'PT-FIN-B00' },
-      include: { sections: { where: { sectionKey: 'S2' } } },
+      include: { sections: { where: { sectionKey: { in: ['S1', 'S2'] } } } },
     });
+    if (classificationOutdated(b00?.sections ?? [])) throw new BadRequestException(BALANCE_CHANGED_MESSAGE);
 
-    const allAccounts = Array.isArray(b00?.sections[0]?.value)
-      ? (b00!.sections[0].value as unknown as AccountMappingRow[])
-      : [];
+    const classification = b00?.sections.find(s => s.sectionKey === 'S2')?.value;
+    const allAccounts = Array.isArray(classification) ? (classification as unknown as AccountMappingRow[]) : [];
 
     // Filter to this paper's prefix (B-01, B-02, …)
     const groupAccounts = allAccounts.filter(a => a.sub_sumaria?.startsWith(config.prefix));

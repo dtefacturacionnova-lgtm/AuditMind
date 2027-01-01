@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useRef, useMemo, useCallback } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import {
   Upload, Play, Download, CheckCircle2, Loader2,
-  AlertCircle, FileSpreadsheet, BarChart3, Info, X, Paperclip,
+  AlertCircle, FileSpreadsheet, BarChart3, Info, X,
   ListFilter, Lightbulb,
 } from 'lucide-react';
 import type { PaperSection } from '@/hooks/useWorkingPaperGraph';
@@ -16,12 +16,6 @@ type Mode = 'MUS' | 'ATTRIBUTES';
 type AttrMethod = 'RANDOM' | 'SYSTEMATIC';
 type ParsedRow = Record<string, string | number>;
 type TableFilter = 'all' | 'selected';
-
-interface RowAnnotation {
-  observedAmt: string;
-  observation: string;
-  deviation:   string;
-}
 
 interface SamplingResultData {
   mode:               Mode;
@@ -80,22 +74,6 @@ function detectCol(keys: string[], ...hints: string[]): string {
     if (idx >= 0) return keys[idx];
   }
   return '';
-}
-
-function sanitizeAmount(raw: string): string {
-  let s = raw.replace(/[^0-9.]/g, '');
-  const parts = s.split('.');
-  if (parts.length > 2) s = parts[0] + '.' + parts.slice(1).join('');
-  return s;
-}
-
-function amtError(raw: string, maxAmt: number | undefined): string | null {
-  if (!raw) return null;
-  const n = parseFloat(raw);
-  if (isNaN(n)) return 'Valor inválido';
-  if (n < 0) return 'No puede ser negativo';
-  if (maxAmt !== undefined && n > maxAmt) return `Excede monto de transacción (${fmtCurrency(maxAmt)})`;
-  return null;
 }
 
 // ─── Client-side MUS walk (NIA 530) ─────────────────────────────────────────
@@ -187,10 +165,6 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
   const [error,    setError]    = useState('');
   const [showSaved, setShowSaved] = useState(false);
 
-  // Row annotations keyed by POPULATION INDEX (index in allRecords / selected)
-  const [rowAnnotations, setRowAnnotations] = useState<Record<number, RowAnnotation>>({});
-  const [evidenceFiles,  setEvidenceFiles]  = useState<Record<number, File[]>>({});
-
   const calcMUS  = useCalculateMUS();
   const calcAttr = useCalculateAttribute();
   const fileRef  = useRef<HTMLInputElement>(null);
@@ -223,8 +197,6 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
         setAmtCol(detectCol(keys,  'monto', 'valor', 'amount', 'importe', 'total', 'saldo', 'balance'));
         setDateCol(detectCol(keys, 'fecha', 'date', 'periodo'));
         setResults(null);
-        setRowAnnotations({});
-        setEvidenceFiles({});
       } catch {
         setError('Error al leer el archivo. Verifique que sea CSV o Excel válido.');
       }
@@ -279,8 +251,6 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
       };
 
       setResults(result);
-      setRowAnnotations({});
-      setEvidenceFiles({});
       await onSave('S_EJE', result);
     } catch (e) {
       setError((e as Error).message || 'Error al ejecutar la selección.');
@@ -332,8 +302,6 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
       };
 
       setResults(result);
-      setRowAnnotations({});
-      setEvidenceFiles({});
       await onSave('S_EJE', result);
     } catch (e) {
       setError((e as Error).message || 'Error al ejecutar la selección.');
@@ -342,36 +310,17 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
     }
   }
 
-  // ── Row annotation helpers ────────────────────────────────────────────────────
-
-  const handleRowAnnotationChange = useCallback((populationIdx: number, ann: RowAnnotation) => {
-    setRowAnnotations(prev => ({ ...prev, [populationIdx]: ann }));
-  }, []);
-
-  const handleEvidenceChange = useCallback((populationIdx: number, files: File[]) => {
-    setEvidenceFiles(prev => ({ ...prev, [populationIdx]: files }));
-  }, []);
-
   // ── Export ───────────────────────────────────────────────────────────────────
 
   function exportResults(data: SamplingResultData) {
     const selectedSet   = new Set(data.selectedIndices ?? data.selected.map((_, i) => i));
     const sourceRecords = data.allRecords ?? data.selected;
 
-    const rows = sourceRecords.map((r, i) => {
-      const isSelected = selectedSet.has(i);
-      const ann        = isSelected ? (rowAnnotations[i] ?? { observedAmt: '', observation: '', deviation: '' }) : null;
-      const evFiles    = isSelected ? evidenceFiles[i] : null;
-      return {
-        '#':           i + 1,
-        'En Muestra':  isSelected ? 'SÍ' : 'NO',
-        ...r,
-        ...(data.mode === 'ATTRIBUTES' && isSelected ? { 'Desviación encontrada': ann?.deviation ?? '' } : {}),
-        'Monto Observado (US$)': ann?.observedAmt ?? '',
-        Observaciones:           ann?.observation ?? '',
-        ...(evFiles?.length ? { 'Archivos adjuntos': evFiles.map(f => f.name).join('; ') } : {}),
-      };
-    });
+    const rows = sourceRecords.map((r, i) => ({
+      '#':          i + 1,
+      'En Muestra': selectedSet.has(i) ? 'SÍ' : 'NO',
+      ...r,
+    }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Población y Muestra');
@@ -473,7 +422,7 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
               <span className="font-medium">{fileName}</span>
               <span className="text-gray-400">· {records.length} registros</span>
               <button
-                onClick={() => { setRecords([]); setFileName(''); setResults(null); setError(''); setRowAnnotations({}); setEvidenceFiles({}); }}
+                onClick={() => { setRecords([]); setFileName(''); setResults(null); setError(''); }}
                 className="ml-1 text-gray-400 hover:text-gray-600"
               >
                 <X className="w-3 h-3" />
@@ -749,10 +698,6 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
           data={displayResults}
           onExport={() => exportResults(displayResults)}
           previewCols={previewCols}
-          rowAnnotations={rowAnnotations}
-          onRowAnnotationChange={handleRowAnnotationChange}
-          evidenceFiles={evidenceFiles}
-          onEvidenceChange={handleEvidenceChange}
         />
       )}
     </div>
@@ -765,29 +710,17 @@ function ResultsBlock({
   data,
   onExport,
   previewCols,
-  rowAnnotations,
-  onRowAnnotationChange,
-  evidenceFiles,
-  onEvidenceChange,
 }: {
-  data:                   SamplingResultData;
-  onExport:               () => void;
-  previewCols:            string[];
-  rowAnnotations:         Record<number, RowAnnotation>;
-  onRowAnnotationChange:  (populationIdx: number, ann: RowAnnotation) => void;
-  evidenceFiles:          Record<number, File[]>;
-  onEvidenceChange:       (populationIdx: number, files: File[]) => void;
+  data:        SamplingResultData;
+  onExport:    () => void;
+  previewCols: string[];
 }) {
   const isMUS  = data.mode === 'MUS';
-  const isAttr = data.mode === 'ATTRIBUTES';
   const fmtDate = new Date(data.executed_at).toLocaleString('es-SV', {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 
   const [tableFilter, setTableFilter] = useState<TableFilter>('selected');
-
-  const evidenceInputRef  = useRef<HTMLInputElement>(null);
-  const [targetRow, setTargetRow] = useState<number | null>(null);
 
   // Build selected set and source records (population-indexed)
   const selectedSet = useMemo(() => {
@@ -804,32 +737,11 @@ function ResultsBlock({
       .filter(({ isSelected }) => tableFilter === 'all' || isSelected);
   }, [sourceRecords, selectedSet, tableFilter]);
 
-  function handleEvidenceClick(populationIdx: number) {
-    setTargetRow(populationIdx);
-    setTimeout(() => evidenceInputRef.current?.click(), 0);
-  }
-
-  function handleEvidenceFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    if (targetRow === null || !e.target.files) return;
-    const newFiles = Array.from(e.target.files);
-    const existing = evidenceFiles[targetRow] ?? [];
-    onEvidenceChange(targetRow, [...existing, ...newFiles]);
-    e.target.value = '';
-  }
-
   const all100pct = isMUS && data.sample_size === data.total_items &&
     data.monetary_units != null && data.monetary_units > data.total_items;
 
   return (
     <div className="space-y-4">
-      <input
-        ref={evidenceInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={handleEvidenceFileChange}
-      />
-
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
@@ -946,7 +858,7 @@ function ResultsBlock({
         </div>
         {tableFilter === 'all' && (
           <span className="text-[10px] text-gray-400">
-            Los ítems no seleccionados aparecen atenuados sin columnas de trabajo
+            Los ítems no seleccionados aparecen atenuados
           </span>
         )}
       </div>
@@ -961,24 +873,10 @@ function ResultsBlock({
               {previewCols.map(c => (
                 <th key={c} className="px-3 py-2 text-left font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">{c}</th>
               ))}
-              {isAttr && (
-                <th className="px-3 py-2 text-left font-semibold text-gray-500 whitespace-nowrap">¿Desviación?</th>
-              )}
-              <th className="px-3 py-2 text-left font-semibold text-gray-500 whitespace-nowrap">Monto Observado</th>
-              <th className="px-3 py-2 text-left font-semibold text-gray-500">Observaciones</th>
-              <th className="px-3 py-2 text-left font-semibold text-gray-500">Evidencia</th>
             </tr>
           </thead>
           <tbody>
             {displayedRows.map(({ row, populationIdx, isSelected }, displayIdx) => {
-              const ann      = rowAnnotations[populationIdx] ?? { observedAmt: '', observation: '', deviation: '' };
-              const rowMonto = typeof row.monto === 'number'
-                ? row.monto
-                : (typeof row.monto === 'string' ? parseAmount(row.monto) : undefined);
-              const amtErr   = isSelected ? amtError(ann.observedAmt, rowMonto) : null;
-              const evCount  = isSelected ? (evidenceFiles[populationIdx]?.length ?? 0) : 0;
-              const evNames  = isSelected ? (evidenceFiles[populationIdx]?.map(f => f.name).join(', ') ?? '') : '';
-
               return (
                 <tr
                   key={populationIdx}
@@ -1015,79 +913,6 @@ function ResultsBlock({
                     );
                   })}
 
-                  {/* Annotation columns — only interactive for selected items */}
-                  {isAttr && (
-                    <td className="px-3 py-2">
-                      {isSelected ? (
-                        <select
-                          value={ann.deviation}
-                          onChange={e => onRowAnnotationChange(populationIdx, { ...ann, deviation: e.target.value })}
-                          className="text-xs border border-gray-200 rounded px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-blue-300"
-                        >
-                          <option value="">— Pendiente —</option>
-                          <option value="NO">No (conforme)</option>
-                          <option value="SI">Sí (desviación)</option>
-                          <option value="NA">N/A</option>
-                        </select>
-                      ) : <span className="text-gray-300">—</span>}
-                    </td>
-                  )}
-
-                  {/* Observed amount */}
-                  <td className="px-3 py-2">
-                    {isSelected ? (
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1">
-                          <span className="text-gray-400 text-[10px] font-mono">US$</span>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={ann.observedAmt}
-                            onChange={e => {
-                              const sanitized = sanitizeAmount(e.target.value);
-                              onRowAnnotationChange(populationIdx, { ...ann, observedAmt: sanitized });
-                            }}
-                            placeholder="0.00"
-                            className={`text-xs border rounded px-2 py-1 w-24 bg-white focus:outline-none focus:ring-1 focus:ring-blue-300 font-mono ${
-                              amtErr ? 'border-red-300 bg-red-50 text-red-700' : 'border-gray-200'
-                            }`}
-                          />
-                        </div>
-                        {amtErr && <p className="text-[10px] text-red-500 leading-tight">{amtErr}</p>}
-                      </div>
-                    ) : <span className="text-gray-300 text-[10px]">—</span>}
-                  </td>
-
-                  {/* Observation */}
-                  <td className="px-3 py-2">
-                    {isSelected ? (
-                      <input
-                        type="text"
-                        value={ann.observation}
-                        onChange={e => onRowAnnotationChange(populationIdx, { ...ann, observation: e.target.value })}
-                        placeholder="Observación..."
-                        className="text-xs border border-gray-200 rounded px-2 py-1 w-36 bg-white focus:outline-none focus:ring-1 focus:ring-blue-300"
-                      />
-                    ) : <span className="text-gray-300 text-[10px]">—</span>}
-                  </td>
-
-                  {/* Evidence */}
-                  <td className="px-3 py-2">
-                    {isSelected ? (
-                      <button
-                        onClick={() => handleEvidenceClick(populationIdx)}
-                        title={evNames || 'Adjuntar evidencias a este ítem'}
-                        className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors whitespace-nowrap ${
-                          evCount > 0
-                            ? 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
-                            : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'
-                        }`}
-                      >
-                        <Paperclip className="w-3 h-3 shrink-0" />
-                        {evCount > 0 ? `${evCount} arch.` : 'Adjuntar'}
-                      </button>
-                    ) : <span className="text-gray-300 text-[10px]">—</span>}
-                  </td>
                 </tr>
               );
             })}
@@ -1095,11 +920,14 @@ function ResultsBlock({
         </table>
       </div>
 
-      <p className="text-[11px] text-gray-400">
-        {isMUS
-          ? 'Monto Observado: saldo auditado de cada ítem. Exportar Excel incluye toda la población con indicador de muestra.'
-          : 'Completa Desviación y Observaciones por ítem seleccionado. Exportar Excel incluye toda la población.'}
-      </p>
+      <div className="flex items-start gap-2 text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2.5">
+        <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+        <p>
+          Aquí queda guardada la selección. El resultado de cada partida (valor auditado, desviación, observaciones y
+          evidencia) se registra en el papel PT-NIA530, sección S5 «Registro de Selección de Ítems», que importa esta
+          muestra y sí lo guarda. Si el encargo no tiene ese papel, agréguelo desde el índice.
+        </p>
+      </div>
     </div>
   );
 }

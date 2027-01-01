@@ -113,8 +113,8 @@ def analyze_bid_rigging(
         if winning_amount <= 0:
             continue
         losers = group[~group["_is_winner"]]
-        close = losers[(losers["_amount"] - winning_amount) / winning_amount <= close_losing_margin]
-        close = close[losers["_amount"] >= winning_amount]
+        margin = (losers["_amount"] - winning_amount) / winning_amount
+        close = losers[(margin <= close_losing_margin) & (losers["_amount"] >= winning_amount)]
         for _, row in close.iterrows():
             close_losers.append({
                 "licitacion": tender, "proveedor": row[bidder_name_field],

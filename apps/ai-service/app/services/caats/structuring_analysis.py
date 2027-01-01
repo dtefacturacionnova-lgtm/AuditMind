@@ -101,21 +101,27 @@ def analyze_structuring(
         below = df[(df["_abs"] < reporting_threshold) & (df["_abs"] > 0) & df["_date"].notna() & (df["_holder"] != "")].copy()
         structuring_groups: list[dict] = []
         for (_, flow), group in below.groupby(["_holder", "_flow"]):
-            group = group.sort_values("_date").reset_index(drop=True)
+            group = group.sort_values("_date")
+            dates, days = group["_date"], group["_date"].dt.normalize()
+            # Con las fechas en orden la ventana es un tramo seguido: se ubica por búsqueda, sin recorrer todo el grupo cada vez
+            # N días calendario contando el primero (antes entraban N+1)
+            starts = dates.searchsorted(dates, side="left")
+            ends = days.searchsorted(days + pd.Timedelta(days=structuring_window_days - 1), side="right")
+            amounts = group["_abs"].to_numpy()
             i = 0
             while i < len(group):
-                # N días calendario contando el primero (antes entraban N+1)
-                window_end = group.loc[i, "_date"].normalize() + pd.Timedelta(days=structuring_window_days - 1)
-                window = group[(group["_date"] >= group.loc[i, "_date"]) & (group["_date"].dt.normalize() <= window_end)]
-                if len(window) >= 2 and float(window["_abs"].sum()) >= reporting_threshold:
+                count = int(ends[i] - starts[i])
+                total = float(amounts[starts[i]:ends[i]].sum()) if count >= 2 else 0.0
+                if count >= 2 and total >= reporting_threshold:
+                    window_end = days.iloc[i] + pd.Timedelta(days=structuring_window_days - 1)
                     structuring_groups.append({
-                        account_holder_field: str(group.loc[i, account_holder_field]).strip(),
+                        account_holder_field: str(group[account_holder_field].iloc[i]).strip(),
                         "sentido":            flow,
-                        "ventana":            f"{group.loc[i, '_date'].date()} a {window_end.date()}",
-                        "suma":               round(float(window["_abs"].sum()), 2),
-                        "cantidad":           int(len(window)),
+                        "ventana":            f"{dates.iloc[i].date()} a {window_end.date()}",
+                        "suma":               round(total, 2),
+                        "cantidad":           count,
                     })
-                    i += len(window)
+                    i += count
                 else:
                     i += 1
         if structuring_groups:

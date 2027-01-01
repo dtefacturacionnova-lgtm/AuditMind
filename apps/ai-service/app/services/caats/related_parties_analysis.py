@@ -9,11 +9,12 @@ vez de una — el registro de partes relacionadas suele ser una lista corta
 (decenas de filas), muy distinta en tamaño al universo de transacciones.
 """
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 import pandas as pd
-from rapidfuzz import fuzz
+from rapidfuzz import fuzz, process
 
 from app.services.caats.parsing import DataQuality
 
@@ -72,20 +73,43 @@ def _name_words(name: str) -> tuple[str, ...]:
     return tuple(w for w in words if w not in _LEGAL_WORDS)
 
 
-def _name_match(a: str, b: str) -> bool:
-    """Coincidencia solo por nombre: palabras completas en cualquier orden, o un parecido muy alto (errores de digitación).
-    Con una sola palabra se exige que sea el nombre entero: «Ana» no es «Ferretería Santa Ana»."""
-    wa, wb = _name_words(a), _name_words(b)
-    if not wa or not wb:
-        return False
-    sa, sb = set(wa), set(wb)
-    if sa == sb:
-        return True
-    if min(len(sa), len(sb)) < 2:
-        return False
-    if sa <= sb or sb <= sa:
-        return True
-    return fuzz.token_sort_ratio(" ".join(wa), " ".join(wb)) >= _FUZZY_THRESHOLD
+class _NameIndex:
+    """Nombres distintos del archivo, preparados para cruzarlos contra muchas partes (comparar fila por fila no terminaba con
+    archivos grandes)."""
+
+    def __init__(self, names: Iterable[str]):
+        self.names: list[str] = []
+        self.words: list[frozenset[str]] = []
+        self.sorted_text: list[str] = []
+        self.by_word: dict[str, list[int]] = {}
+        for name in names:
+            words = _name_words(name)
+            if not words:
+                continue
+            for word in set(words):
+                self.by_word.setdefault(word, []).append(len(self.names))
+            self.names.append(name)
+            self.words.append(frozenset(words))
+            self.sorted_text.append(" ".join(sorted(words)))
+
+    def matches(self, party: str) -> list[str]:
+        """Coincidencia solo por nombre: palabras completas en cualquier orden, o un parecido muy alto (errores de digitación).
+        Con una sola palabra se exige que sea el nombre entero: «Ana» no es «Ferretería Santa Ana»."""
+        words = _name_words(party)
+        wanted = frozenset(words)
+        if not wanted:
+            return []
+        shared = Counter(i for word in wanted for i in self.by_word.get(word, ()))
+        found = {
+            i for i, n in shared.items()
+            if n == len(wanted) == len(self.words[i])                                             # las mismas palabras
+            or (min(len(wanted), len(self.words[i])) >= 2 and n in (len(wanted), len(self.words[i])))  # unas contienen a las otras
+        }
+        if len(wanted) >= 2:
+            similar = process.extract(
+                " ".join(sorted(words)), self.sorted_text, scorer=fuzz.ratio, processor=None, score_cutoff=_FUZZY_THRESHOLD, limit=None)
+            found.update(i for _, _, i in similar if len(self.words[i]) >= 2)
+        return [self.names[i] for i in found]
 
 
 def analyze_related_parties(
@@ -135,17 +159,21 @@ def analyze_related_parties(
     exposure: dict[str, dict] = {}
     matched_rows: set = set()
 
+    name_index = _NameIndex(tx["_vendor_name_norm"].unique())
+    rows_by_name = tx.groupby("_vendor_name_norm").indices
+    rows_by_tax = tx.groupby("_tax_norm").indices
+
     for _, party in rp.iterrows():
         party_name = str(party[party_name_field]).strip()
         relationship = str(party[relationship_field]).strip() if pd.notna(party[relationship_field]) else "Sin especificar"
         party_tax = party["_party_tax_norm"]
 
         # Match fuerte: mismo NIT/RUC normalizado (evita falsos positivos de nombre)
-        tax_matches = tx[(tx["_tax_norm"] != "") & (party_tax != "") & (tx["_tax_norm"] == party_tax)] if party_tax else tx.iloc[0:0]
-        # Match débil: nombre por substring, EXCLUYENDO transacciones ya capturadas por NIT
-        name_matches = tx[tx["_vendor_name_norm"].apply(lambda v: _name_match(v, party["_party_name_norm"]))]
-        if len(tax_matches) > 0:
-            name_matches = name_matches[~name_matches.index.isin(tax_matches.index)]
+        tax_rows = set(rows_by_tax.get(party_tax, ())) if party_tax else set()
+        # Match débil: solo por nombre, EXCLUYENDO transacciones ya capturadas por NIT
+        name_rows = {row for name in name_index.matches(party["_party_name_norm"]) for row in rows_by_name[name]} - tax_rows
+        tax_matches = tx.iloc[sorted(tax_rows)]
+        name_matches = tx.iloc[sorted(name_rows)]
         matched_rows.update(tax_matches.index)
         matched_rows.update(name_matches.index)
 

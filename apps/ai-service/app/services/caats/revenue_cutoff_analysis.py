@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality, format_date, parse_closing_date
+from .ordering import largest
 
 
 @dataclass
@@ -109,7 +110,7 @@ def analyze_revenue_cutoff(
                 description=f"{len(mismatch)} factura(s) emitida(s) en los {cutoff_window_days} días anteriores al cierre "
                             f"sin fecha de entrega registrada, o entregadas después del cierre o más de {delivery_grace_days} día(s) "
                             f"después de la factura — revisar si el ingreso se reconoció antes de la entrega (NIIF 15).",
-                sample_records=mismatch[display_cols].head(10).to_dict("records"),
+                sample_records=largest(mismatch)[display_cols].to_dict("records"),
             ))
     else:
         if len(in_window) > 0:
@@ -120,7 +121,7 @@ def analyze_revenue_cutoff(
                 description=f"{len(in_window)} factura(s) en los últimos {cutoff_window_days} días del período — no se "
                             f"cargó fecha de guía de despacho, así que no se puede confirmar si la entrega fue anterior "
                             f"o posterior al cierre. Cargar fecha de entrega para una prueba de corte completa.",
-                sample_records=in_window[display_cols].head(10).to_dict("records"),
+                sample_records=largest(in_window)[display_cols].to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────

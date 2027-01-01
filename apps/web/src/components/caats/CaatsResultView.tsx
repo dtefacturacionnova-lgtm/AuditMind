@@ -118,6 +118,9 @@ function FindingCard({ finding }: { finding: FindingLike }) {
       </div>
       <p className="text-xs text-gray-500 mt-1.5">{finding.description}</p>
       <SampleRecordsTable rows={finding.sample_records ?? []} />
+      {!!finding.sample_records?.length && Number(finding.record_count) > Math.min(5, finding.sample_records.length) && (
+        <p className="text-[11px] text-gray-400 mt-1.5">Se muestran {Math.min(5, finding.sample_records.length)} de {finding.record_count} casos.</p>
+      )}
     </div>
   );
 }
@@ -184,9 +187,14 @@ export function AnalysisResultView({ result }: { result: Record<string, unknown>
   const featureStats = result.feature_stats && typeof result.feature_stats === 'object'
     ? result.feature_stats as Record<string, unknown> : null;
   const conformity = typeof result.conformity === 'string' ? result.conformity : null;
+  const coverageNotice = (result.coverage as { notice?: string } | undefined)?.notice;
 
   return (
     <div className="space-y-5">
+      {coverageNotice && (
+        <p role="alert" className="text-sm font-semibold text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">{coverageNotice}</p>
+      )}
+
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {kpiEntries.map(([k, v]) => (

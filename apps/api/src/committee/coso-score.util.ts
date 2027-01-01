@@ -28,8 +28,10 @@ export const COSO_BANDS: CosoBand[] = [
   { min: 326, max: 400, label: 'No Confiable' },
 ];
 
+// Se clasifica el puntaje redondeado (el que se muestra): 175.54 es 176, no cae entre dos bandas.
 export function cosoBandFor(score: number): CosoBand {
-  return COSO_BANDS.find(b => score >= b.min && score <= b.max) ?? COSO_BANDS[COSO_BANDS.length - 1];
+  const rounded = Math.round(score);
+  return COSO_BANDS.find(b => rounded <= b.max) ?? COSO_BANDS[COSO_BANDS.length - 1];
 }
 
 const ACCENT_MAP: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ñ: 'n', ü: 'u' };

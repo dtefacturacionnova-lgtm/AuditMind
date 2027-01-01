@@ -9,7 +9,7 @@ import { useAudit } from '@/hooks/useAudits';
 import { AnalysisResultView } from '@/components/caats/CaatsResultView';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, AUTO_RUN_ELIGIBLE_ENGINES, AUTO_RUN_ENGINE_LABELS,
-  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload,
+  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload, withCoverage,
 } from '@/lib/caats-fields';
 import {
   useCaatsHistory, useClassifySpreadsheet, useCreateCaatsAutoRun, type SpreadsheetClassification,
@@ -121,7 +121,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
         engine, rows: parsed.rows, fieldMapping, benfordColumn, anomalyColumns,
         closingDate: audit.data?.auditPeriodEnd?.slice(0, 10) || undefined,
       });
-      const data = await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload);
+      const data = withCoverage(await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload), parsed);
       setResult(data);
       await persist.mutateAsync({
         engine,

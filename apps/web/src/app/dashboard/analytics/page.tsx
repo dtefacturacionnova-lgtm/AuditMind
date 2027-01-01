@@ -28,7 +28,7 @@ import { ejecutarValidacionDte } from '@/lib/dte-mh';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
   normColName, autoMatchColumn, autoDetectNumericColumns,
-  CLOSING_DATE_ENGINES, benfordAmounts,
+  CLOSING_DATE_ENGINES, benfordAmounts, withCoverage,
 } from '@/lib/caats-fields';
 
 // ─── Analysis types ───────────────────────────────────────────────────────────
@@ -876,7 +876,7 @@ export default function AnalyticsPage() {
       }
 
       // «Validación DTE» puede confirmar los documentos con la consulta pública de Hacienda (lib/dte-mh.ts reparte los lotes)
-      const data = selected.id === 'dte_validation' && dataMode === 'upload' && dteRecords
+      const raw = selected.id === 'dte_validation' && dataMode === 'upload' && dteRecords
         ? await ejecutarValidacionDte(dteRecords, {
             consultarMh,
             post: (path, body) => apiClient.post<unknown>(path, body),
@@ -886,7 +886,10 @@ export default function AnalyticsPage() {
           `/ai/analytics/${selected.id}`,
           payload,
         );
-      setResult(data);
+      const data = dataMode === 'sample' || isJsonEngine
+        ? raw
+        : withCoverage(raw as Record<string, unknown>, parsed, secondaryConfig ? secondaryData : null);
+      setResult(data as Record<string, unknown>);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
@@ -922,6 +925,8 @@ export default function AnalyticsPage() {
         .filter(([k, v]) => !scalarSkip.has(k) && typeof v !== 'object')
         .map(([k, v]) => ({ Indicador: fieldLabel(k), Valor: formatValue(v, k) }));
       if (typeof result.conformity === 'string') summaryRows.push({ Indicador: fieldLabel('conformity'), Valor: CONFORMITY_LABELS[result.conformity] ?? result.conformity });
+      const notice = (result.coverage as { notice?: string } | undefined)?.notice;
+      if (notice) summaryRows.unshift({ Indicador: 'Cobertura', Valor: notice });
       if (typeof result.interpretation === 'string') summaryRows.push({ Indicador: 'Interpretación', Valor: result.interpretation });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Resumen');
 

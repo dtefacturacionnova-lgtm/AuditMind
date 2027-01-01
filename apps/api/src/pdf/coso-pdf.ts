@@ -57,8 +57,10 @@ const BANDS = [
   { min: 251, max: 325, confMin: 25, confMax: 49,  label: 'Poco Confiable',  sem: 'naranja' as const,   color: SEMAFORO.naranja },
   { min: 326, max: 400, confMin: 0,  confMax: 24,  label: 'No Confiable',    sem: 'rojo' as const,      color: SEMAFORO.rojo },
 ];
+// Se clasifica el puntaje redondeado (el que se muestra): 175.54 es 176, no cae entre dos bandas.
 function bandFor(score: number) {
-  return BANDS.find(b => score >= b.min && score <= b.max) ?? BANDS[BANDS.length - 1];
+  const rounded = Math.round(score);
+  return BANDS.find(b => rounded <= b.max) ?? BANDS[BANDS.length - 1];
 }
 function riskColor(confidencePct: number): string {
   if (confidencePct >= 75) return SEMAFORO.verde;

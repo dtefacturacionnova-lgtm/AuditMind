@@ -336,3 +336,25 @@ export function buildCaatsRunPayload(params: {
     savedMapping: { fieldMapping: mapping },
   };
 }
+
+/**
+ * El servidor lee solo las primeras filas de un archivo grande: el resultado guardado, la pantalla y el PDF tienen que decirlo.
+ */
+export function withCoverage<R extends object>(
+  result: R,
+  ...files: Array<{ rows: unknown[]; totalRows?: number; truncated?: boolean } | null | undefined>
+): R & { coverage?: { analyzed_rows: number; total_rows: number; notice: string } } {
+  const partial = files.filter((f): f is { rows: unknown[]; totalRows: number; truncated: boolean } => !!f?.truncated && !!f.totalRows);
+  if (partial.length === 0) return result;
+  const analyzed = partial.reduce((sum, f) => sum + f.rows.length, 0);
+  const total = partial.reduce((sum, f) => sum + f.totalRows, 0);
+  const n = (x: number) => x.toLocaleString('es-SV');
+  return {
+    ...result,
+    coverage: {
+      analyzed_rows: analyzed,
+      total_rows: total,
+      notice: `RESULTADO PARCIAL: se analizaron ${n(analyzed)} de ${n(total)} filas (${((analyzed / total) * 100).toFixed(1)} %). No concluya sobre la población completa.`,
+    },
+  };
+}

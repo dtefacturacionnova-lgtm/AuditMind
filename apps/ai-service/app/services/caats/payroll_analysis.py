@@ -10,6 +10,7 @@ import pandas as pd
 
 from app.services.caats.parsing import DataQuality
 from scipy import stats
+from .ordering import largest
 
 
 @dataclass
@@ -76,7 +77,7 @@ def analyze_payroll(
                 record_count=len(ghosts),
                 description=f"{len(ghosts)} empleados con datos incompletos (sin nombre, depto o cargo). "
                             f"Total pagado: ${ghosts['_gross'].sum():,.0f}. Posibles empleados fantasma.",
-                sample_records=ghosts.head(10).drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=largest(ghosts, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ def analyze_payroll(
                 record_count=len(outliers),
                 description=f"{len(outliers)} empleados con salario bruto más de {z_score_threshold}σ "
                             f"sobre la media (${df['_gross'].mean():,.0f}). Posibles errores o pagos no autorizados.",
-                sample_records=outliers.head(10).drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=largest(outliers, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -107,7 +108,7 @@ def analyze_payroll(
                 record_count=len(net_gt_gross),
                 description=f"{len(net_gt_gross)} registros donde el pago neto supera el bruto. "
                             f"Error en cálculo de retenciones o manipulación.",
-                sample_records=net_gt_gross.head(10).drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+                sample_records=largest(net_gt_gross, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
             ))
 
     # ─────────────────────────────────────────────────────────────────────────

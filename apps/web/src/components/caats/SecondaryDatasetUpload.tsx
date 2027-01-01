@@ -15,6 +15,8 @@ import { type FieldDef, type ParsedFile, autoMatchColumn } from '@/lib/caats-fie
 export interface SecondaryDatasetValue {
   rows:         Record<string, unknown>[];
   fieldMapping: Record<string, string>;
+  totalRows?:   number;
+  truncated?:   boolean;
 }
 
 interface Props {
@@ -43,7 +45,7 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
       fieldDefs.forEach(d => { mapping[d.key] = autoMatchColumn(d.key, data.columns); });
       setParsed(data);
       setFieldMapping(mapping);
-      onChange({ rows: data.rows, fieldMapping: mapping });
+      onChange({ rows: data.rows, fieldMapping: mapping, totalRows: data.totalRows, truncated: data.truncated });
     } catch (err) {
       setParsed(null);
       setError(err instanceof Error ? err.message : 'No se pudo leer el archivo');
@@ -56,7 +58,7 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
   function updateMapping(key: string, col: string) {
     const next = { ...fieldMapping, [key]: col };
     setFieldMapping(next);
-    if (parsed) onChange({ rows: parsed.rows, fieldMapping: next });
+    if (parsed) onChange({ rows: parsed.rows, fieldMapping: next, totalRows: parsed.totalRows, truncated: parsed.truncated });
   }
 
   function clear() {

@@ -120,7 +120,7 @@ async def analyze_sanctions_screening(
                 f"Requiere verificación manual — el matching difuso puede producir falsos positivos "
                 f"(homónimos, nombres comunes) tanto como falsos negativos (variantes no capturadas)."
             ),
-            sample_records=sample_records[:20],
+            sample_records=sorted(sample_records, key=lambda r: -r["score"])[:20],
         ))
 
     risk_weights = {"CRITICAL": 35, "HIGH": 20, "MEDIUM": 10, "LOW": 3}

@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality
+from .ordering import largest
 
 
 @dataclass
@@ -75,7 +76,7 @@ def analyze_structuring(
             description=f"{len(near_threshold)} transacción(es) dentro del {near_threshold_margin*100:.0f}% por debajo "
                         f"del umbral de reporte (${reporting_threshold:,.0f}) — patrón típico de fraccionamiento "
                         f"deliberado para evitar el reporte regulatorio.",
-            sample_records=near_threshold[display_cols].head(10).to_dict("records"),
+            sample_records=largest(near_threshold)[display_cols].to_dict("records"),
         ))
 
     # ─────────────────────────────────────────────────────────────────────
@@ -109,7 +110,7 @@ def analyze_structuring(
                 description=f"{len(structuring_groups)} patrón(es) de fraccionamiento detectado(s) — mismo titular con "
                             f"2 o más transacciones en {structuring_window_days} día(s) que suman ≥ el umbral de reporte "
                             f"(${reporting_threshold:,.0f}). Firma clásica de \"pitufeo\" (GAFI Rec. 20).",
-                sample_records=structuring_groups[:10],
+                sample_records=sorted(structuring_groups, key=lambda g: -g["suma"])[:10],
             ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

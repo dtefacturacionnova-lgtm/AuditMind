@@ -41,7 +41,8 @@ def _is_winner(val: Any) -> bool:
     if isinstance(val, bool):
         return val
     if isinstance(val, (int, float)):
-        return bool(val)
+        # pandas entrega la celda vacía como NaN, y bool(NaN) es verdadero
+        return val == val and val != 0
     return str(val).strip().lower() in TRUE_VALUES
 
 

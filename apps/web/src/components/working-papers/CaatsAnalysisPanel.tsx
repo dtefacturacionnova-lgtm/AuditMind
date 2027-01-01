@@ -18,7 +18,7 @@ import { DteMhOption } from '@/components/caats/DteMhOption';
 import { ejecutarValidacionDte } from '@/lib/dte-mh';
 import {
   type AnalysisId, type ParsedFile, type CaatsAnalysisValue, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
-  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload,
+  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload, withCoverage,
 } from '@/lib/caats-fields';
 
 // El shape persistido (lo que vive en PaperSection.value) vive en
@@ -227,13 +227,14 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
       }
 
       // «Validación DTE» puede confirmar los documentos con la consulta pública de Hacienda (lib/dte-mh.ts reparte los lotes)
-      const data = engine === 'dte_validation' && dteRecords
+      const raw = engine === 'dte_validation' && dteRecords
         ? await ejecutarValidacionDte(dteRecords, {
             consultarMh,
             post: (path, body) => apiClient.post<unknown>(path, body),
             onProgreso: (hecho, total) => setMhProgreso({ hecho, total }),
           })
         : await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload);
+      const data = isJsonEngine ? raw : withCoverage(raw as Record<string, unknown>, parsed, secondaryConfig ? secondaryData : null);
       setResult(data);
       onChange({
         engine,

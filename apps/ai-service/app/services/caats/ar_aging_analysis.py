@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.parsing import DataQuality, format_date, parse_closing_date
+from .ordering import largest
 
 
 @dataclass
@@ -152,7 +153,7 @@ def analyze_ar_aging(
                 record_count=len(near_close),
                 description=f"{len(near_close)} nota(s) de crédito emitida(s) desde 15 días antes del cierre "
                             f"({format_date(closing_ts)}) en adelante — revisar si reversan ventas registradas justo antes del cierre.",
-                sample_records=near_close[cn_cols].head(10).to_dict("records"),
+                sample_records=largest(near_close)[cn_cols].to_dict("records"),
             ))
 
     # ── Risk score ─────────────────────────────────────────────────────────

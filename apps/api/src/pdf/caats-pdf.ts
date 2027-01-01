@@ -99,6 +99,8 @@ function findingsSection(findings: FindingLike[]): string {
             <thead><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join('')}</tr></thead>
             <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(fmt((r as Record<string, unknown>)[c]))}</td>`).join('')}</tr>`).join('')}</tbody>
           </table>` : ''}
+        ${cols.length > 0 && Number(f.record_count) > rows.length
+          ? `<p class="text-small" style="color:#5A5F66;">Se muestran ${rows.length} de ${esc(f.record_count)} casos.</p>` : ''}
       </div>`;
   }).join('');
 }
@@ -121,6 +123,8 @@ export function renderCaatsPdfBody(type: string, result: Record<string, unknown>
   const kpiEntries = Object.entries(result).filter(([k, v]) => !scalarSkip.has(k) && typeof v !== 'object');
 
   let body = `<h1>Resultados — ${esc(label_)}</h1>`;
+  const notice = (result.coverage as { notice?: string } | undefined)?.notice;
+  if (notice) body += `<blockquote><strong>${esc(notice)}</strong></blockquote>`;
   body += kpiGrid(kpiEntries);
 
   // Guardado antes de que la muestra pequeña se tratara aparte: no se imprime su clasificación ni su texto.

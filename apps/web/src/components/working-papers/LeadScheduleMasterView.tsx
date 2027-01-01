@@ -620,7 +620,7 @@ export function LeadScheduleMasterView({
     if (syncStatus === 'SYNCED' || syncStatus === 'STALE') {
       setShowReconsolidateModal(true);
     } else {
-      void consolidate.mutateAsync({ paperId, mode: 'merge' });
+      consolidate.mutate({ paperId, mode: 'merge' });
     }
   }
 
@@ -672,6 +672,12 @@ export function LeadScheduleMasterView({
           )}
         </div>
       </div>
+
+      {consolidate.isError && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl px-5 py-3">
+          No se pudo consolidar: {(consolidate.error as Error).message}
+        </p>
+      )}
 
       {/* ── STALE banner ── */}
       {syncStatus === 'STALE' && !isRegenerating && (
@@ -725,7 +731,7 @@ export function LeadScheduleMasterView({
             </p>
           </div>
           <button
-            onClick={() => consolidate.mutateAsync({ paperId, mode: 'merge' })}
+            onClick={() => consolidate.mutate({ paperId, mode: 'merge' })}
             disabled={consolidate.isPending}
             className="flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-nc-accent rounded-xl hover:bg-nc-accent-hover disabled:opacity-50"
           >
@@ -804,7 +810,7 @@ export function LeadScheduleMasterView({
 
       {showReconsolidateModal && (
         <ReconsolidateModal
-          onConfirm={async mode => { await consolidate.mutateAsync({ paperId, mode }); }}
+          onConfirm={async mode => { consolidate.mutate({ paperId, mode }); }}
           onClose={() => setShowReconsolidateModal(false)}
         />
       )}

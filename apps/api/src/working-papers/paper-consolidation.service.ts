@@ -9,6 +9,7 @@ import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { isPaperLocked } from '../common/utils/paper-lock.util';
 import { balancesChanged, writtenTexts } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
+import { carryAccountWork, PriorRow } from './carry-account-work';
 
 // ─── Event payload ────────────────────────────────────────────────────────────
 
@@ -191,7 +192,7 @@ export class PaperConsolidationService {
       if (lsConfig) {
         sections = await this.generateLeadScheduleSections(lsConfig, auditId, auditTitle);
         if (mode === 'merge') {
-          sections = await this.mergeDetailRows(paperId, lsConfig, sections);
+          sections = await this.mergeDetailRows(paperId, auditId, lsConfig, sections);
           const kept = await this.keepWrittenTexts(paperId, lsConfig, sections);
           sections = kept.sections;
           staleTexts = kept.stale;
@@ -378,49 +379,54 @@ export class PaperConsolidationService {
   }
 
   /**
-   * "Merge" reconsolidation: preserves the auditor's own work on detail rows
-   * (id, nota_auditor, ajuste_debito, ajuste_credito, attachments) by matching
-   * freshly-generated rows against the currently persisted ones via account code
-   * (`cuenta`). Rows for accounts no longer present are simply dropped (their
-   * evidence attachments become orphaned in content.accountScheduleEvidence,
-   * same as any other row deletion). New accounts get blank annotations.
+   * «Mantener»: conserva el trabajo del auditor en las filas de detalle (id, notas, ajustes y adjuntos), emparejando por
+   * código de cuenta, aunque la cuenta haya pasado a otra cédula del encargo (ver carry-account-work.ts).
    */
   private async mergeDetailRows(
     paperId: string,
+    auditId: string,
     config:  LeadScheduleConfig,
     fresh:   SectionMap,
   ): Promise<SectionMap> {
     const keys = config.detailSections.map(d => d.key);
     if (keys.length === 0) return fresh;
 
-    const existing = await this.prisma.paperSection.findMany({
-      where:  { paperId, sectionKey: { in: keys } },
-      select: { sectionKey: true, value: true },
+    const papers = await this.prisma.workingPaper.findMany({
+      where:  { auditId, paperCode: { in: [...Object.keys(LEAD_SCHEDULE_CONFIG), 'PT-FIN-B00'] } },
+      select: { id: true, paperCode: true, content: true, sections: { select: { sectionKey: true, value: true } } },
     });
-    const existingByKey = new Map(existing.map(s => [s.sectionKey, s.value]));
-    // Por cuenta en todas las tablas: si se reclasifica, sus notas y ajustes la siguen.
-    const priorByCuenta = new Map(
-      existing.flatMap(s => (Array.isArray(s.value) ? (s.value as Array<Record<string, unknown>>) : []))
-        .filter(r => r && typeof r.cuenta === 'string')
-        .map(r => [r.cuenta as string, r]),
-    );
-    const PRESERVE_FIELDS = ['id', 'nota_auditor', 'ajuste_debito', 'ajuste_credito', 'attachments'] as const;
-
-    const merged: SectionMap = { ...fresh };
-    for (const key of keys) {
-      const freshRows = fresh[key];
-      if (!Array.isArray(freshRows)) continue;
-      merged[key] = (freshRows as Array<Record<string, unknown>>).map(row => {
-        const prior = priorByCuenta.get(row.cuenta as string);
-        if (!prior) return row;
-        const out: Record<string, unknown> = { ...row };
-        for (const f of PRESERVE_FIELDS) {
-          if (prior[f] !== undefined) out[f] = prior[f];
+    const rowsOf = (value: unknown) => (Array.isArray(value) ? (value as Array<Record<string, unknown>>) : []);
+    const own = new Map<string, Array<Record<string, unknown>>>();
+    const others: PriorRow[] = [];
+    const evidence = new Map<string, Record<string, unknown>>();
+    const classification = new Map<string, string>();
+    for (const paper of papers) {
+      if (paper.paperCode === 'PT-FIN-B00') {
+        for (const r of rowsOf(paper.sections.find(s => s.sectionKey === 'S2')?.value)) {
+          if (r.sub_sumaria && r.sub_sumaria !== 'SIN_ASIGNAR') classification.set(String(r.cuenta), String(r.sub_sumaria));
         }
-        return out;
+        continue;
+      }
+      const stored = (paper.content as Record<string, unknown> | null)?.accountScheduleEvidence;
+      evidence.set(paper.id, (stored ?? {}) as Record<string, unknown>);
+      const detail = LEAD_SCHEDULE_CONFIG[paper.paperCode!].detailSections.map(d => d.key);
+      for (const section of paper.sections) {
+        if (!detail.includes(section.sectionKey)) continue;
+        if (paper.id === paperId) own.set(section.sectionKey, rowsOf(section.value));
+        else others.push(...rowsOf(section.value).map(row => ({ paperId: paper.id, row })));
+      }
+    }
+
+    const carried = carryAccountWork({ paperId, keys, fresh, own, others, classification, evidence, now: new Date().toISOString() });
+    if (Object.keys(carried.evidence).length) {
+      const current = await this.prisma.workingPaper.findUnique({ where: { id: paperId }, select: { content: true } });
+      const content = (current?.content ?? {}) as Record<string, unknown>;
+      await this.prisma.workingPaper.update({
+        where: { id: paperId },
+        data:  { content: { ...content, accountScheduleEvidence: { ...(content.accountScheduleEvidence as object ?? {}), ...carried.evidence } } as object },
       });
     }
-    return merged;
+    return carried.sections;
   }
 
   /**

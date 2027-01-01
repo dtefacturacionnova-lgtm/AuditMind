@@ -18,10 +18,12 @@ export function writtenTexts(keys: string[], existing: Map<string, unknown>): Re
 /** ¿Cambiaron las cuentas o los saldos de las filas de detalle? */
 export function balancesChanged(keys: string[], existing: Map<string, unknown>, fresh: Record<string, unknown>): boolean {
   const footprint = (value: unknown) => (Array.isArray(value) ? (value as Row[]) : [])
+    .filter((r) => !r.reclasificada_a)
     .map((r) => `${text(r.cuenta)}|${Number(r.saldo_actual ?? 0)}|${Number(r.saldo_anterior ?? 0)}`)
     .sort()
     .join(';');
-  return keys.some((key) => footprint(existing.get(key)) !== footprint(fresh[key]));
+  // Una tabla que no se vuelve a escribir (solo filas a mano) no cambió.
+  return keys.some((key) => fresh[key] !== undefined && footprint(existing.get(key)) !== footprint(fresh[key]));
 }
 
 const DESCRIPTION = 'Descripción de la deficiencia';

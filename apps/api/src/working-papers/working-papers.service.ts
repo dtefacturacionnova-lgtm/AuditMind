@@ -1405,6 +1405,15 @@ export class WorkingPapersService {
       );
     }
 
+    // La consolidación corre aparte y no puede avisar: lo que la impediría se revisa aquí.
+    if (/^PT-FIN-B0[1-6]$/.test(wp.paperCode ?? '')) {
+      const b00 = await this.prisma.workingPaper.findFirst({
+        where:   { auditId: wp.auditId, paperCode: 'PT-FIN-B00' },
+        include: { sections: { where: { sectionKey: { in: ['S1', 'S2'] } } } },
+      });
+      if (classificationOutdated(b00?.sections ?? [])) throw new BadRequestException(BALANCE_CHANGED_MESSAGE);
+    }
+
     // 1. Set REGENERATING immediately so the UI reacts
     await this.prisma.workingPaper.update({
       where: { id },

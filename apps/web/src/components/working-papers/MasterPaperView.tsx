@@ -196,8 +196,8 @@ export function MasterPaperView({
     );
   }
 
-  async function handleConsolidate() {
-    await consolidate.mutateAsync(paperId);
+  function handleConsolidate() {
+    consolidate.mutate(paperId);
   }
 
   const isRegenerating = syncStatus === 'REGENERATING' || consolidate.isPending;
@@ -250,6 +250,12 @@ export function MasterPaperView({
           )}
         </div>
       </div>
+
+      {consolidate.isError && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl px-5 py-3">
+          No se pudo consolidar: {(consolidate.error as Error).message}
+        </p>
+      )}
 
       {/* ── STALE banner ── */}
       {syncStatus === 'STALE' && !isRegenerating && (

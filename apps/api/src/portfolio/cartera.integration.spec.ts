@@ -36,6 +36,8 @@ suite('Cartera · de prospecto a auditoría (Postgres real)', () => {
   // Lo que devuelve el motor de sanciones (se cambia por prueba); por defecto, sin coincidencias.
   let caatsResult: any = { findings: [], total_screened: 1, matches_found: 0 };
   const year = new Date().getFullYear();
+  // Año de las fechas que deben haber ocurrido ya: en los primeros días de enero, las del año en curso aún son futuras.
+  const pasado = year - 1;
 
   beforeAll(async () => {
     const sep = (URL as string).includes('?') ? '&' : '?';
@@ -329,9 +331,9 @@ suite('Cartera · de prospecto a auditoría (Postgres real)', () => {
     await expect(acceptance.update(check.id, { checklist: [{ key: 'CONFLICTS', item: 'x', status: 'NOT_APPLICABLE', comment: 'no' }] } as any, manager)).rejects.toThrow(/por qué no aplica/);
 
     // se guarda de a poco; el texto de los ítems fijos lo pone el servidor
-    const saved: any = await acceptance.update(check.id, { checklist: [{ key: 'PREDECESSOR', item: 'texto del cliente', status: 'DONE', date: `${year}-01-05`, comment: done, ...predecessorRecord(year) }] } as any, manager);
+    const saved: any = await acceptance.update(check.id, { checklist: [{ key: 'PREDECESSOR', item: 'texto del cliente', status: 'DONE', date: `${pasado}-01-05`, comment: done, ...predecessorRecord(pasado) }] } as any, manager);
     expect(saved.checklist).toHaveLength(3);
-    expect(saved.checklist[0]).toMatchObject({ status: 'DONE', date: `${year}-01-05`, predecessorFirm: 'Pérez & Asociados', clientAuthorized: true, outcome: 'NO_MATTERS', responseDate: `${year}-01-12` });
+    expect(saved.checklist[0]).toMatchObject({ status: 'DONE', date: `${pasado}-01-05`, predecessorFirm: 'Pérez & Asociados', clientAuthorized: true, outcome: 'NO_MATTERS', responseDate: `${pasado}-01-12` });
     expect(saved.checklist[0].item).toMatch(/NIA 300/);
     expect(saved.checklist[1].status).toBe('PENDING');
     await expect(acceptance.decide(check.id, { ...base, ...just } as any, manager)).rejects.toThrow(/Conflictos de interés del socio y el equipo; Servicios previos al cliente/);
@@ -352,24 +354,24 @@ suite('Cartera · de prospecto a auditoría (Postgres real)', () => {
     const c = await newClient();
     const check = await acceptance.startAcceptance(c.id, manager);
     const done = 'Se solicitó por correo al Lic. Pérez y respondió que no hay asuntos pendientes.';
-    const put = (extra: any) => acceptance.update(check.id, { checklist: [{ key: 'PREDECESSOR', item: 'x', status: 'DONE', date: `${year}-01-05`, comment: done, ...extra }] } as any, manager) as Promise<any>;
+    const put = (extra: any) => acceptance.update(check.id, { checklist: [{ key: 'PREDECESSOR', item: 'x', status: 'DONE', date: `${pasado}-01-05`, comment: done, ...extra }] } as any, manager) as Promise<any>;
 
     await expect(put({})).rejects.toThrow(/auditor o la firma predecesora/);
-    await expect(put({ predecessorFirm: 'Pérez & Asociados', outcome: 'NO_MATTERS', responseDate: `${year}-01-12` })).rejects.toThrow(/autorizó la comunicación/);
-    await expect(put({ predecessorFirm: 'Pérez & Asociados', clientAuthorized: false, outcome: 'NO_MATTERS', responseDate: `${year}-01-12` })).rejects.toThrow(/autorizó la comunicación/);
+    await expect(put({ predecessorFirm: 'Pérez & Asociados', outcome: 'NO_MATTERS', responseDate: `${pasado}-01-12` })).rejects.toThrow(/autorizó la comunicación/);
+    await expect(put({ predecessorFirm: 'Pérez & Asociados', clientAuthorized: false, outcome: 'NO_MATTERS', responseDate: `${pasado}-01-12` })).rejects.toThrow(/autorizó la comunicación/);
     await expect(put({ predecessorFirm: 'Pérez & Asociados', clientAuthorized: true })).rejects.toThrow(/indica el resultado/);
     await expect(put({ predecessorFirm: 'Pérez & Asociados', clientAuthorized: true, outcome: 'NO_MATTERS' })).rejects.toThrow(/fecha de la respuesta/);
-    await expect(put(predecessorRecord(year, { responseDate: `${year}-01-02` }))).rejects.toThrow(/anterior a la solicitud/);
-    await expect(put(predecessorRecord(year, { responseDate: '2999-01-01' }))).rejects.toThrow(/respuesta no puede ser futura/);
-    await expect(put(predecessorRecord(year, { predecessorFirm: 'ab' }))).rejects.toThrow(/auditor o la firma predecesora/);
+    await expect(put(predecessorRecord(pasado, { responseDate: `${pasado}-01-02` }))).rejects.toThrow(/anterior a la solicitud/);
+    await expect(put(predecessorRecord(pasado, { responseDate: '2999-01-01' }))).rejects.toThrow(/respuesta no puede ser futura/);
+    await expect(put(predecessorRecord(pasado, { predecessorFirm: 'ab' }))).rejects.toThrow(/auditor o la firma predecesora/);
 
     // sin respuesta no hay fecha de respuesta; si se manda, no se conserva
-    const noReply = await put(predecessorRecord(year, { outcome: 'NO_RESPONSE' }));
+    const noReply = await put(predecessorRecord(pasado, { outcome: 'NO_RESPONSE' }));
     expect(noReply.checklist[0]).toMatchObject({ status: 'DONE', outcome: 'NO_RESPONSE', predecessorFirm: 'Pérez & Asociados' });
     expect(noReply.checklist[0].responseDate).toBeUndefined();
     // con asuntos señalados: se guarda tal cual
-    const noted = await put(predecessorRecord(year, { outcome: 'MATTERS_NOTED' }));
-    expect(noted.checklist[0]).toMatchObject({ outcome: 'MATTERS_NOTED', responseDate: `${year}-01-12`, clientAuthorized: true });
+    const noted = await put(predecessorRecord(pasado, { outcome: 'MATTERS_NOTED' }));
+    expect(noted.checklist[0]).toMatchObject({ outcome: 'MATTERS_NOTED', responseDate: `${pasado}-01-12`, clientAuthorized: true });
 
     // pasar a «No aplica» suelta el registro: ya no hay comunicación que documentar
     const na: any = await acceptance.update(check.id, { checklist: [{ key: 'PREDECESSOR', item: 'x', status: 'NOT_APPLICABLE', comment: 'Cliente nuevo sin auditor predecesor.' }] } as any, manager);

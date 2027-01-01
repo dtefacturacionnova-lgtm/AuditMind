@@ -253,19 +253,26 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
     });
 
     it('la recurrencia no busca entre investigaciones ajenas (no es un oráculo de títulos)', async () => {
-      // el hallazgo de la investigación se llama «Falta de conciliaciones bancarias»: la palabra clave es «conciliaciones»
-      const dto = (auditId: string) => ({ auditId, title: 'Sin conciliaciones mensuales', condition: 'c', criteria: 'k', cause: 'z', effect: 'e', severity: 'LOW' }) as any;
-      // el de la investigación es el MÁS RECIENTE con esa palabra: sin el filtro, sería el elegido
-      const newestInInvestigation = await prisma.finding.create({ data: { ...base(w.inv.id), title: 'Conciliaciones sin revisar', isRecurring: false } });
-      const leak: any = await svc.create(dto(w.nor.id), w.users.outsider);
-      const row = await prisma.finding.findUniqueOrThrow({ where: { id: leak.id } });
-      // coincide con el de la auditoría normal (visible), nunca con el de la investigación
-      expect(row.previousFindingId).not.toBe(newestInInvestigation.id);
-      expect(row.previousFindingId).not.toBe(seeded.inv.finding.id);
-      // ...y sí enlaza con un hallazgo de la auditoría normal (otras pruebas de este bloque crean más con el mismo título)
-      expect(row.previousFindingId).toBeTruthy();
-      const prev = await prisma.finding.findUniqueOrThrow({ where: { id: row.previousFindingId as string } });
-      expect(prev.auditId).toBe(w.nor.id);
+      // La sugerencia sale de OTRA auditoría de la misma entidad; las investigaciones quedan fuera aunque el título sea idéntico.
+      const entity = await prisma.auditEntity.create({ data: { organizationId: w.org.id, name: 'Tesorería' } });
+      const previa = await prisma.audit.create({
+        data: { organizationId: w.org.id, title: 'Auditoría del año anterior', type: 'EXTERNAL', leadAuditorId: w.users.lead.id, auditEntityId: entity.id },
+      });
+      for (const a of [w.inv, w.nor]) await prisma.audit.update({ where: { id: a.id }, data: { auditEntityId: entity.id } });
+      try {
+        const title = 'Conciliaciones bancarias mensuales sin revisar';
+        const anterior = await prisma.finding.create({ data: { ...base(previa.id), title, isRecurring: false } });
+        const deInvestigacion = await prisma.finding.create({ data: { ...base(w.inv.id), title, isRecurring: false } });
+        const dto = { auditId: w.nor.id, title, condition: 'c', criteria: 'k', cause: 'z', effect: 'e', severity: 'LOW' } as any;
+        const nuevo: any = await svc.create(dto, w.users.outsider);
+        const row = await prisma.finding.findUniqueOrThrow({ where: { id: nuevo.id } });
+        expect(row.previousFindingId).toBeNull();
+        const detalle: any = await svc.findOne(nuevo.id, w.users.outsider);
+        expect(detalle.posibleAntecedente?.id).toBe(anterior.id);
+        expect(detalle.posibleAntecedente?.id).not.toBe(deInvestigacion.id);
+      } finally {
+        for (const a of [w.inv, w.nor]) await prisma.audit.update({ where: { id: a.id }, data: { auditEntityId: null } });
+      }
     });
 
     it('el responsable de una investigación debe ser alguien que ya la ve', async () => {
@@ -442,6 +449,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       // vínculo preexistente (anterior a la regla) desde un papel de la investigación hacia el maestro de la auditoría normal
       await prisma.paperLink.create({ data: { sourceId: s.paper.id, targetId: n.master.id, sourceField: 'S1.a', targetField: 'S1.b' } });
       await prisma.paperLink.create({ data: { sourceId: n.paper.id, targetId: n.master.id, sourceField: 'S1.a', targetField: 'S1.c' } });
+      await prisma.workingPaper.update({ where: { id: n.master.id }, data: { paperCode: 'PT-MEMO' } });
       emitted.length = 0;
       const r: any = await papers.consolidateMasterPaper(n.master.id, w.users.outsider);
       const ev = emitted.find((e) => e[0] === 'paper.consolidate');
@@ -474,8 +482,10 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
     });
 
     it('sugerencias entre auditorías: el destino debe ser visible y el historial no incluye investigaciones ajenas', async () => {
+      const entity = await prisma.auditEntity.create({ data: { organizationId: w.org.id, name: 'Contabilidad' } });
+      for (const a of [w.inv, w.nor]) await prisma.audit.update({ where: { id: a.id }, data: { auditEntityId: entity.id } });
       await check('generateSuggestions', (u) => learning.generateSuggestions(w.inv.id, u), (u) => learning.generateSuggestions(w.nor.id, u));
-      // la auditoría normal toma como historial las demás del mismo tipo: la investigación solo cuenta para quien la ve
+      // la auditoría normal toma como historial las demás de la misma entidad: la investigación solo cuenta para quien la ve
       for (const who of ['outsider', 'manager'] as const) {
         const r = await learning.generateSuggestions(w.nor.id, w.users[who]);
         expect(r.basedOnAudits).toBe(0);
@@ -486,6 +496,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
         expect(r.basedOnAudits).toBe(1);
         expect(r.totalFindings).toBeGreaterThan(0);
       }
+      for (const x of [w.inv, w.nor]) await prisma.audit.update({ where: { id: x.id }, data: { auditEntityId: null } });
     });
   });
 
@@ -810,7 +821,11 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
     });
 
     it('vista del comité del panel: hallazgos abiertos, escalados y acciones vencidas', async () => {
-      await checkListing('committee.escalatedFindings', async (u) => (await dash.getCommitteeDashboard(u)).escalatedFindings, (r) => r.map((f: any) => f.id), d.inv.finding.id, d.nor.finding.id);
+      // el comité solo ve hallazgos aprobados: los de revisión (d.*.finding) no cuentan
+      const aprobado = { status: 'APPROVED', escalationLevel: 'CAE', isMaterial: true };
+      const invAprobado = await mkFinding(w.inv.id, aprobado);
+      const norAprobado = await mkFinding(w.nor.id, aprobado);
+      await checkListing('committee.escalatedFindings', async (u) => (await dash.getCommitteeDashboard(u)).escalatedFindings, (r) => r.map((f: any) => f.id), invAprobado.id, norAprobado.id);
       await checkListing('committee.overdueActions', async (u) => (await dash.getCommitteeDashboard(u)).overdueActions, (r) => r.map((a: any) => a.id), d.inv.action.id, d.nor.action.id);
       const asManager: any = await dash.getCommitteeDashboard(w.users.manager);
       const asCae: any = await dash.getCommitteeDashboard(w.users.cae);

@@ -46,11 +46,12 @@ archivo `.REVERSA.sql` si hiciera falta. Restaurar el respaldo solo si los datos
 - Compilan la API y la web; la web compilada responde 200 en `/login`, `/portal`, `/firmar` y `/verificar`.
 - Los dos SQL: aplicar, repetir, revertir y volver a aplicar en un Postgres local vacío.
 - Respaldo probado contra un Postgres local (no contra producción).
-- Pruebas: ver el resultado al final de este documento.
+- Pruebas de la API con Postgres local: 2813 de 2820 en la primera pasada. De los 7 fallos, 6 eran pruebas atadas a reglas anteriores o a
+  la fecha (se corrigieron y pasan) y 1 (40 entregas PBC en paralelo) falla solo con la máquina cargada; sola, pasa. Web 1356 e IA 309.
 - Servidor (solo lectura): versión `4764640`, sin cambios en archivos versionados, 211 GB libres; no fija modelos de IA en `.env`.
 
 ## No comprobado
 - Ninguna pantalla con sesión real.
 - Los modelos de IA nuevos contra las API de Anthropic y Google.
 - Los SQL contra una copia de los datos de producción.
-- La suite `pbc-migration` (Windows tiene reservado el puerto que exige; esta rama no toca esa migración).
+- La suite `pbc-migration` (Windows tiene reservado el puerto que exige; esta rama no toca esa migración). El CI sí la corre.

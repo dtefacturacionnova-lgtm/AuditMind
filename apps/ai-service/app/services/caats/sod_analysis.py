@@ -25,9 +25,10 @@ class SoDReport:
     total_assignments: int
     conflict_count: int
     findings: list[SoDFinding]
-    risk_score: float
+    risk_score: float | None    # None: ningún permiso se reconoció, la prueba no se hizo
     top_conflicted_users: list[dict]
     summary: dict
+    data_warnings: list[str] = field(default_factory=list)
 
 
 # Cada tupla: (palabras clave lado A, palabras clave lado B, nombre del par, por qué es incompatible, severidad)
@@ -194,7 +195,22 @@ def analyze_sod(
         for u, pairs in sorted(conflicted_users.items(), key=lambda kv: -len(kv[1]))[:10]
     ]
 
+    # Un permiso que el catálogo no entiende no se revisó: sin decirlo, un riesgo 0 se lee como «sin conflictos»
+    known = [kw for side_a, side_b, *_ in INCOMPATIBLE_PAIRS for kw in (*side_a, *side_b)]
+    known += [kw for kws in SENSITIVE_CATEGORIES.values() for kw in kws]
+    every = sorted({p for perms in perms_by_user.values() for p in perms})
+    unknown = [p for p in every if not any(kw in p for kw in known)]
+    warnings: list[str] = []
+    if every and len(unknown) == len(every):
+        risk_score = None
+        warnings.append(f"PRUEBA NO REALIZADA: ninguno de los {len(every)} permisos se reconoce (p. ej. {', '.join(unknown[:5])}). "
+                        f"Use descripciones de la función («Crear proveedor», «Aprobar pago») en lugar de códigos del sistema.")
+    elif unknown:
+        warnings.append(f"{len(unknown)} de {len(every)} permisos no se reconocen y no se evaluaron: {', '.join(unknown[:8])}"
+                        + (f" y {len(unknown) - 8} más." if len(unknown) > 8 else "."))
+
     summary = {
+        "unrecognized_permissions": len(unknown),
         "total_users":       len(perms_by_user),
         "total_assignments": len(df),
         "conflict_count":    len(conflicted_users),
@@ -211,4 +227,5 @@ def analyze_sod(
         risk_score=risk_score,
         top_conflicted_users=top_conflicted_users,
         summary=summary,
+        data_warnings=warnings,
     )

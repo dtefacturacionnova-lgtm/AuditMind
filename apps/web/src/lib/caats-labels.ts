@@ -110,6 +110,7 @@ export const FIELD_LABELS: Record<string, string> = {
   participaciones: 'Participaciones', adjudicaciones: 'Adjudicaciones', tasa_adjudicacion_pct: 'Tasa de Adjudicación (%)',
   tender_id: 'Licitación', bidder_name: 'Oferente', is_winner: '¿Ganador?',
   // Antigüedad de CxC
+  unrecognized_permissions: 'Permisos no Reconocidos',
   total_outstanding: 'Saldo Total Pendiente (neto)', gross_outstanding: 'Saldo en Facturas', credit_notes_total: 'Notas de Crédito', customer_count: 'Clientes con Saldo', aging_buckets: 'Antigüedad de Saldos',
   rango: 'Rango', facturas: 'Facturas', monto: 'Monto', cliente: 'Cliente', saldo: 'Saldo', due_date: 'Fecha de Vencimiento',
   is_credit_note: '¿Es Nota de Crédito?',

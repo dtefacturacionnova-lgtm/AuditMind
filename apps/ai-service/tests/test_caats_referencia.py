@@ -21,7 +21,10 @@ from app.services.caats.parsing import identity_key, parse_hour
 from app.services.caats.payroll_analysis import analyze_payroll
 from app.services.caats.related_parties_analysis import analyze_related_parties
 from app.services.caats.revenue_cutoff_analysis import analyze_revenue_cutoff
+from app.routers.sampling import MUSRequest, calculate_mus
 from app.services.caats.sanctions_screening import _name_of
+from app.services.caats.sod_analysis import analyze_sod
+from app.services.caats.tax_haven_analysis import analyze_tax_haven_concentration
 from app.services.caats.structuring_analysis import analyze_structuring
 from app.services.caats.vendor_master_analysis import analyze_vendor_master
 
@@ -228,6 +231,25 @@ class NumeroDeControl(unittest.TestCase):
                     "emisor": {"nit": "0614-010101-001-1"}}
         self.assertIn("DUPLICATE_NUMERO_CONTROL", _hallazgos(analyze_dte_validation([dte("A"), dte("B")])))
         self.assertNotIn("DUPLICATE_NUMERO_CONTROL", _hallazgos(analyze_dte_validation([dte("A"), dte("A")])))
+
+
+class PruebaNoRealizada(unittest.TestCase):
+    def test_codigos_de_sap_no_son_riesgo_cero(self):
+        reporte = analyze_sod([{"user": "ana", "permission": p} for p in ("FK01", "FB60", "F110")])
+        self.assertIsNone(reporte.risk_score)
+        self.assertTrue(reporte.data_warnings[0].startswith("PRUEBA NO REALIZADA"))
+
+    def test_jurisdicciones_escritas_de_otra_forma(self):
+        filas = [{"vendor_name": "A", "amount": 50000, "jurisdiction": j} for j in ("Panamá, Rep. de", "Delaware, USA", "PA")]
+        self.assertEqual(analyze_tax_haven_concentration(filas).flagged_amount, 150000)
+        otras = analyze_tax_haven_concentration([{"vendor_name": "A", "amount": 10, "jurisdiction": j} for j in ("New Jersey", "Panamericana", "")])
+        self.assertEqual(otras.flagged_amount, 0)
+        self.assertTrue(any("no están en el catálogo" in aviso for aviso in otras.data_warnings))
+
+    def test_factor_de_expansion_segun_la_confianza(self):
+        # 1,000,000 × 4.61 / (50,000 − 10,000 × 1.9) = 148.7 → 149
+        respuesta = calculate_mus(MUSRequest(book_value=1_000_000, tolerable_misstatement=50_000, expected_misstatement=10_000, confidence_level=99))
+        self.assertEqual((respuesta.sample_size, respuesta.expansion_factor), (149, 1.9))
 
 
 class ProveedorFugaz(unittest.TestCase):

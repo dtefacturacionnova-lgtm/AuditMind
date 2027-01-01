@@ -63,6 +63,25 @@ def _norm(text: Any) -> str:
     return "".join(c for c in normalized if unicodedata.category(c) != "Mn")
 
 
+# Códigos ISO de dos letras de las mismas jurisdicciones: solo cuentan si la celda es exactamente el código
+_ISO_CODES = {
+    "pa", "ky", "bm", "vg", "bs", "ad", "mc", "li", "je", "gg", "im", "mu", "sc", "bz", "lu", "hk", "sg", "mt", "cy", "gi",
+    "aw", "cw", "ai", "vc", "mh", "vu", "ws",
+}
+# Lugares que contienen el nombre de otro del catálogo y no son él
+_NOT_LOW_TAX = ("new jersey", "nueva jersey")
+
+
+def _is_low_tax(value: str) -> bool:
+    """«Panamá, Rep. de», «Delaware, USA» y «PA» son la jurisdicción del catálogo, no solo el nombre exacto."""
+    words = " ".join("".join(c if c.isalnum() else " " for c in value).split())
+    if not words or any(other in words for other in _NOT_LOW_TAX):
+        return False
+    if words in _ISO_CODES:
+        return True
+    return any(f" {name} " in f" {words} " for name in REFERENCE_LOW_TAX_JURISDICTIONS)
+
+
 def analyze_tax_haven_concentration(
     records: list[dict[str, Any]],
     counterparty_name_field: str = "vendor_name",
@@ -87,7 +106,16 @@ def analyze_tax_haven_concentration(
     total_amount = float(df["_amount"].sum())
 
     findings: list[TaxHavenFinding] = []
-    is_flagged = df["_jurisdiction_norm"].isin(REFERENCE_LOW_TAX_JURISDICTIONS)
+    is_flagged = df["_jurisdiction_norm"].map(_is_low_tax).astype(bool)
+    # «Sin hallazgos» no significa que todo se reconoció: se dice qué quedó fuera del catálogo y cuántas filas no traen jurisdicción
+    blank = int((df["_jurisdiction_norm"] == "").sum())
+    if blank:
+        quality.add(f"{blank} transacción(es) sin jurisdicción: no se evaluaron.")
+    others = sorted({str(v).strip() for v, n, hit in zip(df[jurisdiction_field], df["_jurisdiction_norm"], is_flagged)
+                     if n and not hit and n not in ("el salvador", "sv", "slv")})
+    if others:
+        quality.add(f"Jurisdicciones que no están en el catálogo de referencia (revíselas): {', '.join(others[:8])}"
+                    + (f" y {len(others) - 8} más." if len(others) > 8 else "."))
     flagged = df[is_flagged]
     flagged_amount = float(flagged["_amount"].sum())
     flagged_pct = round(flagged_amount / total_amount * 100, 2) if total_amount else 0.0

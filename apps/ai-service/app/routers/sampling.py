@@ -28,6 +28,9 @@ router = APIRouter(prefix="/sampling", tags=["Sampling NIA 530"])
 # ─── AICPA Confidence Factor Tables (zero expected misstatement) ──────────────
 # Used in MUS: sample size = (book value × CF) / tolerable misstatement
 # Source: AICPA Audit Guide — Audit Sampling, Table 4-1
+# Factor de expansión del error esperado según la confianza (AICPA, Audit Sampling). Antes era 1.6 (el de 95 %) para todas.
+_EXPANSION_FACTORS = {99: 1.9, 95: 1.6, 90: 1.5, 80: 1.3, 75: 1.25, 70: 1.2}
+
 _CONFIDENCE_FACTORS = {
     99: 4.61,
     95: 3.00,
@@ -85,7 +88,7 @@ def calculate_mus(req: MUSRequest) -> MUSResponse:
     cf = _CONFIDENCE_FACTORS[req.confidence_level]
     # Expansion factor for expected misstatement (AICPA Table 4-3 simplified)
     # When expected > 0, sample size grows.
-    expansion = 1.0 if req.expected_misstatement == 0 else 1.6
+    expansion = 1.0 if req.expected_misstatement == 0 else _EXPANSION_FACTORS[req.confidence_level]
 
     denominator = req.tolerable_misstatement - (req.expected_misstatement * expansion)
     if denominator <= 0:

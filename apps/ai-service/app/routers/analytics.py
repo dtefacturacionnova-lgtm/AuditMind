@@ -301,7 +301,7 @@ def sod_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return _serialize(result)
+    return _respond(result)
 
 
 # ─── Integridad de Maestro de Proveedores ─────────────────────────────────────

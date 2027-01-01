@@ -81,6 +81,14 @@ export class FieldEvidenceController {
     return this.svc.listar(paperId, user, all === 'true');
   }
 
+  // Antes que «:evidenceId», para que «status» no se tome por un id.
+  @Get('status')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Solo id y estado de cada evidencia (polling)' })
+  estados(@Param('paperId') paperId: string, @CurrentUser() user: AuthUser) {
+    return this.svc.estados(paperId, user);
+  }
+
   @Get(':evidenceId')
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Estado/detalle de una evidencia (polling)' })

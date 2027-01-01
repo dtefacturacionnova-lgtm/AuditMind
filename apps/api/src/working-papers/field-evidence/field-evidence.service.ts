@@ -906,6 +906,17 @@ export class FieldEvidenceService {
     });
   }
 
+  /** Solo el avance: la pantalla lo consulta cada pocos segundos y no necesita transcripciones ni extracciones. */
+  async estados(paperId: string, user: AuthUser) {
+    await this.assertPaperAccess(paperId, user);
+    const filas = await this.prisma.fieldEvidence.findMany({
+      where:  { paperId },
+      select: { id: true, status: true, procesamientoIniciado: true },
+    });
+    await this.aplicarReaper(filas.filter((f) => f.status === 'TRANSCRIBING' || f.status === 'EXTRACTING'));
+    return this.prisma.fieldEvidence.findMany({ where: { paperId }, select: { id: true, status: true } });
+  }
+
   async obtenerUno(paperId: string, evidenceId: string, user: AuthUser) {
     await this.assertPaperAccess(paperId, user);
 

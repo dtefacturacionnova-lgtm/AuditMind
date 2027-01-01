@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
@@ -112,18 +113,26 @@ const PROCESANDO: FieldEvidenceStatus[] = ['UPLOADED', 'TRANSCRIBING', 'EXTRACTI
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
 export function useFieldEvidenceList(paperId: string, enabled = true) {
-  return useQuery<FieldEvidence[]>({
+  const qc = useQueryClient();
+  const list = useQuery<FieldEvidence[]>({
     queryKey: ['field-evidence', paperId],
     queryFn: () => apiClient.get<FieldEvidence[]>(`/working-papers/${paperId}/evidence`),
     enabled: enabled && Boolean(paperId),
-    // Poll mientras haya al menos una evidencia en proceso — se detiene sola
-    // cuando todo llega a READY/FAILED, sin necesidad de un socket/SSE.
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      const enProceso = data?.some(e => PROCESANDO.includes(e.status));
-      return enProceso ? 3000 : false;
-    },
   });
+  // Mientras haya algo en proceso se consulta solo el estado; la lista completa se vuelve a pedir cuando alguno cambia.
+  const enProceso = list.data?.some(e => PROCESANDO.includes(e.status)) ?? false;
+  const estados = useQuery<Pick<FieldEvidence, 'id' | 'status'>[]>({
+    queryKey: ['field-evidence-status', paperId],
+    queryFn: () => apiClient.get<Pick<FieldEvidence, 'id' | 'status'>[]>(`/working-papers/${paperId}/evidence/status`),
+    enabled: enabled && enProceso,
+    refetchInterval: enProceso ? 3000 : false,
+    gcTime: 0,
+  });
+  const cambio = estados.data?.some(s => list.data?.find(e => e.id === s.id)?.status !== s.status) ?? false;
+  useEffect(() => {
+    if (cambio) void qc.invalidateQueries({ queryKey: ['field-evidence', paperId] });
+  }, [cambio, estados.dataUpdatedAt, paperId, qc]);
+  return list;
 }
 
 // ─── Mutations ────────────────────────────────────────────────────────────────

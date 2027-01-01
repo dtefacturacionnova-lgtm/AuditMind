@@ -90,6 +90,13 @@ const includeFull = (user: Pick<AuthUser, 'id' | 'role' | 'organizationId'>) => 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const lista = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
+/** Columnas de un papel en las listas: sin el contenido, la narrativa ni los informes, que solo se leen al abrirlo. */
+const HEAVY_PAPER_FIELDS = ['content', 'narrative', 'qualityReport', 'tickMarks', 'crossReferences'];
+const LIST_PAPER_FIELDS = Object.fromEntries(
+  Object.values(Prisma.WorkingPaperScalarFieldEnum).filter((f) => !HEAVY_PAPER_FIELDS.includes(f)).map((f) => [f, true]),
+) as Prisma.WorkingPaperSelect;
+const MAX_PAGE_SIZE = 100;
+
 @Injectable()
 export class WorkingPapersService {
   private readonly supabaseAdmin: SupabaseClient;
@@ -190,7 +197,8 @@ export class WorkingPapersService {
     return this.prisma.workingPaper.findMany({
       where:   { auditId },
       orderBy: [{ indexSection: 'asc' }, { code: 'asc' }],
-      include: {
+      select: {
+        ...LIST_PAPER_FIELDS,
         preparedBy: { select: { id: true, name: true, avatarUrl: true } },
         reviewedBy: { select: { id: true, name: true, avatarUrl: true } },
         _count:     { select: { findings: true, comments: true, tickEntries: true } },
@@ -206,6 +214,8 @@ export class WorkingPapersService {
     auditId?: string,
     search?: string,
   ) {
+    limit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+    page = Math.max(page, 1);
     const estados = estadosDeFiltro(status);
     const term = searchTerm(search);
     const where = {
@@ -221,7 +231,8 @@ export class WorkingPapersService {
         skip:    (page - 1) * limit,
         take:    limit,
         orderBy: [{ auditId: 'asc' }, { indexSection: 'asc' }, { code: 'asc' }],
-        include: {
+        select: {
+          ...LIST_PAPER_FIELDS,
           audit:      { select: { id: true, title: true } },
           preparedBy: { select: { id: true, name: true } },
           reviewedBy: { select: { id: true, name: true } },

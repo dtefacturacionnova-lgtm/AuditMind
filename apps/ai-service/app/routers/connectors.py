@@ -11,18 +11,20 @@ import httpx
 from app.services.upload_limits import oversized_reason
 from app.services.caats.parsing import has_three_decimals
 from app.services.url_guard import UnsafeUrlError, join_endpoint, safe_get, same_origin
+import asyncio
 import io
 import csv
 import json
 import pandas as pd
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 from typing import Optional, Any
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 
 router = APIRouter()
 
-MAX_UPLOAD_ROWS = 5000
+MAX_UPLOAD_ROWS = 5000        # filas que se mandan al navegador para revisar columnas
+MAX_ANALYSIS_ROWS = 100_000   # filas que se analizan cuando el servidor lee el archivo completo
 
 
 # ─── Modelos ──────────────────────────────────────────────────────────────────
@@ -321,12 +323,42 @@ async def parse_file(
     gross_pay, etc.) lo hace el usuario en el frontend vía `field_mapping`
     (ver analytics.py) — esto solo resuelve dónde empiezan las columnas.
     """
-    filename = file.filename or ""
+    # Leer un Excel grande tarda: va en otro hilo para no detener el resto del servicio
+    return await asyncio.to_thread(read_table, file.filename or "", await file.read(), header_row, MAX_UPLOAD_ROWS)
+
+
+def _read_cells_once(book: pd.ExcelFile) -> None:
+    """Abrir las celdas es casi todo el tiempo de un Excel, y aquí se lee tres veces (encabezado, datos y texto original): se guardan
+    las de la primera vez. Los tipos los sigue decidiendo pandas en cada lectura."""
+    reader = book._reader
+    original, cells = reader.get_sheet_data, []
+
+    def once(sheet, file_rows_needed=None):
+        if not cells:
+            cells.append(original(sheet, None))
+        return [list(row) for row in cells[0]]
+
+    reader.get_sheet_data = once
+
+
+def as_browser_sends(value: Any) -> Any:
+    """El valor tal como vuelve del navegador: fechas en texto ISO y enteros sin «.0» (la cuenta 1101.0 es la 1101). Así el análisis del
+    archivo completo lee lo mismo que el que pasa por la pantalla."""
+    if isinstance(value, float) and value.is_integer() and abs(value) < 2 ** 53:
+        return int(value)
+    if isinstance(value, (date, time)):   # datetime y Timestamp también son date
+        return value.isoformat()
+    if isinstance(value, timedelta):
+        return as_browser_sends(value.total_seconds())
+    return value
+
+
+def read_table(filename: str, content: bytes, header_row: Optional[int], max_rows: int) -> dict:
+    """Lectura de `/connectors/parse`, también usada por `/analytics/{motor}/archivo`."""
     ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     if ext not in ("csv", "xlsx", "xls"):
         raise HTTPException(status_code=400, detail="Solo se aceptan archivos .csv, .xlsx o .xls")
 
-    content = await file.read()
     reason = oversized_reason(content)
     if reason:
         raise HTTPException(status_code=413, detail=reason)
@@ -336,7 +368,9 @@ async def parse_file(
             text = content.decode("utf-8-sig")  # utf-8-sig maneja BOM de Excel
             raw_rows = [_clean_row(r) for r in csv.reader(io.StringIO(text))]
         else:
-            raw_df = pd.read_excel(io.BytesIO(content), header=None, dtype=str)
+            book = pd.ExcelFile(io.BytesIO(content))
+            _read_cells_once(book)
+            raw_df = pd.read_excel(book, header=None, dtype=str)
             raw_df = raw_df.where(pd.notnull(raw_df), "")
             raw_rows = [_clean_row(r) for r in raw_df.values.tolist()]
     except Exception as e:
@@ -364,7 +398,7 @@ async def parse_file(
             remaining = "".join(lines[idx:]) if idx < len(lines) else lines[-1]
             df = pd.read_csv(io.StringIO(remaining))
         else:
-            df = pd.read_excel(io.BytesIO(content), skiprows=idx)
+            df = pd.read_excel(book, skiprows=idx)
     except Exception as e:
         raise HTTPException(
             status_code=422,
@@ -381,7 +415,7 @@ async def parse_file(
     if ext == "csv":
         as_written = pd.read_csv(io.StringIO(remaining), dtype=str)
     else:
-        as_written = pd.read_excel(io.BytesIO(content), skiprows=idx, dtype=object)
+        as_written = pd.read_excel(book, skiprows=idx, dtype=object)
     for i in range(df.shape[1]):
         if as_written.iloc[:, i].map(has_three_decimals).any():
             df.isetitem(i, as_written.iloc[:, i])
@@ -389,9 +423,9 @@ async def parse_file(
     df.columns = [_clean_col(c, i) for i, c in enumerate(df.columns)]
 
     total_rows = len(df)
-    truncated = total_rows > MAX_UPLOAD_ROWS
+    truncated = total_rows > max_rows
     if truncated:
-        df = df.head(MAX_UPLOAD_ROWS)
+        df = df.head(max_rows)
 
     # NaN → None (JSON no soporta NaN) antes de convertir a dict. `.where()`
     # directo sobre un DataFrame con columnas numéricas reintroduce NaN en vez

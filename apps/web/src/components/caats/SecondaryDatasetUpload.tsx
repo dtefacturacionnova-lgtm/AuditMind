@@ -11,12 +11,16 @@ import { Loader2, FileUp, X, CheckCircle2, AlertCircle, ListChecks } from 'lucid
 import { cn } from '@/lib/utils';
 import { apiClient } from '@/lib/api-client';
 import { type FieldDef, type ParsedFile, autoMatchColumn } from '@/lib/caats-fields';
+import { rowsNote } from '@/lib/caats-run';
 
 export interface SecondaryDatasetValue {
   rows:         Record<string, unknown>[];
   fieldMapping: Record<string, string>;
   totalRows?:   number;
   truncated?:   boolean;
+  headerRowIndex?: number;
+  /** El archivo mismo: si vino recortado, se manda completo al ejecutar. */
+  file?:        File;
 }
 
 interface Props {
@@ -29,7 +33,12 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | undefined>(undefined);
   const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({});
+
+  const toValue = (data: ParsedFile, mapping: Record<string, string>, file?: File): SecondaryDatasetValue => ({
+    rows: data.rows, fieldMapping: mapping, totalRows: data.totalRows, truncated: data.truncated, headerRowIndex: data.headerRowIndex, file,
+  });
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -44,8 +53,9 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
       const mapping: Record<string, string> = {};
       fieldDefs.forEach(d => { mapping[d.key] = autoMatchColumn(d.key, data.columns); });
       setParsed(data);
+      setUploadedFile(file);
       setFieldMapping(mapping);
-      onChange({ rows: data.rows, fieldMapping: mapping, totalRows: data.totalRows, truncated: data.truncated });
+      onChange(toValue(data, mapping, file));
     } catch (err) {
       setParsed(null);
       setError(err instanceof Error ? err.message : 'No se pudo leer el archivo');
@@ -58,7 +68,7 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
   function updateMapping(key: string, col: string) {
     const next = { ...fieldMapping, [key]: col };
     setFieldMapping(next);
-    if (parsed) onChange({ rows: parsed.rows, fieldMapping: next, totalRows: parsed.totalRows, truncated: parsed.truncated });
+    if (parsed) onChange(toValue(parsed, next, uploadedFile));
   }
 
   function clear() {
@@ -93,7 +103,7 @@ export function SecondaryDatasetUpload({ label, fieldDefs, onChange }: Props) {
         <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
           <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 min-w-0">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate"><strong>{parsed.filename}</strong> — {parsed.rowCount} filas</span>
+            <span className="truncate"><strong>{parsed.filename}</strong> — {parsed.rowCount} filas{rowsNote('related_parties', { data: parsed, file: uploadedFile })}</span>
           </div>
           <button onClick={clear} className="text-emerald-600 hover:text-emerald-800 shrink-0" title="Quitar archivo">
             <X className="w-3.5 h-3.5" />

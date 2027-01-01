@@ -11,6 +11,7 @@ import {
   UseGuards,
   UseInterceptors,
   UploadedFile,
+  UploadedFiles,
   Headers,
   Optional,
   ForbiddenException,
@@ -21,7 +22,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { parsePaper } from '../pdf/paper';
 import { UserRole } from '@prisma/client';
 import { assertPublicHttpUrl } from '../common/utils/ssrf.util';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import {
   IsString, IsArray, IsOptional,
@@ -120,6 +121,24 @@ export class AiController {
     @Body() payload: Record<string, unknown>,
   ) {
     return this.aiService.runCaats(type, payload);
+  }
+
+  @Post('analytics/:type/archivo')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Ejecutar un análisis CAATs leyendo el archivo completo (CSV/Excel de más de 5,000 filas)' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileFieldsInterceptor(
+    [{ name: 'file', maxCount: 1 }, { name: 'reference_file', maxCount: 1 }],
+    { limits: { fileSize: 50 * 1024 * 1024, files: 2 } },
+  ))
+  async runCaatsFile(
+    @Param('type') type: string,
+    @UploadedFiles() files: { file?: Express.Multer.File[]; reference_file?: Express.Multer.File[] },
+    @Body() body: { params?: string },
+  ) {
+    const file = files?.file?.[0];
+    if (!file) throw new BadRequestException('No se subió ningún archivo');
+    return this.aiService.runCaatsFile(type, file, files.reference_file?.[0], body?.params ?? '{}');
   }
 
   @Post('analytics/:type/pdf')

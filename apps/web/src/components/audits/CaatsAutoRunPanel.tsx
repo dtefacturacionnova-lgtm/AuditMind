@@ -9,8 +9,9 @@ import { useAudit } from '@/hooks/useAudits';
 import { AnalysisResultView } from '@/components/caats/CaatsResultView';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, AUTO_RUN_ELIGIBLE_ENGINES, AUTO_RUN_ENGINE_LABELS,
-  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload, withCoverage,
+  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload,
 } from '@/lib/caats-fields';
+import { rowsNote, runCaatsAnalysis } from '@/lib/caats-run';
 import {
   useCaatsHistory, useClassifySpreadsheet, useCreateCaatsAutoRun, type SpreadsheetClassification,
 } from '@/hooks/useCaatsAutoRun';
@@ -32,6 +33,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
 
   const [descripcion, setDescripcion] = useState('');
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
@@ -73,6 +75,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
       fd.append('file', file);
       const data = await apiClient.postForm<ParsedFile>('/ai/parse-file', fd);
       setParsed(data);
+      setUploadedFile(file);
     } catch (err) {
       setParsed(null);
       setUploadError(err instanceof Error ? err.message : 'No se pudo leer el archivo');
@@ -121,7 +124,7 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
         engine, rows: parsed.rows, fieldMapping, benfordColumn, anomalyColumns,
         closingDate: audit.data?.auditPeriodEnd?.slice(0, 10) || undefined,
       });
-      const data = withCoverage(await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload), parsed);
+      const data = await runCaatsAnalysis({ engine, payload, benfordColumn, main: { data: parsed, file: uploadedFile } });
       setResult(data);
       await persist.mutateAsync({
         engine,
@@ -228,6 +231,9 @@ export function CaatsAutoRunPanel({ auditId }: CaatsAutoRunPanelProps) {
 
       {engine && parsed && (
         <div className="space-y-2">
+          {parsed.truncated && (
+            <p className="text-[11px] text-gray-600">{parsed.rowCount} filas{rowsNote(engine, { data: parsed, file: uploadedFile })}</p>
+          )}
           {engine === 'benford' && (
             <div className="flex items-center gap-2">
               <label className="text-[11px] text-gray-600">Columna de montos:</label>

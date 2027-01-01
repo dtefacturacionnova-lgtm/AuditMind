@@ -19,17 +19,20 @@ Tareas 2.1–2.16:
   POST /analytics/dte_validation   → Suite de Validación DTE (esquema, sello, firma; con `mh_consultas`, también contra Hacienda)
   POST /analytics/dte_mh           → Consulta pública de Hacienda para un lote (máx. 25) de DTE
   POST /analytics/sanctions_screening → Screening de Sanciones (OFAC SDN + Lista Consolidada ONU)
+  POST /analytics/{motor}/archivo  → El mismo análisis leyendo el archivo completo (motores tabulares, hasta 100,000 filas)
 """
 import dataclasses
 import functools
+import json
 import math
 import threading
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Header
-from pydantic import BaseModel, Field
-from typing import Any, Optional
+from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
+from pydantic import BaseModel, Field, ValidationError
+from typing import Any, Optional, get_type_hints
 
 from app.config import settings
+from app.routers.connectors import MAX_ANALYSIS_ROWS, as_browser_sends, read_table
 from app.services.auth import verify_internal_key
 from app.services.caats.parsing import PARTIAL_PREFIX, DataQuality, adapt_amounts
 from app.services.caats.gl_analysis import analyze_gl
@@ -148,6 +151,75 @@ class DualRecordsRequest(BaseModel):
     field_mapping: Optional[dict[str, str]] = Field(None, description="Mapeo de campos de las transacciones")
     reference_records: list[dict[str, Any]] = Field(..., description="Registro de partes relacionadas/nómina")
     reference_field_mapping: Optional[dict[str, str]] = Field(None, description="Mapeo de campos del registro de referencia")
+
+
+# ─── Archivo completo ─────────────────────────────────────────────────────────
+# DTE recibe JSON y sanciones tarda cerca de 0.3 s por nombre (con miles de nombres pasaría del tiempo máximo): no van por aquí.
+FILE_ENGINES = frozenset({
+    "gl", "ap", "payroll", "benford", "anomaly", "sod", "vendor_master", "related_parties", "expenses", "revenue_cutoff", "bid_rigging",
+    "ar_aging", "fixed_assets", "structuring", "missing_trader", "tax_haven",
+})
+
+
+def _partial_coverage(tables: list[dict]) -> dict | None:
+    """Mismo aviso que arma la pantalla (`withCoverage`) cuando ni siquiera el servidor leyó todas las filas."""
+    partial = [t for t in tables if t["truncated"]]
+    if not partial:
+        return None
+    analyzed, total = sum(t["rowCount"] for t in partial), sum(t["totalRows"] for t in partial)
+    return {
+        "analyzed_rows": analyzed,
+        "total_rows": total,
+        "notice": f"{PARTIAL_PREFIX}: se analizaron {analyzed:,} de {total:,} filas ({analyzed / total * 100:.1f} %). "
+                  f"No concluya sobre la población completa.",
+    }
+
+
+@router.post("/{engine}/archivo")
+@_en_turno
+def analyze_whole_file(
+    engine: str,
+    file: UploadFile = File(...),
+    params: str = Form(...),
+    reference_file: UploadFile | None = File(None),
+    x_internal_key: str | None = Header(default=None),
+):
+    """El mismo análisis de `/analytics/{engine}` leyendo todas las filas del archivo. El navegador solo recibe las primeras 5,000, así que
+    para un archivo mayor manda el archivo y, en `params`, el cuerpo de siempre sin las filas. No se guarda nada."""
+    verify_internal_key(x_internal_key)
+    if engine not in FILE_ENGINES:
+        raise HTTPException(status_code=404, detail="Este análisis no admite el archivo completo")
+    try:
+        body = json.loads(params)
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=422, detail="Parámetros del análisis no válidos")
+
+    def rows_of(upload: UploadFile, header_key: str) -> list[dict]:
+        header = body.pop(header_key, None)
+        table = read_table(upload.filename or "", upload.file.read(), header if isinstance(header, int) else None, MAX_ANALYSIS_ROWS)
+        tables.append(table)
+        return [{k: as_browser_sends(v) for k, v in row.items()} for row in table.pop("rows")]
+
+    tables: list[dict] = []
+    rows = rows_of(file, "header_row")
+    if engine == "benford":
+        column = body.pop("amount_column", None)
+        body["amounts"] = [v for v in (row.get(column) for row in rows) if v is not None and str(v).strip() != ""]
+    else:
+        body["records"] = rows
+    if reference_file is not None:
+        body["reference_records"] = rows_of(reference_file, "reference_header_row")
+
+    run = next(r.endpoint for r in router.routes if r.path == f"/{engine}")
+    try:
+        request = get_type_hints(run)["request"](**body)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=f"Parámetros del análisis no válidos: {e.errors()[0]['msg']}")
+    result = run.__wrapped__(request, x_internal_key)   # sin volver a pedir turno: este ya lo tiene
+    coverage = _partial_coverage(tables)
+    return {**result, "coverage": coverage} if coverage else result
 
 
 # ─── GL ───────────────────────────────────────────────────────────────────────

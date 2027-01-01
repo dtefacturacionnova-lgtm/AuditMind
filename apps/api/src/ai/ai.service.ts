@@ -25,6 +25,10 @@ export const CAATS_TYPES: ReadonlySet<string> = new Set([
   'gl', 'ap', 'payroll', 'benford', 'anomaly', 'sod', 'vendor_master', 'related_parties', 'expenses', 'revenue_cutoff', 'bid_rigging',
   'ar_aging', 'fixed_assets', 'structuring', 'missing_trader', 'tax_haven', 'dte_validation', 'dte_mh', 'sanctions_screening',
 ]);
+/** Motores que aceptan el archivo completo (`FILE_ENGINES` en analytics.py): los que leen tablas, menos sanciones, que pasaría del tiempo máximo. */
+export const CAATS_FILE_TYPES: ReadonlySet<string> = new Set(
+  [...CAATS_TYPES].filter((type) => !['dte_validation', 'dte_mh', 'sanctions_screening'].includes(type)),
+);
 export const SAMPLING_METHODS: ReadonlySet<string> = new Set(['mus', 'attribute']);
 
 @Injectable()
@@ -689,24 +693,44 @@ export class AiService {
     payload: unknown,
   ): Promise<unknown> {
     if (!CAATS_TYPES.has(analysisType)) throw new BadRequestException('Tipo de análisis no válido');
+    return this.postAnalytics(
+      analysisType,
+      { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) },
+      'Intente de nuevo en unos minutos o con un archivo más pequeño.',
+    );
+  }
 
+  /** El mismo análisis con el archivo completo: el navegador solo recibe las primeras filas de un archivo grande. No se guarda el archivo. */
+  async runCaatsFile(
+    analysisType: string,
+    file: Express.Multer.File,
+    referenceFile: Express.Multer.File | undefined,
+    params: string,
+  ): Promise<unknown> {
+    if (!CAATS_FILE_TYPES.has(analysisType)) throw new BadRequestException('Este análisis no admite el archivo completo');
+    const body = new FormData();
+    body.append('file', new Blob([new Uint8Array(file.buffer)]), file.originalname);
+    if (referenceFile) body.append('reference_file', new Blob([new Uint8Array(referenceFile.buffer)]), referenceFile.originalname);
+    body.append('params', params);
+    return this.postAnalytics(
+      `${analysisType}/archivo`,
+      { body },
+      'Guarde el archivo como CSV, que se lee mucho más rápido que Excel, o divídalo por período.',
+    );
+  }
+
+  private async postAnalytics(path: string, init: { headers?: Record<string, string>; body: string | FormData }, onTimeout: string): Promise<unknown> {
     let res: Response;
     try {
-      res = await fetch(`${this.aiServiceUrl}/analytics/${analysisType}`, {
+      res = await fetch(`${this.aiServiceUrl}/analytics/${path}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-internal-key': this.internalKey,
-        },
-        body: JSON.stringify(payload),
+        headers: { ...init.headers, 'x-internal-key': this.internalKey },
+        body: init.body,
         signal: AbortSignal.timeout(110_000), // antes de que nginx corte a los 120 s
       });
     } catch (err) {
       if ((err as Error).name !== 'TimeoutError') throw err;
-      throw new HttpException(
-        'El análisis tardó demasiado y se canceló la espera. Intente de nuevo en unos minutos o con un archivo más pequeño.',
-        HttpStatus.GATEWAY_TIMEOUT,
-      );
+      throw new HttpException(`El análisis tardó demasiado y se canceló la espera. ${onTimeout}`, HttpStatus.GATEWAY_TIMEOUT);
     }
 
     if (!res.ok) {

@@ -25,10 +25,11 @@ import { SecondaryDatasetUpload, type SecondaryDatasetValue } from '@/components
 import { DteJsonUpload } from '@/components/caats/DteJsonUpload';
 import { DteMhOption } from '@/components/caats/DteMhOption';
 import { ejecutarValidacionDte } from '@/lib/dte-mh';
+import { rowsNote, runCaatsAnalysis } from '@/lib/caats-run';
 import {
   type AnalysisId, type ParsedFile, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
   normColName, autoMatchColumn, autoDetectNumericColumns,
-  CLOSING_DATE_ENGINES, benfordAmounts, withCoverage,
+  CLOSING_DATE_ENGINES, benfordAmounts,
 } from '@/lib/caats-fields';
 
 // ─── Analysis types ───────────────────────────────────────────────────────────
@@ -877,19 +878,19 @@ export default function AnalyticsPage() {
       }
 
       // «Validación DTE» puede confirmar los documentos con la consulta pública de Hacienda (lib/dte-mh.ts reparte los lotes)
-      const raw = selected.id === 'dte_validation' && dataMode === 'upload' && dteRecords
+      const data = selected.id === 'dte_validation' && dataMode === 'upload' && dteRecords
         ? await ejecutarValidacionDte(dteRecords, {
             consultarMh,
             post: (path, body) => apiClient.post<unknown>(path, body),
             onProgreso: (hecho, total) => setMhProgreso({ hecho, total }),
           })
-        : await apiClient.post<Record<string, unknown>>(
-          `/ai/analytics/${selected.id}`,
-          payload,
-        );
-      const data = dataMode === 'sample' || isJsonEngine
-        ? raw
-        : withCoverage(raw as Record<string, unknown>, parsed, secondaryConfig ? secondaryData : null);
+        : dataMode === 'sample' || isJsonEngine || !parsed
+          ? await apiClient.post<Record<string, unknown>>(`/ai/analytics/${selected.id}`, payload)
+          : await runCaatsAnalysis({
+              engine: selected.id, payload, benfordColumn,
+              main: { data: parsed, file: uploadedFile },
+              reference: secondaryConfig && secondaryData ? { data: secondaryData, file: secondaryData.file } : null,
+            });
       setResult(data as Record<string, unknown>);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -1175,7 +1176,7 @@ export default function AnalyticsPage() {
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>
                           <strong>{parsed.filename}</strong> — {parsed.rowCount} filas, {parsed.columns.length} columnas detectadas
-                          {parsed.truncated && ` (de ${parsed.totalRows} totales — se usarán solo las primeras ${parsed.rowCount})`}
+                          {rowsNote(selected.id, { data: parsed, file: uploadedFile })}
                         </span>
                       </div>
                       <button onClick={clearUpload} className="text-emerald-600 hover:text-emerald-800 shrink-0" title="Quitar archivo">

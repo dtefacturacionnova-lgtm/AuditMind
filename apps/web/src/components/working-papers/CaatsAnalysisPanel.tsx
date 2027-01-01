@@ -16,9 +16,10 @@ import { SecondaryDatasetUpload, type SecondaryDatasetValue } from '@/components
 import { DteJsonUpload } from '@/components/caats/DteJsonUpload';
 import { DteMhOption } from '@/components/caats/DteMhOption';
 import { ejecutarValidacionDte } from '@/lib/dte-mh';
+import { rowsNote, runCaatsAnalysis } from '@/lib/caats-run';
 import {
   type AnalysisId, type ParsedFile, type CaatsAnalysisValue, FIELD_DEFS, SECONDARY_DATASET, JSON_UPLOAD_ENGINES,
-  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload, withCoverage,
+  autoMatchColumn, autoDetectNumericColumns, buildCaatsRunPayload,
 } from '@/lib/caats-fields';
 
 // El shape persistido (lo que vive en PaperSection.value) vive en
@@ -227,14 +228,17 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
       }
 
       // «Validación DTE» puede confirmar los documentos con la consulta pública de Hacienda (lib/dte-mh.ts reparte los lotes)
-      const raw = engine === 'dte_validation' && dteRecords
+      const data = engine === 'dte_validation' && dteRecords
         ? await ejecutarValidacionDte(dteRecords, {
             consultarMh,
             post: (path, body) => apiClient.post<unknown>(path, body),
             onProgreso: (hecho, total) => setMhProgreso({ hecho, total }),
           })
-        : await apiClient.post<Record<string, unknown>>(`/ai/analytics/${engine}`, payload);
-      const data = isJsonEngine ? raw : withCoverage(raw as Record<string, unknown>, parsed, secondaryConfig ? secondaryData : null);
+        : await runCaatsAnalysis({
+            engine, payload, benfordColumn,
+            main: { data: parsed!, file: uploadedFile },
+            reference: secondaryConfig && secondaryData ? { data: secondaryData, file: secondaryData.file } : null,
+          });
       setResult(data);
       onChange({
         engine,
@@ -350,7 +354,7 @@ export function CaatsAnalysisPanel({ paperId, auditId, sectionKey, value, onChan
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
                   <strong>{parsed.filename}</strong> — {parsed.rowCount} filas, {parsed.columns.length} columnas
-                  {parsed.truncated && ` (de ${parsed.totalRows} totales)`}
+                  {rowsNote(engine, { data: parsed, file: uploadedFile })}
                 </span>
               </div>
               <button onClick={clearUpload} className="text-emerald-600 hover:text-emerald-800 shrink-0" title="Quitar archivo">

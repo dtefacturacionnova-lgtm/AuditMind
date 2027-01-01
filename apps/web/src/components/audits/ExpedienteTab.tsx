@@ -1,4 +1,5 @@
 'use client';
+import { LoadError } from '@/components/LoadError';
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -1004,7 +1005,7 @@ interface ExpedienteTabProps {
 }
 
 export function ExpedienteTab({ auditId, templateId, onCreatePaper }: ExpedienteTabProps) {
-  const { data: phases, isLoading } = useExpediente(auditId);
+  const { data: phases, isLoading, error: loadError, refetch } = useExpediente(auditId);
   const initMutation            = useInitializeExpediente(auditId);
   const initFromAuditTemplate   = useInitializeFromAuditTemplate(auditId);
   const createFolder = useCreateFolder(auditId);
@@ -1106,6 +1107,9 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
       </div>
     );
   }
+
+  // Sin esto, una carga fallida ofrecía volver a crear el expediente
+  if (loadError && !phases) return <LoadError error={loadError} onRetry={() => void refetch()} />;
 
   // ── Empty state + template picker ────────────────────────────────────────
 

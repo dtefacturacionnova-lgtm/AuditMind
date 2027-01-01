@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadError } from '@/components/LoadError';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import {
   Star, Edit3, X, Check, Sparkles, ChevronDown, ChevronUp, Loader2, Plus,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
-import { apiClient } from '@/lib/api-client';
+import { ApiError, apiClient } from '@/lib/api-client';
 import {
   useFinding,
   useUpdateFinding,
@@ -969,7 +970,7 @@ function TrackingTab({ finding, onAddAction }: { finding: Finding; onAddAction: 
 export default function FindingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: finding, isLoading, error } = useFinding(id);
+  const { data: finding, isLoading, error, refetch } = useFinding(id);
   const updateFinding = useUpdateFinding(id);
   const addComment = useAddFindingComment();
   const [commentText, setCommentText] = useState('');
@@ -995,7 +996,16 @@ export default function FindingDetailPage() {
     );
   }
 
-  if (error || !finding) {
+  if (!finding && error && !(error instanceof ApiError && error.status === 404)) {
+    return (
+      <div className="flex flex-col h-full">
+        <Header title="Hallazgo" />
+        <div className="p-6"><LoadError error={error} onRetry={() => void refetch()} /></div>
+      </div>
+    );
+  }
+
+  if (!finding) {
     return (
       <div className="flex flex-col h-full">
         <Header title="Hallazgo no encontrado" />

@@ -36,10 +36,10 @@ Abreviaturas: `WEB` = `apps/web/src`, `API` = `apps/api/src`, `IA` = `apps/ai-se
 
 | Orden | Punto | Modelo | Tamaño | Estado |
 |---|---|---|---|---|
-| 1 | Analizar el archivo completo, no 5,000 filas (3.2) | Opus | L | Pendiente, diseño abajo |
-| 2 | No perder lo escrito en papeles, horas, propuesta y carta (4.2) | Opus diseña, Sonnet aplica | M | Pendiente |
-| 3 | Avisar cuando una acción falla (4.1) | Opus diseña, Sonnet aplica | M | Pendiente |
-| 4 | Mostrar el texto restaurado (4.4) | Sonnet | S | Pendiente |
+| 1 | Analizar el archivo completo, no 5,000 filas (3.2) | Opus | L | Hecho (`7679259`) |
+| 2 | No perder lo escrito en papeles, horas, propuesta y carta (4.2) | Opus diseña, Sonnet aplica | M | Hecho (`b8602fa`) |
+| 3 | Avisar cuando una acción falla (4.1) | Opus diseña, Sonnet aplica | M | Hecho (`538bc30`) |
+| 4 | Mostrar el texto restaurado (4.4) | Sonnet | S | Hecho (`b8602fa`) |
 | 5 | Reconsolidar respeta lo redactado por el auditor (5.3) | Sonnet | M | Pendiente |
 | 6 | La IA recibe los riesgos reales y dice cuántos usó (5.4 y 5.5) | Sonnet | M | Pendiente |
 | 7 | «Sugerir programa» se revisa antes de crear (5.7) | Sonnet | M | Pendiente |

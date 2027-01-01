@@ -203,7 +203,7 @@ export function useWorkingPapersForOrg(filters?: {
   limit?:   number;
   search?:  string;
 }) {
-  return useQuery<{ data: WorkingPaper[]; meta: { total: number; page: number; totalPages: number } }>({
+  return useQuery<{ data: WorkingPaper[]; meta: { total: number; page: number; totalPages: number; byStatus?: Record<string, number> } }>({
     queryKey: ['wps', 'org', filters],
     placeholderData: (previous) => previous,
     queryFn:  () => {

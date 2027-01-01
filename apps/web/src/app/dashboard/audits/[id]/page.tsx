@@ -1,4 +1,5 @@
 'use client';
+import { LoadError } from '@/components/LoadError';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -25,7 +26,7 @@ import { useFindingsByAudit, SEVERITY_CONFIG, STATUS_CONFIG } from '@/hooks/useF
 import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
 import { SEM_NEUTRAL_CLASS, semToneClass } from '@/lib/brand/semaforo';
 import { AUDIT_STATUS_TONE } from '@/lib/brand/status-visual';
-import { apiClient } from '@/lib/api-client';
+import { ApiError, apiClient } from '@/lib/api-client';
 import { formatDate, dateOnlyZone, formatMoney } from '@/lib/utils';
 import { MinervaAuditPanel } from '@/components/audits/MinervaAuditPanel';
 import { ExpedienteTab } from '@/components/audits/ExpedienteTab';
@@ -116,7 +117,7 @@ export default function AuditDetailPage() {
   const [showDeleteAudit, setShowDeleteAudit] = useState(false);
   const [descargandoBackup,  setDescargandoBackup]  = useState(false);
 
-  const { data: audit, isLoading } = useAudit(id);
+  const { data: audit, isLoading, error: auditError, refetch: refetchAudit } = useAudit(id);
   const { hasRole: hasAuditRole } = useUser();
   const updateStatus = useUpdateAuditStatus();
   // Se consulta aquí (no solo dentro de ControlInternoTab) para decidir si la
@@ -137,6 +138,15 @@ export default function AuditDetailPage() {
   }
 
   if (!audit) {
+    const gone = !auditError || (auditError instanceof ApiError && auditError.status === 404);
+    if (!gone) {
+      return (
+        <div className="flex flex-col h-screen bg-nc-bg">
+          <Header />
+          <div className="p-6"><LoadError error={auditError} onRetry={() => void refetchAudit()} /></div>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col h-screen bg-nc-bg">
         <Header />
@@ -1094,7 +1104,7 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
 }
 
 function FindingsTab({ auditId }: { auditId: string }) {
-  const { data: findings, isLoading } = useFindingsByAudit(auditId);
+  const { data: findings, isLoading, error, refetch } = useFindingsByAudit(auditId);
 
   const newHref = `/dashboard/findings/new?auditId=${auditId}`;
 
@@ -1126,7 +1136,9 @@ function FindingsTab({ auditId }: { auditId: string }) {
       )}
 
       {/* Empty state */}
-      {!isLoading && (!findings || findings.length === 0) && (
+      {error && !findings && <LoadError error={error} onRetry={() => void refetch()} />}
+
+      {findings?.length === 0 && (
         <div className="text-center py-12">
           <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="h-7 w-7 text-gray-400" />

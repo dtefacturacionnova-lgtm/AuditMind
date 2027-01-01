@@ -218,14 +218,14 @@ export class WorkingPapersService {
     page = Math.max(page, 1);
     const estados = estadosDeFiltro(status);
     const term = searchTerm(search);
-    const where = {
+    const scope = {
       audit: visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
-      ...(estados.length > 0 && { status: { in: estados } }),
       ...(auditId && { auditId }),
       ...(term && { OR: [{ title: term }, { code: term }, { audit: { title: term } }] }),
     };
+    const where = { ...scope, ...(estados.length > 0 && { status: { in: estados } }) };
 
-    const [data, total] = await Promise.all([
+    const [data, total, groups] = await Promise.all([
       this.prisma.workingPaper.findMany({
         where,
         skip:    (page - 1) * limit,
@@ -240,9 +240,12 @@ export class WorkingPapersService {
         },
       }),
       this.prisma.workingPaper.count({ where }),
+      // Contadores de la cabecera: sin el filtro de estado, para que no queden en cero al filtrar
+      this.prisma.workingPaper.groupBy({ by: ['status'], where: scope, _count: { _all: true } }),
     ]);
 
-    return { data, meta: { total, page, totalPages: Math.ceil(total / limit) } };
+    const byStatus = Object.fromEntries(groups.map((g) => [g.status, g._count._all]));
+    return { data, meta: { total, page, totalPages: Math.ceil(total / limit), byStatus } };
   }
 
   async findOne(id: string, user: AuthUser) {

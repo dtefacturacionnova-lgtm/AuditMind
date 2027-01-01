@@ -13,6 +13,7 @@ import {
   useManagerDashboard, useMyWorkload,
 } from '@/hooks/useDashboard';
 import { useUser } from '@/hooks/useUser';
+import { LoadError } from '@/components/LoadError';
 import { PendingList } from '@/components/dashboard/PendingList';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 import { RiskTag } from '@/components/brand/NcTags';
@@ -71,8 +72,10 @@ function KpiCard({
 
 // ─── Panel CAE / Manager ──────────────────────────────────────────────────────
 function ManagerPanel() {
-  const { data, isLoading } = useManagerDashboard();
+  const { data, isLoading, error, refetch } = useManagerDashboard();
   const k = data?.kpis;
+
+  if (error && !data) return <LoadError error={error} onRetry={() => void refetch()} />;
 
   if (isLoading) return (
     <div className="space-y-4">
@@ -181,8 +184,10 @@ function ManagerPanel() {
 
 // ─── Panel Auditor ─────────────────────────────────────────────────────────────
 function AuditorPanel() {
-  const { data, isLoading } = useMyWorkload();
+  const { data, isLoading, error, refetch } = useMyWorkload();
   const k = data?.kpis;
+
+  if (error && !data) return <LoadError error={error} onRetry={() => void refetch()} />;
 
   if (isLoading) return (
     <div className="space-y-4">
@@ -307,10 +312,16 @@ function AuditorPanel() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const { user } = useUser();
-  const { data: kpis, isLoading: kpisLoading } = useDashboardKpis();
-  const { data: timeline, isLoading: timelineLoading } = useDashboardTimeline();
-  const { data: findings, isLoading: findingsLoading } = useRecentFindings();
-  const { data: deadlines } = useUpcomingDeadlines();
+  const kpisQuery = useDashboardKpis();
+  const timelineQuery = useDashboardTimeline();
+  const findingsQuery = useRecentFindings();
+  const deadlinesQuery = useUpcomingDeadlines();
+  const { data: kpis, isLoading: kpisLoading } = kpisQuery;
+  const { data: timeline, isLoading: timelineLoading } = timelineQuery;
+  const { data: findings, isLoading: findingsLoading } = findingsQuery;
+  const { data: deadlines } = deadlinesQuery;
+  // Un cero o un «no hay» tras una carga fallida se lee como dato real
+  const failed = [kpisQuery, timelineQuery, findingsQuery, deadlinesQuery].filter(q => q.error && !q.data);
 
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? 'Buenos días' : greetingHour < 18 ? 'Buenas tardes' : 'Buenas noches';
@@ -346,18 +357,20 @@ export default function DashboardPage() {
 
         <PendingList />
 
+        {failed.length > 0 && <LoadError error={failed[0].error} onRetry={() => failed.forEach(q => void q.refetch())} />}
+
         {/* KPI Grid — universal */}
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           <KpiCard
             title="Auditorías en Progreso"
-            value={kpis?.auditsInProgress ?? 0}
+            value={kpis?.auditsInProgress ?? '—'}
             icon={ClipboardList}
             variant="info"
             loading={kpisLoading}
           />
           <KpiCard
             title="Hallazgos Abiertos"
-            value={kpis?.openFindings ?? 0}
+            value={kpis?.openFindings ?? '—'}
             subtitle={kpis?.criticalFindings ? `${kpis.criticalFindings} críticos` : undefined}
             icon={AlertTriangle}
             variant={kpis?.criticalFindings ? 'danger' : 'warning'}
@@ -365,7 +378,7 @@ export default function DashboardPage() {
           />
           <KpiCard
             title="PBC Vencidas"
-            value={kpis?.overduePbcRequests ?? 0}
+            value={kpis?.overduePbcRequests ?? '—'}
             icon={Upload}
             variant={kpis?.overduePbcRequests ? 'danger' : 'default'}
             loading={kpisLoading}
@@ -373,7 +386,7 @@ export default function DashboardPage() {
           <KpiCard
             title="Cumplimiento del Plan"
             value={!kpis ? '—' : kpis.planComplianceRate === null ? 'Sin plan' : `${kpis.planComplianceRate}%`}
-            subtitle={kpis?.planTotal ? `${kpis.planDone} de ${kpis.planTotal} del plan del año con informe firmado` : 'No hay un plan aprobado para este año'}
+            subtitle={!kpis ? undefined : kpis.planTotal ? `${kpis.planDone} de ${kpis.planTotal} del plan del año con informe firmado` : 'No hay un plan aprobado para este año'}
             icon={TrendingUp}
             variant="success"
             loading={kpisLoading}
@@ -447,7 +460,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
               ))}
-              {(!deadlines?.pbcDue?.length && !deadlines?.auditsEnding?.length) && (
+              {deadlines && !deadlines.pbcDue?.length && !deadlines.auditsEnding?.length && (
                 <p className="text-sm text-gray-400 text-center py-4">Sin vencimientos próximos</p>
               )}
             </div>
@@ -468,7 +481,7 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 {[1, 2, 3].map(i => <div key={i} className="h-16 animate-pulse rounded-lg bg-gray-100" />)}
               </div>
-            ) : !timeline?.length ? (
+            ) : !timeline ? null : timeline.length === 0 ? (
               <p className="py-8 text-center text-sm text-gray-400">No hay auditorías activas</p>
             ) : (
               <div className="space-y-3">
@@ -503,7 +516,7 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 {[1, 2, 3].map(i => <div key={i} className="h-14 animate-pulse rounded-lg bg-gray-100" />)}
               </div>
-            ) : !findings?.length ? (
+            ) : !findings ? null : findings.length === 0 ? (
               <p className="py-8 text-center text-sm text-gray-400">Sin hallazgos abiertos</p>
             ) : (
               <div className="space-y-2">

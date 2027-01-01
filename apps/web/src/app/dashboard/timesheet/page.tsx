@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadError } from '@/components/LoadError';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -41,8 +42,11 @@ export default function TimesheetPage() {
   const dateFrom = days[0];
   const dateTo = days[6];
 
-  const { data: assignments = [], isLoading: loadingAssignments } = useMyAssignments();
-  const { data: saved = [], isLoading: loadingEntries } = useTimesheetEntries({ dateFrom, dateTo });
+  const assignmentsQuery = useMyAssignments();
+  const entriesQuery = useTimesheetEntries({ dateFrom, dateTo });
+  const { data: assignments = [], isLoading: loadingAssignments } = assignmentsQuery;
+  const { data: saved = [], isLoading: loadingEntries } = entriesQuery;
+  const failedLoads = [assignmentsQuery, entriesQuery].filter(q => q.error && !q.data);
   const { data: periods } = useMyPeriods(dateFrom, dateTo);
   const bulkCreate = useCreateTimesheetEntriesBulk();
   const deleteEntry = useDeleteTimesheetEntry();
@@ -284,7 +288,9 @@ export default function TimesheetPage() {
 
         {/* Cuadrícula semanal */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          {isLoading ? (
+          {failedLoads.length > 0 ? (
+            <LoadError error={failedLoads[0].error} onRetry={() => failedLoads.forEach(q => void q.refetch())} />
+          ) : isLoading ? (
             <div className="flex justify-center py-14"><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" /></div>
           ) : (
             <div className="overflow-x-auto">
@@ -392,7 +398,7 @@ export default function TimesheetPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2">
             <button
-              onClick={handleCopyPrevious} disabled={copying || isLoading || !weekHasOpenDays}
+              onClick={handleCopyPrevious} disabled={copying || isLoading || failedLoads.length > 0 || !weekHasOpenDays}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >
               {copying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}
@@ -409,7 +415,7 @@ export default function TimesheetPage() {
           </div>
           <button
             onClick={handleSave}
-            disabled={bulkCreate.isPending || isLoading || !hasDraft}
+            disabled={bulkCreate.isPending || isLoading || failedLoads.length > 0 || !hasDraft}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50"
           >
             {bulkCreate.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

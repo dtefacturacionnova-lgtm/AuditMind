@@ -205,9 +205,11 @@ export default function WorkingPapersPage() {
   const presentKeys = orderedKeys.filter(k => grouped[k]);
 
   // KPIs
-  const draftCount    = papers.filter(p => PAPELES_ABIERTOS.includes(p.status)).length;
-  const reviewCount   = papers.filter(p => PAPELES_EN_REVISION.includes(p.status)).length;
-  const approvedCount = papers.filter(p => PAPELES_TERMINADOS.includes(p.status)).length;
+  // Del total que cumple la búsqueda, no de la página que se ve (la API los cuenta)
+  const countOf = (statuses: string[]) => meta ? statuses.reduce((n, s) => n + (meta.byStatus?.[s] ?? 0), 0) : '—';
+  const draftCount    = countOf(PAPELES_ABIERTOS);
+  const reviewCount   = countOf(PAPELES_EN_REVISION);
+  const approvedCount = countOf(PAPELES_TERMINADOS);
 
   return (
     <div className="flex flex-col h-full">

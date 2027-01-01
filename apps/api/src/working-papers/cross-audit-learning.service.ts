@@ -129,20 +129,8 @@ export class CrossAuditLearningService {
     // ─── 2. Collect findings from previous audits ─────────────────────────
     const prevAuditIds = previousAudits.map(a => a.id);
 
-    // Also look at same sector/type audits within the org if no entity history
-    const fallbackAuditIds = prevAuditIds.length === 0 && audit.type
-      ? (await this.prisma.audit.findMany({
-          where: {
-            AND:            [visibleAuditWhere(user)],
-            type:           audit.type,
-            id:             { not: auditId },
-          },
-          select: { id: true },
-          take:   5,
-        })).map(a => a.id)
-      : [];
-
-    const sourceAuditIds = [...prevAuditIds, ...fallbackAuditIds].slice(0, 5);
+    // Sin historial de ESTA entidad no hay antecedentes: los hallazgos de otros clientes de la firma no se envían a la IA ni se presentan como propios.
+    const sourceAuditIds = prevAuditIds;
 
     const pastFindings = sourceAuditIds.length > 0
       ? await this.prisma.finding.findMany({

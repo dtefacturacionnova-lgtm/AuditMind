@@ -12,7 +12,7 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
-    "db:migrate": "cd apps/api && npx prisma migrate dev",
+    "db:migrate": "cd apps/api && node scripts/assert-local-db.js && npx prisma migrate dev",
     "db:generate": "cd apps/api && npx prisma generate",
     "db:seed": "cd apps/api && npx prisma db seed",
     "db:studio": "cd apps/api && npx prisma studio"
@@ -29,6 +29,7 @@
   },
   "packageManager": "npm@10.8.0",
   "overrides": {
-    "next": "15.5.18"
+    "next": "15.5.31",
+    "multer": "2.2.0"
   }
 }

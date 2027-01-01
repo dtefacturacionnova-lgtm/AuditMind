@@ -229,6 +229,7 @@ export const TEST_NAME_LABELS: Record<string, string> = {
   REJECTED_OR_OBSERVED: 'Rechazado, Invalidado u Observado por Hacienda',
   SIGNATURE_INTEGRITY: 'Firma Electrónica Ausente o Alterada',
   DUPLICATE_CODIGO_GENERACION: 'Código de Generación Duplicado',
+  DUPLICATE_NUMERO_CONTROL: 'Número de Control Repetido',
   CORRELATIVO_GAP: 'Brecha en la Numeración Correlativa',
   AMBIENTE_PRUEBAS: 'Documento en Ambiente de Pruebas',
 };

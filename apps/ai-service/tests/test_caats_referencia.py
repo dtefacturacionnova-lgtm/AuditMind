@@ -13,6 +13,7 @@ os.environ.setdefault("GEMINI_API_KEY", "x")
 from app.services.caats.ap_analysis import analyze_ap
 from app.services.caats.ar_aging_analysis import analyze_ar_aging
 from app.services.caats.benford import _first_digit
+from app.services.caats.dte_validation_analysis import analyze_dte_validation
 from app.services.caats.fixed_assets_analysis import analyze_fixed_assets
 from app.services.caats.gl_analysis import analyze_gl
 from app.services.caats.missing_trader_analysis import analyze_missing_trader
@@ -218,6 +219,15 @@ class NominaAtipicosYPagoDoble(unittest.TestCase):
             return {"employee_id": "3", "employee_name": "Ana", "gross_pay": 503.50, "pay_period": periodo}
         self.assertEqual(_hallazgos(analyze_payroll([fila("2026-06"), fila("2026-06")]))["DUPLICATE_PAYMENT"].record_count, 2)
         self.assertNotIn("DUPLICATE_PAYMENT", _hallazgos(analyze_payroll([fila("2026-05"), fila("2026-06")])))
+
+
+class NumeroDeControl(unittest.TestCase):
+    def test_dos_documentos_distintos_con_el_mismo_numero(self):
+        def dte(codigo, numero="DTE-01-M001P001-000000000000150"):
+            return {"identificacion": {"tipoDte": "01", "codigoGeneracion": codigo, "numeroControl": numero, "ambiente": "01"},
+                    "emisor": {"nit": "0614-010101-001-1"}}
+        self.assertIn("DUPLICATE_NUMERO_CONTROL", _hallazgos(analyze_dte_validation([dte("A"), dte("B")])))
+        self.assertNotIn("DUPLICATE_NUMERO_CONTROL", _hallazgos(analyze_dte_validation([dte("A"), dte("A")])))
 
 
 class ProveedorFugaz(unittest.TestCase):

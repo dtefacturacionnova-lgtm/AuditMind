@@ -196,6 +196,7 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
     signature_issues: list[dict] = []
     ambiente_pruebas: list[dict] = []
     codigo_gen_seen: dict[str, list[dict]] = {}
+    control_seen: dict[tuple[str, str], list[tuple[str, str]]] = {}   # (emisor, número de control) → (código, documento)
     correlativos: dict[tuple[str, str, str], list[tuple[int, dict]]] = {}
 
     for idx, dte in enumerate(dtes):
@@ -318,6 +319,12 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
         if codigo_gen:
             codigo_gen_seen.setdefault(codigo_gen, []).append({"documento": label})
 
+        # ── Número de control repetido (dos documentos distintos con el mismo correlativo) ──
+        if numero_control:
+            issuer = dte.get("emisor") or {}
+            control_key = (str(issuer.get("nit") or issuer.get("nombre") or ""), numero_control.upper())
+            control_seen.setdefault(control_key, []).append((codigo_gen, label))
+
         # ── Correlativo por establecimiento+punto de venta (para brechas) ──
         parts = numero_control.split("-")
         if len(parts) == 4 and parts[3].isdigit():
@@ -422,6 +429,19 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             description=f"{len(duplicates)} código(s) de generación (UUID único por documento) repetido(s) en más "
                         f"de un DTE del lote — posible doble registro contable del mismo documento.",
             sample_records=duplicates[:10],
+        ))
+
+    # El mismo código repetido ya salió arriba: aquí solo el mismo número en documentos DISTINTOS
+    repeated_control = [{"numeroControl": number, "documentos": ", ".join(label for _, label in items)}
+                        for (_, number), items in control_seen.items() if len({code or label for code, label in items}) > 1]
+    if repeated_control:
+        findings.append(DteFinding(
+            test_name="DUPLICATE_NUMERO_CONTROL",
+            risk_level="HIGH",
+            record_count=len(repeated_control),
+            description=f"{len(repeated_control)} número(s) de control usados por más de un documento del mismo emisor. "
+                        f"El número debe ser único: confirme cuál es el válido.",
+            sample_records=repeated_control[:10],
         ))
 
     gap_groups = []

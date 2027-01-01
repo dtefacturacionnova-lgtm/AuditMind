@@ -471,6 +471,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
       { nombre: 'Rechazado, Invalidado u Observado por Hacienda', descripcion: 'El estado de la respuesta de Hacienda es distinto de PROCESADO.' },
       { nombre: 'Firma Electrónica Ausente o Alterada', descripcion: 'Falta la firma, está malformada, o su contenido firmado no coincide con el documento recibido — posible alteración posterior a la firma.' },
       { nombre: 'Código de Generación Duplicado', descripcion: 'El mismo identificador único (codigoGeneracion) aparece en más de un documento del lote — posible doble registro contable.' },
+      { nombre: 'Número de Control Repetido', descripcion: 'Dos documentos distintos del mismo emisor con el mismo número de control.' },
       { nombre: 'Brecha en la Numeración Correlativa', descripcion: 'Faltan números de control consecutivos dentro del mismo establecimiento/punto de venta — posible ingreso no registrado o documento anulado sin nota de invalidación.' },
       { nombre: 'Documento en Ambiente de Pruebas', descripcion: 'El documento fue generado en ambiente de Pruebas (00) — no debería mezclarse con transacciones reales de producción.' },
     ],

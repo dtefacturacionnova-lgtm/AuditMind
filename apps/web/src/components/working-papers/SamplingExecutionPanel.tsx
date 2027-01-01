@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { PaperSection } from '@/hooks/useWorkingPaperGraph';
 import { useCalculateMUS, useCalculateAttribute } from '@/hooks/useSampling';
+import { readPopulation, readSampleAmount } from '@/lib/sampling-amounts';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -62,9 +63,9 @@ function fmtCurrency(n: number) {
   });
 }
 
+/** Lo ilegible suma 0, pero se cuenta y se avisa junto al valor en libros (ver `unreadable`). */
 function parseAmount(raw: string | number): number {
-  if (typeof raw === 'number') return Math.abs(raw);
-  return Math.abs(parseFloat(String(raw).replace(/[^0-9.-]/g, '')) || 0);
+  return readSampleAmount(raw) ?? 0;
 }
 
 function detectCol(keys: string[], ...hints: string[]): string {
@@ -176,6 +177,11 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
     return records.reduce((sum, r) => sum + parseAmount(r[amtCol]), 0);
   }, [records, amtCol]);
 
+  const unreadable = useMemo(
+    () => (amtCol ? records.filter(r => readSampleAmount(r[amtCol]) === null).length : 0),
+    [records, amtCol],
+  );
+
   // ── File handling ───────────────────────────────────────────────────────────
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -185,9 +191,7 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const wb   = XLSX.read(evt.target?.result, { type: 'binary' });
-        const ws   = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json<ParsedRow>(ws, { raw: false, defval: '' });
+        const rows: ParsedRow[] = readPopulation(evt.target?.result as string);
         if (rows.length === 0) { setError('El archivo está vacío.'); return; }
         const keys = Object.keys(rows[0]);
         setRecords(rows);
@@ -495,6 +499,12 @@ export function SamplingExecutionPanel({ sections, readonly, onSave }: Props) {
               Valor en libros (BV) calculado: <span className="font-bold font-mono ml-1">{fmtCurrency(bv)}</span>
               <span className="text-blue-400">· {records.length} ítems</span>
             </div>
+          )}
+          {mode === 'MUS' && unreadable > 0 && (
+            <p role="alert" className="text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-amber-800">
+              {unreadable} fila(s) tienen un monto que no se pudo leer y suman US$ 0.00: el valor en libros está incompleto.
+              Corrija el archivo (por ejemplo, 1,234.56) y vuelva a cargarlo.
+            </p>
           )}
         </div>
       )}

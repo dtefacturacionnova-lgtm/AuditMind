@@ -14,6 +14,7 @@ import {
   useDeleteAuditTemplate,
   useDuplicateAuditTemplate,
   useSetDefaultAuditTemplate,
+  usePreviewReseed,
   useReseedSystemTemplates,
   type AuditTemplate,
   type PaperDef,
@@ -24,6 +25,7 @@ import {
   type WpKind,
 } from '@/hooks/useAuditTemplates';
 import { AUDIT_TYPES } from '@/lib/audit-types';
+import { ConfirmDialog } from '@/components/pbc/ConfirmDialog';
 import { cn } from '@/lib/utils';
 
 // ─── Label maps ───────────────────────────────────────────────────────────────
@@ -1287,6 +1289,8 @@ export default function AuditTemplatesPage() {
   const duplicateTemplate = useDuplicateAuditTemplate();
   const setDefault        = useSetDefaultAuditTemplate();
   const reseedSystem      = useReseedSystemTemplates();
+  const previewReseed     = usePreviewReseed();
+  const [reseedPlan, setReseedPlan] = useState<{ modified: string[]; missing: string[]; unchanged: number } | null>(null);
 
   const [modal, setModal] = useState<ModalState>(null);
 
@@ -1336,18 +1340,12 @@ export default function AuditTemplatesPage() {
           </select>
           <button
             type="button"
-            disabled={reseedSystem.isPending}
-            onClick={() => {
-              reseedSystem.mutateAsync(undefined, {
-                onSuccess: (result) => {
-                  alert(`Plantillas restauradas: ${result.updated} actualizadas, ${result.created} creadas.`);
-                },
-              });
-            }}
+            disabled={previewReseed.isPending}
+            onClick={async () => setReseedPlan(await previewReseed.mutateAsync())}
             className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             title="Actualiza las plantillas de sistema con el catálogo de papeles más reciente"
           >
-            {reseedSystem.isPending
+            {previewReseed.isPending
               ? <Loader2 className="h-4 w-4 animate-spin" />
               : <RefreshCw className="h-4 w-4" />}
             Restaurar plantillas
@@ -1360,6 +1358,27 @@ export default function AuditTemplatesPage() {
             <Plus className="h-4 w-4" /> Nueva Plantilla
           </button>
         </div>
+
+        {reseedPlan && (
+          <ConfirmDialog
+            title="Restaurar las plantillas del sistema"
+            confirmLabel={reseedPlan.modified.length + reseedPlan.missing.length === 0 ? 'Entendido' : 'Guardar copia y restaurar'}
+            onClose={() => setReseedPlan(null)}
+            onConfirm={async () => {
+              if (reseedPlan.modified.length + reseedPlan.missing.length > 0) await reseedSystem.mutateAsync();
+            }}
+          >
+            {reseedPlan.modified.length > 0 && (
+              <>
+                <p>Estas plantillas son distintas del catálogo actual, porque alguien las editó o porque el catálogo cambió. Volverán al contenido del catálogo:</p>
+                <ul className="list-disc pl-5">{reseedPlan.modified.map((n) => <li key={n}>{n}</li>)}</ul>
+                <p>Antes se guarda una copia de cada una, con la fecha de hoy. Las auditorías ya creadas no cambian.</p>
+              </>
+            )}
+            {reseedPlan.missing.length > 0 && <p>Se agregarán las que faltan: {reseedPlan.missing.join(', ')}.</p>}
+            {reseedPlan.modified.length + reseedPlan.missing.length === 0 && <p>Las {reseedPlan.unchanged} plantillas del sistema ya están iguales al catálogo: no hay nada que restaurar.</p>}
+          </ConfirmDialog>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-6">

@@ -7,14 +7,31 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
-import { AuditOriginType, AuditStatus, AuditType, WorkingPaperType, WpKind } from '@prisma/client';
+import { AuditOriginType, AuditStatus, AuditType, Prisma, WorkingPaperType, WpKind } from '@prisma/client';
 import { CreateAuditTemplateDto, UpdateAuditTemplateDto } from './dto/audit-template.dto';
 import { PAPER_TEMPLATES } from '../working-papers/paper-templates';
 import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { salvadorDay } from '../pbc/pbc-reminders.util';
 import {
   AML_PLD_LEGACY_TEMPLATE_NAMES, AML_PLD_TEMPLATE_CODE, AML_PLD_TEMPLATE_NAME, EXTERNAL_FINANCIAL_TEMPLATE_CODE,
 } from './system-template-codes';
+
+/** Nombre de una copia, dentro de los 150 caracteres de la columna. */
+const copyName = (name: string, suffix: string): string => `${name.slice(0, 149 - suffix.length).trimEnd()} ${suffix}`;
+
+/** JSON con las claves ordenadas: la base de datos no conserva el orden en que se escribieron. */
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, canonical(v)]));
+}
+
+/** Contenido comparable de una plantilla, para saber si es distinta de la del catálogo. */
+const templateContent = (t: { description?: string | null; auditTypes: unknown; papers: unknown; sections?: unknown; links?: unknown }): string =>
+  JSON.stringify(canonical({
+    description: t.description ?? null, auditTypes: t.auditTypes, papers: t.papers, sections: t.sections ?? null, links: t.links ?? null,
+  }));
 
 // ─── PaperDef mirrors audit-index.service interface ──────────────────────────
 
@@ -222,10 +239,12 @@ export class AuditTemplatesService {
     return this.prisma.auditTemplate.create({
       data: {
         organizationId: user.organizationId,
-        name:           `${source.name} (copia)`,
+        name:           copyName(source.name, '(copia)'),
         description:    source.description ?? null,
         auditTypes:     source.auditTypes  as any,
         papers:         source.papers      as any,
+        sections:       (source.sections ?? undefined) as any,
+        links:          (source.links ?? undefined) as any,
         isDefault:      false,
         isSystem:       false,
         createdById:    user.id,
@@ -293,61 +312,79 @@ export class AuditTemplatesService {
 
   // ─── Reseed system templates ───────────────────────────────────────────────
   /**
-   * Updates existing system templates with the current seed definitions.
-   * Matches by stable `code`, then by name, then by previous names (`legacyNames`) — preserves ID (no audit references break).
-   * Creates any missing ones.
+   * Qué cambiaría al restaurar: plantillas de sistema cuyo contenido ya no es el del catálogo (porque la organización las editó o porque
+   * el catálogo cambió) y las que faltan. No escribe nada.
    */
-  async reseedSystemTemplates(user: AuthUser): Promise<{ updated: number; created: number }> {
-    const seeds = this.getSystemTemplates();
-    const existing = await this.prisma.auditTemplate.findMany({
-      where: { organizationId: user.organizationId, isSystem: true },
-      select: { id: true, name: true, code: true },
-    });
+  async previewReseed(user: AuthUser): Promise<{ modified: string[]; missing: string[]; unchanged: number }> {
+    const plan = await this.planReseed(this.prisma, user.organizationId);
+    return {
+      modified:  plan.filter((p) => p.match && p.differs).map((p) => p.match!.name),
+      missing:   plan.filter((p) => !p.match).map((p) => p.seed.name),
+      unchanged: plan.filter((p) => p.match && !p.differs).length,
+    };
+  }
 
-    let updated = 0;
-    let created = 0;
-
-    for (const seed of seeds) {
+  private async planReseed(db: Prisma.TransactionClient, organizationId: string) {
+    const existing = await db.auditTemplate.findMany({ where: { organizationId, isSystem: true } });
+    return this.getSystemTemplates().map((seed) => {
       const match = findSystemTemplateMatch(existing, seed);
-      if (match) {
-        await this.prisma.auditTemplate.update({
-          where: { id: match.id },
-          data: {
-            // El nombre se actualiza: si la plantilla se renombró en el catálogo (alias en `legacyNames`), la fila existente toma el nombre nuevo
-            // conservando su id, así las auditorías ya creadas no se rompen y no queda un duplicado.
-            name:        seed.name,
-            description: seed.description,
-            auditTypes:  seed.auditTypes as any,
-            papers:      seed.papers     as any,
-            sections:    seed.sections   as any,
-            links:       (seed.links ?? null) as any,
-            // Rellena el código estable en las organizaciones sembradas antes de que existiera (no pisa otro valor ya puesto).
-            ...(seed.code && !match.code && { code: seed.code }),
-          },
-        });
-        updated++;
-      } else {
-        await this.prisma.auditTemplate.create({
-          data: {
-            organizationId: user.organizationId,
-            name:           seed.name,
-            ...(seed.code && { code: seed.code }),
-            description:    seed.description,
-            auditTypes:     seed.auditTypes as any,
-            papers:         seed.papers     as any,
-            sections:       seed.sections   as any,
-            links:          (seed.links ?? null) as any,
-            isDefault:      true,
-            isSystem:       true,
-            createdById:    user.id,
-          },
-        });
-        created++;
-      }
-    }
+      return { seed, match, differs: !!match && templateContent(match) !== templateContent(seed) };
+    });
+  }
 
-    this.logger.log(`[AuditTemplates] Reseed complete: ${updated} updated, ${created} created for org ${user.organizationId}`);
-    return { updated, created };
+  /**
+   * Devuelve las plantillas de sistema al catálogo actual. Empareja por `code`, por nombre y por nombres anteriores, y conserva el id (las
+   * auditorías ya creadas siguen enlazadas). De cada plantilla que va a cambiar guarda antes una copia fechada; las iguales no se tocan.
+   */
+  async reseedSystemTemplates(user: AuthUser): Promise<{ updated: number; created: number; copies: string[] }> {
+    const result = await this.prisma.$transaction(async (tx) => {
+      let updated = 0;
+      let created = 0;
+      const copies: string[] = [];
+
+      for (const { seed, match, differs } of await this.planReseed(tx, user.organizationId)) {
+        const content = {
+          name:        seed.name,
+          description: seed.description,
+          auditTypes:  seed.auditTypes as any,
+          papers:      seed.papers     as any,
+          sections:    seed.sections   as any,
+          links:       (seed.links ?? null) as any,
+        };
+        if (!match) {
+          await tx.auditTemplate.create({
+            data: {
+              ...content, organizationId: user.organizationId, ...(seed.code && { code: seed.code }),
+              isDefault: true, isSystem: true, createdById: user.id,
+            },
+          });
+          created++;
+          continue;
+        }
+        // Rellena el código estable en las organizaciones sembradas antes de que existiera (no pisa otro valor ya puesto).
+        const code = seed.code && !match.code ? { code: seed.code } : {};
+        if (differs) {
+          const copy = copyName(match.name, `(copia del ${salvadorDay(new Date())})`);
+          await tx.auditTemplate.create({
+            data: {
+              organizationId: user.organizationId, name: copy, description: match.description,
+              auditTypes: match.auditTypes as any, papers: match.papers as any,
+              sections: (match.sections ?? undefined) as any, links: (match.links ?? undefined) as any,
+              isDefault: false, isSystem: false, createdById: user.id,
+            },
+          });
+          copies.push(copy);
+          await tx.auditTemplate.update({ where: { id: match.id }, data: { ...content, ...code } });
+          updated++;
+        } else if (code.code || match.name !== seed.name) {
+          await tx.auditTemplate.update({ where: { id: match.id }, data: { name: seed.name, ...code } });
+        }
+      }
+      return { updated, created, copies };
+    }, { timeout: 30_000 });
+
+    this.logger.log(`[AuditTemplates] Reseed complete: ${result.updated} updated, ${result.created} created for org ${user.organizationId}`);
+    return result;
   }
 
   // ─── Private helpers ───────────────────────────────────────────────────────

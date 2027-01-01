@@ -74,6 +74,13 @@ export class AuditTemplatesController {
     return this.service.setDefault(id, user);
   }
 
+  @Get('reseed-preview')
+  @Roles(UserRole.CAE)
+  @ApiOperation({ summary: 'Qué plantillas de sistema cambiarían al restaurar (no escribe nada)' })
+  previewReseed(@CurrentUser() user: AuthUser) {
+    return this.service.previewReseed(user);
+  }
+
   @Post('reseed-system')
   @Roles(UserRole.CAE)
   @ApiOperation({ summary: 'Restaurar / actualizar plantillas de sistema con el catálogo más reciente' })

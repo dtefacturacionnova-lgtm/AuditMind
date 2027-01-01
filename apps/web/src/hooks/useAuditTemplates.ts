@@ -128,11 +128,18 @@ export function useSetDefaultAuditTemplate() {
   });
 }
 
+/** Qué cambiaría al restaurar; se pide al pulsar el botón. */
+export function usePreviewReseed() {
+  return useMutation({
+    mutationFn: () => apiClient.get<{ modified: string[]; missing: string[]; unchanged: number }>('/audit-templates/reseed-preview'),
+  });
+}
+
 export function useReseedSystemTemplates() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      apiClient.post<{ updated: number; created: number }>('/audit-templates/reseed-system', {}),
+      apiClient.post<{ updated: number; created: number; copies: string[] }>('/audit-templates/reseed-system', {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['audit-templates'] }),
   });
 }

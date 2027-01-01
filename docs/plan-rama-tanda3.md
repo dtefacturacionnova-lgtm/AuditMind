@@ -44,7 +44,7 @@ Abreviaturas: `WEB` = `apps/web/src`, `API` = `apps/api/src`, `IA` = `apps/ai-se
 | 6 | La IA recibe los riesgos reales y dice cuántos usó (5.4 y 5.5) | Sonnet | M | Hecho (`942ae7a`) |
 | 7 | «Sugerir programa» se revisa antes de crear (5.7) | Sonnet | M | Hecho (`942ae7a`) |
 | 8 | Atrasos, acciones vencidas y materialidad correctos (6.6, 6.7 y 6.9) | Sonnet | S | Hecho (`5a3f18b`) |
-| 9 | Rentabilidad: horas sin costear y costo sin honorario (6.20) | Sonnet | S | Pendiente |
+| 9 | Rentabilidad: horas sin costear y costo sin honorario (6.20) | Sonnet | S | Hecho (`283f96b`) |
 | 10 | Errores de carga y mensajes en español; contadores reales (4.6, 4.7 y 4.10) | Haiku y Sonnet | S | Hecho (`eb3df86`) |
 | 11 | «Restaurar plantillas» pregunta y guarda copia (5.1) | Sonnet | S | Pendiente |
 | 12 | Recordatorios PBC por fecha, enlace vigente y plazo de firma (7.1, 7.2 y 7.13) | Opus y Sonnet | M | Pendiente |

@@ -13,7 +13,9 @@ function setup(rows: any[] = []) {
     auditTemplate: {
       count: async ({ where }: any) => rows.filter((r) => r.organizationId === where.organizationId && r.isSystem === where.isSystem).length,
       findMany: async ({ where }: any) => rows.filter((r) => r.organizationId === where.organizationId && r.isSystem === where.isSystem)
-        .map((r) => ({ id: r.id, name: r.name, code: r.code ?? null })),
+        .map((r) => ({ ...r, code: r.code ?? null })),
+      findUnique: async ({ where }: any) => rows.find((r) => r.id === where.id) ?? null,
+      findFirst: async ({ where }: any) => rows.find((r) => r.id === where.id) ?? null,
       update: async ({ where, data }: any) => {
         const r = rows.find((x) => x.id === where.id)!;
         if (data.code && rows.some((x) => x.id !== r.id && x.organizationId === r.organizationId && x.code === data.code)) throw new Error('Unique constraint failed on (organizationId, code)');
@@ -28,6 +30,7 @@ function setup(rows: any[] = []) {
       },
     },
   };
+  prisma.$transaction = async (fn: any) => fn(prisma);
   const svc = new AuditTemplatesService(prisma, {} as any);
   return { svc, prisma, rows };
 }
@@ -139,5 +142,43 @@ describe('findSystemTemplateMatch · orden de emparejamiento', () => {
     const x = { name: 'Auditoría Interna (NOGAI/IIA 2025)', code: null };
     expect(findSystemTemplateMatch([x], { name: x.name })).toBe(x);
     expect(findSystemTemplateMatch([x], { name: 'Otra' })).toBeUndefined();
+  });
+});
+
+describe('Restaurar plantillas: avisa antes y guarda copia', () => {
+  it('no toca las que siguen iguales al catálogo, aunque la base devuelva las claves en otro orden', async () => {
+    const { svc, rows } = setup();
+    await svc.ensureSystemTemplates('org1', 'u1');
+    const flip = (v: any): any => Array.isArray(v) ? v.map(flip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, flip(x)])) : v;
+    rows.forEach((r) => { r.papers = flip(r.papers); r.sections = flip(r.sections); });
+    const total = rows.length;
+    expect(await svc.previewReseed(user)).toEqual({ modified: [], missing: [], unchanged: total });
+    expect(await svc.reseedSystemTemplates(user)).toEqual({ updated: 0, created: 0, copies: [] });
+    expect(rows).toHaveLength(total);
+  });
+
+  it('la editada se anuncia, se copia completa con fecha y luego vuelve al catálogo', async () => {
+    const { svc, rows } = setup();
+    await svc.ensureSystemTemplates('org1', 'u1');
+    const edited = rows[0];
+    const original = edited.papers;
+    edited.papers = [{ code: 'X-1', title: 'Papel propio' }];
+    expect((await svc.previewReseed(user)).modified).toEqual([edited.name]);
+
+    const res = await svc.reseedSystemTemplates(user);
+    expect(res).toMatchObject({ updated: 1, created: 0 });
+    const copy = rows.find((r) => r.name === res.copies[0])!;
+    expect(copy.name).toMatch(/\(copia del \d{4}-\d{2}-\d{2}\)$/);
+    expect(copy).toMatchObject({ isSystem: false, isDefault: false, code: null, papers: [{ code: 'X-1', title: 'Papel propio' }], sections: edited.sections });
+    expect(edited.papers).toEqual(original);
+    expect((await svc.reseedSystemTemplates(user)).copies).toEqual([]); // repetir no vuelve a copiar
+  });
+
+  it('«Duplicar» copia también las carpetas y los enlaces entre papeles', async () => {
+    const { svc, rows } = setup([legacyRow({ sections: [{ ref: 'A', name: 'Planeación' }], links: [{ sourceCode: 'A', targetCode: 'B' }], name: 'N'.repeat(150) })]);
+    const copy: any = await svc.duplicate('old1', user);
+    expect(copy).toMatchObject({ isSystem: false, sections: rows[0].sections, links: rows[0].links });
+    expect(copy.name.length).toBeLessThanOrEqual(150);
+    expect(copy.name).toMatch(/\(copia\)$/);
   });
 });

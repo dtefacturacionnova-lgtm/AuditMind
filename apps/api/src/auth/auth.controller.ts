@@ -1,4 +1,6 @@
-import { Controller, Post, Body, Get, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Get, HttpCode, HttpStatus, ServiceUnavailableException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { checkHealth } from './health.util';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { assertCanGrantRole } from '../common/utils/tenant.util';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -12,15 +14,18 @@ import { AuthUser } from './jwt.strategy';
 @ApiBearerAuth()
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService, private prisma: PrismaService) {}
 
   // ─── Health (público — Railway healthcheck) ───────────────────────────────
   @Get('health')
   @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Health check público (Railway/Vercel)' })
-  health() {
-    return { status: 'ok', version: '1.0.0', ts: new Date().toISOString() };
+  async health() {
+    const estado = await checkHealth(this.prisma, process.env.AI_SERVICE_URL);
+    const cuerpo = { status: estado.db ? 'ok' : 'error', ...estado, version: '1.0.0', ts: new Date().toISOString() };
+    if (!estado.db) throw new ServiceUnavailableException(cuerpo);
+    return cuerpo;
   }
 
   @Get('me')

@@ -1,10 +1,9 @@
 name: CI
 
 on:
+  # Solo al subir: un PR de una rama de este repositorio muestra el resultado de esa misma ejecución; con «pull_request» se corría dos veces.
   push:
     branches: ['**']
-  pull_request:
-    branches: [main]
 
 # Cancel in-progress runs on the same branch to save minutes
 concurrency:

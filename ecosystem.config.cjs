@@ -123,6 +123,11 @@ module.exports = {
         // Medición de descargas (pantalla Consumo): anota qué archivos recibieron enlace de descarga. Corre sola en producción;
         // EGRESS_METER_ENABLED=false la apaga (con =true corre también fuera de producción). Si la tabla storage_egress_daily no existe, no pasa nada: Consumo dice «No medido».
         EGRESS_METER_ENABLED: e.EGRESS_METER_ENABLED || '',
+        // Opcionales: solo si están en el .env (una cadena vacía contaría como valor definido y anularía el predeterminado).
+        ...Object.fromEntries(
+          ['AUDIT_BACKUP_SECRET', 'EXCEL_MANIFEST_SECRET', 'FINDINGS_OVERDUE_ENABLED', 'CLAMAV_TIMEOUT_MS', 'PUPPETEER_EXECUTABLE_PATH', 'WEB_URL']
+            .filter((k) => e[k]).map((k) => [k, e[k]]),
+        ),
         // ClamAV (antivirus de adjuntos de terceros) — contenedor Docker separado, solo 127.0.0.1
         CLAMAV_HOST: '127.0.0.1',
         CLAMAV_PORT: '3310',

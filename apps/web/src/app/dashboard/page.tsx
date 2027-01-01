@@ -315,8 +315,10 @@ export default function DashboardPage() {
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? 'Buenos días' : greetingHour < 18 ? 'Buenas tardes' : 'Buenas noches';
 
-  const isManager = user?.role === 'CAE' || user?.role === 'AUDIT_MANAGER';
-  const isAuditor = user?.role === 'AUDITOR' || user?.role === 'SENIOR_AUDITOR';
+  // El Administrador de un despacho pequeño revisa y además trabaja los encargos: ve los dos paneles.
+  const role = user?.role ?? '';
+  const isManager = ['AUDIT_MANAGER', 'CAE', 'ADMIN', 'SUPER_ADMIN'].includes(role);
+  const isAuditor = ['AUDITOR', 'SENIOR_AUDITOR', 'ADMIN'].includes(role);
 
   return (
     <div className="min-h-full">

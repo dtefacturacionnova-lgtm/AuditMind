@@ -71,7 +71,8 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   CANCELLED: [],
 };
 
-type Tab = 'overview' | 'expediente' | 'team' | 'findings' | 'pbc' | 'confirmations' | 'progress' | 'hours' | 'signoff' | 'trial-balance' | 'graph' | 'evidence-graph' | 'control-interno' | 'investigador';
+const TAB_KEYS = ['overview', 'expediente', 'team', 'findings', 'pbc', 'confirmations', 'progress', 'hours', 'signoff', 'trial-balance', 'graph', 'evidence-graph', 'control-interno', 'investigador'] as const;
+type Tab = (typeof TAB_KEYS)[number];
 
 function StatCard({ icon: Icon, label, value, color, sub }: {
   icon: React.ElementType;
@@ -102,7 +103,7 @@ export default function AuditDetailPage() {
   // Leer ?tab= de la URL al montar (ej. "Volver al Índice" → tab=expediente)
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
-    if (t) setActiveTab(t as Tab);
+    if (t && (TAB_KEYS as readonly string[]).includes(t)) setActiveTab(t as Tab);
   }, []);
   const [showStatusModal,    setShowStatusModal]    = useState(false);
   const [statusComment,      setStatusComment]      = useState('');
@@ -330,7 +331,11 @@ export default function AuditDetailPage() {
               {tabs.map((tab) => (
                 <button
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    // La pestaña queda en la dirección: al recargar o volver se abre la misma.
+                    window.history.replaceState(window.history.state, '', `?tab=${tab.key}`);
+                  }}
                   className={`px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                     activeTab === tab.key
                       ? 'text-nc-text border-b-2 border-nc-text bg-blue-50/30'

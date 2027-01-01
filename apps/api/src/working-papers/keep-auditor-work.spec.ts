@@ -42,3 +42,27 @@ describe('deficiencias de control en PT-NIA265', () => {
     ]);
   });
 });
+
+describe('deficiencias con referencia a su origen', () => {
+  const source = (description: string, severidad = 'DEFICIENCIA_MENOR') => ({
+    '#': '1', 'Descripción de la deficiencia': description, 'Proceso/Área afectada': 'C-01', 'Severidad': severidad,
+    'Ref. PT origen': 'PT-A3::S4', _origen: 'wp:S4:r1',
+  });
+
+  it('al mejorar la redacción no se duplica y lo corregido se conserva, aunque el origen cambie lo demás', () => {
+    const [imported] = mergeDeficiencies([], [source('pago sin firma')]);
+    const edited = { ...imported, 'Descripción de la deficiencia': 'Pagos emitidos sin firma autorizada', 'Recomendación': 'Doble firma' };
+    const merged = mergeDeficiencies([edited], [source('pago sin firma', 'DEFICIENCIA_MATERIAL')]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      'Descripción de la deficiencia': 'Pagos emitidos sin firma autorizada', 'Severidad': 'DEFICIENCIA_MATERIAL', 'Recomendación': 'Doble firma',
+    });
+  });
+
+  it('si el origen desaparece, la fila con nota o evidencia no se retira; la intacta sí', () => {
+    const [imported] = mergeDeficiencies([], [source('pago sin firma')]);
+    expect(mergeDeficiencies([imported], [])).toEqual([]);
+    expect(mergeDeficiencies([{ ...imported, _nota: 'conversado con gerencia' }], [])).toHaveLength(1);
+    expect(mergeDeficiencies([{ ...imported, _attachments: '[{"id":"a"}]' }], [])).toHaveLength(1);
+  });
+});

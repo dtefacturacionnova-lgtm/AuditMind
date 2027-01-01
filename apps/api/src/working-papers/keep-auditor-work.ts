@@ -28,33 +28,58 @@ export function balancesChanged(keys: string[], existing: Map<string, unknown>, 
 
 const DESCRIPTION = 'Descripción de la deficiencia';
 const AREA = 'Proceso/Área afectada';
-/** Estas columnas salen del papel de origen y se refrescan; las demás, si el auditor las llenó, mandan. */
+/** Estas columnas salen del papel de origen: se refrescan salvo que el auditor las haya corregido. */
 const FROM_SOURCE = new Set(['#', DESCRIPTION, AREA, 'Severidad']);
 
+type Source = Record<string, string>;
+const sourceOf = (r: Row): Source | null => (r._fuente && typeof r._fuente === 'object' ? (r._fuente as Source) : null);
+
+/** ¿El auditor cambió esta columna respecto de lo que trajo el origen? */
+const edited = (row: Row, column: string): boolean => {
+  const source = sourceOf(row);
+  return !!source && column !== '#' && text(row[column]) !== text(source[column]);
+};
+
+/** Trabajo que impide retirar una fila traída cuyo origen ya no está. */
+const hasWorkOn = (row: Row): boolean =>
+  !!text(row['Recomendación']) || !!text(row['Cuentas EEFF afectadas']) || !!text(row._nota)
+  || (!!text(row._attachments) && text(row._attachments) !== '[]')
+  || Object.keys(row).some((column) => !column.startsWith('_') && edited(row, column));
+
 /**
- * PT-NIA265: junta las deficiencias traídas de PT-A3 y PT-ITGC con las que ya estaban. Conserva lo llenado a mano y las filas
- * agregadas por el auditor; solo retira las que vinieron del origen, ya no están allí y nadie completó.
+ * PT-NIA265: junta las deficiencias traídas de PT-A3 y PT-ITGC con las que ya estaban. Cada fila traída recuerda su origen
+ * (`_origen`) y lo que decía (`_fuente`): así se reconoce aunque el auditor mejore la redacción, y lo corregido se conserva.
+ * Conserva las filas agregadas por el auditor; solo retira las que vinieron del origen, ya no están allí y nadie trabajó.
  */
-export function mergeDeficiencies(existing: Row[], fresh: Record<string, string>[]): Record<string, string>[] {
+export function mergeDeficiencies(existing: Row[], fresh: Record<string, string>[]): Row[] {
   const keyOf = (r: Row) => `${text(r[DESCRIPTION]).toLowerCase()}|${text(r[AREA]).toLowerCase()}`;
   const pending = [...existing];
+  const take = (match: (p: Row) => boolean) => {
+    const i = pending.findIndex(match);
+    return i === -1 ? undefined : pending.splice(i, 1)[0];
+  };
+  // Primero por origen; las filas traídas antes de guardar el origen, por descripción y área.
+  const priors = fresh.map((row) => (row._origen ? take((p) => p._origen === row._origen) : undefined));
+  fresh.forEach((row, i) => { priors[i] ??= take((p) => !p._origen && keyOf(p) === keyOf(row)); });
 
-  const merged = fresh.map((row) => {
-    const i = pending.findIndex((p) => keyOf(p) === keyOf(row));
-    if (i === -1) return row;
-    const [prior] = pending.splice(i, 1);
-    const out: Row = { ...row };
+  const merged: Row[] = fresh.map((row, i) => {
+    const source = Object.fromEntries(Object.entries(row).filter(([column]) => !column.startsWith('_')));
+    const prior = priors[i];
+    if (!prior) return { ...row, _fuente: source };
+    const out: Row = { ...row, _fuente: source };
     for (const [column, value] of Object.entries(prior)) {
-      if (!FROM_SOURCE.has(column) && text(value)) out[column] = value;
+      if (column === '_origen' || column === '_fuente') continue;
+      if (column.startsWith('_') || edited(prior, column) || (!FROM_SOURCE.has(column) && text(value) && !sourceOf(prior))) {
+        out[column] = value;
+      }
     }
-    return out as Record<string, string>;
+    return out;
   });
 
   for (const row of pending) {
-    const written = Object.entries(row).some(([column, value]) => column !== '#' && text(value));
+    const written = Object.entries(row).some(([column, value]) => column !== '#' && !column.startsWith('_') && text(value));
     const fromSource = /^PT-(A3|ITGC)::/.test(text(row['Ref. PT origen']));
-    const completed = text(row['Recomendación']) || text(row['Cuentas EEFF afectadas']);
-    if (written && (!fromSource || completed)) merged.push(row as Record<string, string>);
+    if (written && (!fromSource || hasWorkOn(row))) merged.push(row);
   }
 
   return merged.map((row, i) => ({ ...row, '#': String(i + 1) }));

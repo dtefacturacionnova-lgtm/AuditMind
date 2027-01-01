@@ -1644,6 +1644,10 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     const consolidated: ConsolidatedRow[] = [];
     let seq = 0;
 
+    // Referencia estable a la fila de origen: su identificador o, si no tiene, lo que dice allí.
+    const originOf = (paperId_: string, section: string, r: Record<string, unknown>, ...parts: string[]): string =>
+      `${paperId_}:${section}:${norm(r['_id'] ?? r['id']) || parts.join('|').toLowerCase()}`;
+
     // ── Fuente 1: PT-A3 S4 — Excepciones y Desvíos de Control ────────────────
     const a3Papers = await this.prisma.workingPaper.findMany({
       where:   { auditId: wp.auditId, paperCode: 'PT-A3' },
@@ -1668,6 +1672,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
           'Riesgo potencial':              norm(r['Causa raíz']),
           'Cuentas EEFF afectadas':        '',
           'Ref. PT origen':                `PT-A3::S4${p.code ? ` (${norm(p.code)})` : ''}`,
+          _origen:                         originOf(p.id, 'S4', r, desc, norm(firstOf(r, ['Control afectado (código de S2)', 'Control afectado']))),
         });
       }
     }
@@ -1703,6 +1708,7 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
             'Riesgo potencial':              norm(r['Impacto en auditoría']),
             'Cuentas EEFF afectadas':        '',
             'Ref. PT origen':                `PT-ITGC::${sk}${p.code ? ` (${norm(p.code)})` : ''}`,
+            _origen:                         originOf(p.id, sk, r, desc),
           });
         }
       }

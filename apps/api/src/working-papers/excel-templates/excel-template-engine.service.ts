@@ -22,6 +22,7 @@ import {
   construirDefGenerica, construirDefDesdeLayout, GenericLayoutDescriptor,
 } from './excel-generic-template.service';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT, INVESTIGATION_SELECT } from '../../common/utils/investigation-scope.util';
+import { conservarExtrasDeFila } from './excel-row-extras';
 
 /**
  * Motor genérico de plantillas Excel (EXC-02 — implementación de EXC-01).
@@ -315,6 +316,19 @@ export class ExcelTemplateEngineService {
           });
         }
         valorAEscribir = fusion.filas as unknown as Prisma.InputJsonValue;
+      } else if (def.key === 'GENERICA' && Array.isArray(valorAEscribir)) {
+        const actual = await this.prisma.paperSection.findUnique({
+          where: { paperId_sectionKey: { paperId: destPaper.id, sectionKey: destino.escribeEn.sectionKey } },
+        });
+        const existentes = Array.isArray(actual?.value) ? actual!.value as Record<string, unknown>[] : [];
+        const { filas, perdidas } = conservarExtrasDeFila(existentes, valorAEscribir as Record<string, unknown>[]);
+        if (perdidas > 0) {
+          advertencias.push({
+            rangoNombre: destino.rangoNombre,
+            mensaje: `${perdidas} fila(s) que tenían notas o evidencia no venían en el archivo: se quitaron junto con ellas`,
+          });
+        }
+        valorAEscribir = filas as unknown as Prisma.InputJsonValue;
       }
 
       await this.paperSections.updateSection(destPaper.id, destino.escribeEn.sectionKey, valorAEscribir, user);

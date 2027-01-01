@@ -38,7 +38,7 @@ const FORMATO_POR_FIELD_TYPE: Partial<Record<FieldType, ExcelFormatoCelda>> = {
   [FieldType.TEXTAREA]:    'TEXTO',
   [FieldType.TEXT]:        'TEXTO',
   [FieldType.CURRENCY]:    'MONEDA',
-  [FieldType.PERCENTAGE]:  'PORCENTAJE',
+  [FieldType.PERCENTAGE]:  'NUMERO', // se guarda como 5 (no 0.05): con formato % salía 500 % y volvía como fracción
   [FieldType.BOOLEAN]:     'BOOLEANO',
   [FieldType.DATE]:        'FECHA',
   [FieldType.ENUM_SELECT]: 'TEXTO',
@@ -190,7 +190,7 @@ export function construirDefGenerica(paperCode: string, entradas: SeccionEntrada
       const valorActual = rows[0]?.['__valor'];
       hojas.push({ nombre: hoja, congelarEn: `A${anclaFila}`, anchoColumnas: [60] });
       origen.push({
-        rango: { rangoNombre, hoja, ancla: `A${anclaFila}`, zona: 'LIBRE', forma: { tipo: 'ESCALAR', formato }, etiqueta: tpl.label },
+        rango: { rangoNombre, hoja, ancla: `A${anclaFila}`, zona: 'LIBRE', forma: { tipo: 'ESCALAR', formato }, etiqueta: tpl.fieldType === FieldType.PERCENTAGE ? `${tpl.label} (%)` : tpl.label },
         fuente: () => (valorActual ?? null) as string | number | boolean | Date | null,
       });
       destino.push({ rangoNombre, escribeEn: { paperCode: EXCEL_MISMO_PAPEL, sectionKey: tpl.sectionKey } });

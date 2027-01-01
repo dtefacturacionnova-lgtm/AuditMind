@@ -93,12 +93,13 @@ const ASSIGNABLE_ROLES = [
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
-function useUsers(search?: string, page = 1) {
+function useUsers(search?: string, page = 1, inactive = false) {
   const params = new URLSearchParams({ page: String(page), limit: '20' });
   if (search) params.set('search', search);
+  if (inactive) params.set('inactive', 'true');
 
   return useQuery<UsersResponse>({
-    queryKey: ['users', search, page],
+    queryKey: ['users', search, page, inactive],
     queryFn: () => apiClient.get<UsersResponse>(`/users?${params.toString()}`),
     staleTime: 30_000,
   });
@@ -117,6 +118,14 @@ function useDeactivateUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiClient.delete(`/users/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+function useReactivateUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiClient.post(`/users/${id}/reactivate`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
   });
 }
@@ -341,7 +350,9 @@ function UsersPageInner() {
     }, 350);
   }
 
-  const { data, isLoading, isError } = useUsers(debouncedSearch || undefined, page);
+  const [showInactive, setShowInactive] = useState(false);
+  const { data, isLoading, isError } = useUsers(debouncedSearch || undefined, page, showInactive);
+  const reactivate = useReactivateUser();
   const updateRole   = useUpdateUserRole();
   const deactivate   = useDeactivateUser();
   const resend       = useResendInvite();
@@ -412,12 +423,30 @@ function UsersPageInner() {
   }
 
   async function handleDeactivate(userId: string, userName: string) {
-    if (!window.confirm(`¿Desactivar a "${userName}"? El usuario perderá acceso al sistema.`)) return;
+    // Lo que queda sin responsable se muestra antes de confirmar; si no se puede consultar, se confirma igual.
+    const work = await apiClient
+      .get<{ audits: number; findings: number; actions: number; tasks: number }>(`/users/${userId}/assigned-work`)
+      .catch(() => null);
+    const pending = work
+      ? ([[work.audits, 'auditorías que lidera'], [work.findings, 'hallazgos a su cargo'], [work.actions, 'acciones de hallazgos'], [work.tasks, 'tareas']] as const)
+        .filter(([n]) => n > 0).map(([n, label]) => `• ${n} ${label}`).join('\n')
+      : '';
+    const warning = pending ? `\n\nTiene trabajo abierto que conviene reasignar primero:\n${pending}` : '';
+    if (!window.confirm(`¿Desactivar a "${userName}"? El usuario perderá acceso al sistema. Podrá reactivarlo desde «Ver desactivados».${warning}`)) return;
     try {
       await deactivate.mutateAsync(userId);
       showToast('Usuario desactivado correctamente');
     } catch {
       showToast('Error al desactivar el usuario');
+    }
+  }
+
+  async function handleReactivate(userId: string, userName: string) {
+    try {
+      await reactivate.mutateAsync(userId);
+      showToast(`${userName} vuelve a tener acceso`);
+    } catch (e) {
+      showToast((e as Error).message || 'No se pudo reactivar el usuario');
     }
   }
 
@@ -447,6 +476,10 @@ function UsersPageInner() {
                 className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text w-64 bg-white"
               />
             </div>
+            <label className="flex items-center gap-1.5 text-xs text-gray-600 whitespace-nowrap">
+              <input type="checkbox" checked={showInactive} onChange={e => { setShowInactive(e.target.checked); setPage(1); }} />
+              Ver desactivados
+            </label>
             {/* Invite button */}
             <button
               onClick={() => setShowInvite(true)}
@@ -689,7 +722,15 @@ function UsersPageInner() {
                                   Reenviar invitación
                                 </button>
                               )}
-                              {canManage && u.active ? (
+                              {canManage && !u.active ? (
+                                <button
+                                  onClick={() => handleReactivate(u.id, u.name)}
+                                  disabled={reactivate.isPending}
+                                  className="whitespace-nowrap rounded-lg border border-gray-200 px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                  Reactivar
+                                </button>
+                              ) : canManage && u.active ? (
                                 <button
                                   onClick={() => handleDeactivate(u.id, u.name)}
                                   disabled={isPending}

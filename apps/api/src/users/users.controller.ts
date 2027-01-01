@@ -28,8 +28,9 @@ export class UsersController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
+    @Query('inactive') inactive?: string,
   ) {
-    return this.service.findAll(user, page, limit, search);
+    return this.service.findAll(user, page, limit, search, inactive === 'true');
   }
 
   @Get('me')
@@ -74,6 +75,20 @@ export class UsersController {
   @ApiOperation({ summary: 'Asignar cargo y centro de costo vigentes de una persona (catálogos de la organización)' })
   updateAssignment(@Param('id') id: string, @Body() dto: UpdateUserAssignmentDto, @CurrentUser() user: AuthUser) {
     return this.service.updateAssignment(id, dto, user);
+  }
+
+  @Get(':id/assigned-work')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Trabajo abierto a cargo de una persona (antes de desactivarla)' })
+  assignedWork(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.service.assignedWork(id, user);
+  }
+
+  @Post(':id/reactivate')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Reactivar un usuario desactivado' })
+  reactivate(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.service.reactivate(id, user);
   }
 
   @Delete(':id')

@@ -17,11 +17,11 @@ export class UsersService {
     @Optional() private entitlements?: EntitlementsService,
   ) {}
 
-  async findAll(user: AuthUser, page = 1, limit = 20, search?: string) {
+  async findAll(user: AuthUser, page = 1, limit = 20, search?: string, inactive = false) {
     const skip = (page - 1) * limit;
     const where = {
       ...(user.role !== UserRole.SUPER_ADMIN && { organizationId: user.organizationId }),
-      active: true,
+      active: !inactive,
       ...(search && {
         OR: [
           { name: { contains: search, mode: 'insensitive' as const } },
@@ -156,6 +156,34 @@ export class UsersService {
         id: true, name: true, jobPositionId: true, costCenterId: true,
         jobPosition: { select: { id: true, name: true } }, costCenter: { select: { id: true, code: true, name: true } },
       },
+    });
+  }
+
+  /** Lo que queda sin responsable si se da de baja a la persona: se muestra antes de confirmar. */
+  async assignedWork(id: string, requester: AuthUser) {
+    const target = await this.findOne(id, requester);
+    const org = target.organizationId;
+    const [audits, findings, actions, tasks] = await Promise.all([
+      this.prisma.audit.count({ where: { organizationId: org, leadAuditorId: id, status: { notIn: ['CLOSED', 'CANCELLED'] } } }),
+      this.prisma.finding.count({ where: { organizationId: org, responsibleId: id, status: { not: 'CLOSED' } } }),
+      this.prisma.findingAction.count({ where: { organizationId: org, responsibleId: id, status: { not: 'COMPLETED' } } }),
+      this.prisma.adminTask.count({ where: { organizationId: org, assignedToId: id, status: { in: ['TODO', 'IN_PROGRESS'] } } }),
+    ]);
+    return { audits, findings, actions, tasks };
+  }
+
+  /** Devuelve el acceso a una persona dada de baja. Un rol de pago vuelve a ocupar una plaza del plan. */
+  async reactivate(id: string, requester: AuthUser) {
+    const target = await this.findOne(id, requester);
+    assertCanManageUser(requester, target);
+    if (target.active) return { id: target.id, active: true };
+    if (isBillableRole(target.role)) {
+      await this.entitlements?.assertCanAddBillableUser(target.organizationId, target.role, target.id);
+    }
+    return this.prisma.user.update({
+      where: { id },
+      data: { active: true },
+      select: { id: true, active: true },
     });
   }
 

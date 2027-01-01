@@ -229,6 +229,19 @@ describe('Ingreso por tarifa pactada', () => {
   });
 });
 
+describe('Margen por tarifa con horas no facturables', () => {
+  it('sin tarifas asignadas sigue diciendo «sin tarifas», no una pérdida por el total del costo', async () => {
+    const data = mezclado();
+    data.team = [];
+    data.entries = [
+      ...data.entries!.filter((e) => !e.closedAt),
+      entry({ auditId: 'a1', userId: 'ana', workDate: d('2026-01-13'), hours: 3, category: 'CLIENT_NON_BILLABLE' }),
+    ];
+    const r: any = await new ProfitabilityService(makeDb(data).prisma).getEngagementProfitability('e1', user());
+    expect(r.totales).toMatchObject({ margenPorTarifaAbsoluto: null, margenPorTarifaPct: null });
+  });
+});
+
 describe('Margen contra el honorario', () => {
   const con = (fee: number | null) => {
     const data = mezclado();

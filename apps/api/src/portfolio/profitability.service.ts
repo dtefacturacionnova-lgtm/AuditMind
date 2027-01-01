@@ -449,8 +449,12 @@ export class ProfitabilityService {
    * asignada todavía — no se asume ingreso $0 solo porque nadie la configuró.
    */
   private computeMarginByRate(summary: AuditCostSummary): Margin {
-    const everyoneUnrated = summary.totalHours > 0 && summary.unratedHours === summary.totalHours;
-    if (everyoneUnrated) return { marginAmount: null, marginPercent: null };
+    // Sin ingreso por tarifa: es «sin tarifas» (y no una pérdida) si hay horas facturables sin tarifa o nadie tiene una.
+    // Las horas no facturables no cuentan en `unratedHours`, así que no se compara contra el total.
+    const sinIngreso = summary.totalHours > 0 && summary.byPerson.every((p) => p.revenueByRate === null);
+    if (sinIngreso && (summary.unratedHours > 0 || summary.byPerson.every((p) => p.agreedRatePerHour === null))) {
+      return { marginAmount: null, marginPercent: null };
+    }
     return this.computeMargin(summary.totalRevenueByRate, summary.totalCost);
   }
 

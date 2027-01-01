@@ -30,6 +30,12 @@ function maskSource<T extends { config?: unknown }>(ds: T): T {
   return { ...ds, config: maskConfig(ds.config) };
 }
 
+/** Esquema, servidor y puerto de una URL; cadena vacía si no es una URL. */
+function originOf(url: unknown): string {
+  if (typeof url !== 'string') return '';
+  try { return new URL(url).origin; } catch { return ''; }
+}
+
 // ─── DTOs ─────────────────────────────────────────────────────────────────────
 
 export interface CreateDataSourceDto {
@@ -120,6 +126,11 @@ export class DataSourcesService {
       // máscara (o no manda el campo), se conserva la credencial guardada.
       const stored = (current.config ?? {}) as Record<string, unknown>;
       config = { ...dto.config };
+      // Cambiar de servidor conservando la credencial guardada la enviaría al servidor nuevo a quien solo la ve enmascarada.
+      const keepsSecret = SECRET_KEYS.some((k) => stored[k] && (config![k] === MASK || config![k] === undefined));
+      if (keepsSecret && stored.base_url && originOf(config.base_url) !== originOf(stored.base_url)) {
+        throw new BadRequestException('Al cambiar de servidor hay que volver a escribir la credencial.');
+      }
       for (const k of SECRET_KEYS) {
         if (config[k] === MASK || (config[k] === undefined && stored[k] !== undefined)) config[k] = stored[k];
       }
@@ -240,7 +251,13 @@ export class DataSourcesService {
     const baseUrl = typeof config.base_url === 'string' ? config.base_url : '';
     if (baseUrl) await assertPublicHttpUrl(baseUrl, 'La URL base');
     const health = typeof config.health_endpoint === 'string' ? config.health_endpoint : '';
-    if (/^[a-z][a-z0-9+.-]*:/i.test(health)) await assertPublicHttpUrl(health, 'El endpoint de prueba');
+    if (/^[a-z][a-z0-9+.-]*:/i.test(health)) {
+      await assertPublicHttpUrl(health, 'El endpoint de prueba');
+      // La prueba envía la credencial: no puede ir a un servidor distinto de la URL base.
+      if (originOf(health) !== originOf(baseUrl)) {
+        throw new BadRequestException('El endpoint de prueba debe estar en el mismo servidor que la URL base.');
+      }
+    }
   }
 
   private async assertOwner(id: string, user: AuthUser) {

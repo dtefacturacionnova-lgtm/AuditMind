@@ -52,6 +52,33 @@ async def assert_public_url(url: str) -> None:
             raise UnsafeUrlError("La URL apunta a una dirección interna o privada — no está permitido")
 
 
+def same_origin(a: str, b: str) -> bool:
+    """Mismo esquema, servidor y puerto."""
+    def _o(url: str):
+        p = urlparse(url)
+        return (p.scheme.lower(), (p.hostname or "").lower(), p.port or (443 if p.scheme.lower() == "https" else 80))
+    return _o(a) == _o(b)
+
+
+def _may_keep_credentials(origin: str, target: str) -> bool:
+    """Las cabeceras viajan al mismo origen, y en el paso de http a https del mismo servidor."""
+    if same_origin(origin, target):
+        return True
+    o, t = urlparse(origin), urlparse(target)
+    return (o.scheme, t.scheme) == ("http", "https") and o.hostname == t.hostname and o.port in (None, 80) and t.port in (None, 443)
+
+
+def join_endpoint(base_url: str, endpoint: str) -> str:
+    """Une la URL base con una ruta del usuario sin permitir que cambie de servidor (la petición lleva la credencial de la fuente)."""
+    base = base_url.rstrip("/")
+    if not endpoint:
+        return base
+    full = f"{base}{endpoint}"
+    if not endpoint.startswith("/") or endpoint.startswith("//") or not same_origin(full, base):
+        raise UnsafeUrlError("El endpoint debe ser una ruta del mismo servidor y comenzar con «/»")
+    return full
+
+
 async def safe_get(
     url: str,
     *,
@@ -64,7 +91,9 @@ async def safe_get(
     async with httpx.AsyncClient(follow_redirects=False, timeout=timeout) as client:
         for _ in range(max_redirects + 1):
             await assert_public_url(current)
-            resp = await client.get(current, headers=headers)
+            # Una redirección a otro servidor no recibe la clave ni el token.
+            sent = headers if _may_keep_credentials(url, current) else None
+            resp = await client.get(current, headers=sent)
             location = resp.headers.get("location")
             if resp.is_redirect and location:
                 current = urljoin(current, location)

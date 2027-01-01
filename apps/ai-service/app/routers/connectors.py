@@ -9,7 +9,7 @@ Endpoints:
 import httpx
 
 from app.services.caats.parsing import has_three_decimals
-from app.services.url_guard import UnsafeUrlError, safe_get
+from app.services.url_guard import UnsafeUrlError, join_endpoint, safe_get, same_origin
 import io
 import csv
 import json
@@ -123,6 +123,8 @@ async def _test_rest_api(config: dict) -> dict:
         test_endpoint = url.rstrip("/") + "/" + health.lstrip("/")
     else:
         test_endpoint = health or url.rstrip("/")
+    if not same_origin(test_endpoint, url):
+        return {"ok": False, "message": "El endpoint de prueba debe estar en el mismo servidor que la URL base"}
 
     try:
         resp = await safe_get(test_endpoint, headers=headers, timeout=10)
@@ -161,9 +163,8 @@ async def _import_rest_api(config: dict, options: dict) -> dict:
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    full_url = f"{url}{endpoint}" if endpoint else url
-
     try:
+        full_url = join_endpoint(url, str(endpoint or ""))
         resp = await safe_get(full_url, headers=headers, timeout=30)
         resp.raise_for_status()
         raw_data = resp.json()

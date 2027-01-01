@@ -16,6 +16,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { assertInvestigationAccess } from '../common/utils/investigation-scope.util';
+import { safeCellText } from '../pbc/pbc-items.util';
 
 export interface Anexo12Row {
   numero:      number;
@@ -134,7 +135,8 @@ export class Anexo12Service {
 
   /** Generates CSV in the format expected by SDF DGII. */
   generateCsv(data: Anexo12Result): string {
-    const escape = (s: string) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+    // safeCellText: un texto que empieza con =, +, - o @ no debe ejecutarse como fórmula al abrir el archivo en Excel.
+    const escape = (s: string) => `"${safeCellText(String(s ?? '')).replace(/"/g, '""')}"`;
     const header = ['Nº', 'Tipo', 'Concepto', 'Norma', 'Artículo', 'Descripción', 'Monto', 'Impacto Fiscal', 'Severidad'];
 
     const lines: string[] = [];

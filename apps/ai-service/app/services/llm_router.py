@@ -94,8 +94,9 @@ DEFAULT_PROVIDER = LLMProvider.OPENROUTER
 _FALLBACK_ORDER = [LLMProvider.OPENROUTER, LLMProvider.GEMINI, LLMProvider.CLAUDE]
 
 # ─── Clients ──────────────────────────────────────────────────────────────────
-_anthropic = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
-_gemini    = genai.Client(api_key=settings.GEMINI_API_KEY)
+# Sin tope propio, una llamada colgada dejaba al asistente esperando; OpenRouter ya usaba 120 s.
+_anthropic = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=120.0, max_retries=1)
+_gemini    = genai.Client(api_key=settings.GEMINI_API_KEY, http_options=genai.types.HttpOptions(timeout=120_000))
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────

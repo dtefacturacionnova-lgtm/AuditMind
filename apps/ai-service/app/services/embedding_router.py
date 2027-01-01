@@ -87,7 +87,7 @@ def _embed_gemini(texts: list[str]) -> list[list[float]]:
     de por-minuto y fallo inmediato en cuota diaria — logica ya validada hoy."""
     from google import genai as google_genai
 
-    client = google_genai.Client(api_key=settings.GEMINI_API_KEY)
+    client = google_genai.Client(api_key=settings.GEMINI_API_KEY, http_options=google_genai.types.HttpOptions(timeout=60_000))
     embeddings: list[list[float]] = []
     for i, text in enumerate(texts):
         attempt = 0

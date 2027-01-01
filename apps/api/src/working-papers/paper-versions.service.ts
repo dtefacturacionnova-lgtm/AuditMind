@@ -294,6 +294,16 @@ export class PaperVersionsService {
       throw new NotFoundException('Versión no encontrada');
     }
 
+    // Una versión de guardado trae solo el contenido; una de consolidación, también secciones y narrativa. Se restaura lo que
+    // trae y no se borra lo que no trae.
+    const targetSections = (target.sectionsSnapshot as SectionSnapshot[] | null) ?? [];
+    const targetContent = (target.content ?? {}) as Record<string, unknown>;
+    const hasContent = Object.keys(targetContent).length > 0;
+    const hasNarrative = targetSections.length > 0 || target.narrative != null;
+    if (!targetSections.length && !hasContent && target.narrative == null) {
+      throw new BadRequestException('Esta versión no guardó contenido que se pueda restaurar.');
+    }
+
     // 1. Snapshot the CURRENT state as a new historical version (so it isn't lost)
     const currentSections = await this.prisma.paperSection.findMany({
       where:   { paperId }, orderBy: { sortOrder: 'asc' },
@@ -316,8 +326,6 @@ export class PaperVersionsService {
     });
 
     // 2. Apply the target version's snapshot back into the live paper
-    const targetSections = (target.sectionsSnapshot as SectionSnapshot[] | null) ?? [];
-
     for (const s of targetSections) {
       await this.prisma.paperSection.updateMany({
         where: { paperId, sectionKey: s.sectionKey },
@@ -329,7 +337,8 @@ export class PaperVersionsService {
     await this.prisma.workingPaper.update({
       where: { id: paperId },
       data: {
-        narrative:    target.narrative,
+        ...(hasNarrative && { narrative: target.narrative }),
+        ...(hasContent && { content: targetContent as object }),
         syncStatus:   SyncStatus.SYNCED,
         lastSyncedAt: new Date(),
         version:      { increment: 1 },
@@ -345,8 +354,8 @@ export class PaperVersionsService {
       data: {
         paperId,
         version:          updatedPaper!.version,
-        content:          (paper.content ?? {}) as object,
-        narrative:        target.narrative,
+        content:          (hasContent ? targetContent : (paper.content ?? {})) as object,
+        narrative:        hasNarrative ? target.narrative : paper.narrative,
         sectionsSnapshot: targetSections as unknown as object,
         reason:           `Restaurada de v${target.version}${reason ? ` — ${reason}` : ''}`,
         consolidatedById: user.id,

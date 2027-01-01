@@ -19,7 +19,8 @@
 
 services:
   stirling-pdf:
-    image: ghcr.io/stirling-tools/stirling-pdf:latest
+    # Versión 2.14.3, la que corre en el servidor. Para actualizar: cambiar la huella y probar.
+    image: ghcr.io/stirling-tools/stirling-pdf@sha256:3b3670fce70b396ec56ba380a3cc7858e0abf83fe13f31c88f7737847763a396
     container_name: auditmind-stirling-pdf
     ports:
       - '127.0.0.1:8090:8080'

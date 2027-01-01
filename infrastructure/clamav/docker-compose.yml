@@ -22,7 +22,8 @@
 
 services:
   clamav:
-    image: clamav/clamav:stable
+    # La que corre en el servidor (las firmas de virus se siguen actualizando dentro del contenedor).
+    image: clamav/clamav@sha256:638d90201ee7ee6a82d249a2fc23b132e578673b5f1f2766852b127676ca1ef6
     container_name: auditmind-clamav
     ports:
       - '127.0.0.1:3310:3310'

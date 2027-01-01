@@ -44,7 +44,17 @@ const nextConfig = {
     // La firma incrusta SOLO el PDF ya verificado (blob:, bytes servidos por la API); ningún origen externo, ni Storage
     // (revisión F5b, 2026-10-19). El portal PBC no incrusta nada.
     const signFrames = "'self' blob:";
+    // Toda la aplicación: nadie de otro sitio la incrusta, el navegador no adivina tipos y solo se entra por HTTPS.
+    // Las páginas públicas añaden abajo reglas más estrictas, que pisan a estas.
+    const baseHeaders = [
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'" },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+    ];
     return [
+      { source: '/:path*', headers: baseHeaders },
       // `:path*` también coincide con la ruta sin subruta (/firmar, /verificar, /portal).
       { source: '/firmar/:path*', headers: publicPageHeaders(signFrames) },
       { source: '/verificar/:path*', headers: publicPageHeaders(signFrames) },

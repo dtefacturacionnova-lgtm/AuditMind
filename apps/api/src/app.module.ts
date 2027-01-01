@@ -64,7 +64,9 @@ import { ClosedAuditGuard } from './common/guards/closed-audit.guard';
     // Primer uso real de @nestjs/schedule en este código — ver
     // watchlists.scheduler.ts. Sin este forRoot(), cualquier @Cron() no
     // hace nada silenciosamente.
-    ScheduleModule.forRoot(),
+    // Un API levantado en un equipo local suele apuntar a la base de producción: sin esto purgaba archivos y enviaba avisos por duplicado.
+    // En el servidor NODE_ENV es «production» (ecosystem.config.cjs). Para probar las tareas en local: SCHEDULED_TASKS_ENABLED=true.
+    ScheduleModule.forRoot({ cronJobs: process.env.NODE_ENV === 'production' || process.env.SCHEDULED_TASKS_ENABLED === 'true' }),
     PrismaModule,
     AuthModule,
     OrganizationsModule,

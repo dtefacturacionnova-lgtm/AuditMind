@@ -121,3 +121,10 @@ describe('limpieza de Storage al borrar un papel, un procedimiento o un paso', (
     expect(removedBatches).toHaveLength(0);
   });
 });
+
+describe('copias previas a una restauración', () => {
+  it('pertenecen al encargo: dejan de ser «desconocidas» en el barrido', () => {
+    expect(ownerOfStoredPath('restore-snapshots/cmyd4vxcu00oyxbs0c4n1szcp/2027-01-01.zip')).toEqual({ kind: 'audit', id: 'cmyd4vxcu00oyxbs0c4n1szcp' });
+    expect(ownerOfStoredPath('restore-snapshots/suelto.zip')).toBeNull();
+  });
+});

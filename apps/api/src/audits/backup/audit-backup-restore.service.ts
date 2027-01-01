@@ -450,6 +450,12 @@ export class AuditBackupRestoreService {
     } catch (e) {
       throw new BadRequestException(`No se pudo guardar la copia previa del encargo, así que no se tocó nada: ${(e as Error).message}`);
     }
+    // Se guardan las 3 últimas copias por encargo. Podar nunca impide restaurar.
+    try {
+      await this.filesSvc.podarCarpeta(`restore-snapshots/${auditId}`, 3);
+    } catch (e) {
+      this.logger.warn(`No se pudieron podar las copias previas de '${auditId}': ${(e as Error).message}`);
+    }
     return ruta;
   }
 

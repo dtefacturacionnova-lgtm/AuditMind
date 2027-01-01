@@ -18,6 +18,9 @@ import { readInternalServiceKey } from '../common/utils/internal-service-key.uti
  *  navegador (auditoría de seguridad 2026-10-18). */
 const SECRET_KEYS = ['password', 'api_key', 'bearer_token', 'secret', 'client_secret', 'token'];
 const MASK = '••••••••';
+const IMPORT_TIMEOUT_MS = 5 * 60 * 1000;
+/** Una importación que sigue «en proceso» pasado este plazo se cortó (reinicio del API, servicio caído). */
+const IMPORT_STALE_MS = 15 * 60 * 1000;
 
 function maskConfig(config: unknown): unknown {
   if (!config || typeof config !== 'object' || Array.isArray(config)) return config;
@@ -89,6 +92,7 @@ export class DataSourcesService {
   async findOne(id: string, user: AuthUser) {
     // Modo investigación (2026-10-25): las importaciones hechas para una investigación ajena (su resumen y errores) no se listan.
     const hidden = await hiddenInvestigationIds(this.prisma, user);
+    await this.expireStaleImports(id, user.organizationId);
     const ds = await this.prisma.dataSource.findFirst({
       where: { id, organizationId: user.organizationId },
       include: {
@@ -234,6 +238,7 @@ export class DataSourcesService {
 
   async getImportStatus(sourceId: string, importId: string, user: AuthUser) {
     await this.assertOwner(sourceId, user);
+    await this.expireStaleImports(sourceId, user.organizationId);
     const imp = await this.prisma.connectorImport.findFirst({
       where: { id: importId, sourceId },
     });
@@ -258,6 +263,18 @@ export class DataSourcesService {
         throw new BadRequestException('El endpoint de prueba debe estar en el mismo servidor que la URL base.');
       }
     }
+  }
+
+  private async expireStaleImports(sourceId: string, organizationId: string) {
+    await this.prisma.connectorImport.updateMany({
+      where: {
+        sourceId,
+        source: { organizationId },
+        status: ImportStatus.RUNNING,
+        startedAt: { lt: new Date(Date.now() - IMPORT_STALE_MS) },
+      },
+      data: { status: ImportStatus.FAILED, errorMsg: 'La importación se interrumpió. Vuelva a ejecutarla.', completedAt: new Date() },
+    });
   }
 
   private async assertOwner(id: string, user: AuthUser) {
@@ -285,6 +302,7 @@ export class DataSourcesService {
           config: ds.config,
           options: dto.options ?? {},
         }),
+        signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
       });
 
       if (!res.ok) {

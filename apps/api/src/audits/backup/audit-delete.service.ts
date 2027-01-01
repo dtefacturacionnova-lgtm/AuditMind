@@ -114,6 +114,10 @@ export class AuditDeleteService {
     const archivosPbc = await this.filesSvc.borrarPrefijo(`pbc-requests/${auditId}`);
     resultadoArchivos.ok += archivosPbc.ok;
     resultadoArchivos.error += archivosPbc.error;
+    // Copias previas a restauraciones: son el encargo completo en un ZIP.
+    const copias = await this.filesSvc.borrarPrefijo(`restore-snapshots/${auditId}`);
+    resultadoArchivos.ok += copias.ok;
+    resultadoArchivos.error += copias.error;
 
     this.logger.log(
       `Encargo '${auditId}' ("${audit.title}") borrado COMPLETO por ${user.id}: ` +

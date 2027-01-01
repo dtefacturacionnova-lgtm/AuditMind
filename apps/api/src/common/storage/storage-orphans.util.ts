@@ -30,6 +30,7 @@ const ID_SEGMENT = /^[A-Za-z0-9_-]{8,64}$/;
 /** Dueño de una ruta. Añade a `ownerOfPath` las familias de la firma por enlace (`signature-requests/<encargo>/<solicitud>/…`) y del portal PBC (`pbc-requests/<encargo>/<solicitud>/…`). */
 export function ownerOfStoredPath(path: string): { kind: OwnerKind; id: string } | null {
   const seg = path.split('/');
+  if (seg[0] === 'restore-snapshots') return seg.length >= 3 && ID_SEGMENT.test(seg[1]) ? { kind: 'audit', id: seg[1] } : null;
   if (seg[0] === 'signature-requests' || seg[0] === 'pbc-requests') return seg.length >= 4 && ID_SEGMENT.test(seg[1]) ? { kind: 'audit', id: seg[1] } : null;
   return ownerOfPath(path);
 }

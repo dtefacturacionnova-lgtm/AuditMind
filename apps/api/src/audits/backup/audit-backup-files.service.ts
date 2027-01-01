@@ -195,6 +195,14 @@ export class AuditBackupFilesService {
     return this.borrarArchivos(rutas);
   }
 
+  /** Deja solo los `conservar` archivos de nombre más reciente de una carpeta (los nombres empiezan con la fecha). */
+  async podarCarpeta(carpeta: string, conservar: number): Promise<void> {
+    const { data, error } = await this.supabaseAdmin.storage.from(BUCKET).list(carpeta, { limit: 1000 });
+    if (error || !data) { if (error) this.logger.warn(`No se pudo listar '${carpeta}': ${error.message}`); return; }
+    const sobran = data.filter((i) => i.id).map((i) => i.name).sort().reverse().slice(conservar);
+    await this.borrarArchivos(sobran.map((nombre) => `${carpeta}/${nombre}`));
+  }
+
   async borrarArchivos(rutas: string[]): Promise<{ ok: number; error: number }> {
     if (rutas.length === 0) return { ok: 0, error: 0 };
     let ok = 0;

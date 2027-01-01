@@ -4,7 +4,7 @@
 // ai-service:     puerto 8003 (interno — solo 127.0.0.1)
 //
 // REQUISITO: /home/deploy/auditmind/.env debe existir con todas las variables.
-require('dotenv').config({ path: '/home/deploy/auditmind/.env' });
+const dotenv = require('dotenv').config({ path: '/home/deploy/auditmind/.env' });
 
 const e = process.env;
 
@@ -20,7 +20,13 @@ function withPoolLimit(url, limit) {
   return url + (url.includes('?') ? '&' : '?') + `connection_limit=${limit}`;
 }
 
-// Variables compartidas entre web y api
+// La web atiende a internet y no necesita ninguna clave. PM2 le pasa además el entorno del shell que recarga (deploy.sh carga todo el
+// .env), así que no basta con no listarlas: todo lo del .env que no sea público se le entrega vacío.
+const ocultoParaLaWeb = Object.fromEntries(
+  Object.keys(dotenv.parsed || {}).filter((k) => !k.startsWith('NEXT_PUBLIC_') && k !== 'NODE_ENV').map((k) => [k, '']),
+);
+
+// Variables del API (la web solo toma NODE_ENV)
 const envBase = {
   NODE_ENV:                  'production',
   DATABASE_URL:              e.DATABASE_URL,
@@ -48,7 +54,8 @@ module.exports = {
       // Solo 127.0.0.1: el único camino de entrada es nginx (además del cortafuegos; revisión F5b, 2026-10-19).
       args: 'start -H 127.0.0.1 -p 3008',
       env: {
-        ...envBase,
+        ...ocultoParaLaWeb,
+        NODE_ENV: envBase.NODE_ENV,
         // La web NO usa la clave interna. Vacía a propósito: PM2 conserva en el entorno de un proceso lo que el demonio heredó antes (comprobado el 2026-12-03:
         // web e IA seguían con la clave VIEJA en esta variable tras rotar), y así se borra en el próximo `pm2 reload --update-env`.
         AI_SERVICE_INTERNAL_KEY: '',
@@ -61,8 +68,6 @@ module.exports = {
         NEXT_PUBLIC_API_URL:           'https://auditoria.ianovatechsystems.com/api/v1',
         NEXT_PUBLIC_APP_ENV:           'production',
         NEXT_PUBLIC_PORTAL_URL:        'https://auditoria.ianovatechsystems.com/portal',
-        GOOGLE_OAUTH_CLIENT_ID:        e.GOOGLE_OAUTH_CLIENT_ID,
-        GOOGLE_OAUTH_CLIENT_SECRET:    e.GOOGLE_OAUTH_CLIENT_SECRET,
       },
       max_memory_restart: '1G',
       autorestart: true,

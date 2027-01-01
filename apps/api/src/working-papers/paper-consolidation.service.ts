@@ -53,9 +53,10 @@ interface AccountMappingRow {
   sub_sumaria: string; grupo: string;
 }
 
-interface DetailSectionDef { key: string; label: string; subSumaria: string; }
+interface DetailSectionDef { key: string; label: string; subSumaria: string; also?: string[]; }
 
 interface LeadScheduleConfig {
+  paperCode?: string;
   groupName: string;
   prefix: string;
   detailSections: DetailSectionDef[];
@@ -122,11 +123,13 @@ const LEAD_SCHEDULE_CONFIG: Record<string, LeadScheduleConfig> = {
     detailSections: [
       { key: 'S2', label: 'Ingresos',               subSumaria: 'B-06a' },
       { key: 'S3', label: 'Costo de Ventas',         subSumaria: 'B-06b' },
-      { key: 'S4', label: 'Gastos Operativos',       subSumaria: 'B-06c' },
+      { key: 'S4', label: 'Gastos Operativos y Otros', subSumaria: 'B-06c', also: ['B-06d'] }, // B-06d no tiene tabla propia
     ],
     conclusionSectionKey: 'S6',
   },
 };
+
+for (const [paperCode, config] of Object.entries(LEAD_SCHEDULE_CONFIG)) config.paperCode = paperCode;
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
@@ -321,7 +324,7 @@ export class PaperConsolidationService {
     // ── Detail sections (S2-Sx): one per sub-sumaria subgroup ────────────
     for (const det of config.detailSections) {
       const rows = groupAccounts
-        .filter(a => a.sub_sumaria === det.subSumaria)
+        .filter(a => a.sub_sumaria === det.subSumaria || det.also?.includes(a.sub_sumaria))
         .map(a => ({
           cuenta:        a.cuenta,
           descripcion:   a.descripcion,
@@ -333,6 +336,21 @@ export class PaperConsolidationService {
             : 0,
         }));
       if (rows.length > 0) sections[det.key] = rows;
+    }
+
+    // Una tabla que se quedó sin cuentas no conserva las que se reclasificaron: solo las filas escritas a mano.
+    const emptyKeys = config.detailSections.map(d => d.key).filter(k => !sections[k]);
+    if (emptyKeys.length && allAccounts.length) {
+      const classified = new Set(allAccounts.map(a => a.cuenta));
+      const current = await this.prisma.paperSection.findMany({
+        where:  { sectionKey: { in: emptyKeys }, paper: { auditId, paperCode: config.paperCode } },
+        select: { sectionKey: true, value: true },
+      });
+      for (const section of current) {
+        const rows = Array.isArray(section.value) ? (section.value as Array<Record<string, unknown>>) : [];
+        const manual = rows.filter(r => !classified.has(String(r.cuenta ?? '')));
+        if (manual.length < rows.length) sections[section.sectionKey] = manual;
+      }
     }
 
     // ── AI analysis sections (S6/S7/S9 or equivalents) ───────────────────
@@ -379,23 +397,20 @@ export class PaperConsolidationService {
       select: { sectionKey: true, value: true },
     });
     const existingByKey = new Map(existing.map(s => [s.sectionKey, s.value]));
+    // Por cuenta en todas las tablas: si se reclasifica, sus notas y ajustes la siguen.
+    const priorByCuenta = new Map(
+      existing.flatMap(s => (Array.isArray(s.value) ? (s.value as Array<Record<string, unknown>>) : []))
+        .filter(r => r && typeof r.cuenta === 'string')
+        .map(r => [r.cuenta as string, r]),
+    );
     const PRESERVE_FIELDS = ['id', 'nota_auditor', 'ajuste_debito', 'ajuste_credito', 'attachments'] as const;
 
     const merged: SectionMap = { ...fresh };
     for (const key of keys) {
       const freshRows = fresh[key];
       if (!Array.isArray(freshRows)) continue;
-      const existingRows = existingByKey.get(key);
-      if (!Array.isArray(existingRows) || existingRows.length === 0) continue;
-
-      const existingByCuenta = new Map(
-        (existingRows as Array<Record<string, unknown>>)
-          .filter(r => r && typeof r.cuenta === 'string')
-          .map(r => [r.cuenta as string, r]),
-      );
-
       merged[key] = (freshRows as Array<Record<string, unknown>>).map(row => {
-        const prior = existingByCuenta.get(row.cuenta as string);
+        const prior = priorByCuenta.get(row.cuenta as string);
         if (!prior) return row;
         const out: Record<string, unknown> = { ...row };
         for (const f of PRESERVE_FIELDS) {
@@ -839,10 +854,8 @@ ${claims.join(',\n')}
   private async persistSections(paperId: string, sections: SectionMap): Promise<void> {
     for (const [sectionKey, value] of Object.entries(sections)) {
       if (value === null || value === undefined) continue;
-      const isEmpty = Array.isArray(value)
-        ? value.length === 0
-        : !String(value).trim();
-      if (isEmpty) continue;
+      // Una lista vacía sí se guarda: es una tabla que se quedó sin cuentas.
+      if (!Array.isArray(value) && !String(value).trim()) continue;
       // updateMany silently skips when 0 rows match (sections not yet initialised)
       await this.prisma.paperSection.updateMany({
         where: { paperId, sectionKey },

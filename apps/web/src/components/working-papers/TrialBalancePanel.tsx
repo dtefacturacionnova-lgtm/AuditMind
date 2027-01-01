@@ -11,6 +11,7 @@ import {
   parseCSVWithReport, autoMap, aoaToCsv, SV_RANGES,
   type TrialBalanceRow, type SkippedRow, type ParseResult,
 } from '@/lib/trial-balance-parse';
+import { balanceChanged } from '@/lib/balance-drift';
 
 // Se reexportan para quien ya los importaba desde este archivo (VisitsPanel y otros).
 export { parseCSVWithReport };
@@ -47,7 +48,10 @@ const SUB_SUMARIA_OPTIONS = [
   { value: 'B-03c', label: 'B-03c · Otros Pasivos Corrientes'    },
   { value: 'B-04a', label: 'B-04a · Deuda Largo Plazo'           },
   { value: 'B-04b', label: 'B-04b · Otros Pasivos No Corrientes' },
-  { value: 'B-05a', label: 'B-05a · Patrimonio Neto'             },
+  { value: 'B-04c', label: 'B-04c · Arrendamientos LP (NIIF 16)' },
+  { value: 'B-05a', label: 'B-05a · Capital Social'              },
+  { value: 'B-05b', label: 'B-05b · Reservas y ORI'              },
+  { value: 'B-05c', label: 'B-05c · Utilidades Retenidas'        },
   { value: 'B-06a', label: 'B-06a · Ingresos'                    },
   { value: 'B-06b', label: 'B-06b · Costos de Ventas'            },
   { value: 'B-06c', label: 'B-06c · Gastos de Operación'         },
@@ -390,6 +394,7 @@ export function AccountClassifier({
   const [propagateMsg, setPropagateMsg] = useState('');
 
   const unassigned = mappings.filter(m => m.sub_sumaria === 'SIN_ASIGNAR').length;
+  const outdated = balanceChanged(s1Rows, mappings);
 
   // Re-merge from S1 preserving manual overrides
   function syncFromBalance() {
@@ -494,7 +499,7 @@ export function AccountClassifier({
               <CheckCircle2 className="w-3.5 h-3.5" />
               {saving ? 'Guardando…' : 'Guardar Clasificación'}
             </button>
-            {onPropagate && !dirty && (
+            {onPropagate && !dirty && !outdated && (
               <button onClick={handlePropagate} disabled={propagating}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-accent text-white text-xs font-semibold rounded-lg hover:bg-nc-accent-hover disabled:opacity-50 transition-colors"
                 title="Enviar totales por sub-sumaria a B-01..B-06">
@@ -505,6 +510,13 @@ export function AccountClassifier({
           </div>
         )}
       </div>
+
+      {outdated && !readonly && (
+        <div className="flex items-center justify-between gap-2 flex-wrap rounded-lg px-3 py-2 mb-3 text-xs bg-amber-50 border border-amber-200 text-amber-800">
+          <span>La balanza cambió después de esta clasificación. Sincronice (se conservan sus asignaciones) y guarde antes de propagar.</span>
+          <button onClick={syncFromBalance} className="font-semibold underline shrink-0">Sync desde balance</button>
+        </div>
+      )}
 
       {/* Propagation feedback */}
       {propagateMsg && (

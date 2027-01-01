@@ -13,6 +13,7 @@ import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { binomialUpperRate } from './reliability-factor';
 import { mergeDeficiencies } from './keep-auditor-work';
+import { balanceChanged } from './balance-drift';
 import { celda } from './matrix-cell';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
@@ -842,6 +843,13 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       'B-05': 'PT-FIN-B05',
       'B-06': 'PT-FIN-B06',
     };
+
+    const s1 = await this.prisma.paperSection.findUnique({ where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } } });
+    if (balanceChanged(Array.isArray(s1?.value) ? (s1!.value as unknown as MappingRow[]) : [], mapping)) {
+      throw new BadRequestException(
+        'La balanza cambió después de guardar la clasificación: pulse «Sync desde balance», guarde y vuelva a propagar.',
+      );
+    }
 
     // Agregar por sub-sumaria
     const bySubSumaria: Record<string, { sub_sumaria: string; grupo: string; saldo_actual: number; saldo_anterior: number; saldo_anterior2: number; n_cuentas: number }> = {};

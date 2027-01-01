@@ -639,7 +639,8 @@ export function LeadScheduleMasterView({
     ...det,
     rows: toAccountRows(sections.find(s => s.sectionKey === det.key)?.value),
   }));
-  const groupTotal = detailPairs.flatMap(d => d.rows).reduce((s, r) => s + Math.abs(r.saldo_actual ?? 0), 0);
+  // Con signo: la depreciación acumulada y las demás cuentas complementarias restan (el banner muestra el valor absoluto).
+  const groupTotal = detailPairs.flatMap(d => d.rows).reduce((s, r) => s + (r.saldo_actual ?? 0), 0);
   const hasContent = detailPairs.some(d => d.rows.length > 0)
     || toText(sAnalysis?.value).length > 10
     || toText(sConclusion?.value).length > 10;

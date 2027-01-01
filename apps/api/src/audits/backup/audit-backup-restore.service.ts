@@ -46,7 +46,7 @@ export class AuditBackupRestoreService {
   }
 
   async restaurarComoNuevo(buffer: Buffer, user: AuthUser, nuevoTitulo?: string) {
-    const { manifestCrudo, dataJson, archivos } = await this.packageSvc.desempaquetar(buffer);
+    const { manifestCrudo, dataJson, leerArchivos } = await this.packageSvc.desempaquetar(buffer);
     const hashReal = crypto.createHash('sha256').update(dataJson).digest('hex');
     const verif = verificarBackupManifest(
       this.manifestSecret, manifestCrudo,
@@ -54,6 +54,7 @@ export class AuditBackupRestoreService {
       hashReal,
     );
     if (!verif.ok) throw new BadRequestException(`No se pudo validar el backup: ${verif.razon}`);
+    const archivos = await leerArchivos();
 
     let data: Record<string, Record<string, unknown>[]>;
     try {
@@ -467,13 +468,14 @@ export class AuditBackupRestoreService {
       throw new BadRequestException('El título escrito no coincide exactamente con el título del encargo — no se restauró nada');
     }
 
-    const { manifestCrudo, dataJson, archivos } = await this.packageSvc.desempaquetar(buffer);
+    const { manifestCrudo, dataJson, leerArchivos } = await this.packageSvc.desempaquetar(buffer);
     const hashReal = crypto.createHash('sha256').update(dataJson).digest('hex');
     const verif = verificarBackupManifest(this.manifestSecret, manifestCrudo, { auditId, organizationId: user.organizationId }, hashReal);
     if (!verif.ok) throw new BadRequestException(`No se pudo validar el backup: ${verif.razon}`);
     if (verif.manifest.auditId !== auditId) {
       throw new BadRequestException('Este backup pertenece a otro encargo — el modo destructivo solo restaura un backup SOBRE EL MISMO encargo del que se generó');
     }
+    const archivos = await leerArchivos();
 
     let data: Record<string, Record<string, unknown>[]>;
     try {

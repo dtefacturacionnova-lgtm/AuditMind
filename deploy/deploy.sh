@@ -104,6 +104,9 @@ else
 fi
 pm2 save
 
+echo "==> Comprobación de humo"
+bash "$REPO_DIR/deploy/comprobar.sh" || { echo "El despliegue terminó, pero la comprobación falló: revise antes de avisar al equipo."; exit 1; }
+
 echo "==> Deploy completado exitosamente."
 echo "    Web:       https://auditoria.ianovatechsystems.com"
 echo "    API docs:  https://auditoria.ianovatechsystems.com/api/docs"

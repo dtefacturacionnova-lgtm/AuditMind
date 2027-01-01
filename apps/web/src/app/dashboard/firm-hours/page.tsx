@@ -99,7 +99,7 @@ export default function FirmHoursDashboardPage() {
               <StatCard
                 label="WIP aproximado"
                 value={formatMoney(data.wipAproximado)}
-                sub={`${data.horasConTarifa.toFixed(1)}h con tarifa pactada, aún sin facturar`}
+                sub={`${data.horasConTarifa.toFixed(1)}h facturables con tarifa pactada, sin factura`}
                 icon={Wallet}
               />
               <StatCard
@@ -111,9 +111,9 @@ export default function FirmHoursDashboardPage() {
             </div>
 
             <p className="text-[11px] text-gray-400 bg-gray-50 rounded-lg px-3 py-2">
-              "WIP aproximado" es una aproximación — el sistema todavía no tiene un módulo de Facturación
-              real (monto facturado/cobrado). Se calcula como horas reales × tarifa pactada por persona
-              en cada encargo, para las personas que ya tienen una tarifa asignada en la pestaña Equipo.
+              "WIP aproximado" es una referencia: horas facturables del año que no están en una factura vigente,
+              por la tarifa pactada de cada persona en el encargo (pestaña Equipo). No incluye las horas marcadas
+              como no facturables. Lo que corresponde cobrar según cada honorario está en Cobranza.
             </p>
 
             {/* Utilización por persona */}

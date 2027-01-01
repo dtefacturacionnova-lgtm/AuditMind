@@ -599,11 +599,10 @@ export class CapacityService {
    * presupuesto. Rol CAE+ (misma sensibilidad que Costeo y Tarifas — expone
    * agregados de costo/horas de toda la firma).
    *
-   * "WIP aproximado" es una aproximación explícita — no existe todavía un modelo
-   * de Facturación (ver docs del análisis "Horas y Rentabilidad", Fase 5, futura
-   * y deliberadamente no diseñada). Se calcula como horas reales × tarifa pactada
-   * (AuditTeam.agreedRatePerHour) de encargos con tarifa asignada — es el monto
-   * de trabajo ya realizado que, en teoría, está pendiente de facturar.
+   * "WIP aproximado": horas facturables que no están en una factura vigente ×
+   * tarifa pactada (AuditTeam.agreedRatePerHour). Las no facturables (cortesía,
+   * retrabajo) no cuentan. Es una referencia: lo que se cobra lo define Cobranza
+   * según el tipo de honorario.
    */
   async getFirmDashboard(year: number | undefined, user: AuthUser) {
     if (!year) throw new BadRequestException('El parámetro "year" es requerido');
@@ -621,7 +620,7 @@ export class CapacityService {
           workDate: { gte: yearStart, lt: yearEnd },
           category: { in: [TimeEntryCategory.CLIENT_BILLABLE, TimeEntryCategory.CLIENT_NON_BILLABLE] },
         },
-        select: { userId: true, hours: true, auditId: true, closedAt: true, billRateSnapshot: true },
+        select: { id: true, category: true, userId: true, hours: true, auditId: true, closedAt: true, billRateSnapshot: true },
       }),
       this.prisma.auditTeam.findMany({
         where: { agreedRatePerHour: { not: null }, audit: { organizationId: user.organizationId } },
@@ -658,12 +657,20 @@ export class CapacityService {
       ? round2(conUtilizacion.reduce((s, p) => s + (p.utilizacionPct as number), 0) / conUtilizacion.length)
       : null;
 
-    // ── WIP aproximado ──
+    // ── Por facturar (a la tarifa pactada): solo horas facturables que no están ya en una factura vigente ──
+    const billable = entries.filter((e) => e.category !== TimeEntryCategory.CLIENT_NON_BILLABLE);
+    const invoiced = billable.length
+      ? await this.prisma.clientInvoiceHour.findMany({
+        where: { organizationId: user.organizationId, releasedAt: null, timeEntryId: { in: billable.map((e) => e.id) } },
+        select: { timeEntryId: true },
+      })
+      : [];
+    const invoicedIds = new Set(invoiced.map((i) => i.timeEntryId));
     const rateMap = new Map(teamRates.map((t) => [`${t.auditId}:${t.userId}`, Number(t.agreedRatePerHour)]));
     let wipAproximado = 0;
     let horasConTarifa = 0;
-    for (const e of entries) {
-      if (!e.auditId) continue;
+    for (const e of billable) {
+      if (!e.auditId || invoicedIds.has(e.id)) continue;
       // Hora de un mes cerrado: la tarifa congelada al cerrar; si no, la tarifa pactada vigente (provisional).
       const { rate } = resolveBillRate(e, rateMap.get(`${e.auditId}:${e.userId}`));
       if (rate !== null) { wipAproximado += e.hours * rate; horasConTarifa += e.hours; }

@@ -9,7 +9,7 @@ import { CapacityService } from './capacity.service';
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const user = { id: 'cae', role: 'CAE', organizationId: 'org1' } as any;
 
-function setup(entries: any[], teamRates: any[]) {
+function setup(entries: any[], teamRates: any[], invoiced: string[] = []) {
   const prisma: any = {
     userAvailabilityProfile: {
       findMany: async () => [
@@ -20,6 +20,7 @@ function setup(entries: any[], teamRates: any[]) {
     timeEntry: { findMany: async () => entries, groupBy: async () => [] },
     auditTeam: { findMany: async () => teamRates, groupBy: async () => [] },
     audit: { findMany: async () => [] },
+    clientInvoiceHour: { findMany: async () => invoiced.map((timeEntryId) => ({ timeEntryId })) },
   };
   return new CapacityService(prisma);
 }
@@ -50,6 +51,15 @@ describe('WIP aproximado del dashboard de la firma', () => {
     const svc = setup([hora({ hours: 6, closedAt: d('2026-03-07'), billRateSnapshot: null })], [rate('a1', 'ana', 40)]);
     const r = await svc.getFirmDashboard(2026, user);
     expect(r).toMatchObject({ wipAproximado: 0, horasConTarifa: 0 });
+  });
+
+  it('no cuenta las horas no facturables ni las que ya están en una factura vigente', async () => {
+    const svc = setup(
+      [hora({ id: 'h1', hours: 10 }), hora({ id: 'h2', hours: 4, category: 'CLIENT_NON_BILLABLE' }), hora({ id: 'h3', hours: 6 })],
+      [rate('a1', 'ana', 40)],
+      ['h3'],
+    );
+    expect(await svc.getFirmDashboard(2026, user)).toMatchObject({ wipAproximado: 400, horasConTarifa: 10 });
   });
 
   it('sin tarifa en ningún lado no se inventa ingreso; las horas sin encargo no entran', async () => {

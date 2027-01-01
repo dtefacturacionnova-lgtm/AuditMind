@@ -476,7 +476,7 @@ export class ProfitabilityService {
         ...(asOf ? { workDate: { lte: asOf } } : {}),
       },
       select: {
-        auditId: true, userId: true, workDate: true, hours: true,
+        auditId: true, userId: true, workDate: true, hours: true, category: true,
         closedAt: true, costRateSnapshot: true, billRateSnapshot: true,
       },
     });
@@ -519,7 +519,10 @@ export class ProfitabilityService {
 
       a.hours += e.hours;
       if (cost.rate !== null) { a.cost += e.hours * cost.rate; a.costedHours += e.hours; if (cost.rate === 0) a.zeroCost += e.hours; } else { a.uncosted += e.hours; }
-      if (bill.rate !== null) { a.revenue += e.hours * bill.rate; a.ratedHours += e.hours; } else { a.unrated += e.hours; }
+      // El ingreso por tarifa sale solo de horas facturables; el costo, de todas.
+      if (e.category !== TimeEntryCategory.CLIENT_NON_BILLABLE) {
+        if (bill.rate !== null) { a.revenue += e.hours * bill.rate; a.ratedHours += e.hours; } else { a.unrated += e.hours; }
+      }
       if (!cost.frozen) a.provisional += e.hours;
     }
 

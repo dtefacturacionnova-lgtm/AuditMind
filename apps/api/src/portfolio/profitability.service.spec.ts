@@ -412,7 +412,10 @@ describe('Rentabilidad de toda la organización', () => {
 /** El algoritmo de antes de la Fase 2, copiado tal cual como referencia: con todas las horas abiertas debe dar lo mismo. */
 function costoAnterior(entries: Row[], costMap: Map<string, number>, rateMap: Map<string, number | null>) {
   const byUser = new Map<string, Map<number, number>>();
+  // Único cambio sobre el algoritmo anterior (CICLO-10): las horas no facturables cuestan, pero no generan ingreso por tarifa.
+  const facturables = new Map<string, number>();
   for (const e of entries) {
+    if (e.category !== 'CLIENT_NON_BILLABLE') facturables.set(e.userId, (facturables.get(e.userId) ?? 0) + e.hours);
     const year = e.workDate.getUTCFullYear();
     if (!byUser.has(e.userId)) byUser.set(e.userId, new Map());
     const ym = byUser.get(e.userId)!;
@@ -430,8 +433,9 @@ function costoAnterior(entries: Row[], costMap: Map<string, number>, rateMap: Ma
     }
     totalHours += h; totalCost += c; uncosted += u;
     const agreed = rateMap.get(userId) ?? null;
-    const ing = agreed !== null ? r2(h * agreed) : null;
-    if (ing !== null) revenue += ing; else unrated += h;
+    const cobrables = facturables.get(userId) ?? 0;
+    const ing = agreed !== null && cobrables > 0 ? r2(cobrables * agreed) : null;
+    if (agreed === null) unrated += cobrables; else revenue += ing ?? 0;
     personas[userId] = { horas: r2(h), costo: r2(c), sinCostear: r2(u), ingreso: ing };
   }
   return { totalHours: r2(totalHours), totalCost: r2(totalCost), uncosted: r2(uncosted), revenue: r2(revenue), unrated: r2(unrated), personas };

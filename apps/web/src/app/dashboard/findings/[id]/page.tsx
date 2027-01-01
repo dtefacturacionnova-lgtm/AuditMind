@@ -614,13 +614,13 @@ function FindingNotices({ finding }: { finding: Finding }) {
       {previo && (
         <div className="mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
           ¿Es el mismo que «{previo.title}»{previo.audit ? ` (${previo.audit.title})` : ''}?{' '}
-          <button onClick={() => recurrence.mutate(previo.id)} className="text-blue-600 hover:underline">
+          <button onClick={() => recurrence.mutateAsync(previo.id)} className="text-blue-600 hover:underline">
             Marcar como recurrente
           </button>
         </div>
       )}
       {finding.isRecurring && finding.status === 'DRAFT' && (
-        <button onClick={() => recurrence.mutate(null)} className="mb-3 text-xs text-gray-500 hover:underline">
+        <button onClick={() => recurrence.mutateAsync(null)} className="mb-3 text-xs text-gray-500 hover:underline">
           No es recurrente: quitar la marca
         </button>
       )}

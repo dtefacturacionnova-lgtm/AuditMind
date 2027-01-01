@@ -156,7 +156,7 @@ function ScriptoriumDraftModal({
                 <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>
               )}
               <button
-                onClick={() => generate.mutate()}
+                onClick={() => generate.mutateAsync()}
                 className="flex items-center gap-2 px-5 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover"
               >
                 <Sparkles className="w-4 h-4" /> Generar borrador
@@ -214,7 +214,7 @@ function ScriptoriumDraftModal({
         <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between flex-shrink-0">
           <div>
             {draft && (
-              <button onClick={() => { setDraft(null); generate.mutate(); }}
+              <button onClick={() => { setDraft(null); generate.mutateAsync(); }}
                 className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-600 border border-gray-200 rounded-lg px-3 py-1.5 hover:border-gray-200">
                 <Sparkles className="w-3.5 h-3.5" /> Regenerar
               </button>

@@ -1,4 +1,5 @@
 import { createClient } from './supabase/client';
+import { OFFLINE_MESSAGE, describeApiError } from './api-errors';
 import { emitBillingError, parseBillingError, type BillingErrorCode } from './billing/errors';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
@@ -23,12 +24,8 @@ async function failFromResponse(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => ({ message: res.statusText }));
   const block = parseBillingError(res.status, body);
   if (block) emitBillingError(res.status, body);
-  // Igual que antes: el `message` del servidor tal cual (si es una lista de errores de validación, `String()` los une con comas).
   const raw = body && typeof body === 'object' ? (body as { message?: unknown }).message : undefined;
-  const message = res.status === 413
-    ? 'Lo que intenta guardar es demasiado grande para enviarlo de una vez. Divida la tabla o el archivo.'
-    : String(raw ?? `API error ${res.status}`);
-  return new ApiError(message, res.status, block?.code);
+  return new ApiError(describeApiError(res.status, raw), res.status, block?.code);
 }
 
 /** Igual que `failFromResponse` para las descargas, que leen el cuerpo como texto. */
@@ -38,7 +35,18 @@ async function failFromDownload(res: Response): Promise<Error> {
   try { body = JSON.parse(text); } catch { /* no era JSON */ }
   const block = parseBillingError(res.status, body);
   if (block) emitBillingError(res.status, body);
-  return new ApiError(`Download error ${res.status}: ${text.slice(0, 120)}`, res.status, block?.code);
+  const raw = body && typeof body === 'object' ? (body as { message?: unknown }).message : undefined;
+  return new ApiError(describeApiError(res.status, raw), res.status, block?.code);
+}
+
+/** `fetch` que, sin conexión, falla con un mensaje en español y no con «Failed to fetch». */
+async function send(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') throw e;
+    throw new ApiError(OFFLINE_MESSAGE, 0);
+  }
 }
 
 async function getAuthHeaders(): Promise<HeadersInit> {
@@ -62,7 +70,7 @@ async function request<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = await getAuthHeaders();
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await send(`${API_BASE}${path}`, {
     ...options,
     headers: { ...headers, ...options.headers },
   });
@@ -85,7 +93,7 @@ export const apiClient = {
   // Multipart/form-data upload — does NOT set Content-Type (browser sets boundary automatically)
   postForm: async <T>(path: string, formData: FormData): Promise<T> => {
     const token = await getAuthToken();
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await send(`${API_BASE}${path}`, {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
@@ -103,7 +111,7 @@ export const apiClient = {
     formData: FormData,
   ): Promise<{ blob: Blob; filename: string; contentType: string }> => {
     const token = await getAuthToken();
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await send(`${API_BASE}${path}`, {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
@@ -119,14 +127,14 @@ export const apiClient = {
   /** GET que devuelve el cuerpo binario en mano (sin forzar descarga): la vista previa de un PDF convertido en el servidor. Si falla, el error trae el `message` del servidor. */
   getBlob: async (path: string): Promise<Blob> => {
     const token = await getAuthToken();
-    const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const res = await send(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     if (!res.ok) throw await failFromResponse(res);
     return res.blob();
   },
   /** Download a binary response and trigger save dialog */
   downloadFile: async (path: string, filename: string): Promise<void> => {
     const token = await getAuthToken();
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await send(`${API_BASE}${path}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) throw await failFromDownload(res);
@@ -144,7 +152,7 @@ export const apiClient = {
    *  usado por la plantilla genérica (EXC-27) para leer `X-AuditMind-Omitidas`. */
   downloadFileWithHeaders: async (path: string, filename: string): Promise<Headers> => {
     const token = await getAuthToken();
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await send(`${API_BASE}${path}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) throw await failFromDownload(res);
@@ -163,7 +171,7 @@ export const apiClient = {
    *  resultado ya calculado en el cliente, sin volver a persistirlo). */
   postDownload: async (path: string, body: unknown, filename: string): Promise<void> => {
     const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await send(`${API_BASE}${path}`, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),

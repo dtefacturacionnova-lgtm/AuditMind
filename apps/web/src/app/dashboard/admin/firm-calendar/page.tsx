@@ -177,7 +177,7 @@ function HolidaysTab({ year }: { year: number }) {
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => { if (confirm(`¿Eliminar el festivo "${h.label}"?`)) deleteHoliday.mutate(h.id); }}
+                  onClick={() => { if (confirm(`¿Eliminar el festivo "${h.label}"?`)) deleteHoliday.mutateAsync(h.id); }}
                   disabled={deleteHoliday.isPending}
                   className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 disabled:opacity-40 transition-colors"
                   title="Eliminar"
@@ -200,9 +200,9 @@ function HolidaysTab({ year }: { year: number }) {
           isPending={isPending}
           onSave={(data) => {
             if (modal.mode === 'create') {
-              createHoliday.mutate(data, { onSuccess: () => setModal(null) });
+              createHoliday.mutateAsync(data, { onSuccess: () => setModal(null) });
             } else {
-              updateHoliday.mutate({ id: modal.item.id, data }, { onSuccess: () => setModal(null) });
+              updateHoliday.mutateAsync({ id: modal.item.id, data }, { onSuccess: () => setModal(null) });
             }
           }}
         />

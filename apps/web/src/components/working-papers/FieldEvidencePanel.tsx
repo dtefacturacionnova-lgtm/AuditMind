@@ -416,7 +416,7 @@ function EvidenciaCard({
           </div>
           <button
             type="button"
-            onClick={() => reintentar.mutate(evidencia.id)}
+            onClick={() => reintentar.mutateAsync(evidencia.id)}
             disabled={reintentar.isPending}
             className="flex items-center gap-1.5 text-[11px] font-medium text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg px-2.5 py-1.5 disabled:opacity-50"
           >

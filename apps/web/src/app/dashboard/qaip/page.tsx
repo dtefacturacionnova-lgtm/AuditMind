@@ -275,7 +275,7 @@ function TrackPanel({ track }: { track: QaipTrack }) {
         <p className="text-sm font-medium text-gray-600">Aún no se ha iniciado la autoevaluación {currentYear}</p>
         <p className="text-xs mt-1">{QAIP_TRACK_LABEL[track].sub}</p>
         <button
-          onClick={() => start.mutate({ track, period: currentYear })}
+          onClick={() => start.mutateAsync({ track, period: currentYear })}
           disabled={start.isPending}
           className="mt-4 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60"
         >
@@ -362,7 +362,7 @@ function GovernancePanel() {
           className={cls}
         />
         <button
-          onClick={() => upsertDecl.mutate({ year: currentYear, declarationText: declText })}
+          onClick={() => upsertDecl.mutateAsync({ year: currentYear, declarationText: declText })}
           disabled={upsertDecl.isPending || !declText.trim()}
           className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-60"
         >
@@ -534,7 +534,7 @@ function FindingCard({ finding }: { finding: QaipFinding }) {
           )}
         </div>
         {finding.status === 'OPEN' && (
-          <button onClick={() => updateStatus.mutate({ id: finding.id, status: 'CLOSED' })}
+          <button onClick={() => updateStatus.mutateAsync({ id: finding.id, status: 'CLOSED' })}
             className="text-xs text-gray-400 hover:text-gray-700 whitespace-nowrap">Cerrar sin remediar</button>
         )}
       </div>
@@ -800,7 +800,7 @@ function EqrPanel() {
         <div className="bg-white rounded-2xl border border-gray-200 p-5 text-center">
           <p className="text-sm text-gray-600 mb-3">Este encargo no requiere EQR actualmente.</p>
           <button
-            onClick={() => requireEqr.mutate(auditId)}
+            onClick={() => requireEqr.mutateAsync(auditId)}
             disabled={requireEqr.isPending}
             className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-60"
           >
@@ -1050,7 +1050,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
                   <span className="font-medium text-gray-700">{CERTIFICATION_LABEL[c.type]}</span>
                   {c.certNumber && <span className="text-xs text-gray-400 ml-2">#{c.certNumber}</span>}
                 </div>
-                <button onClick={() => removeCert.mutate({ id: c.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
+                <button onClick={() => removeCert.mutateAsync({ id: c.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
               </div>
             ))}
             {profile.certifications.length === 0 && <p className="text-xs text-gray-400">Sin certificaciones registradas.</p>}
@@ -1070,7 +1070,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
                   <span className="font-medium text-gray-700">{c.area}</span>
                   <span className="text-xs text-gray-400 ml-2">Nivel {c.expertiseLevel}/5 · {c.yearsExperience} años</span>
                 </div>
-                <button onClick={() => removeSkill.mutate({ id: c.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
+                <button onClick={() => removeSkill.mutateAsync({ id: c.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
               </div>
             ))}
             {profile.competencies.length === 0 && <p className="text-xs text-gray-400">Sin áreas de competencia registradas.</p>}
@@ -1091,7 +1091,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
                 <span className="font-medium text-gray-700">{r.description}</span>
                 <span className="text-xs text-gray-400 ml-2">{CPE_CATEGORY_LABEL[r.category] ?? r.category} · {r.hours}h · {formatDateUTC(r.completedAt)} · {r.year}</span>
               </div>
-              <button onClick={() => removeCpe.mutate({ id: r.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
+              <button onClick={() => removeCpe.mutateAsync({ id: r.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
             </div>
           ))}
           {profile.cpeRecords.length === 0 && <p className="text-xs text-gray-400">Sin horas CPE registradas.</p>}

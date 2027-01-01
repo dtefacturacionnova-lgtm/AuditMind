@@ -101,7 +101,7 @@ function TaskCard({ task }: { task: AdminTask }) {
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-gray-900 line-clamp-2">{task.title}</p>
         <button
-          onClick={() => deleteTask.mutate(task.id)}
+          onClick={() => deleteTask.mutateAsync(task.id)}
           disabled={deleteTask.isPending}
           className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-40"
           title="Eliminar tarea"
@@ -130,7 +130,7 @@ function TaskCard({ task }: { task: AdminTask }) {
 
       {next && (
         <button
-          onClick={() => advanceStatus.mutate({ id: task.id, status: next })}
+          onClick={() => advanceStatus.mutateAsync({ id: task.id, status: next })}
           disabled={advanceStatus.isPending}
           className="mt-3 w-full text-left text-xs font-medium text-blue-600 hover:text-blue-800 disabled:opacity-50"
         >
@@ -139,7 +139,7 @@ function TaskCard({ task }: { task: AdminTask }) {
       )}
       {task.status !== 'CANCELLED' && task.status !== 'DONE' && (
         <button
-          onClick={() => advanceStatus.mutate({ id: task.id, status: 'CANCELLED' })}
+          onClick={() => advanceStatus.mutateAsync({ id: task.id, status: 'CANCELLED' })}
           disabled={advanceStatus.isPending}
           className="mt-1 w-full text-left text-xs font-medium text-gray-400 hover:text-red-600 disabled:opacity-50"
         >

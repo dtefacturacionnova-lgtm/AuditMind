@@ -368,7 +368,7 @@ export default function CatalogsPage() {
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => { if (confirm(`¿Eliminar el tipo "${et.label}"?`)) deleteET.mutate(et.id); }}
+                      onClick={() => { if (confirm(`¿Eliminar el tipo "${et.label}"?`)) deleteET.mutateAsync(et.id); }}
                       disabled={deleteET.isPending}
                       className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 disabled:opacity-40 transition-colors"
                       title="Eliminar"
@@ -417,7 +417,7 @@ export default function CatalogsPage() {
                 badgeClass="bg-emerald-100 text-emerald-800"
                 categories={strategicCats}
                 onEdit={(cat) => setPcModal({ mode: 'edit', item: cat })}
-                onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutate(cat.id); }}
+                onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutateAsync(cat.id); }}
                 emptyLabel="Sin categorías estratégicas"
                 isPendingDelete={deletePC.isPending}
               />
@@ -429,7 +429,7 @@ export default function CatalogsPage() {
                 badgeClass="bg-blue-100 text-blue-800"
                 categories={operatingCats}
                 onEdit={(cat) => setPcModal({ mode: 'edit', item: cat })}
-                onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutate(cat.id); }}
+                onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutateAsync(cat.id); }}
                 emptyLabel="Sin categorías operativas"
                 isPendingDelete={deletePC.isPending}
               />
@@ -441,7 +441,7 @@ export default function CatalogsPage() {
                 badgeClass="bg-gray-100 text-gray-800"
                 categories={supportCats}
                 onEdit={(cat) => setPcModal({ mode: 'edit', item: cat })}
-                onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutate(cat.id); }}
+                onDelete={(cat) => { if (confirm(`¿Eliminar "${cat.name}"?`)) deletePC.mutateAsync(cat.id); }}
                 emptyLabel="Sin categorías de soporte"
                 isPendingDelete={deletePC.isPending}
               />
@@ -462,11 +462,11 @@ export default function CatalogsPage() {
           isPending={etPending}
           onSave={(data) => {
             if (etModal.mode === 'create') {
-              createET.mutate(data, { onSuccess: () => setEtModal(null) });
+              createET.mutateAsync(data, { onSuccess: () => setEtModal(null) });
             } else {
               // Strip `value` — it's immutable and not accepted by UpdateEntityTypeDto
               const { value: _v, ...updateData } = data;
-              updateET.mutate({ id: etModal.item.id, data: updateData }, { onSuccess: () => setEtModal(null) });
+              updateET.mutateAsync({ id: etModal.item.id, data: updateData }, { onSuccess: () => setEtModal(null) });
             }
           }}
         />
@@ -479,11 +479,11 @@ export default function CatalogsPage() {
           isPending={pcPending}
           onSave={(data) => {
             if (pcModal.mode === 'create') {
-              createPC.mutate(data, { onSuccess: () => setPcModal(null) });
+              createPC.mutateAsync(data, { onSuccess: () => setPcModal(null) });
             } else {
               // Strip `code` — it's immutable and not accepted by UpdateProcessCategoryDto
               const { code: _c, ...updateData } = data;
-              updatePC.mutate({ id: pcModal.item.id, data: updateData }, { onSuccess: () => setPcModal(null) });
+              updatePC.mutateAsync({ id: pcModal.item.id, data: updateData }, { onSuccess: () => setPcModal(null) });
             }
           }}
         />

@@ -142,7 +142,7 @@ export default function DataSourcesPage() {
     if (!formName.trim()) return;
     const cleanConfig: Record<string, unknown> = {};
     Object.entries(formConfig).forEach(([k, v]) => { if (v.trim()) cleanConfig[k] = v.trim(); });
-    createMutation.mutate({ name: formName.trim(), type: selectedType, config: cleanConfig });
+    createMutation.mutateAsync({ name: formName.trim(), type: selectedType, config: cleanConfig });
   }
 
   const typeInfo = TYPE_CONFIGS[selectedType];
@@ -297,7 +297,7 @@ export default function DataSourcesPage() {
                       )}
 
                       <button
-                        onClick={() => deleteMutation.mutate(ds.id)}
+                        onClick={() => deleteMutation.mutateAsync(ds.id)}
                         className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                         title="Eliminar"
                       >

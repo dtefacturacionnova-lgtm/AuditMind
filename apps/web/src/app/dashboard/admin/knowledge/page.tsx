@@ -701,7 +701,7 @@ export default function KnowledgePage() {
                     </div>
                     <div className="col-span-1 flex justify-end gap-1">
                       <button
-                        onClick={() => toggleDoc.mutate(doc.id)}
+                        onClick={() => toggleDoc.mutateAsync(doc.id)}
                         disabled={toggleDoc.isPending}
                         title={doc.is_active ? 'Desactivar (deja de usarse en búsquedas, no se borra)' : 'Reactivar'}
                         className={`p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50 ${
@@ -713,7 +713,7 @@ export default function KnowledgePage() {
                       <button
                         onClick={() => {
                           if (confirm(`¿Eliminar "${doc.title}"? Se borrarán todos sus fragmentos.`)) {
-                            deleteDoc.mutate(doc.id);
+                            deleteDoc.mutateAsync(doc.id);
                           }
                         }}
                         disabled={deleteDoc.isPending}

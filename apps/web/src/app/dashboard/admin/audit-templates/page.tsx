@@ -1300,11 +1300,11 @@ export default function AuditTemplatesPage() {
 
   const handleDelete = (tpl: AuditTemplate) => {
     if (!confirm(`¿Eliminar la plantilla "${tpl.name}"?`)) return;
-    deleteTemplate.mutate(tpl.id);
+    deleteTemplate.mutateAsync(tpl.id);
   };
 
   const handleDuplicate = (tpl: AuditTemplate) => {
-    duplicateTemplate.mutate(tpl.id);
+    duplicateTemplate.mutateAsync(tpl.id);
   };
 
   return (
@@ -1338,7 +1338,7 @@ export default function AuditTemplatesPage() {
             type="button"
             disabled={reseedSystem.isPending}
             onClick={() => {
-              reseedSystem.mutate(undefined, {
+              reseedSystem.mutateAsync(undefined, {
                 onSuccess: (result) => {
                   alert(`Plantillas restauradas: ${result.updated} actualizadas, ${result.created} creadas.`);
                 },
@@ -1391,7 +1391,7 @@ export default function AuditTemplatesPage() {
                 onEdit={() => setModal({ mode: 'edit', template: tpl })}
                 onDuplicate={() => handleDuplicate(tpl)}
                 onDelete={() => handleDelete(tpl)}
-                onSetDefault={() => setDefault.mutate(tpl.id)}
+                onSetDefault={() => setDefault.mutateAsync(tpl.id)}
               />
             ))}
           </div>

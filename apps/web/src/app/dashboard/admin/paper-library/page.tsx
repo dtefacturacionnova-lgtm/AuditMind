@@ -77,19 +77,19 @@ function ItemRow({ paperCode, item, canEdit }: { paperCode: string; item: Librar
             {item.origin !== 'OWN' && (
               <button type="button" disabled={busy}
                 title={item.hidden ? 'Volver a mostrar en las sugerencias' : 'Ocultar: deja de sugerirse en tu organización'}
-                onClick={() => override.mutate({ paperCode, baseId: item.id, hidden: !item.hidden })}
+                onClick={() => override.mutateAsync({ paperCode, baseId: item.id, hidden: !item.hidden })}
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
                 {item.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
               </button>
             )}
             {item.origin === 'OWN' && (
               <button type="button" title="Eliminar" disabled={busy}
-                onClick={() => { if (item.rowId && confirm(`¿Eliminar «${item.title}» de la biblioteca de tu organización?`)) remove.mutate(item.rowId); }}
+                onClick={() => { if (item.rowId && confirm(`¿Eliminar «${item.title}» de la biblioteca de tu organización?`)) remove.mutateAsync(item.rowId); }}
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /></button>
             )}
             {item.origin === 'EDITED' && (
               <button type="button" title="Restaurar el texto original del sistema" disabled={busy}
-                onClick={() => { if (confirm(`¿Restaurar «${item.original?.title ?? item.title}» al texto original del sistema? Se pierde tu ajuste.`)) restore.mutate({ paperCode, baseId: item.id }); }}
+                onClick={() => { if (confirm(`¿Restaurar «${item.original?.title ?? item.title}» al texto original del sistema? Se pierde tu ajuste.`)) restore.mutateAsync({ paperCode, baseId: item.id }); }}
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-amber-50 hover:text-amber-600 disabled:opacity-40"><Undo2 className="h-3.5 w-3.5" /></button>
             )}
           </div>

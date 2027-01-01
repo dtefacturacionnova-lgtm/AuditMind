@@ -525,7 +525,7 @@ function FlowchartPanelInner({ paperId, auditId, sectionKey, value, onChange, re
   const applyLink = useCallback((linkedPaper: FlowchartLinkedPaper, targetSectionKey?: string) => {
     if (!linkingNodeId) return;
     commit({ nodes: stored.nodes.map(n => (n.id === linkingNodeId ? { ...n, linkedPaper } : n)), edges: stored.edges });
-    createReference.mutate({ paperId, sourceSectionKey: sectionKey, targetPaperId: linkedPaper.paperId, targetSectionKey });
+    createReference.mutateAsync({ paperId, sourceSectionKey: sectionKey, targetPaperId: linkedPaper.paperId, targetSectionKey });
     setLinkingNodeId(null);
   }, [linkingNodeId, stored, commit, createReference, paperId, sectionKey]);
 

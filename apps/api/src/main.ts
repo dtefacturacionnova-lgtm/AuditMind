@@ -5,6 +5,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { applyBodyParsers } from './common/middleware/body-limits';
+import { validationException } from './common/utils/validation-messages.util';
 
 async function bootstrap() {
   // bodyParser:false → los lectores de cuerpo se registran abajo con applyBodyParsers: 100 KB para toda la API y 25 MB solo
@@ -52,6 +53,7 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
       transform: true,
       transformOptions: { enableImplicitConversion: true },
+      exceptionFactory: validationException,
     }),
   );
 

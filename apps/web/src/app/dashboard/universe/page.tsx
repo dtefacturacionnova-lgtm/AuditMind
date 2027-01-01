@@ -166,7 +166,7 @@ function ScoringModal({ unit, onClose }: { unit: AuditableUnit; onClose: () => v
   const riskLevel = totalScore >= 75 ? 'CRITICAL' : totalScore >= 55 ? 'HIGH' : totalScore >= 35 ? 'MEDIUM' : 'LOW';
   const rl = RISK_LEVEL_CONFIG[riskLevel as keyof typeof RISK_LEVEL_CONFIG];
 
-  const save = () => upsert.mutate(
+  const save = () => upsert.mutateAsync(
     { unitId: unit.id, data: { ...form, lastAuditDate: form.lastAuditDate || undefined } },
     { onSuccess: onClose },
   );
@@ -995,9 +995,9 @@ function EntityModal({ node, parentId, parentName, onClose }: {
       sector:                form.sector || undefined,
     };
     if (isEdit) {
-      updateEntity.mutate({ id: node!.id, data: payload }, { onSuccess: onClose });
+      updateEntity.mutateAsync({ id: node!.id, data: payload }, { onSuccess: onClose });
     } else {
-      createEntity.mutate({ ...payload, parentEntityId: parentId }, { onSuccess: onClose });
+      createEntity.mutateAsync({ ...payload, parentEntityId: parentId }, { onSuccess: onClose });
     }
   };
 
@@ -1621,7 +1621,7 @@ function EntityTreeView() {
               ancestorIsLast={[]}
               onAddChild={(id, name) => setModal({ mode: 'add', parentId: id, parentName: name })}
               onEdit={(node) => setModal({ mode: 'edit', node })}
-              onDelete={(id) => { deleteEntity.mutate(id); if (detailNode?.id === id) setDetailNode(null); }}
+              onDelete={(id) => { deleteEntity.mutateAsync(id); if (detailNode?.id === id) setDetailNode(null); }}
               onSelect={(node) => setDetailNode(prev => prev?.id === node.id ? null : node)}
               selectedId={detailNode?.id}
               catalog={catalog}
@@ -1679,7 +1679,7 @@ function ProcessCreateModal({ defaultApqcCode, catalogCats, onClose }: {
     setForm(f => ({ ...f, apqcCode: code, category: cat?.name ?? '' }));
   };
 
-  const save = () => createProcess.mutate(
+  const save = () => createProcess.mutateAsync(
     { code: form.code, name: form.name, description: form.description || undefined,
       apqcCode: form.apqcCode || undefined, category: form.category || undefined },
     { onSuccess: onClose },
@@ -1985,7 +1985,7 @@ function ProcessesTab() {
                     key={cat.id} cat={cat} theme="strategic"
                     processes={byCategory(cat.code)}
                     onAdd={() => setCreateModal(cat.code)}
-                    onDelete={id => deleteProcess.mutate(id)}
+                    onDelete={id => deleteProcess.mutateAsync(id)}
                   />
                 ))}
               </div>
@@ -2019,7 +2019,7 @@ function ProcessesTab() {
                     key={cat.id} cat={cat}
                     processes={byCategory(cat.code)}
                     onAdd={() => setCreateModal(cat.code)}
-                    onDelete={id => deleteProcess.mutate(id)}
+                    onDelete={id => deleteProcess.mutateAsync(id)}
                     isFirst={i === 0}
                     isLast={i === operatingCats.length - 1}
                   />
@@ -2055,7 +2055,7 @@ function ProcessesTab() {
                     key={cat.id} cat={cat} theme="support"
                     processes={byCategory(cat.code)}
                     onAdd={() => setCreateModal(cat.code)}
-                    onDelete={id => deleteProcess.mutate(id)}
+                    onDelete={id => deleteProcess.mutateAsync(id)}
                   />
                 ))}
               </div>
@@ -2078,7 +2078,7 @@ function ProcessesTab() {
                 <span className="flex-1 text-sm text-slate-700">{p.name}</span>
                 {p.description && <span className="text-xs text-slate-400 truncate max-w-xs">{p.description}</span>}
                 <span className="text-[11px] text-slate-400">{p._count?.auditableUnits ?? 0} uds</span>
-                <button onClick={() => deleteProcess.mutate(p.id)}
+                <button onClick={() => deleteProcess.mutateAsync(p.id)}
                   className="p-1 rounded text-slate-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -2153,7 +2153,7 @@ function EditUnitModal({ unit, onClose }: { unit: AuditableUnit; onClose: () => 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   const save = () => {
-    updateUnit.mutate(
+    updateUnit.mutateAsync(
       { id: unit.id, data: {
         ...form,
         name: form.name || undefined,
@@ -2488,7 +2488,7 @@ function AuditableUnitsTab() {
             <button onClick={() => setShowCreate(false)} className="rounded px-3 py-1.5 text-xs border border-slate-300 hover:bg-white">Cancelar</button>
             <button
               disabled={!form.auditEntityId || !form.auditProcessId || createUnit.isPending}
-              onClick={() => createUnit.mutate(
+              onClick={() => createUnit.mutateAsync(
                 { ...form, name: form.name.trim() || undefined } as any,
                 { onSuccess: () => {
                   setShowCreate(false);
@@ -2601,7 +2601,7 @@ function AuditableUnitsTab() {
                           title="Editar unidad">
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
-                        <button onClick={() => deleteUnit.mutate(u.id)}
+                        <button onClick={() => deleteUnit.mutateAsync(u.id)}
                           className="rounded p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-500"
                           title="Eliminar">
                           <Trash2 className="h-3.5 w-3.5" />

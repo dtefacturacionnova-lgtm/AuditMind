@@ -309,15 +309,15 @@ export default function ContentLibraryPage() {
 
   function handleSave(data: CreateContentLibraryItemData) {
     if (editor?.mode === 'edit' && editor.item) {
-      updateItem.mutate({ id: editor.item.id, data }, { onSuccess: () => setEditor(null) });
+      updateItem.mutateAsync({ id: editor.item.id, data }, { onSuccess: () => setEditor(null) });
     } else {
-      createItem.mutate(data, { onSuccess: () => setEditor(null) });
+      createItem.mutateAsync(data, { onSuccess: () => setEditor(null) });
     }
   }
 
   function handleDelete(item: ContentLibraryItem) {
     if (!confirm(`¿Eliminar este ítem de "${item.groupKey}"?\n\n${item.itemLabel.slice(0, 120)}`)) return;
-    deleteItem.mutate(item.id);
+    deleteItem.mutateAsync(item.id);
   }
 
   const activeTab = TABS.find(t => t.kind === activeKind)!;
@@ -348,7 +348,7 @@ export default function ContentLibraryPage() {
             type="button"
             disabled={reseed.isPending}
             onClick={() => {
-              reseed.mutate(undefined, {
+              reseed.mutateAsync(undefined, {
                 onSuccess: (result) => alert(`Biblioteca restaurada: ${result.updated} actualizados, ${result.created} creados.`),
               });
             }}

@@ -487,7 +487,7 @@ function SectionAttachments({
   function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    attach.mutate({ paperId, sectionKey, file });
+    attach.mutateAsync({ paperId, sectionKey, file });
     if (fileRef.current) fileRef.current.value = '';
   }
 
@@ -529,7 +529,7 @@ function SectionAttachments({
               {att.size ? <span className="text-[10px] text-gray-400 shrink-0">{formatBytes(att.size)}</span> : null}
               {!readonly && (
                 <button
-                  onClick={() => remove.mutate({ paperId, sectionKey, attachmentId: att.id })}
+                  onClick={() => remove.mutateAsync({ paperId, sectionKey, attachmentId: att.id })}
                   disabled={remove.isPending}
                   className="p-0.5 rounded hover:bg-red-100 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50 shrink-0"
                   title="Quitar adjunto"
@@ -759,7 +759,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             </p>
             <div className="flex items-center gap-2 mt-1">
               <button
-                onClick={() => confirmSection.mutate({ paperId, sectionKey: section.sectionKey })}
+                onClick={() => confirmSection.mutateAsync({ paperId, sectionKey: section.sectionKey })}
                 disabled={confirmSection.isPending}
                 className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[3px] hover:bg-emerald-100 disabled:opacity-50"
                 title="El valor actual sigue siendo correcto"

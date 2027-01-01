@@ -607,7 +607,7 @@ export default function IndexTemplatesPage() {
 
   const handleDelete = (tpl: IndexTemplate) => {
     if (!confirm(`¿Eliminar la plantilla "${tpl.name}"?`)) return;
-    deleteTemplate.mutate(tpl.id);
+    deleteTemplate.mutateAsync(tpl.id);
   };
 
   return (
@@ -660,7 +660,7 @@ export default function IndexTemplatesPage() {
                 onEdit={() => setModal({ mode: 'edit', template: tpl })}
                 onDuplicate={() => setModal({ mode: 'duplicate', template: tpl })}
                 onDelete={() => handleDelete(tpl)}
-                onSetDefault={() => setDefault.mutate(tpl.id)}
+                onSetDefault={() => setDefault.mutateAsync(tpl.id)}
               />
             ))}
           </div>

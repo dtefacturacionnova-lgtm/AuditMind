@@ -1400,7 +1400,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                     <select
                       value={member.role}
                       disabled={updateMember.isPending}
-                      onChange={e => updateMember.mutate({ memberId: member.id, role: e.target.value })}
+                      onChange={e => updateMember.mutateAsync({ memberId: member.id, role: e.target.value })}
                       className="mt-0.5 text-xs text-gray-600 border border-gray-200 rounded px-1 py-0.5 -ml-1 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                     >
                       {TEAM_ROLE_OPTIONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -1448,7 +1448,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                       if (v === '') return;
                       const n = Number(v);
                       if (member.budgetedHours === n) return;
-                      updateMember.mutate({ memberId: member.id, budgetedHours: n });
+                      updateMember.mutateAsync({ memberId: member.id, budgetedHours: n });
                     }}
                     className="w-20 text-right text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                   />

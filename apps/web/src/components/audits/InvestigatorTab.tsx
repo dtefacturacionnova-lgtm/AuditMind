@@ -229,7 +229,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
                   </p>
                 </div>
                 <button
-                  onClick={() => eliminarContexto.mutate(n.id)}
+                  onClick={() => eliminarContexto.mutateAsync(n.id)}
                   className="shrink-0 text-gray-300 hover:text-red-600"
                   aria-label="Eliminar nota de contexto"
                 >

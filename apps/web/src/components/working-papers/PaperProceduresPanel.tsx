@@ -177,7 +177,7 @@ function AttachmentsAndRefs({
               <OriginalLink att={a} />
               <span className="text-[10px] text-gray-400">{(a.size / 1024).toFixed(0)} KB</span>
               {!readonly && (
-                <button onClick={() => rmAttach.mutate({ paperId, procedureId: proc.id, attachmentId: a.id })}
+                <button onClick={() => rmAttach.mutateAsync({ paperId, procedureId: proc.id, attachmentId: a.id })}
                   className="text-gray-300 hover:text-red-500"><X className="w-3 h-3" /></button>
               )}
             </div>
@@ -199,7 +199,7 @@ function AttachmentsAndRefs({
                 {r.code} <ExternalLink className="w-2.5 h-2.5" />
               </Link>
               {!readonly && (
-                <button onClick={() => rmRef.mutate({ paperId, procedureId: proc.id, targetPaperId: r.paperId })}
+                <button onClick={() => rmRef.mutateAsync({ paperId, procedureId: proc.id, targetPaperId: r.paperId })}
                   className="text-blue-300 hover:text-red-500"><X className="w-2.5 h-2.5" /></button>
               )}
             </span>
@@ -207,7 +207,7 @@ function AttachmentsAndRefs({
           {!readonly && auditId && refOptions.length > 0 && (
             <select
               value=""
-              onChange={e => { if (e.target.value) addRef.mutate({ paperId, procedureId: proc.id, targetPaperId: e.target.value }); }}
+              onChange={e => { if (e.target.value) addRef.mutateAsync({ paperId, procedureId: proc.id, targetPaperId: e.target.value }); }}
               className="text-[10px] border border-gray-200 rounded-lg px-1.5 py-0.5 bg-white"
             >
               <option value="">+ Vincular papel…</option>
@@ -365,7 +365,7 @@ function ProcedureCard({
               className="p-1.5 rounded-lg text-gray-300 hover:text-gray-600 hover:bg-gray-50 transition-colors" title="Editar">
               <Pencil className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => remove.mutate({ paperId, procedureId: proc.id })} disabled={remove.isPending}
+            <button onClick={() => remove.mutateAsync({ paperId, procedureId: proc.id })} disabled={remove.isPending}
               className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50" title="Quitar">
               {remove.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
             </button>

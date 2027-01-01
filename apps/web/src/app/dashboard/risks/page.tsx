@@ -305,7 +305,7 @@ export default function RisksPage() {
       // For simplicity, close and let user re-open
       void update;
     }
-    createMutation.mutate(data, {
+    createMutation.mutateAsync(data, {
       onSuccess: () => {
         setShowModal(false);
         showToast('Riesgo registrado exitosamente');
@@ -543,7 +543,7 @@ export default function RisksPage() {
                       <button
                         onClick={() => {
                           if (confirm(`¿Eliminar "${risk.title}"?`)) {
-                            deleteMutation.mutate(risk.id, {
+                            deleteMutation.mutateAsync(risk.id, {
                               onSuccess: () => showToast('Riesgo eliminado'),
                             });
                           }

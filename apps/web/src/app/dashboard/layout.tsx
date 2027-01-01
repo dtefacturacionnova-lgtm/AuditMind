@@ -1,4 +1,5 @@
 import { TopNav } from '@/components/layout/TopNav';
+import { ErrorNoticeHost } from '@/components/layout/ErrorNoticeHost';
 import { DraftGuard } from '@/components/layout/DraftGuard';
 import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
 import { OrganizationProvider } from '@/contexts/OrganizationContext';
@@ -32,6 +33,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           <ContextualHelpWidget />
           <BillingNoticeHost />
+          <ErrorNoticeHost />
           <DraftGuard />
           </div>
         </ContextualHelpProvider>

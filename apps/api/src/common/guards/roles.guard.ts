@@ -14,6 +14,18 @@ export const ROLE_HIERARCHY: Record<string, number> = {
   READ_ONLY: 10,
 };
 
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Administrador general',
+  ADMIN: 'Administrador',
+  CAE: 'Director de Auditoría',
+  AUDIT_MANAGER: 'Gerente de Auditoría',
+  SENIOR_AUDITOR: 'Auditor Senior',
+  AUDITOR: 'Auditor',
+  AUDITEE: 'Auditado',
+  READ_ONLY: 'Solo lectura',
+};
+const roleLabel = (role: string) => ROLE_LABELS[role] ?? role;
+
 /**
  * «Solo lectura» (READ_ONLY, nivel 10) puede CONSULTAR lo que ve un Auditor — nunca modificar nada ni entrar a lo que exige gerente o más
  * (cobranza, cartera, ajustes, respaldos…). Antes su nivel (10) quedaba por debajo de todas las consultas de auditorías, papeles y hallazgos
@@ -52,7 +64,7 @@ export class RolesGuard implements CanActivate {
 
     if (!hasAccess) {
       throw new ForbiddenException(
-        `Acceso denegado. Se requiere rol: ${requiredRoles.join(' o ')}. Tu rol: ${user.role}`,
+        `No tienes permiso para esto. Se requiere rol de ${requiredRoles.map(roleLabel).join(' o ')}; el tuyo es ${roleLabel(user.role)}.`,
       );
     }
 

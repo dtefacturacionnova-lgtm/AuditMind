@@ -543,7 +543,7 @@ function PbcRowPicker({ paperId, sectionKey, rowId, readOnly }: {
             >
               {l.pbc.title.slice(0, 24)}{l.pbc.title.length > 24 ? '…' : ''} · {style.label}
               {!readOnly && (
-                <button type="button" onClick={() => unlinkMutation.mutate(l.id)} className="hover:text-red-600">
+                <button type="button" onClick={() => unlinkMutation.mutateAsync(l.id)} className="hover:text-red-600">
                   <X className="w-2.5 h-2.5" />
                 </button>
               )}
@@ -574,7 +574,7 @@ function PbcRowPicker({ paperId, sectionKey, rowId, readOnly }: {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => { linkMutation.mutate({ sectionKey, rowId, pbcId: p.id }); setOpen(false); }}
+                  onClick={() => { linkMutation.mutateAsync({ sectionKey, rowId, pbcId: p.id }); setOpen(false); }}
                   className="w-full flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-gray-50 text-left"
                 >
                   <span className="text-[11px] text-gray-700 truncate">{p.title}</span>

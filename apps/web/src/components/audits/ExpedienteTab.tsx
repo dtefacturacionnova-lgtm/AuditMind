@@ -1077,7 +1077,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
 
   const handleDelete = async (folder: AuditFolder) => {
     if (!confirm(`¿Eliminar carpeta "${folder.ref} — ${folder.name}"?`)) return;
-    deleteFolder.mutate(folder.id);
+    deleteFolder.mutateAsync(folder.id);
   };
 
   const handleFolderModalSave = async (ref: string, name: string) => {
@@ -1130,7 +1130,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
             {templates!.map((tpl) => (
               <button
                 key={tpl.id}
-                onClick={() => { initMutation.mutate(tpl.id); setShowTemplatePicker(false); }}
+                onClick={() => { initMutation.mutateAsync(tpl.id); setShowTemplatePicker(false); }}
                 disabled={initMutation.isPending}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-xl border px-4 py-3 transition-colors hover:bg-blue-50 disabled:opacity-60',
@@ -1159,7 +1159,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
         ) : (
           <div className="flex flex-col items-center gap-2">
             <button
-              onClick={() => { if (hasMultiple) setShowTemplatePicker(true); else initMutation.mutate(undefined); }}
+              onClick={() => { if (hasMultiple) setShowTemplatePicker(true); else initMutation.mutateAsync(undefined); }}
               disabled={initMutation.isPending}
               className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
             >
@@ -1171,7 +1171,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
             </button>
             {templateId && (
               <button
-                onClick={() => initFromAuditTemplate.mutate()}
+                onClick={() => initFromAuditTemplate.mutateAsync()}
                 disabled={initFromAuditTemplate.isPending}
                 className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-60"
               >
@@ -1396,7 +1396,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
                         <button
                           type="button"
                           disabled={addPaper.isPending}
-                          onClick={() => addPaper.mutate(p.code)}
+                          onClick={() => addPaper.mutateAsync(p.code)}
                           className="shrink-0 rounded px-2 py-1 text-[10px] font-semibold text-blue-600 hover:bg-blue-50 disabled:opacity-50 transition-colors"
                         >
                           {addPaper.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : '+ Agregar'}

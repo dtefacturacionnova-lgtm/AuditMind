@@ -144,15 +144,23 @@ async def get_lists_consulted_summary() -> str:
             'FROM watchlist_syncs WHERE status = \'COMPLETED\' '
             'ORDER BY "sourceList", "completedAt" DESC'
         )
+        totals = await conn.fetch(
+            'SELECT "sourceList", COUNT(*) AS n FROM watchlist_entries WHERE active = true GROUP BY "sourceList"'
+        )
     finally:
         await conn.close()
 
     last_sync = {r["sourceList"]: r["completedAt"] for r in rows}
+    entries = {r["sourceList"]: r["n"] for r in totals}
     parts = []
     for source_list, label in _SOURCE_LIST_LABELS.items():
         completed_at = last_sync.get(source_list)
+        total = entries.get(source_list, 0)
         if completed_at is None:
             parts.append(f"{label} (sin sincronizar)")
+        elif not total:
+            # Con la lista vacía no se comparó contra nada, aunque la corrida haya «terminado bien».
+            parts.append(f"{label} (SIN REGISTROS: no se revisó)")
         else:
-            parts.append(f"{label} (sync {completed_at.strftime('%d/%m/%Y')})")
+            parts.append(f"{label} ({total:,} registros, sync {completed_at.strftime('%d/%m/%Y')})")
     return ", ".join(parts)

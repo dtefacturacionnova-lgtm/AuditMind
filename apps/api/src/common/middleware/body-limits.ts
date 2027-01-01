@@ -10,8 +10,22 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 export const DEFAULT_BODY_LIMIT = '100kb';
 export const ANALYTICS_BODY_LIMIT = '25mb';
 export const ANALYTICS_PATH = '/api/v1/ai/analytics';
+// Balanzas y tablas de un papel: viajan como JSON y con unas 850 cuentas ya pasaban de 100 KB.
+export const SHEET_BODY_LIMIT = '5mb';
+const SHEET_PATHS = [
+  /^\/api\/v1\/audits\/[^/]+\/trial-balance$/,
+  /^\/api\/v1\/audits\/visits\/[^/]+\/trial-balance$/,
+  /^\/api\/v1\/working-papers\/[^/]+\/sections\/[^/]+$/,
+];
 
 const BEARER_JWT = /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/;
+
+/** ¿Es el guardado de una balanza o de una sección de papel, con token? */
+export function allowsSheetBody(req: Pick<Request, 'path' | 'headers'>): boolean {
+  const auth = req.headers.authorization;
+  if (typeof auth !== 'string' || !BEARER_JWT.test(auth)) return false;
+  return SHEET_PATHS.some((p) => p.test(req.path));
+}
 
 /** ¿Esta petición puede mandar un cuerpo grande? Ruta de análisis CAATs + token con forma de JWT. */
 export function allowsLargeBody(req: Pick<Request, 'path' | 'headers'>): boolean {
@@ -27,6 +41,8 @@ export function allowsLargeBody(req: Pick<Request, 'path' | 'headers'>): boolean
 export function applyBodyParsers(app: { use: (...handlers: RequestHandler[]) => unknown }): void {
   const large = json({ limit: ANALYTICS_BODY_LIMIT });
   app.use((req: Request, res: Response, next: NextFunction) => (allowsLargeBody(req) ? large(req, res, next) : next()));
+  const sheet = json({ limit: SHEET_BODY_LIMIT });
+  app.use((req: Request, res: Response, next: NextFunction) => (allowsSheetBody(req) ? sheet(req, res, next) : next()));
   app.use(json({ limit: DEFAULT_BODY_LIMIT }));
   app.use(urlencoded({ extended: true, limit: DEFAULT_BODY_LIMIT }));
 }

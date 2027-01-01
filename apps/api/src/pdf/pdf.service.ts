@@ -76,11 +76,27 @@ const LEGAL_NOTICE =
   'Ley Especial Contra los Delitos Informáticos y Conexos (Art. 12, D.L. 260/2016). Su divulgación no autorizada ' +
   'puede constituir revelación de secreto profesional (Art. 187 C.Pn.).';
 
+const MAX_CONCURRENT_PDFS = 3;
+
 @Injectable()
 export class PdfService implements OnModuleDestroy {
   private readonly logger = new Logger(PdfService.name);
   private browser: Browser | null = null;
   private launchPromise: Promise<Browser> | null = null;
+  /** PDF en curso y en espera: cada página de Chromium pesa mucho, y sin tope se agotaba la memoria. */
+  private rendering = 0;
+  private readonly waiting: Array<() => void> = [];
+
+  private async withTurn<T>(work: () => Promise<T>): Promise<T> {
+    while (this.rendering >= MAX_CONCURRENT_PDFS) await new Promise<void>((resolve) => this.waiting.push(resolve));
+    this.rendering++;
+    try {
+      return await work();
+    } finally {
+      this.rendering--;
+      this.waiting.shift()?.();
+    }
+  }
 
   /** Lazy singleton — el browser se lanza al primer uso. */
   private async getBrowser(): Promise<Browser> {
@@ -138,8 +154,12 @@ export class PdfService implements OnModuleDestroy {
       })();
     }
 
-    this.browser = await this.launchPromise;
-    this.launchPromise = null;
+    try {
+      this.browser = await this.launchPromise;
+    } finally {
+      // También si falló: dejar guardada la promesa rechazada impedía cualquier PDF hasta reiniciar la API.
+      this.launchPromise = null;
+    }
     return this.browser;
   }
 
@@ -158,6 +178,10 @@ export class PdfService implements OnModuleDestroy {
    * @returns Buffer con el PDF
    */
   async generateFromHtml(html: string, opts: PdfOptions = {}): Promise<Buffer> {
+    return this.withTurn(() => this.render(html, opts));
+  }
+
+  private async render(html: string, opts: PdfOptions): Promise<Buffer> {
     const start = Date.now();
     const browser = await this.getBrowser();
     const page = await browser.newPage();

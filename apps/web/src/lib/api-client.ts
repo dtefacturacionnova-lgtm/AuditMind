@@ -25,7 +25,10 @@ async function failFromResponse(res: Response): Promise<ApiError> {
   if (block) emitBillingError(res.status, body);
   // Igual que antes: el `message` del servidor tal cual (si es una lista de errores de validación, `String()` los une con comas).
   const raw = body && typeof body === 'object' ? (body as { message?: unknown }).message : undefined;
-  return new ApiError(String(raw ?? `API error ${res.status}`), res.status, block?.code);
+  const message = res.status === 413
+    ? 'Lo que intenta guardar es demasiado grande para enviarlo de una vez. Divida la tabla o el archivo.'
+    : String(raw ?? `API error ${res.status}`);
+  return new ApiError(message, res.status, block?.code);
 }
 
 /** Igual que `failFromResponse` para las descargas, que leen el cuerpo como texto. */

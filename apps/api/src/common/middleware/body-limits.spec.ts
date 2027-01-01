@@ -1,6 +1,6 @@
 import express from 'express';
 import type { AddressInfo } from 'net';
-import { allowsLargeBody, applyBodyParsers } from './body-limits';
+import { allowsLargeBody, allowsSheetBody, applyBodyParsers } from './body-limits';
 
 const JWT = 'Bearer aaaa.bbbb.cccc';
 
@@ -24,6 +24,22 @@ describe('allowsLargeBody', () => {
     expect(allowsLargeBody(req('/api/v1/ai/chat', JWT))).toBe(false);
     expect(allowsLargeBody(req('/api/v1/ai/analytics-otro', JWT))).toBe(false);
     expect(allowsLargeBody(req('/api/v1/signatures/public/x', JWT))).toBe(false);
+  });
+});
+
+describe('allowsSheetBody', () => {
+  const req = (path: string, authorization?: string) => ({ path, headers: authorization === undefined ? {} : { authorization } }) as any;
+
+  it('balanza del encargo o de una visita y sección de un papel, con token', () => {
+    expect(allowsSheetBody(req('/api/v1/audits/a1/trial-balance', JWT))).toBe(true);
+    expect(allowsSheetBody(req('/api/v1/audits/visits/v1/trial-balance', JWT))).toBe(true);
+    expect(allowsSheetBody(req('/api/v1/working-papers/p1/sections/S1', JWT))).toBe(true);
+  });
+
+  it('sin token o en otra ruta, no', () => {
+    expect(allowsSheetBody(req('/api/v1/audits/a1/trial-balance'))).toBe(false);
+    expect(allowsSheetBody(req('/api/v1/audits/a1', JWT))).toBe(false);
+    expect(allowsSheetBody(req('/api/v1/working-papers/p1/sections/S1/assist', JWT))).toBe(false);
   });
 });
 

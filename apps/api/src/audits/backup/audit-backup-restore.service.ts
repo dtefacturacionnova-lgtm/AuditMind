@@ -63,9 +63,23 @@ export class AuditBackupRestoreService {
     }
     const auditOriginal = data.audit?.[0];
     if (!auditOriginal) throw new BadRequestException('El backup no contiene el registro del encargo');
-    await this.asegurarHorasDeLaCopiaAbiertas(data, user);
 
     const advertencias: AuditBackupAdvertencia[] = [];
+    // Las horas son de cada persona: si el encargo original sigue existiendo, traerlas en la copia las contaría dos veces.
+    if (data.timeEntry?.length) {
+      const original = await this.prisma.audit.findFirst({
+        where: { id: auditOriginal.id as string, organizationId: user.organizationId }, select: { id: true },
+      });
+      if (original) {
+        advertencias.push({
+          modelo: 'timeEntry',
+          mensaje: `No se copiaron ${data.timeEntry.length} registro(s) de horas: el encargo original sigue existiendo y se contarían dos veces.`,
+        });
+        data = { ...data, timeEntry: [] };
+      }
+    }
+    await this.asegurarHorasDeLaCopiaAbiertas(data, user);
+
     const idMap = new Map<string, string>();
 
     // Conjuntos de referencia válidos en la organización ACTUAL — una sola

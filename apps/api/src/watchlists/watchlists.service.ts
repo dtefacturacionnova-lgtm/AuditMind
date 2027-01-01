@@ -34,6 +34,19 @@ const SOURCE_SLUG: Record<WatchlistSourceList, 'ofac' | 'un' | 'uk'> = {
 // semanas sin actualizarse (OFAC >20 dias) sin que nada lo senalara.
 export const WATCHLIST_STALE_AFTER_DAYS = 3;
 
+// Cuánto puede encogerse una lista de una corrida a la siguiente sin que se tome como descarga dañada.
+const MIN_KEPT_RATIO = 0.8;
+
+/** Motivo para descartar una descarga (0 registros, o muchos menos que las entradas vigentes), o null si es creíble. */
+export function implausibleDownload(fetched: number, active: number): string | null {
+  if (fetched === 0) return 'La fuente devolvió 0 registros: se conserva la lista anterior.';
+  if (fetched < active * MIN_KEPT_RATIO) {
+    return `La fuente devolvió ${fetched} registros y la lista tiene ${active}: parece una descarga incompleta, se conserva la anterior. `
+      + 'Si la reducción es real, hay que revisarla a mano.';
+  }
+  return null;
+}
+
 // Una corrida en estado RUNNING mas vieja que esto quedo huerfana (reinicio del
 // servidor / deploy a mitad de la sincronizacion) y bloquearia para siempre
 // toda corrida futura via el guard "ya hay una sincronizacion en curso".
@@ -271,6 +284,11 @@ export class WatchlistsService {
     const source = SOURCE_SLUG[sourceList];
     try {
       const records = await this.fetchParsed(source);
+
+      // Antes de tocar nada: una descarga vacía o recortada daría de baja la lista y todos saldrían «sin coincidencias».
+      const activas = await this.prisma.watchlistEntry.count({ where: { sourceList, active: true } });
+      const problema = implausibleDownload(new Set(records.map((r) => r.external_id)).size, activas);
+      if (problema) throw new Error(problema);
 
       let upserted = 0;
       for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {

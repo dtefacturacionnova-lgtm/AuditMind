@@ -28,3 +28,32 @@ describe('restaurar encima de un encargo', () => {
     expect(borrar).not.toHaveBeenCalled();
   });
 });
+
+describe('restaurar como encargo nuevo', () => {
+  it('no copia las horas si el encargo original sigue existiendo, y lo dice', async () => {
+    const creadas: string[] = [];
+    const prisma: any = new Proxy({}, {
+      get: (_: any, modelo: string) => ({
+        findMany: async () => [],
+        findUnique: async () => null,
+        findFirst: async () => (modelo === 'audit' ? { id: 'a1' } : null),
+        create: async ({ data }: any) => { creadas.push(modelo); return { ...data, id: `nuevo_${modelo}` }; },
+      }),
+    });
+    const dataJson = JSON.stringify({
+      audit: [{ id: 'a1', organizationId: 'o1', title: 'X' }],
+      timeEntry: [{ id: 't1', auditId: 'a1', userId: 'u1', workDate: '2026-10-01T00:00:00.000Z', hours: 8 }],
+    });
+    const manifest = construirBackupManifest('secreto', {
+      auditId: 'a1', organizationId: 'o1', auditTitulo: 'X', generadoEn: '2026-12-01T00:00:00.000Z', generadoPor: 'u1',
+      conteoPorModelo: {}, hashDatos: crypto.createHash('sha256').update(dataJson).digest('hex'),
+    });
+    const paquete = await new AuditBackupPackageService().empaquetar(manifest, dataJson, new Map());
+    const servicio = new AuditBackupRestoreService(prisma, new AuditBackupPackageService(), {} as any, config, {} as any);
+
+    const res: any = await servicio.restaurarComoNuevo(paquete, user);
+
+    expect(creadas).not.toContain('timeEntry');
+    expect(res.advertencias.some((a: any) => /horas/.test(a.mensaje))).toBe(true);
+  });
+});

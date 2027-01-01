@@ -264,6 +264,12 @@ jobs:
           "
         working-directory: apps/api
 
+      - name: Check manual SQL and their reversals
+        # Los SQL de infrastructure/db-migrations se aplican a mano en producción: aquí se prueban antes, ida y vuelta.
+        env:
+          TEST_DB_PSQL: psql -h localhost -p 54329 -U postgres
+        run: python3 infrastructure/test-db/check_sql_reversals.py
+
   # Servicio de IA: ≈180 pruebas de pytest. Instala solo lo necesario para importar el servicio (requirements-test.txt), sin torch ni pyannote.
   test-ai-service:
     name: Test AI Service

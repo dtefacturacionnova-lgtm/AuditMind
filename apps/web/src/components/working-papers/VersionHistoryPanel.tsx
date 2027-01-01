@@ -88,11 +88,13 @@ function SectionDiffCard({ diff }: { diff: SectionDiff }) {
 function RestoreModal({
   paperId,
   version,
+  hasUnsaved,
   onClose,
   onSuccess,
 }: {
   paperId: string;
   version: VersionMeta;
+  hasUnsaved: boolean;
   onClose: () => void;
   onSuccess: () => void;
 }) {
@@ -147,6 +149,9 @@ function RestoreModal({
         </label>
 
         {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+        {hasUnsaved && (
+          <p className="text-xs text-amber-700 mt-2">Tienes cambios sin guardar en este papel. Guárdalos antes de restaurar: así quedan en el historial.</p>
+        )}
 
         <div className="flex items-center justify-end gap-2 mt-4">
           <button
@@ -157,7 +162,7 @@ function RestoreModal({
           </button>
           <button
             onClick={handleRestore}
-            disabled={restore.isPending}
+            disabled={restore.isPending || hasUnsaved}
             className="flex items-center gap-2 px-4 py-2 bg-amber-600 text-white text-sm font-semibold rounded-xl hover:bg-amber-700 disabled:opacity-50"
           >
             {restore.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
@@ -371,7 +376,8 @@ function ComparePanel({ paperId, fromVersion, onClose }: { paperId: string; from
 
 // ─── Main panel ──────────────────────────────────────────────────────────────
 
-export function VersionHistoryPanel({ paperId }: { paperId: string }) {
+/** `hasUnsaved`: la pantalla tiene cambios sin guardar; restaurar encima los mezclaría con la versión recuperada. */
+export function VersionHistoryPanel({ paperId, hasUnsaved = false }: { paperId: string; hasUnsaved?: boolean }) {
   const { data: versions, isLoading } = usePaperVersions(paperId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [compareFrom, setCompareFrom] = useState<number | null>(null);
@@ -463,6 +469,7 @@ export function VersionHistoryPanel({ paperId }: { paperId: string }) {
         <RestoreModal
           paperId={paperId}
           version={restoreTarget}
+          hasUnsaved={hasUnsaved}
           onClose={() => setRestoreTarget(null)}
           onSuccess={() => {
             setCompareFrom(null);

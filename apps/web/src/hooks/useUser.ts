@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { clearAllDrafts, draftKeys } from '@/lib/drafts';
 import { useQuery } from '@tanstack/react-query';
 import { createClient } from '../lib/supabase/client';
 import { apiClient } from '../lib/api-client';
@@ -74,6 +75,8 @@ export function useUser() {
   };
 
   const signOut = async () => {
+    if (draftKeys().length > 0 && !window.confirm('Hay texto sin guardar y se va a perder. ¿Cerrar sesión de todos modos?')) return;
+    clearAllDrafts(); // otra persona puede entrar después en esta misma pestaña
     await supabase.auth.signOut();
     // Recarga dura (no router.push): limpia cualquier estado/cache en memoria
     // (React Query, contexto de organización, etc.) — un cambio de ruta sin

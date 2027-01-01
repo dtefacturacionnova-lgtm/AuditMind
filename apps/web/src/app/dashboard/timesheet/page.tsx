@@ -12,6 +12,9 @@ import {
   NON_BILLABLE_CATEGORIES, CATEGORY_LABELS, type TimesheetEntry,
 } from '@/hooks/useTimesheet';
 import { useMyPeriods } from '@/hooks/useHoursClose';
+import { useDraft } from '@/hooks/useDraft';
+import { useLeaveWarning } from '@/hooks/useLeaveWarning';
+import { draftKeys, readDraft } from '@/lib/drafts';
 import { apiClient } from '@/lib/api-client';
 import {
   MAX_DAILY_HOURS, NON_BILLABLE_REASON_LABELS, addDays, buildEntries, buildWeekRows, copyPreviousWeek, dayTotals, emptyMeta,
@@ -27,6 +30,9 @@ const fmtShort = (key: string) => parseDateKey(key).toLocaleDateString('es-SV', 
 
 const cellCls =
   'w-[4.5rem] text-center rounded-md border border-gray-200 px-1 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-300 disabled:cursor-not-allowed';
+
+const DRAFT_PREFIX = 'horas:';
+interface WeekDraft { values: DraftValues; meta: Record<string, RowMeta> }
 
 export default function TimesheetPage() {
   const [anchor, setAnchor] = useState(() => toDateKey(new Date()));
@@ -52,8 +58,17 @@ export default function TimesheetPage() {
   const [adjusting, setAdjusting] = useState<AdjustmentRequest | null>(null);
   const [copying, setCopying] = useState(false);
 
-  // Otra semana → borrador limpio (las horas ya guardadas se listan aparte).
-  useEffect(() => { setValues({}); setMeta({}); setMessage(null); }, [dateFrom]);
+  const [otherDrafts, setOtherDrafts] = useState<string[]>([]);
+
+  // Cada semana tiene su borrador (las horas ya guardadas se listan aparte).
+  const loadDraft = (week: string) => {
+    const draft = readDraft<WeekDraft>(DRAFT_PREFIX + week);
+    setValues(draft?.values ?? {});
+    setMeta(draft?.meta ?? {});
+    setMessage(null);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { loadDraft(dateFrom); }, []); // al abrir; al cambiar de semana lo hace changeWeek
 
   const metaOf = (key: string): RowMeta => meta[key] ?? emptyMeta();
   const setCell = (rowKey: string, day: string, value: string) =>
@@ -66,17 +81,17 @@ export default function TimesheetPage() {
   const overDays = overCapDays(totals);
   const hasDraft = Object.values(values).some(v => Object.values(v).some(x => String(x ?? '').trim() !== ''));
 
-  // Las horas sin guardar solo viven en esta pantalla: se pregunta antes de perderlas.
-  const changeWeek = (next: Parameters<typeof setAnchor>[0]) => {
-    if (hasDraft && !confirm('Hay horas sin guardar en esta semana y se van a perder. ¿Cambiar de semana?')) return;
+  // Las horas sin guardar se conservan por semana: se puede ir a otra, o a otra pantalla, y volver.
+  const weekDraft = useMemo<WeekDraft>(() => ({ values, meta }), [values, meta]);
+  useDraft(DRAFT_PREFIX + dateFrom, hasDraft, weekDraft);
+  const changeWeek = (next: string) => {
     setAnchor(next);
+    loadDraft(weekDays(next)[0]);
   };
   useEffect(() => {
-    if (!hasDraft) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [hasDraft]);
+    setOtherDrafts(draftKeys(DRAFT_PREFIX).map(k => k.slice(DRAFT_PREFIX.length)).filter(week => week !== dateFrom));
+  }, [dateFrom]);
+  useLeaveWarning(hasDraft);
 
   const billableDraft = draft.entries.filter(e => e.category === 'CLIENT_BILLABLE').reduce((s, e) => s + e.hours, 0);
   const otherDraft = draft.entries.reduce((s, e) => s + e.hours, 0) - billableDraft;
@@ -175,14 +190,14 @@ export default function TimesheetPage() {
         {/* Navegador de semana */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <button onClick={() => changeWeek(a => addDays(a, -7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana anterior">
+            <button onClick={() => changeWeek(addDays(anchor, -7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana anterior">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white">
               <CalendarDays className="w-4 h-4 text-blue-600" />
               <span className="text-sm font-semibold text-gray-800">Semana del {fmtLong(dateFrom)} al {fmtLong(dateTo)}</span>
             </div>
-            <button onClick={() => changeWeek(a => addDays(a, 7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana siguiente">
+            <button onClick={() => changeWeek(addDays(anchor, 7))} className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500" title="Semana siguiente">
               <ChevronRight className="w-4 h-4" />
             </button>
             {!days.includes(todayKey) && (
@@ -196,6 +211,16 @@ export default function TimesheetPage() {
             Ver reporte consolidado
           </Link>
         </div>
+
+        {otherDrafts.length > 0 && (
+          <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl px-4 py-2.5 text-xs bg-amber-50 text-amber-800 border border-amber-200">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>Tienes horas sin guardar en otra semana:</span>
+            {otherDrafts.map(week => (
+              <button key={week} onClick={() => changeWeek(week)} className="font-semibold underline">semana del {fmtShort(week)}</button>
+            ))}
+          </div>
+        )}
 
         {/* Meses cerrados */}
         {closedInWeek.map(m => (

@@ -7,6 +7,9 @@ import {
   useCreateEngagementLetter, useUpdateEngagementLetter, useSignEngagementLetter,
   ENGAGEMENT_LETTER_STATUS_CONFIG, CLIENT_KEY, ClientDetail,
 } from '@/hooks/usePortfolio';
+import { useDraft } from '@/hooks/useDraft';
+import { readDraft } from '@/lib/drafts';
+import { DraftNotice } from '@/components/DraftNotice';
 import { useOnSignatureStatusChange, useSignatureRequests } from '@/hooks/useSignatureRequests';
 import { SignatureSection } from '@/components/signatures/SignatureSection';
 import { isActive } from '@/lib/signature/internal';
@@ -113,7 +116,12 @@ function IssueLetterBox({ proposalId, year }: { proposalId: string; year: number
 }
 
 export function EngagementLetterTab({ client }: { client: ClientDetail }) {
-  const [content, setContent] = useState<string | null>(null);
+  const latestLetter = client.engagementLetters[0];
+  const draftKey = latestLetter && latestLetter.status !== 'SIGNED' ? `carta:${latestLetter.id}` : null;
+  const [recovered] = useState(() => (draftKey ? readDraft<string>(draftKey) : null));
+  const [content, setContent] = useState<string | null>(recovered);
+  const unsaved = !!draftKey && content !== null && content !== latestLetter.content;
+  useDraft(draftKey, unsaved, content);
   const [showSign, setShowSign] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
 
@@ -121,7 +129,7 @@ export function EngagementLetterTab({ client }: { client: ClientDetail }) {
   const qc = useQueryClient();
 
   const pendingProposal = client.proposals.find(p => p.status === 'ACCEPTED' && !p.engagementLetter);
-  const letter = client.engagementLetters[0];
+  const letter = latestLetter;
 
   // Firma electrónica por enlace: ¿hay una solicitud vigente? (cambiar el texto la revoca) y, cuando cambia el estado de la
   // más reciente (el cliente firmó, rechazó, se revocó…), se recarga la carta para que su estado y su PDF se vean al día.
@@ -201,6 +209,10 @@ export function EngagementLetterTab({ client }: { client: ClientDetail }) {
             <p className="mt-1 text-xs text-red-600">Edita el texto y guarda para devolverla a borrador y enviarla de nuevo.</p>
           </div>
         </div>
+      )}
+
+      {recovered !== null && dirty && editable && (
+        <DraftNotice text="Recuperamos cambios que no habías guardado en la carta. Revísalos y guarda." onDiscard={() => { setContent(null); setConfirmSave(false); }} />
       )}
 
       <textarea

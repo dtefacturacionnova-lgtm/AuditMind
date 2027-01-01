@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FileSignature, Sparkles, Plus, Trash2, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import {
   useCreateProposal, useUpdateProposal, useGenerateProposalDraft,
@@ -8,6 +8,9 @@ import {
   PROPOSAL_STATUS_CONFIG, ACCEPTANCE_RATING_CONFIG,
   ClientDetail, ProposalTeamMember, CreateProposalData,
 } from '@/hooks/usePortfolio';
+import { useDraft } from '@/hooks/useDraft';
+import { clearDraft, readDraft } from '@/lib/drafts';
+import { DraftNotice } from '@/components/DraftNotice';
 const cls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-400';
 const label = 'text-xs font-medium text-gray-600';
 
@@ -46,11 +49,21 @@ function TeamEditor({ team, onChange, disabled }: {
   );
 }
 
+const emptyProposal = (clientId: string): CreateProposalData => ({ clientId, feeCurrency: 'USD' });
+interface NewProposalDraft { form: CreateProposalData; team: ProposalTeamMember[] }
+
 // ─── Crear propuesta ────────────────────────────────────────────────────────
 function CreateProposalForm({ clientId }: { clientId: string }) {
-  const [form, setForm] = useState<CreateProposalData>({ clientId, feeCurrency: 'USD' });
-  const [team, setTeam] = useState<ProposalTeamMember[]>([]);
+  const draftKey = `propuesta-nueva:${clientId}`;
+  const [recovered] = useState(() => readDraft<NewProposalDraft>(draftKey));
+  const [form, setForm] = useState<CreateProposalData>(recovered?.form ?? emptyProposal(clientId));
+  const [team, setTeam] = useState<ProposalTeamMember[]>(recovered?.team ?? []);
   const create = useCreateProposal();
+
+  const draft = useMemo<NewProposalDraft>(() => ({ form, team }), [form, team]);
+  const dirty = team.length > 0 || JSON.stringify(form) !== JSON.stringify(emptyProposal(clientId));
+  useDraft(draftKey, dirty, draft);
+  const reset = () => { setForm(emptyProposal(clientId)); setTeam([]); };
 
   const set = (patch: Partial<CreateProposalData>) => setForm(p => ({ ...p, ...patch }));
 
@@ -58,11 +71,14 @@ function CreateProposalForm({ clientId }: { clientId: string }) {
     e.preventDefault();
     try {
       await create.mutateAsync({ ...form, teamJson: team.filter(m => m.name.trim()) });
+      clearDraft(draftKey);
+      reset();
     } catch { /* shown below */ }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+      {recovered && dirty && <DraftNotice text="Recuperamos la propuesta que estabas escribiendo. Todavía no se ha creado." onDiscard={reset} />}
       <div className="flex flex-col gap-1">
         <label className={label}>Alcance del encargo</label>
         <textarea rows={3} value={form.scope ?? ''} onChange={e => set({ scope: e.target.value })}
@@ -105,15 +121,30 @@ function CreateProposalForm({ clientId }: { clientId: string }) {
 
 // ─── Gestión de la propuesta activa ─────────────────────────────────────────
 function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][number] }) {
-  const [form, setForm] = useState({
-    scope: proposal.scope ?? '',
-    fiscalPeriodStart: proposal.fiscalPeriodStart?.slice(0, 10) ?? '',
-    fiscalPeriodEnd: proposal.fiscalPeriodEnd?.slice(0, 10) ?? '',
-    feeAmount: proposal.feeAmount != null ? Number(proposal.feeAmount) : undefined,
-    feeCurrency: proposal.feeCurrency,
-  });
-  const [team, setTeam] = useState<ProposalTeamMember[]>(proposal.teamJson ?? []);
-  const [finalContent, setFinalContent] = useState(proposal.finalContent ?? proposal.aiDraftContent ?? '');
+  const [stored] = useState(() => ({
+    form: {
+      scope: proposal.scope ?? '',
+      fiscalPeriodStart: proposal.fiscalPeriodStart?.slice(0, 10) ?? '',
+      fiscalPeriodEnd: proposal.fiscalPeriodEnd?.slice(0, 10) ?? '',
+      feeAmount: proposal.feeAmount != null ? Number(proposal.feeAmount) : undefined,
+      feeCurrency: proposal.feeCurrency,
+    },
+    team: proposal.teamJson ?? [] as ProposalTeamMember[],
+    finalContent: proposal.finalContent ?? proposal.aiDraftContent ?? '',
+  }));
+  const editable = proposal.status === 'DRAFT' || proposal.status === 'SENT';
+  const draftKey = `propuesta:${proposal.id}`;
+  const [recovered] = useState(() => (editable ? readDraft<typeof stored>(draftKey) : null));
+  const [form, setForm] = useState((recovered ?? stored).form);
+  const [team, setTeam] = useState<ProposalTeamMember[]>((recovered ?? stored).team);
+  const [finalContent, setFinalContent] = useState((recovered ?? stored).finalContent);
+  // Lo último que se sabe guardado: contra esto se decide si hay cambios pendientes
+  const [saved, setSaved] = useState(stored);
+
+  const current = useMemo(() => ({ form, team, finalContent }), [form, team, finalContent]);
+  const dirty = editable && JSON.stringify(current) !== JSON.stringify(saved);
+  useDraft(draftKey, dirty, current);
+  const discard = () => { setForm(saved.form); setTeam(saved.team); setFinalContent(saved.finalContent); };
 
   const update = useUpdateProposal();
   const generateDraft = useGenerateProposalDraft();
@@ -121,18 +152,25 @@ function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][numb
   const accept = useAcceptProposal();
   const reject = useRejectProposal();
 
-  const editable = proposal.status === 'DRAFT' || proposal.status === 'SENT';
   const cfg = PROPOSAL_STATUS_CONFIG[proposal.status];
 
   const set = (patch: Partial<typeof form>) => setForm(p => ({ ...p, ...patch }));
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<boolean> => {
     try {
       await update.mutateAsync({
         id: proposal.id,
         data: { ...form, teamJson: team.filter(m => m.name.trim()), finalContent },
       });
-    } catch { /* shown below */ }
+      setSaved(current);
+      return true;
+    } catch { return false; /* shown below */ }
+  };
+
+  // Se envía lo que está en pantalla, no la última versión guardada
+  const handleSend = async () => {
+    if (dirty && !(await handleSave())) return;
+    send.mutate(proposal.id);
   };
 
   const handleGenerate = async () => {
@@ -144,6 +182,7 @@ function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][numb
 
   return (
     <div className="space-y-5 max-w-2xl">
+      {recovered && dirty && <DraftNotice text="Recuperamos cambios que no habías guardado en esta propuesta. Revísalos y guarda." onDiscard={discard} />}
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold text-gray-700">Propuesta {proposal.year}</h3>
@@ -222,7 +261,7 @@ function ManageProposal({ proposal }: { proposal: ClientDetail['proposals'][numb
           </button>
         )}
         {proposal.status === 'DRAFT' && (
-          <button onClick={() => send.mutate(proposal.id)} disabled={send.isPending}
+          <button onClick={handleSend} disabled={send.isPending || update.isPending}
             className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-60">
             {send.isPending ? 'Enviando…' : 'Enviar propuesta'}
           </button>

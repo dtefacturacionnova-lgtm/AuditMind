@@ -38,6 +38,9 @@ import { CosoAssessmentPanel, assessmentToText } from '@/components/working-pape
 import { DocumentEvidencePanel, type DocumentEvidenceRow } from '@/components/working-papers/DocumentEvidencePanel';
 import { useUpdateSection }         from '@/hooks/useWorkingPaperGraph';
 import { useLeaveWarning } from '@/hooks/useLeaveWarning';
+import { useDraft } from '@/hooks/useDraft';
+import { clearDraft, readDraft } from '@/lib/drafts';
+import { DraftNotice } from '@/components/DraftNotice';
 import { type CosoAssessment }      from '@/hooks/useCosoAssessment';
 import { VersionHistoryPanel }      from '@/components/working-papers/VersionHistoryPanel';
 import { OfficeFilePreview }        from '@/components/working-papers/OfficeFilePreview';
@@ -905,6 +908,15 @@ function cosoToS7(m: string): string {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+/** Lo escrito en el papel y no guardado; `version` es la del papel sobre la que se escribió. */
+interface BorradorPapel {
+  version?:          number;
+  content:           Record<string, string>;
+  documentEvidence?: DocumentEvidenceRow[];
+  conclusion?:       string;
+  aiAssisted?:       boolean;
+}
+
 export default function WpDetailPage() {
   const params = useParams<{ id: string }>();
   const { data: wp, isLoading, error: cargaError, refetch } = useWorkingPaper(params.id);
@@ -940,20 +952,62 @@ export default function WpDetailPage() {
   const [showCoso,        setShowCoso]        = useState(false);
   const updateSection = useUpdateSection();
 
-  // Initialize content from server data — use useEffect to avoid setState-during-render
-  const [initialized, setInit] = useState(false);
-  useEffect(() => {
-    if (wp && !initialized) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const fullContent = (wp.content ?? {}) as Record<string, any>;
-      const { documentEvidence: de, ...textContent } = fullContent;
-      setContent(textContent as Record<string, string>);
+  // Solo se envía lo que cambió en esta pantalla: así no se pisa lo que otra persona o pestaña haya agregado.
+  const cambios = useRef(new Map<string, number>());
+  const marcar = useCallback((...claves: string[]) => {
+    for (const k of claves) cambios.current.set(k, (cambios.current.get(k) ?? 0) + 1);
+    setDirty(true);
+  }, []);
+  useLeaveWarning(dirty);
+
+  // Cada vez que llega el papel del servidor (al abrir, tras restaurar una versión o si otra persona guardó) se muestra lo suyo,
+  // menos los campos con cambios sin guardar de esta pantalla.
+  const mostrarGuardado = useCallback((papel: NonNullable<typeof wp>) => {
+    const { documentEvidence: de, ...texto } = (papel.content ?? {}) as Record<string, unknown>;
+    const pendiente = cambios.current;
+    setContent(prev => {
+      const propio = Object.fromEntries(Object.entries(prev).filter(([k]) => pendiente.has(k)));
+      return { ...(texto as Record<string, string>), ...propio };
+    });
+    if (!pendiente.has('documentEvidence')) {
       const rows = Array.isArray(de) ? (de as DocumentEvidenceRow[]) : [];
       setDocumentEvidence(rows.map(r => ({ ...r, attachments: Array.isArray(r.attachments) ? r.attachments : [] })));
-      setConclusion(wp.conclusion ?? '');
-      setInit(true);
     }
-  }, [wp, initialized]);
+    if (!pendiente.has('conclusion')) setConclusion(papel.conclusion ?? '');
+  }, []);
+
+  const claveBorrador = `papel:${params.id}`;
+  const [recuperado, setRecuperado] = useState<string | null>(null);
+  const borradorLeido = useRef(false);
+  useEffect(() => {
+    if (!wp) return;
+    mostrarGuardado(wp);
+    if (borradorLeido.current) return;
+    borradorLeido.current = true;
+    const borrador = isPaperLocked(wp) ? null : readDraft<BorradorPapel>(claveBorrador);
+    if (!borrador) return;
+    setContent(prev => ({ ...prev, ...borrador.content }));
+    if (borrador.documentEvidence) setDocumentEvidence(borrador.documentEvidence);
+    if (borrador.conclusion !== undefined) setConclusion(borrador.conclusion);
+    marcar(
+      ...Object.keys(borrador.content),
+      ...(borrador.documentEvidence ? ['documentEvidence'] : []),
+      ...(borrador.conclusion !== undefined ? ['conclusion'] : []),
+      ...(borrador.aiAssisted ? ['aiAssisted'] : []),
+    );
+    setRecuperado(borrador.version === wp.version
+      ? 'Recuperamos texto que no se había guardado en este papel. Revísalo y guarda.'
+      : 'Recuperamos texto que no se había guardado, pero el papel cambió después. Compáralo con la última versión del historial antes de guardar.');
+  }, [wp, mostrarGuardado, marcar, claveBorrador]);
+
+  const descartarRecuperado = () => {
+    cambios.current.clear();
+    setDirty(false);
+    setRecuperado(null);
+    if (wp) mostrarGuardado(wp);
+  };
+
+  const enUsoPorOtro = useRef(false);
 
   // F6.6 — Auto-checkout on mount, auto-checkin on unmount
   const checkout = useCheckout(params.id);
@@ -963,6 +1017,7 @@ export default function WpDetailPage() {
     const locked = isPaperLocked(wp);
     if (locked) return; // no checkout needed for read-only papers
     checkout.mutateAsync().then(result => {
+      enUsoPorOtro.current = !result.success && !!result.lockedBy;
       if (!result.success && result.lockedBy) {
         const exp = result.expiresAt ? ` (expira ${new Date(result.expiresAt).toLocaleTimeString()})` : '';
         setCheckoutBanner(`${result.lockedBy} tiene este papel abierto para edición${exp}.`);
@@ -974,14 +1029,6 @@ export default function WpDetailPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, wp?.status]);
 
-  // Solo se envía lo que cambió en esta pantalla: así no se pisa lo que otra persona o pestaña haya agregado.
-  const cambios = useRef(new Map<string, number>());
-  const marcar = useCallback((...claves: string[]) => {
-    for (const k of claves) cambios.current.set(k, (cambios.current.get(k) ?? 0) + 1);
-    setDirty(true);
-  }, []);
-  useLeaveWarning(dirty);
-
   const setField = useCallback((key: string) => (value: string) => {
     setContent(prev => ({ ...prev, [key]: value }));
     marcar(key);
@@ -992,21 +1039,51 @@ export default function WpDetailPage() {
     marcar('conclusion');
   }, [marcar]);
 
-  const handleSave = async (): Promise<boolean> => {
-    const enviados = new Map(cambios.current);
+  const soloCambios = () => {
+    const claves = [...cambios.current.keys()];
     const contenido: Record<string, unknown> = {};
-    for (const k of enviados.keys()) {
+    for (const k of claves) {
       if (k === 'conclusion' || k === 'aiAssisted') continue;
       contenido[k] = k === 'documentEvidence' ? documentEvidence : content[k];
     }
+    return {
+      ...(Object.keys(contenido).length > 0 && { content: contenido }),
+      ...(cambios.current.has('conclusion') && { conclusion }),
+      ...(cambios.current.has('aiAssisted') && { aiAssisted: true }),
+    };
+  };
+
+  const borradorActual = (): BorradorPapel => {
+    const { content: contenido = {}, ...resto } = soloCambios();
+    const { documentEvidence: evidencia, ...textos } = contenido as Record<string, unknown>;
+    return {
+      ...resto,
+      version: wp?.version,
+      content: textos as Record<string, string>,
+      ...(evidencia !== undefined && { documentEvidence: evidencia as DocumentEvidenceRow[] }),
+    };
+  };
+  const editable = !!wp && !isPaperLocked(wp);
+  useDraft(claveBorrador, dirty && editable, dirty && editable ? borradorActual() : null);
+
+  // Al salir del papel se guarda lo pendiente, una sola vez (cada guardado crea una versión). Si otra persona lo tiene abierto no se
+  // guarda solo: queda el borrador y se ofrece al volver.
+  const guardarAlSalir = useRef(() => {});
+  guardarAlSalir.current = () => {
+    if (!dirty || !editable || enUsoPorOtro.current) return;
+    updateWp.mutateAsync(soloCambios())
+      .then(() => clearDraft(claveBorrador))
+      .catch((e: Error) => alert(`No se pudo guardar el papel al salir: ${e.message}. Vuelve a abrirlo para recuperar lo que escribiste.`));
+  };
+  useEffect(() => () => guardarAlSalir.current(), []);
+
+  const handleSave = async (): Promise<boolean> => {
+    const enviados = new Map(cambios.current);
     try {
-      await updateWp.mutateAsync({
-        ...(Object.keys(contenido).length > 0 && { content: contenido }),
-        ...(enviados.has('conclusion') && { conclusion }),
-        ...(enviados.has('aiAssisted') && { aiAssisted: true }),
-      });
+      await updateWp.mutateAsync(soloCambios());
       for (const [k, version] of enviados) if (cambios.current.get(k) === version) cambios.current.delete(k);
       setDirty(cambios.current.size > 0);
+      setRecuperado(null);
       return true;
     } catch (e) {
       alert('No se guardó (lo que escribiste sigue en pantalla): ' + (e as Error).message);
@@ -1428,6 +1505,8 @@ export default function WpDetailPage() {
                 </div>
               </div>
             )}
+
+            {recuperado && dirty && <div className="mx-5 mb-4"><DraftNotice text={recuperado} onDiscard={descartarRecuperado} /></div>}
 
             {/* F6.6 Checkout banner — paper open by another user */}
             {checkoutBanner && (
@@ -1930,7 +2009,7 @@ export default function WpDetailPage() {
 
           {/* ── Tab: Historial — PI.5 con diff + restore ── */}
           {effectiveTab === 'history' && (
-            <VersionHistoryPanel paperId={params.id as string} />
+            <VersionHistoryPanel paperId={params.id as string} hasUnsaved={dirty} />
           )}
 
         </div>

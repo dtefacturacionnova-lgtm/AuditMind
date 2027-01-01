@@ -23,7 +23,7 @@ import {
 } from '@/hooks/useQaip';
 import { useAudits } from '@/hooks/useAudits';
 import { useOrgUsersList } from '@/hooks/useCapacity';
-import { useUser } from '@/hooks/useUser';
+import { useMyProfile, useUser } from '@/hooks/useUser';
 import { formatDate, formatDateUTC } from '@/lib/utils';
 
 const RATINGS: AcceptanceRating[] = ['PENDING', 'GREEN', 'YELLOW', 'RED'];
@@ -764,7 +764,8 @@ function EqrPanel() {
   const requireEqr = useRequireEqr();
   const assignReviewer = useAssignEqrReviewer();
   const completeEqr = useCompleteEqr();
-  const { user } = useUser();
+  // `reviewer.id` es el identificador del sistema, no el de la sesión.
+  const myId = useMyProfile().data?.id;
 
   const [reviewerId, setReviewerId] = useState('');
   const [wasPartner, setWasPartner] = useState(false);
@@ -856,11 +857,11 @@ function EqrPanel() {
                 </div>
               )}
 
-              {eqr.reviewer && eqr.reviewer.id !== user?.id && (
+              {eqr.reviewer && myId && eqr.reviewer.id !== myId && (
                 <p className="text-xs text-gray-500">Solo {eqr.reviewer.name}, como revisor asignado, puede completar la revisión.</p>
               )}
 
-              {eqr.reviewer && eqr.reviewer.id === user?.id && (
+              {eqr.reviewer && eqr.reviewer.id === myId && (
                 <div className="bg-white rounded-2xl border border-gray-200 p-5">
                   <p className="text-sm font-semibold text-gray-700 mb-3">Completar EQR</p>
                   {!showComplete ? (
@@ -1102,7 +1103,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
 }
 
 function CompetenciesPanel() {
-  const { user, hasRole } = useUser();
+  const { hasRole } = useUser();
   const isManager = hasRole(['AUDIT_MANAGER']);
   const { data: roster } = useCompetenciesRoster(isManager);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -1111,7 +1112,7 @@ function CompetenciesPanel() {
   const otherProfileQ = useCompetencyProfile(selectedUserId);
   const profile = selectedUserId ? otherProfileQ.data : myProfileQ.data;
   const isLoading = selectedUserId ? otherProfileQ.isLoading : myProfileQ.isLoading;
-  const activeUserId = selectedUserId || profile?.id || user?.id || '';
+  const activeUserId = selectedUserId || profile?.id || '';
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -1160,7 +1161,7 @@ function CompetenciesPanel() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            {selectedUserId && selectedUserId !== user?.id ? `Perfil de ${profile?.name ?? '…'}` : 'Mi perfil'}
+            {selectedUserId && selectedUserId !== myProfileQ.data?.id ? `Perfil de ${profile?.name ?? '…'}` : 'Mi perfil'}
           </p>
           {selectedUserId && (
             <button onClick={() => setSelectedUserId('')} className="text-xs text-gray-400 hover:text-gray-700">Volver a mi perfil</button>

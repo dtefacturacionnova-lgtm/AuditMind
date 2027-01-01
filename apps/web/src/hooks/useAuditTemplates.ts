@@ -24,6 +24,8 @@ export interface PaperDef {
   type: WorkingPaperType;
   wpKind: WpKind;
   paperCode?: string;
+  /** Lo define la plantilla; se reenvía tal cual al guardar para no perder la marca. */
+  isCompletionTrigger?: boolean;
 }
 
 export interface SectionDef {

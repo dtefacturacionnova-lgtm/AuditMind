@@ -109,6 +109,12 @@ export class PaperDefDto {
   @IsOptional()
   @IsString()
   paperCode?: string;
+
+  // La web reenvía los papeles completos al guardar: sin declarar la marca, el ValidationPipe rechaza toda la plantilla.
+  @ApiPropertyOptional({ description: 'Al firmarse este papel el encargo cuenta como ejecutado al 100 %.' })
+  @IsOptional()
+  @StrictBoolean()
+  isCompletionTrigger?: boolean;
 }
 
 export class CreateAuditTemplateDto {

@@ -7,6 +7,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { SyncStatus, WorkingPaperStatus } from '@prisma/client';
 import { CreatePaperLinkDto } from './dto/paper-section.dto';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT, INVESTIGATION_SELECT } from '../common/utils/investigation-scope.util';
+import { linkSections } from './link-fields';
 
 @Injectable()
 export class PaperGraphService {
@@ -35,14 +36,15 @@ export class PaperGraphService {
     sectionKey: string,
     _newValue: unknown,
   ): Promise<void> {
-    const links = await this.prisma.paperLink.findMany({
-      where:   { sourceId: paperId, sourceField: { startsWith: sectionKey }, isActive: true },
+    const candidates = await this.prisma.paperLink.findMany({
+      where:   { sourceId: paperId, isActive: true },
       include: {
         target: { select: { id: true, syncStatus: true, status: true, code: true } },
         source: { select: { code: true, title: true } },
       },
     });
 
+    const links = candidates.filter(l => linkSections(l.sourceField).includes(sectionKey));
     const now = new Date();
     const affectedTargets = new Map<string, { paperId: string; sections: string[] }>();
 
@@ -54,32 +56,32 @@ export class PaperGraphService {
         continue;
       }
 
-      // Extract target section key from targetField (could be "S3" or "S3.someField")
-      const targetSectionKey = link.targetField.split('.')[0];
-
-      // Mark the specific target section as stale
+      // Mark the specific target sections as stale
       const reason = `${link.source.code} · ${sectionKey} fue modificado`;
-      try {
-        await this.prisma.paperSection.updateMany({
-          where: { paperId: target.id, sectionKey: targetSectionKey },
-          data:  { isStale: true, staleSince: now, staleReason: reason },
-        });
-      } catch {
-        // section may not exist yet — ignore
-      }
-
-      // Aggregate affected sections per target paper for paper-level banner
       const entry = affectedTargets.get(target.id) ?? { paperId: target.id, sections: [] };
-      if (!entry.sections.includes(targetSectionKey)) entry.sections.push(targetSectionKey);
+      for (const targetSectionKey of linkSections(link.targetField)) {
+        try {
+          await this.prisma.paperSection.updateMany({
+            where: { paperId: target.id, sectionKey: targetSectionKey },
+            data:  { isStale: true, staleSince: now, staleReason: reason },
+          });
+        } catch {
+          // section may not exist yet — ignore
+        }
+        // Aggregate affected sections per target paper for paper-level banner
+        if (!entry.sections.includes(targetSectionKey)) entry.sections.push(targetSectionKey);
+      }
       affectedTargets.set(target.id, entry);
 
-      this.eventEmitter.emit('paper.section.stale', {
-        paperId:    target.id,
-        sectionKey: targetSectionKey,
-        sourceId:   paperId,
-        sourceSection: sectionKey,
-        reason,
-      });
+      for (const sectionKeyTarget of entry.sections) {
+        this.eventEmitter.emit('paper.section.stale', {
+          paperId:    target.id,
+          sectionKey: sectionKeyTarget,
+          sourceId:   paperId,
+          sourceSection: sectionKey,
+          reason,
+        });
+      }
     }
 
     // Update paper-level syncStatus banner (one update per affected paper)

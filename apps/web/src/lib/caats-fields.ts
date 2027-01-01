@@ -65,6 +65,7 @@ export const FIELD_DEFS: Partial<Record<AnalysisId, FieldDef[]>> = {
     { key: 'time',        label: 'Hora del asiento (HH:MM)' },
     { key: 'user',        label: 'Usuario que registró' },
     { key: 'account',     label: 'Cuenta contable' },
+    { key: 'journal_entry', label: 'Número de partida' },
     { key: 'description', label: 'Descripción' },
   ],
   ap: [
@@ -294,7 +295,7 @@ export interface CaatsAnalysisValue {
 }
 
 /** Motores que comparan contra el cierre del período: la fecha la indica el auditor, nunca se deduce del archivo. */
-export const CLOSING_DATE_ENGINES: AnalysisId[] = ['gl', 'ar_aging', 'fixed_assets', 'revenue_cutoff'];
+export const CLOSING_DATE_ENGINES: AnalysisId[] = ['gl', 'ar_aging', 'fixed_assets', 'revenue_cutoff', 'vendor_master'];
 
 /** Montos de Benford tal como vienen en el archivo: los lee el servicio, que entiende «1.234,56» o «(100)» y avisa lo ilegible. */
 export function benfordAmounts(rows: Record<string, unknown>[], column: string): unknown[] {

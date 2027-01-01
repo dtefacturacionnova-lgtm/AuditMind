@@ -173,6 +173,7 @@ def gl_analysis(
             description_field=fm.get("description", "description"),
             time_field=fm.get("time", "time"),
             closing_date=request.closing_date,
+            journal_entry_field=fm.get("journal_entry", "journal_entry_id"),
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
@@ -306,7 +307,7 @@ def sod_analysis(
 @router.post("/vendor_master")
 @_en_turno
 def vendor_master_analysis(
-    request: RecordsRequest,
+    request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
     """Tarea 2.7 — Integridad de Maestro de Proveedores."""
@@ -322,6 +323,7 @@ def vendor_master_analysis(
             address_field=fm.get("address", "address"),
             status_field=fm.get("status", "status"),
             last_activity_field=fm.get("last_activity_date", "last_activity_date"),
+            closing_date=request.closing_date,
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))

@@ -115,10 +115,22 @@ def analyze_payroll(
     # TEST 4 — Duplicate bank accounts (mismo cuenta en diferentes empleados)
     # ─────────────────────────────────────────────────────────────────────────
     if bank_account_field in df.columns and employee_id_field in df.columns:
-        acct_counts = df.groupby(bank_account_field)[employee_id_field].nunique()
+        accounts = quality.identity_keys(df, bank_account_field)
+        unbanked = df[accounts == ""]
+        if len(unbanked) > 0:
+            people = int(unbanked[employee_id_field].nunique())
+            findings.append(PayrollFinding(
+                test_name="NO_BANK_ACCOUNT",
+                risk_level="LOW",
+                record_count=people,
+                description=f"{people} empleado(s) sin cuenta bancaria registrada (vacía, «EFECTIVO» u otro texto de relleno). "
+                            f"Verifique los recibos firmados y la identidad de quien cobra.",
+                sample_records=largest(unbanked, "_gross").drop(columns=["_gross", "_net"], errors="ignore").to_dict("records"),
+            ))
+        acct_counts = df[accounts != ""].groupby(accounts[accounts != ""])[employee_id_field].nunique()
         shared_accts = acct_counts[acct_counts > 1]
         if len(shared_accts) > 0:
-            shared_records = df[df[bank_account_field].isin(shared_accts.index)]
+            shared_records = df[accounts.isin(shared_accts.index)]
             findings.append(PayrollFinding(
                 test_name="SHARED_BANK_ACCOUNTS",
                 risk_level="CRITICAL",

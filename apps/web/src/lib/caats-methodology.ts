@@ -49,7 +49,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     pruebas: [
       { nombre: 'Montos Redondos', descripcion: 'Asientos con montos exactos (múltiplos de 1,000+) — indicio de estimación manual o fragmentación en vez de registro real.' },
       { nombre: 'Asientos de Fin de Período', descripcion: 'Registros en los últimos días del período — mayor riesgo de ajustes forzados para maquillar resultados.' },
-      { nombre: 'Monto Duplicado por Usuario', descripcion: 'El mismo usuario registra dos o más asientos por el mismo monto — posible doble registro o duplicación deliberada.' },
+      { nombre: 'Monto Duplicado por Usuario', descripcion: 'El mismo usuario repite monto, cuenta y fecha en partidas distintas — posible doble registro. Dos líneas de la misma partida no cuentan.' },
       { nombre: 'Asientos en Fin de Semana', descripcion: 'Registros en sábado o domingo — requieren justificación de negocio.' },
       { nombre: 'Asientos Fuera de Horario Laboral', descripcion: 'Registros fuera de la ventana horaria habitual (por defecto 07:00–19:00, cualquier día) — indicio típico de registro manual evitando supervisión, evaluado independiente del día de la semana.' },
       { nombre: 'Usuario de Alto Volumen', descripcion: 'Usuarios que concentran un volumen desproporcionado de asientos — posible falta de segregación de funciones.' },
@@ -78,7 +78,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     pruebas: [
       { nombre: 'Facturas Duplicadas', descripcion: 'Mismo proveedor, mismo monto, facturas distintas — riesgo de pago duplicado.' },
       { nombre: 'Fraccionamiento de Facturas', descripcion: 'Facturas separadas artificialmente para evadir umbrales de aprobación.' },
-      { nombre: 'Proveedores Fantasma', descripcion: 'Proveedores con datos incompletos o sospechosos (sin nombre, cuenta bancaria repetida con otro proveedor) — riesgo de pagos a entidades ficticias.' },
+      { nombre: 'Proveedores Fantasma', descripcion: 'Proveedores con nombre vacío, genérico o de relleno — riesgo de pagos a entidades ficticias.' },
       { nombre: 'Pago Anticipado / Atrasado', descripcion: 'Pagos fuera del plazo normal pactado — puede indicar trato preferencial o problema de flujo de caja.' },
       { nombre: 'Concentración de Proveedores', descripcion: 'Los 3 proveedores principales concentran más del 50% del gasto — riesgo de dependencia o falta de competencia real en las compras.' },
     ],
@@ -288,11 +288,12 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
     normativa: 'NIIF 15 (Reconocimiento de Ingresos), NIA 240 (fraude — área de riesgo presunta)',
     pruebas: [
       { nombre: 'Factura sin Entrega Confirmada', descripcion: 'Facturas cerca del cierre sin guía de despacho registrada, o con entrega varios días después de la factura.' },
+      { nombre: 'Ingreso posiblemente sin Registrar', descripcion: 'Facturas posteriores al cierre cuya entrega fue dentro del período.' },
       { nombre: 'Corte sin Datos de Entrega', descripcion: 'Variante de la prueba anterior cuando no se mapeó la fecha de guía de despacho: no puede confirmar la entrega, así que solo lista las facturas de los últimos días del período para revisarlas a mano (riesgo medio).' },
       { nombre: 'Concentración de Facturación al Cierre', descripcion: 'El promedio diario de facturación en los últimos días del período es anormalmente más alto que el resto — patrón de "channel stuffing".' },
     ],
     limitaciones:
-      'El cierre de período se infiere de los datos cargados (la fecha más reciente) — si el archivo no cubre exactamente el período a evaluar, el resultado no es confiable. Sin fecha de entrega cargada, la prueba de corte queda incompleta (solo señala qué facturas revisar manualmente).',
+      'La fecha de cierre la indica el auditor; sin ella el corte no se evalúa. El archivo debe incluir las facturas de los días posteriores al cierre para probar el ingreso sin registrar. Sin fecha de entrega, la prueba queda incompleta (solo señala qué facturas revisar manualmente).',
     estructuraMinima: {
       campos: [
         { nombre: 'Nombre del Cliente', requerido: true, tipo: 'texto' },
@@ -301,7 +302,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
         { nombre: 'Número de Factura', requerido: false, tipo: 'texto' },
         { nombre: 'Fecha de Guía de Despacho/Entrega', requerido: false, tipo: 'fecha' },
       ],
-      nota: 'Cargar exactamente el período a evaluar — el cierre se infiere como la fecha de factura más reciente del archivo.',
+      nota: 'Cargar el período a evaluar más las facturas de los días siguientes al cierre, e indicar la fecha de cierre.',
     },
   },
   bid_rigging: {
@@ -367,7 +368,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
       { nombre: 'Sin Verificación Física Reciente', descripcion: 'Activos sin conteo físico en los últimos 2 años (o nunca verificados) — riesgo de existencia.' },
     ],
     limitaciones:
-      'Asume depreciación en línea recta — si la entidad usa otro método (unidades producidas, saldos decrecientes), la comparación no es válida sin ajustar el cálculo. La fecha de referencia se infiere de los datos cargados, no es necesariamente la fecha de cierre real del período auditado.',
+      'Asume depreciación en línea recta — si la entidad usa otro método (unidades producidas, saldos decrecientes), la comparación no es válida sin ajustar el cálculo. La fecha de cierre la indica el auditor; sin ella no se evalúa lo que depende del corte.',
     estructuraMinima: {
       campos: [
         { nombre: 'Nombre del Activo', requerido: true, tipo: 'texto' },

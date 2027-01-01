@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from app.services.caats.parsing import DataQuality, parse_closing_date
+from app.services.caats.parsing import UNREADABLE, DataQuality, parse_closing_date, parse_hour
 from .ordering import largest
 
 
@@ -47,6 +47,7 @@ def analyze_gl(
     closing_date: str | None = None,
     business_hours_start: int = 7,
     business_hours_end: int = 19,
+    journal_entry_field: str = "journal_entry_id",
 ) -> GLReport:
     """
     Analyze general ledger entries for audit risks.
@@ -104,7 +105,7 @@ def analyze_gl(
     if closing_ts is None:
         closing_note = "No evaluado: falta la fecha de cierre del período (indíquela para revisar los asientos de los últimos días)."
     elif not df["_date"].isna().all():
-        eop_mask = (df["_date"] >= (closing_ts - pd.Timedelta(days=end_of_period_days))) & (df["_date"] <= closing_ts + pd.Timedelta(days=1) - pd.Timedelta(seconds=1))
+        eop_mask = (df["_date"] >= (closing_ts - pd.Timedelta(days=end_of_period_days - 1))) & (df["_date"] <= closing_ts + pd.Timedelta(days=1) - pd.Timedelta(seconds=1))
         eop_entries = df[eop_mask]
         if len(eop_entries) > 0:
             eop_amount = float(eop_entries["_amount"].abs().sum())
@@ -121,22 +122,37 @@ def analyze_gl(
             ))
 
     # ─────────────────────────────────────────────────────────────────────────
-    # TEST 3 — Duplicate amounts by user (mismo monto, mismo usuario)
+    # TEST 3 — Posible doble registro: mismo usuario, monto (con su signo), cuenta y día, en partidas distintas.
+    # Comparar solo usuario y monto marcaba el cargo y el abono de cualquier partida y la depreciación igual de cada mes.
     # ─────────────────────────────────────────────────────────────────────────
     if user_field in df.columns:
         if amount_field in df.columns:
             # Se compara el monto ya leído («1,234.56» = «1234.56»); lo ilegible, vacío o en 0 no cuenta como repetido
             posted = df[df["_amount"].notna() & (df["_amount"] != 0)]
             keys = pd.DataFrame({"user": posted[user_field], "cents": posted["_amount"].round(2)})
-            dups = posted[keys.duplicated(keep=False)]
+            compared = ["monto", "usuario"]
+            if account_field in df.columns:
+                keys["account"] = posted[account_field].astype(str).str.strip()
+                compared.append("cuenta")
+            if date_field in df.columns:
+                keys["day"] = posted["_date"].dt.normalize()
+                compared.append("fecha")
+            repeated = keys.duplicated(keep=False)
+            if journal_entry_field in df.columns and repeated.any():
+                # Dos líneas iguales de la MISMA partida no son un doble registro; las partidas sin número cuentan cada una por separado
+                entry = posted[journal_entry_field].map(lambda v: "" if pd.isna(v) else str(v).strip())
+                entry = entry.where(entry != "", "línea " + pd.Series(posted.index.astype(str), index=posted.index))
+                entries_per_group = entry[repeated].groupby([keys.loc[repeated, c] for c in keys.columns], dropna=False).transform("nunique")
+                repeated &= entries_per_group.reindex(posted.index, fill_value=0) > 1
+            dups = posted[repeated]
             if len(dups) > 0:
                 risk = "HIGH" if len(dups) > 20 else "MEDIUM"
                 findings.append(GLFinding(
                     test_name="DUPLICATE_AMOUNT_USER",
                     risk_level=risk,
                     record_count=len(dups),
-                    description=f"{len(dups)} asientos con el mismo monto registrado por el mismo usuario. "
-                                f"Posible doble registro o duplicación.",
+                    description=f"{len(dups)} asientos repiten {', '.join(compared[:-1])} y {compared[-1]}. "
+                                f"Posible doble registro: confirme con el comprobante de cada uno.",
                     sample_records=largest(dups).drop(columns=["_amount", "_date"], errors="ignore").to_dict("records"),
                 ))
 
@@ -163,9 +179,19 @@ def analyze_gl(
     # semana a las 2am son riesgos distintos, así que se evalúan por separado
     # en vez de fusionar día y hora en una sola prueba.
     # ─────────────────────────────────────────────────────────────────────────
+    hours_note = None
     if time_field in df.columns:
-        parsed_time = pd.to_datetime(df[time_field], format="mixed", errors="coerce")
-        df["_hour"] = parsed_time.dt.hour
+        parsed_time = [parse_hour(v) for v in df[time_field].tolist()]
+        readable = [h for h in parsed_time if h is not None and h is not UNREADABLE]
+        unreadable = sum(1 for h in parsed_time if h is UNREADABLE)
+        # Si todas son las 00:00 la columna es una fecha exportada con hora vacía, no una hora de registro
+        if not readable or all(h == 0 for h in readable):
+            hours_note = f"No evaluado: la columna «{time_field}» no trae horas de registro."
+            quality.add(f"«{time_field}»: no trae horas de registro; no se evaluó la prueba de asientos fuera de horario.")
+            parsed_time = [None] * len(parsed_time)
+        elif unreadable:
+            quality.add(f"«{time_field}»: {unreadable} valor(es) sin una hora legible no entran en la prueba de fuera de horario.")
+        df["_hour"] = pd.Series([None if h is None or h is UNREADABLE else h for h in parsed_time], index=df.index, dtype=float)
         off_hours_mask = df["_hour"].notna() & (
             (df["_hour"] < business_hours_start) | (df["_hour"] >= business_hours_end)
         )
@@ -213,6 +239,7 @@ def analyze_gl(
         "period_end":      period_end,
         "closing_date":    closing_ts.date().isoformat() if closing_ts is not None else None,
         "end_of_period_note": closing_note,
+        "off_hours_note":  hours_note,
         "findings_count":  len(findings),
         "high_risk_count": sum(1 for f in findings if f.risk_level in ("HIGH", "CRITICAL")),
         "risk_score":      risk_score,

@@ -163,6 +163,56 @@ def empty_rows(df: pd.DataFrame) -> pd.Series:
     return original.apply(lambda row: all(_is_missing(v) or (isinstance(v, str) and not v.strip()) for v in row), axis=1)
 
 
+# Textos que se escriben para llenar una celda obligatoria: no identifican a nadie, así que dos registros que los repiten no comparten nada
+_FILLERS = {
+    "efectivo", "enefectivo", "pagoenefectivo", "cash", "cheque", "pagoconcheque", "notiene", "sintener", "noposee", "noregistra",
+    "pendiente", "pordefinir", "porconfirmar", "sn", "na", "nd", "nodisponible", "noaplica", "ninguno", "ninguna",
+    "sincuenta", "sinnit", "sindato", "sindatos", "sininformacion", "sindireccion", "vacio", "null", "none", "nan", "nat",
+}
+
+
+def identity_key(value: Any) -> str:
+    """Clave para comparar NIT, cuentas y direcciones: sin tildes, espacios ni guiones («123-456» = «123456»).
+    Vacía si la celda está vacía o trae un texto de relleno («EFECTIVO», «NO TIENE», «S/N», solo ceros o solo X)."""
+    if _is_missing(value):
+        return ""
+    if isinstance(value, float) and value.is_integer():   # Excel entrega una cuenta como 123456.0
+        value = int(value)
+    normalized = unicodedata.normalize("NFD", str(value).strip().lower())
+    key = "".join(c for c in normalized if c.isalnum())
+    if key in _FILLERS or (key and set(key) <= {"0"}) or (len(key) >= 2 and set(key) == {"x"}):
+        return ""
+    return key
+
+
+_HOUR = re.compile(r"(?<![\d:])([01]?\d|2[0-3])(?::|h)([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:\s*([ap])\.?\s*m\b\.?)?", re.IGNORECASE)
+_SERIAL = re.compile(r"\d+\.\d+|0?\.\d+")
+
+
+def parse_hour(value: Any) -> Any:
+    """Hora del día (0-23); None si la celda está vacía; UNREADABLE si lo escrito no trae una hora (p. ej. una fecha sola).
+    Acepta «22:30», «10:30 p. m.», una fecha con hora y el número de Excel (45000.9375 = 22:30)."""
+    if _is_missing(value):
+        return None
+    if isinstance(value, datetime):
+        return value.hour
+    if isinstance(value, (bool, np.bool_, date)):
+        return UNREADABLE
+    text = _clean_text(value)
+    if text.lower() in _BLANKS:
+        return None
+    if isinstance(value, numbers.Number) or _SERIAL.fullmatch(text):
+        fraction = float(text) % 1
+        return int(fraction * 24 + 1e-6) % 24 if fraction > 0 else UNREADABLE   # un entero es una fecha o un número, no una hora
+    m = _HOUR.search(text)
+    if not m:
+        return UNREADABLE
+    hour = int(m[1])
+    if m[3]:
+        hour = hour % 12 + (12 if m[3].lower() == "p" else 0)
+    return hour
+
+
 def parse_amount(value: Any) -> Any:
     """float si se entiende; None si la celda está vacía; UNREADABLE si hay algo que no se puede leer con seguridad."""
     if _is_missing(value):
@@ -346,6 +396,16 @@ class DataQuality:
 
         values = [np.nan if p is UNREADABLE else blank if p is None else p for p in parsed]
         return pd.Series(values, index=df.index, dtype=float)
+
+    def identity_keys(self, df: pd.DataFrame, column: str) -> pd.Series:
+        """Claves de NIT, cuenta o dirección (ver `identity_key`). Avisa de las celdas con texto de relleno, que se tratan como vacías."""
+        keys = df[column].map(identity_key).astype(str)
+        written = df[column].map(lambda v: not _is_missing(v) and str(v).strip().lower() not in _BLANKS)
+        fillers = df[column][(keys == "") & written]
+        if len(fillers):
+            examples = ", ".join(f"«{str(v).strip()[:20]}»" for v in fillers.drop_duplicates().head(3))
+            self.add(f"«{column}»: {len(fillers)} celda(s) con texto de relleno ({examples}) se trataron como vacías.")
+        return keys
 
     def dates(self, df: pd.DataFrame, column: str, *, required: bool = False) -> pd.Series:
         """Columna de fechas, día/mes/año salvo que la propia columna demuestre que es mes/día. Vacío o ilegible → NaT."""

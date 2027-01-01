@@ -52,10 +52,8 @@ def _first_digit(x: float) -> int | None:
     x = abs(float(x))
     if x == 0:
         return None
-    # Shift to [1, 10)
-    exp = math.floor(math.log10(x))
-    shifted = x / (10 ** exp)
-    d = int(shifted)
+    # Notación científica con 15 cifras: dividir entre potencias de 10 leía 0.30 como 2.999… (dígito 2)
+    d = int(f"{x:.14e}"[0])
     return d if 1 <= d <= 9 else None
 
 
@@ -154,6 +152,8 @@ def analyze_benford(
     top_anomalous: list[dict] = []
     if raw_records and anomalous_indices:
         seen = set()
+        # Los de mayor monto primero: antes eran los primeros del archivo
+        anomalous_indices.sort(key=lambda i: -abs(float(amounts[i])))
         for idx in anomalous_indices[:100]:
             if idx < len(raw_records) and idx not in seen:
                 seen.add(idx)

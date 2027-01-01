@@ -117,6 +117,7 @@ def analyze_ap(
         recurring: list = []    # mismo monto en fechas separadas y con otro número (alquiler, cuotas…)
         extra_amount = 0.0
         extra_count = 0
+        credit_amount = 0.0   # notas de crédito repetidas: van aparte, no restan del posible pago doble
         for _, group in dups.groupby(dup_subset, dropna=False, sort=False):
             for cluster in _same_payment_clusters(group, invoice_no_field):
                 if len(cluster) < 2:
@@ -125,7 +126,11 @@ def analyze_ap(
                 suspicious.extend(cluster)
                 # El impacto de un pago doble es lo que se pagó DE MÁS: todas las copias menos la primera (que es el pago legítimo).
                 extra_count += len(cluster) - 1
-                extra_amount += float(group.loc[cluster[1:], "_amount"].sum())
+                repeated_amount = float(group.loc[cluster[1:], "_amount"].sum())
+                if repeated_amount > 0:
+                    extra_amount += repeated_amount
+                else:
+                    credit_amount -= repeated_amount
 
         helper_cols = ["_amount", "_date", "_cents"]
         if suspicious:
@@ -135,7 +140,8 @@ def analyze_ap(
                 record_count=len(suspicious),
                 description=f"{len(suspicious)} facturas con el mismo proveedor y monto, con igual número, en fechas cercanas o sin fecha "
                             f"para distinguirlas (posible pago doble; {extra_count} copia(s) de más). "
-                            f"Impacto potencial (solo las copias de más): ${extra_amount:,.0f}",
+                            f"Impacto potencial (solo las copias de más): ${extra_amount:,.0f}"
+                            + (f"; además ${credit_amount:,.0f} en notas de crédito repetidas." if credit_amount else ""),
                 sample_records=largest(dups.loc[suspicious]).drop(columns=helper_cols, errors="ignore").to_dict("records"),
             ))
         if recurring:
@@ -240,7 +246,7 @@ def analyze_ap(
             for v, a in top_vendors.items()
         ]
         top3_pct = float(vendor_totals.head(3).sum() / total * 100) if total else 0
-        if top3_pct > 50:
+        if top3_pct > 50 and len(vendor_totals) > 3:   # con 3 proveedores o menos, «los 3 principales» son siempre el 100 %
             findings.append(APFinding(
                 test_name="VENDOR_CONCENTRATION",
                 risk_level="MEDIUM",

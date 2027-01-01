@@ -34,7 +34,7 @@ MOTORES = list(MUESTRAS.keys())
 
 
 # La pantalla de muestra no manda fecha de cierre: los motores que miden contra el corte la reciben aquí
-CIERRE = {"ar_aging": "2025-06-30", "fixed_assets": "2025-06-30", "revenue_cutoff": "2025-06-30"}
+CIERRE = {"vendor_master": "2025-08-31", "ar_aging": "2025-06-30", "fixed_assets": "2025-06-30", "revenue_cutoff": "2025-06-30"}
 
 
 def _correr(motor, payload=None):
@@ -59,7 +59,7 @@ def _muestra(cuerpo, test_name):
 ESPERADO = {
     "gl": (70, {"ROUND_AMOUNTS": ("HIGH", 5), "END_OF_PERIOD": ("MEDIUM", 1), "DUPLICATE_AMOUNT_USER": ("MEDIUM", 2), "WEEKEND_ENTRIES": ("MEDIUM", 1), "OFF_HOURS_ENTRIES": ("HIGH", 2)},
            {"total_entries": 5, "total_amount": 1665000.0}),
-    "ap": (45, {"DUPLICATE_INVOICES": ("CRITICAL", 4), "VENDOR_CONCENTRATION": ("MEDIUM", 3)}, {"total_invoices": 5, "total_amount": 2245000.0, "vendor_count": 3}),
+    "ap": (35, {"DUPLICATE_INVOICES": ("CRITICAL", 4)}, {"total_invoices": 5, "total_amount": 2245000.0, "vendor_count": 3}),
     "payroll": (55, {"GHOST_EMPLOYEES": ("CRITICAL", 1), "PAY_OUTLIERS": ("HIGH", 1)}, {"total_employees": 15, "total_payroll": 44730000.0}),
     "sod": (100.0, {"SOD_Crear proveedor + Aprobar pago": ("CRITICAL", 2), "SOD_Crear cliente + Aplicar nota de crédito": ("HIGH", 1),
                     "SOD_Registrar asientos + Conciliar banco": ("CRITICAL", 1), "SOD_Procesar nómina + Aprobar nómina": ("CRITICAL", 1), "ACCESS_CONCENTRATION": ("HIGH", 1)},
@@ -74,7 +74,7 @@ ESPERADO = {
     "bid_rigging": (65, {"BID_UNIFORMITY": ("CRITICAL", 1), "CLOSE_LOSING_BIDS": ("HIGH", 3), "DISPROPORTIONATE_WIN_RATE": ("MEDIUM", 1)},
                     {"total_bids": 11, "total_tenders": 3, "bidder_count": 9}),
     "ar_aging": (40, {"SEVERELY_OVERDUE": ("HIGH", 3), "CUSTOMER_CONCENTRATION": ("MEDIUM", 3), "POST_PERIOD_CREDIT_NOTES": ("MEDIUM", 1)},
-                 {"total_invoices": 8, "total_outstanding": 49000.0, "customer_count": 6}),
+                 {"total_invoices": 8, "total_outstanding": 47500.0, "customer_count": 6}),
     "fixed_assets": (40, {"DEPRECIATION_MISMATCH": ("HIGH", 1), "FULLY_DEPRECIATED_STILL_ACTIVE": ("MEDIUM", 1), "STALE_PHYSICAL_CHECK": ("MEDIUM", 2)},
                      {"total_assets": 5, "total_cost": 101000.0, "total_accumulated_depreciation": 35600.0}),
     "structuring": (55, {"NEAR_REPORTING_THRESHOLD": ("HIGH", 1), "STRUCTURING_PATTERN": ("CRITICAL", 3)}, {"total_transactions": 6, "total_amount": 23500.0, "account_count": 4}),
@@ -309,7 +309,8 @@ class CuentasPorCobrar(unittest.TestCase):
     def test_antiguedad_por_rangos(self):
         _, c = _correr("ar_aging")
         rangos = {b["rango"]: (b["facturas"], b["monto"]) for b in c["aging_buckets"]}
-        self.assertEqual(rangos, {"Por vencer": (1, 2000.0), "1-30 días": (1, 3000.0), "31-60 días": (1, 4000.0), "61-90 días": (1, 5000.0), "90+ días": (3, 35000.0)})
+        self.assertEqual(rangos, {"Por vencer": (1, 2000.0), "1-30 días": (1, 3000.0), "31-60 días": (1, 4000.0), "61-90 días": (1, 5000.0), "90+ días": (3, 35000.0),
+                                  "Notas de crédito (restan)": (1, -1500.0)})
         self.assertIn("$35,000", next(f for f in c["findings"] if f["test_name"] == "SEVERELY_OVERDUE")["description"])
 
 

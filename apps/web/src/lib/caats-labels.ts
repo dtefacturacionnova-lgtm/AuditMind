@@ -110,7 +110,7 @@ export const FIELD_LABELS: Record<string, string> = {
   participaciones: 'Participaciones', adjudicaciones: 'Adjudicaciones', tasa_adjudicacion_pct: 'Tasa de Adjudicación (%)',
   tender_id: 'Licitación', bidder_name: 'Oferente', is_winner: '¿Ganador?',
   // Antigüedad de CxC
-  total_outstanding: 'Saldo Total Pendiente', customer_count: 'Clientes con Saldo', aging_buckets: 'Antigüedad de Saldos',
+  total_outstanding: 'Saldo Total Pendiente (neto)', gross_outstanding: 'Saldo en Facturas', credit_notes_total: 'Notas de Crédito', customer_count: 'Clientes con Saldo', aging_buckets: 'Antigüedad de Saldos',
   rango: 'Rango', facturas: 'Facturas', monto: 'Monto', cliente: 'Cliente', saldo: 'Saldo', due_date: 'Fecha de Vencimiento',
   is_credit_note: '¿Es Nota de Crédito?',
   // Activo Fijo
@@ -156,6 +156,7 @@ export const TEST_NAME_LABELS: Record<string, string> = {
   LATE_PAYMENT: 'Pago Atrasado',
   VENDOR_CONCENTRATION: 'Concentración de Proveedores',
   GHOST_EMPLOYEES: 'Empleados Fantasma',
+  NO_BANK_ACCOUNT: 'Empleados sin Cuenta Bancaria',
   PAY_OUTLIERS: 'Pagos Atípicos',
   NET_EXCEEDS_GROSS: 'Neto Excede al Bruto',
   SHARED_BANK_ACCOUNTS: 'Cuentas Bancarias Compartidas',
@@ -190,6 +191,7 @@ export const TEST_NAME_LABELS: Record<string, string> = {
   CUTOFF_DELIVERY_MISMATCH: 'Corte — Factura sin Entrega Confirmada',
   CUTOFF_NO_DELIVERY_DATA: 'Corte — Sin Datos de Entrega',
   CUTOFF_CONCENTRATION: 'Concentración de Facturación al Cierre',
+  CUTOFF_UNRECORDED_REVENUE: 'Corte — Ingreso posiblemente sin Registrar',
   // Licitación Colusoria
   BID_UNIFORMITY: 'Uniformidad de Precios',
   CLOSE_LOSING_BIDS: 'Ofertas Perdedoras Cercanas al Ganador',

@@ -42,6 +42,14 @@ class SanctionsScreeningReport:
     summary: dict
 
 
+def _name_of(vendor: dict, field_name: str) -> str:
+    """Nombre escrito en la fila; vacío si la celda no tiene nada (antes un vacío se buscaba como «None»)."""
+    value = vendor.get(field_name)
+    if value is None or value != value:   # NaN
+        return ""
+    return str(value).strip()
+
+
 async def analyze_sanctions_screening(
     vendors: list[dict[str, Any]],
     vendor_name_field: str = "vendor_name",
@@ -54,7 +62,7 @@ async def analyze_sanctions_screening(
     if not any(vendor_name_field in v for v in vendors):
         raise ValueError("Se requiere la columna de nombre de proveedor/cliente mapeada")
 
-    names = [str(v.get(vendor_name_field, "")).strip() for v in vendors]
+    names = [_name_of(v, vendor_name_field) for v in vendors]
     unique_names = sorted({n for n in names if n})
     if not unique_names:
         raise ValueError("No hay nombres válidos para analizar tras limpiar el campo mapeado")
@@ -69,7 +77,7 @@ async def analyze_sanctions_screening(
     matched_names: set[str] = set()
 
     for vendor in vendors:
-        name = str(vendor.get(vendor_name_field, "")).strip()
+        name = _name_of(vendor, vendor_name_field)
         if not name:
             continue
         candidates = matches_by_name.get(name, [])
@@ -116,7 +124,7 @@ async def analyze_sanctions_screening(
             record_count=len(sample_records),
             description=(
                 f"{len(sample_records)} proveedor(es)/cliente(s) con nombre similar a una entrada activa "
-                f"de OFAC SDN o la Lista Consolidada ONU (umbral de similitud: {threshold:.0f}%). "
+                f"de OFAC SDN, la Lista Consolidada ONU o la lista de sanciones del Reino Unido (umbral de similitud: {threshold:.0f}%). "
                 f"Requiere verificación manual — el matching difuso puede producir falsos positivos "
                 f"(homónimos, nombres comunes) tanto como falsos negativos (variantes no capturadas)."
             ),

@@ -6,7 +6,6 @@ reactivación no autorizada de proveedores inactivos, e identidad débil
 Complementa AP (que opera sobre facturas/transacciones) — misma familia de
 riesgo (ACFE billing schemes), fuente de datos distinta.
 """
-import unicodedata
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -14,7 +13,7 @@ from typing import Any
 import pandas as pd
 
 from app.services.caats.name_patterns import is_generic_vendor_name
-from app.services.caats.parsing import DataQuality
+from app.services.caats.parsing import DataQuality, format_date, identity_key, parse_closing_date
 
 
 @dataclass
@@ -39,17 +38,6 @@ class VendorMasterReport:
 INACTIVE_STATUS_KEYWORDS = ["inactiv", "suspend", "bloque", "cerrad", "baja"]
 
 
-def _norm(text: Any) -> str:
-    """Minúsculas + sin acentos + espacios/guiones colapsados — para que dos
-    NIT/cuentas/direcciones equivalentes con formato distinto (espacios,
-    guiones, tildes) sí se detecten como el mismo valor."""
-    if pd.isna(text) or text is None:
-        return ""
-    normalized = unicodedata.normalize("NFD", str(text).strip().lower())
-    stripped = "".join(c for c in normalized if unicodedata.category(c) != "Mn")
-    return "".join(ch for ch in stripped if ch.isalnum())
-
-
 def analyze_vendor_master(
     vendors: list[dict[str, Any]],
     vendor_id_field: str = "vendor_id",
@@ -60,6 +48,7 @@ def analyze_vendor_master(
     status_field: str = "status",
     last_activity_field: str = "last_activity_date",
     inactivity_window_days: int = 90,
+    closing_date: str | None = None,
 ) -> VendorMasterReport:
     """Analiza el maestro de proveedores para detectar duplicados e identidad débil."""
     if not vendors:
@@ -77,7 +66,7 @@ def analyze_vendor_master(
     # nombres o IDs distintos)
     # ─────────────────────────────────────────────────────────────────────
     if tax_id_field in df.columns:
-        df["_tax_norm"] = df[tax_id_field].apply(_norm)
+        df["_tax_norm"] = quality.identity_keys(df, tax_id_field)
         offenders = []
         for key, group in df[df["_tax_norm"] != ""].groupby("_tax_norm"):
             names = group[[vendor_id_field, vendor_name_field, tax_id_field]].drop_duplicates()
@@ -101,7 +90,7 @@ def analyze_vendor_master(
     # aún que el NIT — la misma persona cobra bajo distintos "proveedores")
     # ─────────────────────────────────────────────────────────────────────
     if bank_account_field in df.columns:
-        df["_bank_norm"] = df[bank_account_field].apply(_norm)
+        df["_bank_norm"] = quality.identity_keys(df, bank_account_field)
         offenders = []
         for key, group in df[df["_bank_norm"] != ""].groupby("_bank_norm"):
             names = group[[vendor_id_field, vendor_name_field, bank_account_field]].drop_duplicates()
@@ -125,7 +114,7 @@ def analyze_vendor_master(
     # ser un edificio/centro comercial compartido legítimamente)
     # ─────────────────────────────────────────────────────────────────────
     if address_field in df.columns:
-        df["_addr_norm"] = df[address_field].apply(_norm)
+        df["_addr_norm"] = quality.identity_keys(df, address_field)
         offenders = []
         for key, group in df[df["_addr_norm"] != ""].groupby("_addr_norm"):
             names = group[[vendor_id_field, vendor_name_field]].drop_duplicates()
@@ -148,11 +137,14 @@ def analyze_vendor_master(
     # TEST 4 — Proveedor inactivo con actividad reciente
     # ─────────────────────────────────────────────────────────────────────
     if status_field in df.columns and last_activity_field in df.columns:
-        status_norm = df[status_field].apply(_norm)
-        is_inactive = status_norm.apply(lambda s: any(kw in s for kw in [ _norm(k) for k in INACTIVE_STATUS_KEYWORDS ]))
+        status_norm = df[status_field].map(identity_key)
+        is_inactive = status_norm.apply(lambda s: any(kw in s for kw in INACTIVE_STATUS_KEYWORDS))
         df["_last_activity"] = quality.dates(df, last_activity_field)
-        recent_cutoff = df["_last_activity"].max() - timedelta(days=inactivity_window_days) if df["_last_activity"].notna().any() else None
-        if recent_cutoff is not None:
+        closing_ts = parse_closing_date(closing_date)
+        if closing_ts is None:
+            quality.add("No se evaluaron los proveedores inactivos con actividad reciente: falta la fecha de cierre del período.")
+        else:
+            recent_cutoff = closing_ts - timedelta(days=inactivity_window_days - 1)
             reactivated = df[is_inactive & df["_last_activity"].notna() & (df["_last_activity"] >= recent_cutoff)]
             if len(reactivated) > 0:
                 findings.append(VendorMasterFinding(
@@ -160,7 +152,7 @@ def analyze_vendor_master(
                     risk_level="HIGH",
                     record_count=len(reactivated),
                     description=f"{len(reactivated)} proveedor(es) marcado(s) como inactivo/suspendido con actividad en los "
-                                f"últimos {inactivity_window_days} días — verificar autorización de reactivación.",
+                                f"{inactivity_window_days} días anteriores al cierre ({format_date(closing_ts)}) o después — verificar autorización de reactivación.",
                     sample_records=reactivated[[vendor_id_field, vendor_name_field, status_field, last_activity_field]]
                         .head(10).to_dict("records"),
                 ))
@@ -173,7 +165,7 @@ def analyze_vendor_master(
     suspicious_name = df[vendor_name_field].apply(is_generic_vendor_name)
     missing_identity = pd.Series(False, index=df.index)
     if tax_id_field in df.columns and address_field in df.columns:
-        missing_identity = (df[tax_id_field].apply(_norm) == "") & (df[address_field].apply(_norm) == "")
+        missing_identity = (df[tax_id_field].map(identity_key) == "") & (df[address_field].map(identity_key) == "")
     weak_identity = df[suspicious_name | missing_identity]
     if len(weak_identity) > 0:
         cols = [c for c in [vendor_id_field, vendor_name_field, tax_id_field, address_field] if c in df.columns]
@@ -192,8 +184,8 @@ def analyze_vendor_master(
 
     active_count = len(df)
     if status_field in df.columns:
-        status_norm = df[status_field].apply(_norm)
-        is_inactive = status_norm.apply(lambda s: any(kw in s for kw in [_norm(k) for k in INACTIVE_STATUS_KEYWORDS]))
+        status_norm = df[status_field].map(identity_key)
+        is_inactive = status_norm.apply(lambda s: any(kw in s for kw in INACTIVE_STATUS_KEYWORDS))
         active_count = int((~is_inactive).sum())
 
     summary = {

@@ -86,6 +86,19 @@ def analyze_ar_aging(
                         f"no forman parte del saldo al corte.")
             outstanding = outstanding[~later]
     outstanding = outstanding.copy()
+    # Las notas de crédito bajan el saldo (vengan con signo o sin él). Las posteriores al cierre no: son hechos del período siguiente.
+    notes = df[is_credit_note]
+    if closing_ts is not None:
+        notes = notes[~(notes["_doc_date"] > closing_ts)]
+    gross = float(outstanding["_amount"].sum())
+    notes_total = float(notes["_amount"].abs().sum())
+    net_by_customer = pd.concat([
+        outstanding.groupby(customer_name_field)["_amount"].sum(),
+        -notes.groupby(customer_name_field)["_amount"].apply(lambda s: s.abs().sum()),
+    ]).groupby(level=0).sum()
+    if notes_total:
+        quality.add(f"Saldo neto: facturas ${gross:,.2f} menos notas de crédito ${notes_total:,.2f} = ${gross - notes_total:,.2f}. "
+                    f"Confirme que cuadra con la cuenta del mayor.")
     outstanding["_days_overdue"] = (closing_ts - outstanding["_due"]).dt.days if closing_ts is not None else float("nan")
 
     findings: list[ARAgingFinding] = []
@@ -105,6 +118,8 @@ def analyze_ar_aging(
         aging_buckets = [
             {"rango": label, "facturas": len(rows), "monto": round(float(rows["_amount"].sum()), 2)} for label, rows in buckets
         ]
+        if notes_total:
+            aging_buckets.append({"rango": "Notas de crédito (restan)", "facturas": len(notes), "monto": round(-notes_total, 2)})
 
     # ─────────────────────────────────────────────────────────────────────
     # TEST 1 — Saldos severamente vencidos (90+ días)
@@ -124,7 +139,7 @@ def analyze_ar_aging(
     # TEST 2 — Concentración de vencidos en un solo cliente
     # ─────────────────────────────────────────────────────────────────────
     if len(outstanding) > 0:
-        by_customer = outstanding.groupby(customer_name_field)["_amount"].sum().sort_values(ascending=False)
+        by_customer = net_by_customer.sort_values(ascending=False)
         total = by_customer.sum()
         top3_pct = float(by_customer.head(3).sum() / total * 100) if total else 0
         if top3_pct > 50 and len(by_customer) > 3:
@@ -162,7 +177,9 @@ def analyze_ar_aging(
 
     summary = {
         "total_invoices":    len(df),
-        "total_outstanding": round(float(outstanding["_amount"].sum()), 2),
+        "total_outstanding": round(gross - notes_total, 2),
+        "gross_outstanding": round(gross, 2),
+        "credit_notes_total": round(notes_total, 2),
         "customer_count":    int(df[customer_name_field].nunique()),
         "findings_count":    len(findings),
         "critical_count":    sum(1 for f in findings if f.risk_level == "CRITICAL"),
@@ -172,7 +189,7 @@ def analyze_ar_aging(
 
     return ARAgingReport(
         total_invoices=len(df),
-        total_outstanding=round(float(outstanding["_amount"].sum()), 2),
+        total_outstanding=round(gross - notes_total, 2),
         customer_count=int(df[customer_name_field].nunique()),
         findings=findings,
         risk_score=risk_score,

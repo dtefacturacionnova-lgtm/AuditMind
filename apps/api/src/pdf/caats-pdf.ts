@@ -47,6 +47,9 @@ const TEST_NAME_LABELS: Record<string, string> = {
   VENDOR_CONCENTRATION: 'Concentración de Proveedores', GHOST_EMPLOYEES: 'Empleados Fantasma',
   PAY_OUTLIERS: 'Pagos Atípicos', NET_EXCEEDS_GROSS: 'Neto Excede al Bruto',
   SHARED_BANK_ACCOUNTS: 'Cuentas Bancarias Compartidas', APPROVER_CONCENTRATION: 'Concentración de Aprobadores',
+  NO_BANK_ACCOUNT: 'Empleados sin Cuenta Bancaria', CUTOFF_DELIVERY_MISMATCH: 'Corte — Factura sin Entrega Confirmada',
+  CUTOFF_NO_DELIVERY_DATA: 'Corte — Sin Datos de Entrega', CUTOFF_CONCENTRATION: 'Concentración de Facturación al Cierre',
+  CUTOFF_UNRECORDED_REVENUE: 'Corte — Ingreso posiblemente sin Registrar',
 };
 
 const RISK_LABEL: Record<string, string> = { CRITICAL: 'Crítico', HIGH: 'Alto', MEDIUM: 'Medio', LOW: 'Bajo' };

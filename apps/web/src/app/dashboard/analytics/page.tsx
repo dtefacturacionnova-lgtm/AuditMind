@@ -312,6 +312,7 @@ const SAMPLE_DATA: Record<string, unknown> = {
     // comparten cuenta bancaria, V007 tiene identidad débil (nombre genérico
     // + sin NIT/dirección), V008 está "Inactivo" pero con actividad muy
     // reciente, V009/V010 comparten dirección (señal más débil).
+    closing_date: '2025-08-31',
     records: [
       { vendor_id: 'V001', vendor_name: 'Importadora Continental SA',   tax_id: 'NIT-0614-010101-001-1', bank_account: '123-456789-0', address: 'Blvd. del Ejército #100, San Salvador', status: 'Activo',   last_activity_date: '2025-08-10' },
       { vendor_id: 'V002', vendor_name: 'Distribuciones del Norte SA',  tax_id: 'NIT-0614-020202-002-2', bank_account: '234-567890-1', address: 'Calle Nueva #45, Santa Ana',            status: 'Activo',   last_activity_date: '2025-07-22' },

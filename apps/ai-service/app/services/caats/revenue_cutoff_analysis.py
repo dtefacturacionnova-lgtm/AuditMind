@@ -74,12 +74,18 @@ def analyze_revenue_cutoff(
 
     window_start = None
     in_window = df.iloc[0:0]
+    unrecorded = df.iloc[0:0]
     if closing_ts is not None:
         later = df["_date"] > closing_ts
+        # Prueba en el otro sentido: entregado antes del cierre y facturado después es un posible ingreso sin registrar
+        if delivery_date_field in df.columns and later.any():
+            after = df[later]
+            delivered = quality.dates(after, delivery_date_field).dt.normalize()
+            unrecorded = after[delivered.notna() & (delivered <= closing_ts)]
         if later.any():
             quality.add(f"{int(later.sum())} factura(s) con fecha posterior al cierre no entran en los totales ni en la prueba.")
             df = df[~later].copy()
-        window_start = closing_ts - pd.Timedelta(days=cutoff_window_days)
+        window_start = closing_ts - pd.Timedelta(days=cutoff_window_days - 1)   # N días contando el del cierre
         in_window = df[df["_date"] >= window_start]
         if len(in_window) == 0:
             quality.add(f"El archivo no tiene facturas en los {cutoff_window_days} días anteriores al cierre: verifique la fecha y que "
@@ -123,6 +129,17 @@ def analyze_revenue_cutoff(
                             f"o posterior al cierre. Cargar fecha de entrega para una prueba de corte completa.",
                 sample_records=largest(in_window)[display_cols].to_dict("records"),
             ))
+
+    if len(unrecorded) > 0:
+        findings.append(RevenueCutoffFinding(
+            test_name="CUTOFF_UNRECORDED_REVENUE",
+            risk_level="HIGH",
+            record_count=len(unrecorded),
+            description=f"{len(unrecorded)} factura(s) posteriores al cierre con entrega en el período "
+                        f"(${float(unrecorded['_amount'].sum()):,.0f}) — posible ingreso del período sin registrar (NIIF 15). "
+                        f"Verifique si se provisionó.",
+            sample_records=largest(unrecorded)[display_cols].to_dict("records"),
+        ))
 
     # ─────────────────────────────────────────────────────────────────────
     # TEST 2 — Concentración anómala de facturación en los últimos días del

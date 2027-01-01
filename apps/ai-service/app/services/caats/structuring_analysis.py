@@ -90,8 +90,9 @@ def analyze_structuring(
             group = group.sort_values("_date").reset_index(drop=True)
             i = 0
             while i < len(group):
-                window_end = group.loc[i, "_date"] + pd.Timedelta(days=structuring_window_days)
-                window = group[(group["_date"] >= group.loc[i, "_date"]) & (group["_date"] <= window_end)]
+                # N días calendario contando el primero (antes entraban N+1)
+                window_end = group.loc[i, "_date"].normalize() + pd.Timedelta(days=structuring_window_days - 1)
+                window = group[(group["_date"] >= group.loc[i, "_date"]) & (group["_date"].dt.normalize() <= window_end)]
                 if len(window) >= 2 and float(window["_amount"].sum()) >= reporting_threshold:
                     structuring_groups.append({
                         account_holder_field: holder,

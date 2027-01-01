@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, ChevronRight, AlertTriangle } from 'lucide-react';
@@ -72,6 +74,29 @@ export default function NewAuditPage() {
   const createAudit = useCreateAudit();
   const { data: universeData } = useAuditUniverse({ limit: 100 });
   const { data: templates } = useAuditTemplates(form.type);
+
+  // Crear aquí la unidad que el alta exige: en varios planes el Universo no está en el menú.
+  const queryClient = useQueryClient();
+  const [newUnit, setNewUnit] = useState<string | null>(null);
+  const [unitError, setUnitError] = useState('');
+  const [creatingUnit, setCreatingUnit] = useState(false);
+
+  async function createUnit() {
+    const name = newUnit?.trim();
+    if (!name) return;
+    setCreatingUnit(true);
+    setUnitError('');
+    try {
+      const unit = await apiClient.post<{ id: string }>('/audit-universe', { name });
+      await queryClient.invalidateQueries({ queryKey: ['audit-universe'] });
+      set('auditableUnitId', unit.id);
+      setNewUnit(null);
+    } catch (e) {
+      setUnitError((e as Error).message || 'No se pudo crear la unidad');
+    } finally {
+      setCreatingUnit(false);
+    }
+  }
 
   function set(field: keyof FormData, value: string | boolean) {
     setForm((prev) => ({
@@ -235,6 +260,27 @@ export default function NewAuditPage() {
                     ))}
                   </select>
                   {errors.auditableUnitId && <FieldError msg={errors.auditableUnitId} />}
+                  {newUnit === null ? (
+                    <button type="button" onClick={() => setNewUnit('')} className="mt-1.5 text-xs text-nc-text underline">
+                      + Nueva unidad (cliente o área)
+                    </button>
+                  ) : (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        autoFocus
+                        value={newUnit}
+                        onChange={(e) => setNewUnit(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createUnit(); } }}
+                        placeholder="Nombre del cliente o área"
+                        className="flex-1 min-w-0 border border-gray-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30"
+                      />
+                      <button type="button" onClick={createUnit} disabled={!newUnit.trim() || creatingUnit} className="px-3 rounded-xl bg-nc-accent text-white text-sm disabled:opacity-50">
+                        {creatingUnit ? 'Creando…' : 'Crear'}
+                      </button>
+                      <button type="button" onClick={() => { setNewUnit(null); setUnitError(''); }} className="text-xs text-gray-500">Cancelar</button>
+                    </div>
+                  )}
+                  {unitError && <FieldError msg={unitError} />}
                 </div>
               </div>
 

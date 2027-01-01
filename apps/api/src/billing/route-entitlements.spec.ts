@@ -48,7 +48,8 @@ describe('cada controlador declara a qué módulo pertenece', () => {
 describe('resolveRouteEntitlement', () => {
   const casos: Array<[string, string | null]> = [
     ['portfolio', 'CARTERA'], ['portfolio/clients', 'CARTERA'], ['portfolio/engagement-letters', 'CARTERA'], ['collections', 'CARTERA'],
-    ['plans', 'PLAN_ANUAL'], ['strategic', 'PLAN_ANUAL'], ['audit-universe', 'PLAN_ANUAL'], ['audit-projects', 'PLAN_ANUAL'],
+    ['plans', 'PLAN_ANUAL'], ['strategic', 'PLAN_ANUAL'], ['audit-universe/:id', 'PLAN_ANUAL'], ['audit-universe/units/list', 'PLAN_ANUAL'], ['audit-projects', 'PLAN_ANUAL'],
+    ['audit-universe', 'CORE'], ['audit-universe/', 'CORE'], // alta de auditoría en cualquier plan
     ['timesheet', 'HORAS'], ['capacity', 'HORAS'], ['admin-tasks', 'HORAS'], ['risks', 'RIESGOS'],
     ['committee', 'GOBIERNO'], ['qaip', 'GOBIERNO'], ['qaip/competencies', 'GOBIERNO'], ['qaip/eqr', 'GOBIERNO'],
     ['pbc', 'SEGUIMIENTO_EXT'], ['pbc-portal', 'SEGUIMIENTO_EXT'], ['confirmations', 'SEGUIMIENTO_EXT'],

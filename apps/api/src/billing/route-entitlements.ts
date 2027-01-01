@@ -39,6 +39,12 @@ export const CORE_ROUTES: readonly string[] = [
   'notifications', 'audits', 'audit-procedures', 'working-papers', 'paper-library', 'findings', 'fiscal', 'email', 'ai', 'billing', 'billing-admin', 'public/plans',
 ];
 
+/**
+ * Rutas EXACTAS del núcleo dentro de un módulo de pago. Listar y crear la unidad auditable (cliente o área) es indispensable para dar
+ * de alta una auditoría en cualquier plan; el resto del Universo sigue pidiendo PLAN_ANUAL.
+ */
+export const CORE_EXACT_ROUTES: readonly string[] = ['audit-universe'];
+
 export function normalizeRoute(path: string): string {
   return path.replace(/^\/+/, '').replace(/^api\/v\d+\//, '').replace(/\/+$/, '').toLowerCase();
 }
@@ -51,6 +57,7 @@ const underPrefix = (route: string, prefix: string) => route === prefix || route
  */
 export function resolveRouteEntitlement(path: string): EntitlementKey | 'CORE' | null {
   const route = normalizeRoute(path);
+  if (CORE_EXACT_ROUTES.includes(route)) return 'CORE';
   const gated = [...GATED_ROUTES].sort((a, b) => b[0].length - a[0].length).find(([prefix]) => underPrefix(route.toLowerCase(), prefix.toLowerCase()));
   if (gated) return gated[1];
   if (CORE_ROUTES.some((prefix) => underPrefix(route, prefix))) return 'CORE';

@@ -617,8 +617,12 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
 
   const isAutoAndLocked = section.isAutoFilled && !overriding && !editing;
 
+  // Al cancelar, la pérdida de foco que sigue no debe guardar.
+  const cancelled = useRef(false);
+
   function startEdit() {
     if (isReadOnlyField) return;
+    cancelled.current = false;
     if (section.isAutoFilled && !overriding) {
       setOverride(true);
     }
@@ -626,17 +630,29 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
     setEditing(true);
   }
 
-  function handleBlur() {
+  /** Guarda solo si hubo un cambio: salir de un campo sin tocarlo no es una edición. */
+  function saveIfChanged(value: unknown) {
     setEditing(false);
-    onSave(section.sectionKey, localValue);
-  }
-
-  function handleCommit(value: unknown) {
-    setEditing(false);
+    if (JSON.stringify(value ?? '') === JSON.stringify(section.value ?? '')) {
+      setOverride(false);
+      return;
+    }
     onSave(section.sectionKey, value);
   }
 
+  function handleBlur() {
+    if (cancelled.current) return;
+    saveIfChanged(localValue);
+  }
+
+  function handleCommit(value: unknown) {
+    if (cancelled.current) return;
+    saveIfChanged(value);
+  }
+
   function handleCancelOverride() {
+    cancelled.current = true;
+    setLocal(section.value);
     setEditing(false);
     setOverride(false);
   }
@@ -649,7 +665,10 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
       : '';
 
   return (
-    <div className="py-4 border-b border-gray-100 last:border-0">
+    <div
+      className="py-4 border-b border-gray-100 last:border-0"
+      onKeyDown={(e) => { if (e.key === 'Escape' && editing) handleCancelOverride(); }}
+    >
       {/* Label row */}
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-2">
@@ -702,6 +721,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
         )}
         {editing && overriding && (
           <button
+            onMouseDown={(e) => e.preventDefault()}
             onClick={handleCancelOverride}
             className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"
             title="Cancelar edición"

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'util';
 import {
   Injectable, NotFoundException, ForbiddenException, BadRequestException,
   Logger, Optional } from '@nestjs/common';
@@ -190,6 +191,10 @@ export class PaperSectionsService {
     user:       AuthUser,
   ) {
     await this.assertPaperWritable(paperId, user);
+
+    // Abrir un campo y salir no es editarlo: no quita el aviso de «desactualizado» ni ensucia a los que dependen de él.
+    const current = await this.prisma.paperSection.findUnique({ where: { paperId_sectionKey: { paperId, sectionKey } } });
+    if (current && isDeepStrictEqual(current.value, value)) return current;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updated = await this.prisma.paperSection.upsert({

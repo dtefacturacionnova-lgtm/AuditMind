@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, Suspense, type Dispatch, type SetStateAction } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -71,6 +71,8 @@ function NewFindingForm() {
   const [isGenerating, setIsGenerating]       = useState(false);
   const [generatedFields, setGeneratedFields] = useState<Set<string>>(new Set());
   const [generateError, setGenerateError]     = useState('');
+  // Lo que la IA propone para campos que ya tenían texto del auditor: no se aplica solo.
+  const [proposals, setProposals] = useState<Array<{ key: string; label: string; text: string; set: Dispatch<SetStateAction<string>> }>>([]);
   const [aiModel, setAiModel]                 = useState('');
 
   // Audits list
@@ -93,6 +95,7 @@ function NewFindingForm() {
     setGenerateError('');
     setIsGenerating(true);
     setGeneratedFields(new Set());
+    setProposals([]);
     try {
       const result = await apiClient.post<GenerateResponse>('/ai/scriptorium/generate-finding', {
         description: description.trim(),
@@ -102,13 +105,29 @@ function NewFindingForm() {
       });
 
       const g = result.generated;
-      if (g.title)          { setTitle(g.title);               setGeneratedFields(prev => new Set([...prev, 'title'])); }
-      if (g.condition)      { setCondition(g.condition);        setGeneratedFields(prev => new Set([...prev, 'condition'])); }
-      if (g.criteria)       { setCriteria(g.criteria);          setGeneratedFields(prev => new Set([...prev, 'criteria'])); }
-      if (g.cause)          { setCause(g.cause);                setGeneratedFields(prev => new Set([...prev, 'cause'])); }
-      if (g.effect)         { setEffect(g.effect);              setGeneratedFields(prev => new Set([...prev, 'effect'])); }
-      if (g.risk)           { setRisk(g.risk);                  setGeneratedFields(prev => new Set([...prev, 'risk'])); }
-      if (g.recommendation) { setRecommendation(g.recommendation); setGeneratedFields(prev => new Set([...prev, 'recommendation'])); }
+      const fields = [
+        ['title', 'Título', title, setTitle],
+        ['condition', 'Condición', condition, setCondition],
+        ['criteria', 'Criterio', criteria, setCriteria],
+        ['cause', 'Causa', cause, setCause],
+        ['effect', 'Efecto', effect, setEffect],
+        ['risk', 'Riesgo', risk, setRisk],
+        ['recommendation', 'Recomendación', recommendation, setRecommendation],
+      ] as const;
+      const pending: typeof proposals = [];
+      const filled: string[] = [];
+      for (const [key, label, current, set] of fields) {
+        const text = g[key];
+        if (!text) continue;
+        if (current.trim()) {
+          if (text !== current) pending.push({ key, label, text, set });
+        } else {
+          set((prev) => (prev.trim() ? prev : text));
+          filled.push(key);
+        }
+      }
+      setProposals(pending);
+      setGeneratedFields(new Set(filled));
 
       setAiModel(result.model ?? '');
     } catch (err: unknown) {
@@ -282,6 +301,26 @@ function NewFindingForm() {
                 <div className="flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                   {generateError}
+                </div>
+              )}
+
+              {proposals.length > 0 && (
+                <div className="space-y-3 border border-amber-200 bg-amber-50 rounded-lg p-3">
+                  <p className="text-sm text-amber-800">La IA propone otro texto para campos que ya tenían el suyo. No se cambió nada: elija.</p>
+                  {proposals.map((p) => {
+                    const drop = () => setProposals((all) => all.filter((x) => x.key !== p.key));
+                    return (
+                      <div key={p.key} className="bg-white border border-gray-200 rounded-lg p-3 space-y-2">
+                        <p className="text-xs font-semibold text-gray-500 uppercase">{p.label}</p>
+                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{p.text}</p>
+                        <div className="flex gap-3 text-xs">
+                          <button type="button" className="text-blue-600 hover:underline" onClick={() => { p.set((prev) => `${prev}\n\n${p.text}`); drop(); }}>Agregar al final</button>
+                          <button type="button" className="text-blue-600 hover:underline" onClick={() => { p.set(p.text); drop(); }}>Reemplazar</button>
+                          <button type="button" className="text-gray-500 hover:underline" onClick={drop}>Dejar el mío</button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 

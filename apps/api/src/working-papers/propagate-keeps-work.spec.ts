@@ -60,3 +60,16 @@ describe('traer datos conserva el trabajo del auditor', () => {
     expect(saved.S6[0]).toMatchObject({ Nombre: 'Ana', 'Fase Ejecución': '40' });
   });
 });
+
+describe('abrir un campo y salir no es editarlo', () => {
+  it('un valor igual no escribe ni marca a los papeles que dependen de él', async () => {
+    const current = { value: { b: 2, a: 1 }, isStale: true };
+    const { service } = serviceWith('PT-A1', {});
+    const prisma = (service as never as { prisma: { paperSection: Record<string, unknown> } }).prisma;
+    const upsert = jest.fn();
+    prisma.paperSection.findUnique = async () => current;
+    prisma.paperSection.upsert = upsert;
+    await expect(service.updateSection('p', 'S1', { a: 1, b: 2 }, {} as never)).resolves.toBe(current);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+});

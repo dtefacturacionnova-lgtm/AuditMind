@@ -315,10 +315,26 @@ function Section({ label, value, editable, onSave }: {
   label: string;
   value: string;
   editable?: boolean;
-  onSave?: (val: string) => void;
+  onSave?: (val: string) => Promise<unknown>;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // El editor se cierra solo si el servidor guardó: si falla, el texto sigue en pantalla.
+  async function save() {
+    setSaving(true);
+    setError('');
+    try {
+      await onSave?.(draft);
+      setEditing(false);
+    } catch (e) {
+      setError((e as Error).message || 'No se pudo guardar');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (!value && !editable) return null;
   return (
@@ -340,15 +356,17 @@ function Section({ label, value, editable, onSave }: {
             rows={4}
             className="w-full px-3 py-2 text-sm border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
           />
+          {error && <p role="alert" className="text-xs text-red-600">No se pudo guardar: {error}. Su texto sigue aquí.</p>}
           <div className="flex gap-2 justify-end">
-            <button onClick={() => setEditing(false)} className="px-3 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
+            <button onClick={() => { setError(''); setEditing(false); }} className="px-3 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
               Cancelar
             </button>
             <button
-              onClick={() => { onSave?.(draft); setEditing(false); }}
-              className="px-3 py-1 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              onClick={save}
+              disabled={saving}
+              className="px-3 py-1 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
             >
-              Guardar
+              {saving ? 'Guardando…' : 'Guardar'}
             </button>
           </div>
         </div>
@@ -659,6 +677,7 @@ function AssignModal({ findingId, onClose }: { findingId: string; onClose: () =>
             />
           </div>
         </div>
+        {assign.isError && <p role="alert" className="text-xs text-red-600">No se pudo asignar: {(assign.error as Error).message}</p>}
         <div className="flex gap-2 pt-2">
           <button onClick={onClose} className="flex-1 px-4 py-2 text-sm border border-gray-200 rounded-lg hover:bg-gray-50">
             Cancelar
@@ -666,8 +685,8 @@ function AssignModal({ findingId, onClose }: { findingId: string; onClose: () =>
           <button
             onClick={() => {
               if (!responsibleId || !dueDate) return;
-              assign.mutate({ id: findingId, responsibleId, dueDate, actionDescription: desc });
-              onClose();
+              // Se cierra solo si quedó asignado; si no, se muestra el motivo.
+              assign.mutate({ id: findingId, responsibleId, dueDate, actionDescription: desc }, { onSuccess: onClose });
             }}
             disabled={!responsibleId || !dueDate || assign.isPending}
             className="flex-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
@@ -762,13 +781,17 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
   const isOverdue = !['COMPLETED'].includes(action.status) && new Date(action.dueDate) < new Date();
 
   const handleSave = async () => {
-    await update.mutateAsync({
-      actionId: action.id,
-      status: draftStatus,
-      progressPct: draftPct,
-      comments: draftComments,
-    });
-    setEditing(false);
+    try {
+      await update.mutateAsync({
+        actionId: action.id,
+        status: draftStatus,
+        progressPct: draftPct,
+        comments: draftComments,
+      });
+      setEditing(false);
+    } catch (e) {
+      alert(`No se pudo guardar el avance: ${(e as Error).message}`);
+    }
   };
 
   return (
@@ -993,9 +1016,7 @@ export default function FindingDetailPage() {
   const st = STATUS_CONFIG[finding.status];
   const isEditable = finding.status === 'DRAFT';
 
-  const handleFieldSave = (field: string) => (value: string) => {
-    updateFinding.mutate({ [field]: value });
-  };
+  const handleFieldSave = (field: string) => (value: string) => updateFinding.mutateAsync({ [field]: value });
 
   const handleApplyImproved = (improved: ImprovedFinding) => {
     const patch: Record<string, string | boolean> = {};
@@ -1146,8 +1167,10 @@ export default function FindingDetailPage() {
                           <button
                             onClick={() => {
                               if (commentText.trim()) {
-                                addComment.mutate({ id, content: commentText, isInternal: false });
-                                setCommentText('');
+                                addComment.mutate({ id, content: commentText, isInternal: false }, {
+                                  onSuccess: () => setCommentText(''),
+                                  onError: err => alert(`No se pudo comentar: ${(err as Error).message}`),
+                                });
                               }
                             }}
                             disabled={!commentText.trim() || addComment.isPending}

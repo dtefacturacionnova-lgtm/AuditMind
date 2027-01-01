@@ -1014,6 +1014,15 @@ export class WorkingPapersService {
       (PAPER_TEMPLATES[w.paperCode ?? ''] ?? []).map(t => [t.sectionKey, t]),
     );
 
+    // El programa de auditoría vive en sus propias tablas: sin esto la sección salía «Sin completar».
+    const program = (w.sections ?? []).some((s: Record<string, unknown>) => s.fieldType === 'PROCEDURE_GRID')
+      ? await this.prisma.auditProcedure.findMany({
+        where:   { section: { paperId: id } },
+        orderBy: { sortOrder: 'asc' },
+        include: { steps: { orderBy: { sortOrder: 'asc' }, include: { evidences: { select: { fileName: true } } } } },
+      })
+      : [];
+
     const fieldEvidence = await this.prisma.fieldEvidence.findMany({
       where:   { paperId: id },
       include: { findings: true },
@@ -1042,6 +1051,7 @@ export class WorkingPapersService {
           sectionKey: s.sectionKey, label: s.label, value: s.value, fieldType: s.fieldType,
           tab: tplByKey.get(s.sectionKey as string)?.tab ?? null,
           attachments: Array.isArray(s.attachments) ? s.attachments : [],
+          procedures: program.filter(p => p.sectionId === s.id),
         })),
         content:      w.content,
         sourceLinks:  (w.sourceLinks ?? []).map((l: Record<string, any>) => ({

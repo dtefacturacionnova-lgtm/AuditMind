@@ -320,7 +320,8 @@ export interface WorkingPaperReportData {
     preparedAt?: string | null;
     reviewedAt?: string | null;
     audit: { title: string };
-    sections?: Array<{ sectionKey: string; label: string; value: unknown; fieldType: string; tab?: string | null;
+    sections?: Array<{ procedures?: Array<Record<string, any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
+      sectionKey: string; label: string; value: unknown; fieldType: string; tab?: string | null;
       attachments?: Array<{ filename: string; url: string; size?: number }>;
     }>;
     content?: { procedures?: Array<{
@@ -410,8 +411,9 @@ function renderMatrixTable(rows: unknown[]): string {
   const objRows = rows.filter(r => r && typeof r === 'object' && !Array.isArray(r)) as Array<Record<string, unknown>>;
   if (objRows.length === 0) return '<span class="text-muted text-small">— Sin datos —</span>';
 
-  const allKeys  = Object.keys(objRows[0]);
-  const cols     = allKeys.filter(k => !k.startsWith('_'));
+  // Las columnas salen de todas las filas: lo que solo existe en una fila posterior también se imprime.
+  const allKeys  = [...new Set(objRows.flatMap(r => Object.keys(r)))];
+  const cols     = allKeys.filter(k => !k.startsWith('_') && k !== 'id');
   const hasExtras = allKeys.includes('_nota') || allKeys.includes('_attachments');
 
   return `
@@ -422,7 +424,7 @@ function renderMatrixTable(rows: unknown[]): string {
       </tr></thead>
       <tbody>
         ${objRows.map(r => {
-          const cells = cols.map(c => `<td>${esc(String(r[c] ?? '—'))}</td>`).join('');
+          const cells = cols.map(c => `<td>${esc(cellText(r[c]))}</td>`).join('');
           if (!hasExtras) return `<tr>${cells}</tr>`;
 
           const severity = computeRowSeverityPdf(r, cols);
@@ -446,6 +448,67 @@ function renderMatrixTable(rows: unknown[]): string {
         }).join('')}
       </tbody>
     </table>`;
+}
+
+/** Texto de una celda: los adjuntos y listas salen con sus nombres, no como «[object Object]». */
+function cellText(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+  if (Array.isArray(value)) return value.map(cellText).join(', ') || '—';
+  if (typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    const name = o['filename'] ?? o['fileName'] ?? o['name'] ?? o['label'];
+    return name != null ? String(name) : Object.entries(o).map(([k, v]) => `${k}: ${cellText(v)}`).join('; ');
+  }
+  return String(value);
+}
+
+const CHECK_ANSWER: Record<string, string> = { SI: 'Sí', NO: 'No', NA: 'N/A' };
+
+function renderChecklist(val: { items: Array<Record<string, unknown>>; conclusion?: unknown; fundamento?: unknown }): string {
+  return `
+    <table class="text-small" style="width: 100%;">
+      <thead><tr><th>Criterio</th><th>Respuesta</th><th>Notas</th></tr></thead>
+      <tbody>
+        ${val.items.map(i => `<tr>
+          <td>${esc(String(i['label'] ?? ''))}</td>
+          <td>${esc(CHECK_ANSWER[String(i['value'] ?? '')] ?? 'Sin responder')}</td>
+          <td>${i['notes'] ? esc(String(i['notes'])) : '—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    ${val.conclusion ? `<p class="text-small"><strong>Conclusión:</strong> ${esc(String(val.conclusion))}</p>` : ''}
+    ${val.fundamento ? `<p class="text-small pre-wrap"><strong>Fundamento:</strong> ${esc(String(val.fundamento))}</p>` : ''}`;
+}
+
+const STEP_CONCLUSION: Record<string, string> = { PENDING: 'Pendiente', NO_EXCEPTION: 'Sin excepción', EXCEPTION: 'Con excepción', NA: 'N/A' };
+const STEP_STATUS: Record<string, string> = {
+  DRAFT: 'Borrador', IN_PROGRESS: 'En curso', SUBMITTED: 'En revisión', REVIEWED: 'Revisado', CLEARED: 'Notas limpias', APPROVED: 'Aprobado',
+};
+
+/** Programa de auditoría: vive en sus propias tablas, no en el valor de la sección. */
+function renderProcedureProgram(procedures: Array<Record<string, any>>): string { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return procedures.map(p => `
+    <p style="margin: 2mm 0 1mm 0;"><strong>${esc(String(p.refNumber ?? ''))}</strong> ${esc(String(p.description ?? ''))}
+      ${p.wpRef ? `<span class="text-muted text-small">· Ref. ${esc(String(p.wpRef))}</span>` : ''}</p>
+    ${p.conclusionText ? `<p class="text-small pre-wrap">Conclusión: ${esc(String(p.conclusionText))}</p>` : ''}
+    ${(p.steps ?? []).length === 0 ? '<p class="text-muted text-small">Sin actividades.</p>' : `
+    <table class="text-small" style="width: 100%;">
+      <thead><tr><th>Ref.</th><th>Actividad y resultado</th><th>Estado</th><th>Conclusión</th><th>Realizó / revisó</th><th>Evidencia</th></tr></thead>
+      <tbody>
+        ${(p.steps as Array<Record<string, any>>).map(st => `<tr>
+          <td>${esc(String(st.refNumber ?? ''))}</td>
+          <td>${esc(String(st.description ?? ''))}
+            ${st.resultDescription ? `<br/><span class="pre-wrap">Resultado: ${esc(String(st.resultDescription))}</span>` : ''}
+            ${st.exceptionText ? `<br/><span class="pre-wrap">Excepción: ${esc(String(st.exceptionText))}</span>` : ''}
+            ${st.exceptionAmount != null ? `<br/>Monto: ${esc(fmtUSD(Number(st.exceptionAmount)))}` : ''}</td>
+          <td>${esc(STEP_STATUS[String(st.status)] ?? String(st.status ?? ''))}</td>
+          <td>${esc(STEP_CONCLUSION[String(st.conclusion)] ?? String(st.conclusion ?? ''))}</td>
+          <td>${esc(String(st.performedByName ?? '—'))} / ${esc(String(st.reviewedByName ?? '—'))}</td>
+          <td style="font-size:7pt;">${(st.evidences ?? []).map((e: { fileName?: string }) => esc(String(e.fileName ?? 'archivo'))).join('<br/>') || '—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`}`).join('');
 }
 
 function renderSamplingResult(val: Record<string, unknown>): string {
@@ -743,10 +806,16 @@ type ReportSection = NonNullable<WorkingPaperReportData['paper']['sections']>[nu
 
 /** Renders a single section's value+attachments block — shared by the flat and tab-grouped layouts. */
 function renderSectionBlock(s: ReportSection, isCoso: boolean): string {
-  const val = s.value;
+  // Algunos paneles (listas de verificación, entre otros) guardan su valor como texto JSON.
+  let val: unknown = s.value;
+  if (typeof val === 'string' && /^\s*[[{]/.test(val)) {
+    try { val = JSON.parse(val); } catch { /* era texto normal */ }
+  }
   let valStr = '';
   const isCosoQuestionGrid = isCoso && ['S1', 'S2', 'S3', 'S4', 'S5'].includes(s.sectionKey) && Array.isArray(val);
-  if (val === null || val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) {
+  if (s.procedures?.length) {
+    valStr = renderProcedureProgram(s.procedures);
+  } else if (val === null || val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) {
     valStr = '<span class="text-muted text-small">— Sin completar —</span>';
   } else if (isCosoQuestionGrid) {
     // PT-COSO S1-S5: una fila por pregunta, agrupadas por Principio con tally Sí/No/N-A.
@@ -764,8 +833,10 @@ function renderSectionBlock(s: ReportSection, isCoso: boolean): string {
     valStr = renderFlowchartDiagramSvg(val as Record<string, unknown>);
   } else if (typeof val === 'object' && s.sectionKey === 'S_EJE') {
     valStr = renderSamplingResult(val as Record<string, unknown>);
+  } else if (typeof val === 'object' && Array.isArray((val as { items?: unknown }).items) && s.fieldType === 'CHECKLIST') {
+    valStr = renderChecklist(val as { items: Array<Record<string, unknown>> });
   } else if (typeof val === 'object') {
-    valStr = `<pre class="pre-wrap text-small">${esc(JSON.stringify(val, null, 2))}</pre>`;
+    valStr = renderMatrixTable([val]);
   } else if (s.fieldType === 'CURRENCY') {
     const n = Number(val);
     valStr = isNaN(n)

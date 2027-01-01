@@ -57,6 +57,7 @@ import { HeavyRouteGuard } from './common/guards/heavy-route.guard';
 import { SignaturesModule } from './signatures/signatures.module';
 import { InterviewSignatureModule } from './working-papers/interview-signature/interview-signature.module';
 import { ClosedAuditGuard } from './common/guards/closed-audit.guard';
+import { tareasProgramadasActivas } from './common/utils/scheduled-tasks';
 
 @Module({
   imports: [
@@ -67,7 +68,8 @@ import { ClosedAuditGuard } from './common/guards/closed-audit.guard';
     // hace nada silenciosamente.
     // Un API levantado en un equipo local suele apuntar a la base de producción: sin esto purgaba archivos y enviaba avisos por duplicado.
     // En el servidor NODE_ENV es «production» (ecosystem.config.cjs). Para probar las tareas en local: SCHEDULED_TASKS_ENABLED=true.
-    ScheduleModule.forRoot({ cronJobs: process.env.NODE_ENV === 'production' || process.env.SCHEDULED_TASKS_ENABLED === 'true' }),
+    // SCHEDULED_TASKS_ENABLED=false las apaga aun en producción (la versión candidata de un despliegue).
+    ScheduleModule.forRoot({ cronJobs: tareasProgramadasActivas() }),
     PrismaModule,
     AuthModule,
     OrganizationsModule,

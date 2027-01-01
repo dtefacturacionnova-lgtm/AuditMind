@@ -4,9 +4,26 @@
 // ai-service:     puerto 8003 (interno — solo 127.0.0.1)
 //
 // REQUISITO: /home/deploy/auditmind/.env debe existir con todas las variables.
+const path = require('path');
 const dotenv = require('dotenv').config({ path: '/home/deploy/auditmind/.env' });
 
 const e = process.env;
+
+// ── Despliegue por versiones (docs/diseno-respaldos-y-despliegue.md §3) ───────
+// CANDIDATA: la versión nueva se prueba en puertos aparte, con otros nombres, ANTES de activarla (deploy/desplegar.sh).
+const CANDIDATA = e.AUDITMIND_CANDIDATA === '1';
+
+// Carpeta desde la que corren los procesos. Un archivo dentro de auditmind-releases/<versión>/ apunta al enlace auditmind-current:
+// así PM2 guarda una ruta que no cambia al activar otra versión. La candidata y la carpeta de siempre usan la suya propia.
+function baseDeEjecucion() {
+  if (e.AUDITMIND_BASE) return e.AUDITMIND_BASE;
+  const versiones = path.dirname(__dirname);
+  if (!CANDIDATA && path.basename(versiones) === 'auditmind-releases') return path.join(path.dirname(versiones), 'auditmind-current');
+  return __dirname;
+}
+const BASE = baseDeEjecucion();
+const PREFIJO = CANDIDATA ? 'auditmind-cand-' : 'auditmind-';
+const PUERTOS = CANDIDATA ? { web: 3018, api: 4013, ai: 8013 } : { web: 3008, api: 4003, ai: 8003 };
 
 // El pooler de Supabase (modo sesión, puerto 5432) tiene pool_size=15 COMPARTIDO
 // por todos los clientes de la base. Prisma abre por defecto (nº de CPUs*2 + 1)
@@ -48,18 +65,18 @@ module.exports = {
   apps: [
     // ── Next.js frontend ──────────────────────────────────────────────────
     {
-      name: 'auditmind-web',
-      cwd: '/home/deploy/auditmind/apps/web',
+      name: `${PREFIJO}web`,
+      cwd: `${BASE}/apps/web`,
       script: '../../node_modules/.bin/next',
       // Solo 127.0.0.1: el único camino de entrada es nginx (además del cortafuegos; revisión F5b, 2026-10-19).
-      args: 'start -H 127.0.0.1 -p 3008',
+      args: `start -H 127.0.0.1 -p ${PUERTOS.web}`,
       env: {
         ...ocultoParaLaWeb,
         NODE_ENV: envBase.NODE_ENV,
         // La web NO usa la clave interna. Vacía a propósito: PM2 conserva en el entorno de un proceso lo que el demonio heredó antes (comprobado el 2026-12-03:
         // web e IA seguían con la clave VIEJA en esta variable tras rotar), y así se borra en el próximo `pm2 reload --update-env`.
         AI_SERVICE_INTERNAL_KEY: '',
-        PORT: 3008,
+        PORT: PUERTOS.web,
         // NEXT_PUBLIC_* se hornean en el bundle durante next build.
         // Estos valores aquí solo afectan SSR; el build los toma del .env
         // que se sourcea en deploy.sh antes de ejecutar next build.
@@ -70,19 +87,20 @@ module.exports = {
         NEXT_PUBLIC_PORTAL_URL:        'https://auditoria.ianovatechsystems.com/portal',
       },
       max_memory_restart: '1G',
-      autorestart: true,
+      autorestart: !CANDIDATA, // si la candidata se cae debe verse, no reiniciarse en bucle
       watch: false,
     },
 
     // ── NestJS API ────────────────────────────────────────────────────────
     {
-      name: 'auditmind-api',
-      cwd: '/home/deploy/auditmind/apps/api',
+      name: `${PREFIJO}api`,
+      cwd: `${BASE}/apps/api`,
       script: 'dist/main.js',
       env: {
         ...envBase,
-        DATABASE_URL: withPoolLimit(e.DATABASE_URL, 8),
-        PORT: 4003,
+        // La candidata usa 2: con las 8 de la versión activa queda margen dentro de las 15 del pooler.
+        DATABASE_URL: withPoolLimit(e.DATABASE_URL, CANDIDATA ? 2 : 8),
+        PORT: PUERTOS.api,
         // Solo 127.0.0.1: el único camino de entrada es nginx (además del cortafuegos; revisión F5b, 2026-10-19).
         API_HOST: '127.0.0.1',
         // Swagger está apagado en producción; SWAGGER_ENABLED=true en el .env lo vuelve a montar.
@@ -90,7 +108,7 @@ module.exports = {
         // CORS: permite el frontend VPS
         APP_URL: 'https://auditoria.ianovatechsystems.com',
         // ai-service corre internamente en el mismo VPS
-        AI_SERVICE_URL:          'http://127.0.0.1:8003',
+        AI_SERVICE_URL:          `http://127.0.0.1:${PUERTOS.ai}`,
         // `|| ''`: si falta en el .env llega VACÍA y el servicio de IA no arranca; sin esto PM2 pasaría la cadena literal «undefined», que ambos lados tomarían por una clave real.
         AI_SERVICE_INTERNAL_KEY: e.AI_SERVICE_INTERNAL_KEY || '',
         // IA directa del API (papeles, calidad, propuestas, respaldo del chat): OpenRouter → Gemini
@@ -109,7 +127,7 @@ module.exports = {
         // Avisos automáticos al AUDITADO del portal PBC (respuestas del equipo, rechazos y recordatorios de vencimiento; docs/requerimientos-informacion-cliente-propuesta.md, fase F1).
         // APAGADOS por defecto: son correos a un tercero externo. Se encienden poniendo PBC_CLIENT_NOTICES_ENABLED=true en /home/deploy/auditmind/.env
         // y recargando el API (pm2 reload auditmind-api --update-env). La campana y el correo al EQUIPO, y el paso automático a «vencida», no dependen de esto.
-        PBC_CLIENT_NOTICES_ENABLED: e.PBC_CLIENT_NOTICES_ENABLED || '',
+        PBC_CLIENT_NOTICES_ENABLED: CANDIDATA ? '' : e.PBC_CLIENT_NOTICES_ENABLED || '',
         // Página pública de precios (/precios): APAGADA por defecto (responde 404). Se publica poniendo PUBLIC_PRICING_ENABLED=true en
         // /home/deploy/auditmind/.env y recargando el API (pm2 reload auditmind-api --update-env). Los precios salen de los planes (editor del
         // superadmin) y los botones de contacto de la página usan SALES_CONTACT_EMAIL y/o SALES_CONTACT_WHATSAPP (con país, solo dígitos);
@@ -119,10 +137,12 @@ module.exports = {
         SALES_CONTACT_WHATSAPP: e.SALES_CONTACT_WHATSAPP || '',
         // Tareas programadas de planes (avisos de vencimiento y de uso, pagos vencidos): corren solas en producción y solo escriben a los
         // clientes con el cumplimiento en ENFORCE. BILLING_REMINDERS_ENABLED=false las apaga del todo (con =true corren también fuera de producción).
-        BILLING_REMINDERS_ENABLED: e.BILLING_REMINDERS_ENABLED || '',
+        BILLING_REMINDERS_ENABLED: CANDIDATA ? 'false' : e.BILLING_REMINDERS_ENABLED || '',
         // Medición de descargas (pantalla Consumo): anota qué archivos recibieron enlace de descarga. Corre sola en producción;
         // EGRESS_METER_ENABLED=false la apaga (con =true corre también fuera de producción). Si la tabla storage_egress_daily no existe, no pasa nada: Consumo dice «No medido».
-        EGRESS_METER_ENABLED: e.EGRESS_METER_ENABLED || '',
+        EGRESS_METER_ENABLED: CANDIDATA ? 'false' : e.EGRESS_METER_ENABLED || '',
+        // La candidata no corre tareas programadas: comparte la base real y repetiría avisos y purgas. Vacía = lo normal en producción.
+        SCHEDULED_TASKS_ENABLED: CANDIDATA ? 'false' : e.SCHEDULED_TASKS_ENABLED || '',
         // Opcionales: solo si están en el .env (una cadena vacía contaría como valor definido y anularía el predeterminado).
         ...Object.fromEntries(
           ['AUDIT_BACKUP_SECRET', 'EXCEL_MANIFEST_SECRET', 'FINDINGS_OVERDUE_ENABLED', 'CLAMAV_TIMEOUT_MS', 'PUPPETEER_EXECUTABLE_PATH', 'WEB_URL']
@@ -132,19 +152,21 @@ module.exports = {
         CLAMAV_HOST: '127.0.0.1',
         CLAMAV_PORT: '3310',
       },
+      // Tiempo para terminar lo que está en curso al reiniciar (PM2 corta a los 1.6 s si no se indica).
+      kill_timeout: 15000,
       max_memory_restart: '1G',
-      autorestart: true,
+      autorestart: !CANDIDATA,
       watch: false,
     },
 
     // ── FastAPI ai-service (Python) ────────────────────────────────────────
     // PM2 gestiona uvicorn directamente con interpreter: 'none'.
-    // El venv se crea/actualiza en deploy.sh paso [4/7].
+    // El venv lo crea/actualiza el despliegue (deploy.sh paso [4/7]).
     {
-      name: 'auditmind-ai',
-      cwd: '/home/deploy/auditmind/apps/ai-service',
+      name: `${PREFIJO}ai`,
+      cwd: `${BASE}/apps/ai-service`,
       script: 'venv/bin/uvicorn',
-      args: 'main:app --host 127.0.0.1 --port 8003 --workers 2',
+      args: `main:app --host 127.0.0.1 --port ${PUERTOS.ai} --workers ${CANDIDATA ? 1 : 2}`,
       interpreter: 'none',
       env: {
         // LLM primario (2026-11-21): OpenRouter → Gemini → Claude. Con `|| ''` una variable
@@ -187,7 +209,7 @@ module.exports = {
       // usa 1-2GB de RAM en inferencia; el VPS tiene sobra (26GB libres verificado
       // 2026-08-17). Las entrevistas formales son un flujo poco frecuente, no constante.
       max_memory_restart: '2500M',
-      autorestart: true,
+      autorestart: !CANDIDATA,
       watch: false,
     },
   ],

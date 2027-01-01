@@ -12,6 +12,7 @@ import { recalculateAuditActualHours } from '../audits/audit-hours.util';
 import { assertDailyHoursCap, assertValidHours, assertTimeAnchorsInOrg, completeTimeAnchors } from './daily-hours-cap.util';
 import { assertEntryEditable, prepareEntryDeletion } from '../collections/invoiced-hours.guard';
 import { hiddenAuditIds, RESTRICTED_AUDIT_TITLE } from '../common/utils/investigation-scope.util';
+import { todayInSalvador } from './hours-close.calendar';
 import {
   assertPeriodsOpen, validateEntryRules, validateCategoryLinkage, mergeEntryChanges, entrySnapshot, logEntryChange, logEntryChanges, TX_OPTIONS,
   ENTRY_PUBLIC_SELECT,
@@ -430,18 +431,13 @@ export class TimesheetService {
     const monthEnd = new Date(Date.UTC(year, month, 1));
     const daysInMonth = Math.round((monthEnd.getTime() - monthStart.getTime()) / 86_400_000);
 
-    const [entries, holidays] = await Promise.all([
+    const [entries, holidayByDate] = await Promise.all([
       this.prisma.timeEntry.findMany({
         where: { organizationId: user.organizationId, userId, workDate: { gte: monthStart, lt: monthEnd } },
         select: { workDate: true, hours: true, category: true },
       }),
-      this.prisma.holidayConfig.findMany({
-        where: { organizationId: user.organizationId, active: true, date: { gte: monthStart, lt: monthEnd } },
-        select: { date: true, label: true },
-      }),
+      this.holidaysBetween(user.organizationId, monthStart, monthEnd),
     ]);
-
-    const holidayByDate = new Map(holidays.map((h) => [h.date.toISOString().slice(0, 10), h.label]));
     const entriesByDate = new Map<string, { billable: number; admin: number; leave: number }>();
     for (const e of entries) {
       const key = e.workDate.toISOString().slice(0, 10);
@@ -452,7 +448,7 @@ export class TimesheetService {
       entriesByDate.set(key, bucket);
     }
 
-    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayKey = todayInSalvador();
 
     const days: {
       date: string; dayOfWeek: number; isWeekend: boolean; isHoliday: boolean; holidayLabel: string | null;
@@ -496,6 +492,22 @@ export class TimesheetService {
     };
   }
 
+  /** Feriados del rango (fecha → nombre), incluidos los que se repiten cada año aunque se hayan guardado en un año anterior. */
+  private async holidaysBetween(organizationId: string, gte: Date, lt: Date): Promise<Map<string, string>> {
+    const rows = await this.prisma.holidayConfig.findMany({
+      where: { organizationId, active: true },
+      select: { date: true, label: true, recurring: true },
+    });
+    const out = new Map<string, string>();
+    for (let d = new Date(gte); d < lt; d.setUTCDate(d.getUTCDate() + 1)) {
+      const key = d.toISOString().slice(0, 10);
+      const hit = rows.find((h) => h.date.toISOString().slice(0, 10) === key)
+        ?? rows.find((h) => h.recurring && h.date.toISOString().slice(5, 10) === key.slice(5));
+      if (hit) out.set(key, hit.label);
+    }
+    return out;
+  }
+
   // ── GET /timesheet/distribution — 3 secciones + % para un rango de fechas ───
   // Sección 1 "A Clientes": AUDIT_LINKED_CATEGORIES. Sección 2 "Administrativas":
   // ADMIN/TRAINING/BUSINESS_DEVELOPMENT/OTHER_NON_BILLABLE. Sección 3 "Otras":
@@ -518,16 +530,14 @@ export class TimesheetService {
     const rangeEnd = new Date(`${dateTo}T00:00:00.000Z`);
     rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 1); // inclusivo del último día
 
-    const [entries, holidays] = await Promise.all([
+    const [entries, holidayMap] = await Promise.all([
       this.prisma.timeEntry.findMany({
         where: { organizationId: user.organizationId, userId, workDate: { gte: rangeStart, lt: rangeEnd } },
         select: { hours: true, category: true },
       }),
-      this.prisma.holidayConfig.findMany({
-        where: { organizationId: user.organizationId, active: true, date: { gte: rangeStart, lt: rangeEnd } },
-        select: { date: true },
-      }),
+      this.holidaysBetween(user.organizationId, rangeStart, rangeEnd),
     ]);
+    const holidays = [...holidayMap.keys()].map((key) => ({ date: new Date(`${key}T00:00:00.000Z`) }));
 
     let clienteHours = 0, administrativasHours = 0, leaveHours = 0;
     for (const e of entries) {

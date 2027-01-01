@@ -213,6 +213,7 @@ export const TEST_NAME_LABELS: Record<string, string> = {
   HIGH_HAVEN_CONCENTRATION: 'Alta Concentración en Jurisdicciones de Riesgo',
   // Suite de Validación DTE
   STRUCTURAL_SCHEMA: 'Estructura Inválida (Esquema Oficial MH)',
+  DTE_V1_POSTERIOR: 'Documentos V1 Emitidos Cuando la V2.0 Ya Era Obligatoria',
   DTE_V1_SIN_ESQUEMA: 'Documentos V1 — Sin Esquema Oficial para Validar',
   MH_NO_ENCONTRADO: 'Documento No Registrado en Hacienda',
   MH_ESTADO_ADVERSO: 'Hacienda Lo Tiene Invalidado, Anulado o Rechazado',

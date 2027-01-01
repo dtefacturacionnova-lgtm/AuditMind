@@ -262,13 +262,21 @@ export function ProposalTab({ client }: { client: ClientDetail }) {
 
   if (!gateOk) {
     return (
+      <div>
+      {/* Una propuesta ya enviada se sigue pudiendo responder (p. ej. enviada en diciembre y aceptada en enero). */}
+      {latest && (
+        <div className="max-w-2xl mb-6">
+          <ManageProposal key={latest.id} proposal={latest} />
+        </div>
+      )}
       <div className="flex flex-col items-center justify-center py-16 text-gray-400 max-w-md mx-auto text-center">
         <AlertTriangle className="w-10 h-10 mb-3 opacity-40" />
         <p className="text-sm font-medium text-gray-600">Radar de Aceptación pendiente</p>
         <p className="text-xs mt-1">
           Debe decidir el Radar de Aceptación {currentYear} en Verde o Amarillo en la pestaña
-          {' '}<strong>Radar de Aceptación</strong> antes de emitir una propuesta.
+          {' '}<strong>Radar de Aceptación</strong> antes de emitir una propuesta nueva.
         </p>
+      </div>
       </div>
     );
   }

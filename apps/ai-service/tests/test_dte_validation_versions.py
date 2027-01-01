@@ -132,6 +132,13 @@ class DocumentosV2(unittest.TestCase):
         self.assertIn("numDocumento", structural_detail(r))
 
 
+    def test_un_v1_emitido_cuando_la_v2_ya_era_obligatoria_se_separa(self):
+        d = load("v1", "01-factura-consumidor-final.json")
+        d["identificacion"]["fecEmi"] = "2027-01-05"
+        f = findings(analyze_dte_validation([d]))
+        self.assertEqual(f["DTE_V1_POSTERIOR"].risk_level, "MEDIUM")
+        self.assertNotIn("DTE_V1_SIN_ESQUEMA", f)
+
 class LoteMixto(unittest.TestCase):
     def test_un_lote_con_ambas_versiones(self):
         lote = [load("v1", "01-factura-consumidor-final.json"), load("v1", "03-ccf-con-retencion.json"), load("v2", "03-ccf.json"), load("v2", "01-factura-con-receptor.json")]

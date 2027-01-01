@@ -23,6 +23,7 @@ caats-methodology.ts). Lo que SÍ se puede verificar sin la clave: que la
 firma tenga la forma correcta, y que el contenido firmado coincida con el
 documento recibido (detecta alteración posterior a la firma).
 """
+from datetime import date
 import base64
 import json
 import unicodedata
@@ -135,6 +136,17 @@ def _decode_jws(firma: str) -> tuple[dict | None, dict | None, str | None]:
     return header, payload, None
 
 
+V2_MANDATORY_SINCE = "2026-12-01"
+
+
+def _is_date(value: str) -> bool:
+    try:
+        date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
 def _doc_label(iden: dict) -> str:
     tipo = str(iden.get("tipoDte") or "")
     return f"{_TIPO_LABELS.get(tipo, f'Tipo {tipo}' if tipo else 'Tipo desconocido')} — {iden.get('numeroControl') or '(sin número de control)'}"
@@ -211,7 +223,8 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             # Un documento V1 (normativa anterior) NO se valida contra los esquemas de la V2.0: todos los campos nuevos y las
             # versiones de esquema distintas lo marcarían como «inválido» siendo un documento legítimo. No hay esquemas V1 en este
             # proyecto, así que solo se comprueba lo esencial y se avisa de que la validación es parcial.
-            v1_docs.append({"documento": label, "version_declarada": iden.get("version")})
+            v1_docs.append({"documento": label, "version_declarada": iden.get("version"),
+                            "fecha_emision": str(iden.get("fecEmi") or "")[:10]})
             problems = v1_structure_problems(dte, tipo_dte)
             if problems:
                 structural_errors.append({"documento": label, "errores": "; ".join(problems), "total_errores": len(problems)})
@@ -327,17 +340,33 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             sample_records=structural_errors[:10],
         ))
 
-    if v1_docs:
+    v1_late = [d for d in v1_docs if _is_date(d["fecha_emision"]) and d["fecha_emision"] >= V2_MANDATORY_SINCE]
+    v1_earlier = [d for d in v1_docs if d not in v1_late]
+    undated = sum(1 for d in v1_earlier if not _is_date(d["fecha_emision"]))
+
+    if v1_late:
+        findings.append(DteFinding(
+            test_name="DTE_V1_POSTERIOR",
+            risk_level="MEDIUM",
+            record_count=len(v1_late),
+            description=f"{len(v1_late)} documento(s) en formato V1 con fecha de emisión desde el {V2_MANDATORY_SINCE}, cuando la "
+                        f"V2.0 ya era obligatoria según el calendario que usa este validador. Revise con el emisor por qué no usó "
+                        f"la V2.0 y confirme con Hacienda si existe una prórroga que le aplique.",
+            sample_records=v1_late[:10],
+        ))
+
+    if v1_earlier:
+        undated_note = f" En {undated} no se pudo leer la fecha de emisión, así que no se sabe si son anteriores." if undated else ""
         findings.append(DteFinding(
             test_name="DTE_V1_SIN_ESQUEMA",
             risk_level="LOW",
-            record_count=len(v1_docs),
-            description=f"{len(v1_docs)} documento(s) en formato V1 (normativa anterior a la V2.0 de mayo de 2026; la V2.0 es "
+            record_count=len(v1_earlier),
+            description=f"{len(v1_earlier)} documento(s) en formato V1 (normativa anterior a la V2.0 de mayo de 2026; la V2.0 es "
                         f"obligatoria desde el 1 de diciembre de 2026). Son documentos legítimos: no se validan contra los esquemas "
                         f"V2.0 y, como no se tienen los esquemas oficiales V1, su estructura se verificó solo en lo esencial. El "
                         f"sello, la firma, los duplicados y los correlativos sí se revisaron. No es evidencia de un problema, es "
-                        f"una limitación de cobertura del validador.",
-            sample_records=v1_docs[:10],
+                        f"una limitación de cobertura del validador.{undated_note}",
+            sample_records=v1_earlier[:10],
         ))
 
     if unsupported:

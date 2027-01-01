@@ -12,6 +12,11 @@ const COPIED = ['id', 'nota_auditor', 'ajuste_debito', 'ajuste_credito', 'attach
 
 const account = (r: Row) => (typeof r.cuenta === 'string' ? r.cuenta : '');
 const isMoved = (r: Row) => !!r.reclasificada_a;
+/** La fila ya recogió el trabajo que venía de otra cédula: desde entonces manda, aunque el auditor lo borre. */
+const received = (r: Row) => String(r.traslado_recibido) === 'true';
+/** Las filas que salen de la balanza traen variación; las escritas a mano, no. */
+const fromBalance = (r: Row) => r.var_abs !== undefined;
+const PREFIX = /^(Pasó a \S+|Sin cédula en B-00)( \(ajuste trasladado:[^)]*\))? — /;
 
 export function hasAuditorWork(row: Row, evidence: Record<string, unknown>): boolean {
   const transfer = (row.traslado ?? {}) as Transfer;
@@ -42,22 +47,30 @@ export function carryAccountWork(input: {
   /** Adjuntos por fila de cada cédula (`content.accountScheduleEvidence`). */
   evidence: Map<string, Record<string, unknown>>;
   now: string;
-}): { sections: Record<string, unknown>; evidence: Record<string, unknown> } {
+}): {
+  sections: Record<string, unknown>;
+  evidence: Record<string, unknown>;
+  /** Cédulas que todavía muestran una cuenta que ahora está aquí (`paperId`) y cuentas que esta cédula envió (`sub-sumaria`). */
+  pending: { papers: Map<string, string[]>; targets: Set<string> };
+} {
   const { paperId, keys, fresh, own, others, classification, evidence, now } = input;
   const ownEvidence = evidence.get(paperId) ?? {};
   const all: PriorRow[] = [...[...own.values()].flat().map((row) => ({ paperId, row })), ...others];
   const workIn = (p: PriorRow) => hasAuditorWork(p.row, evidence.get(p.paperId) ?? {});
-  const rank = (p: PriorRow) => [
-    workIn(p) ? 1 : 0, isMoved(p.row) ? 0 : 1, p.paperId === paperId ? 1 : 0, String((p.row.traslado as Transfer | undefined)?.fecha ?? ''),
-  ] as const;
-  const better = (a: PriorRow, b: PriorRow) => {
-    const [x, y] = [rank(a), rank(b)];
-    const i = x.findIndex((v, n) => v !== y[n]);
-    return i === -1 ? 0 : x[i] > y[i] ? -1 : 1;
+  const fecha = (p: PriorRow) => String((p.row.traslado as Transfer | undefined)?.fecha ?? '');
+  /** De quién se toma el trabajo de una cuenta. */
+  const priorOf = (code: string): PriorRow | undefined => {
+    const candidates = all.filter((p) => account(p.row) === code);
+    const mine = candidates.find((p) => p.paperId === paperId && !isMoved(p.row));
+    if (mine && (workIn(mine) || received(mine.row))) return mine;
+    const live = candidates.find((p) => p !== mine && !isMoved(p.row) && workIn(p));
+    const moved = candidates.filter((p) => isMoved(p.row) && workIn(p)).sort((x, y) => fecha(y).localeCompare(fecha(x)))[0];
+    return live ?? moved ?? mine ?? candidates[0];
   };
 
   const carriedEvidence: Record<string, unknown> = {};
   const present = new Set<string>();
+  const pending = { papers: new Map<string, string[]>(), targets: new Set<string>() };
   const sections: Record<string, unknown> = { ...fresh };
 
   for (const key of keys) {
@@ -65,11 +78,17 @@ export function carryAccountWork(input: {
     if (!Array.isArray(rows)) continue;
     sections[key] = (rows as Row[]).map((row) => {
       present.add(account(row));
-      const prior = all.filter((p) => account(p.row) === account(row)).sort(better)[0];
+      for (const other of others) {
+        if (account(other.row) === account(row) && !isMoved(other.row)) {
+          pending.papers.set(other.paperId, [...(pending.papers.get(other.paperId) ?? []), account(row)]);
+        }
+      }
+      const prior = priorOf(account(row));
       if (!prior) return row;
       const work = workOf(prior.row);
       const out: Row = { ...row };
       for (const f of COPIED) if (work[f] !== undefined) out[f] = work[f];
+      if (prior.paperId !== paperId || received(prior.row)) out.traslado_recibido = true;
       const id = String(work.id ?? '');
       const linked = evidence.get(prior.paperId)?.[id];
       if (prior.paperId !== paperId && id && linked && !ownEvidence[id]) carriedEvidence[id] = linked;
@@ -85,15 +104,19 @@ export function carryAccountWork(input: {
       const target = classification.get(code);
       const rewritten = ((sections[key] as Row[] | undefined) ?? []).some((r) => account(r) === code);
       if (rewritten) continue;
-      // Fuera de la balanza clasificada: se trata como fila escrita a mano y no se toca.
-      if (!target) { kept.push(row); continue; }
+      // Escrita a mano (nunca vino de la balanza): no se toca.
+      if (!target && !fromBalance(row)) { kept.push(row); continue; }
       const work = workOf(row);
-      const description = String(row.descripcion ?? '').replace(/^Pasó a \S+ — /, '');
+      const description = String(row.descripcion ?? '').replace(PREFIX, '');
+      const amounts = [['débito', work.ajuste_debito], ['crédito', work.ajuste_credito]]
+        .filter(([, v]) => Number(v)).map(([k, v]) => `${k} ${v}`).join(', ');
+      const where = target ? `Pasó a ${target}` : 'Sin cédula en B-00';
+      if (target && !others.some((o) => account(o.row) === code && !isMoved(o.row))) pending.targets.add(target);
       kept.push({
         ...row,
-        descripcion: `Pasó a ${target} — ${description}`,
+        descripcion: `${where}${amounts ? ` (ajuste trasladado: ${amounts})` : ''} — ${description}`,
         saldo_actual: 0, saldo_anterior: 0, var_abs: 0, var_pct: 0, ajuste_debito: 0, ajuste_credito: 0,
-        reclasificada_a: target,
+        reclasificada_a: target ?? 'sin cédula',
         traslado: {
           ajuste_debito: work.ajuste_debito, ajuste_credito: work.ajuste_credito,
           fecha: (row.traslado as Transfer | undefined)?.fecha ?? now,
@@ -103,5 +126,5 @@ export function carryAccountWork(input: {
     if (kept.length) sections[key] = [...((sections[key] as Row[] | undefined) ?? []), ...kept];
   }
 
-  return { sections, evidence: carriedEvidence };
+  return { sections, evidence: carriedEvidence, pending };
 }

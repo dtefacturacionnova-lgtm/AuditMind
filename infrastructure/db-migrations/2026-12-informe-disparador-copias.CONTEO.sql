@@ -12,6 +12,9 @@ FROM "audit_templates" t
 CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(t."papers") = 'array' THEN t."papers" ELSE '[]'::jsonb END) AS x(p)
 JOIN informe i ON x.p->>'code' = i.code AND x.p->>'title' LIKE i.title
 WHERE COALESCE(x.p->>'isCompletionTrigger', 'false') <> 'true'
+  -- Igual que el archivo principal: si la plantilla ya tiene otro papel marcado, no se toca.
+  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(t."papers") = 'array' THEN t."papers" ELSE '[]'::jsonb END) AS y(q)
+                  WHERE y.q->>'isCompletionTrigger' = 'true')
 GROUP BY 2, 3
 UNION ALL
 SELECT 'encargos', t."name", t."isSystem", count(DISTINCT w."auditId")

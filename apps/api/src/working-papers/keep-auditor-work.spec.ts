@@ -73,3 +73,27 @@ describe('saldos sin cambios', () => {
     expect(balancesChanged(['S2', 'S3'], existing, { S3: [] })).toBe(false);
   });
 });
+
+describe('deficiencias después de guardar la tabla en pantalla', () => {
+  // Lo mismo que hace la tabla web al guardar: cada celda pasa a texto.
+  const saved = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, String(v)]));
+  const source = (description: string, origin = `wp:S4:${description}`) => ({
+    '#': '1', 'Descripción de la deficiencia': description, 'Proceso/Área afectada': 'C-01', 'Severidad': 'DEFICIENCIA_MENOR',
+    'Ref. PT origen': 'PT-A3::S4', _origen: origin,
+  });
+
+  it('lo corregido por el auditor se conserva', () => {
+    const [imported] = mergeDeficiencies([], [source('pago sin firma')]);
+    const edited = saved({ ...imported, 'Descripción de la deficiencia': 'Pagos sin firma autorizada' });
+    const [row] = mergeDeficiencies([edited], [source('pago sin firma')]);
+    expect(row['Descripción de la deficiencia']).toBe('Pagos sin firma autorizada');
+  });
+
+  it('corregir el texto en el papel de origen no duplica la deficiencia', () => {
+    const [imported] = mergeDeficiencies([], [source('pago sin frima')]);
+    const worked = saved({ ...imported, 'Recomendación': 'Doble firma' });
+    const merged = mergeDeficiencies([worked], [source('pago sin firma')]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ 'Descripción de la deficiencia': 'pago sin firma', 'Recomendación': 'Doble firma' });
+  });
+});

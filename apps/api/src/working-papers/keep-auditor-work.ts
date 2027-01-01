@@ -32,7 +32,14 @@ const AREA = 'Proceso/Área afectada';
 const FROM_SOURCE = new Set(['#', DESCRIPTION, AREA, 'Severidad']);
 
 type Source = Record<string, string>;
-const sourceOf = (r: Row): Source | null => (r._fuente && typeof r._fuente === 'object' ? (r._fuente as Source) : null);
+/** Se guarda como texto: la tabla de la pantalla convierte cada celda a texto al guardar. */
+const sourceOf = (r: Row): Source | null => {
+  if (r._fuente && typeof r._fuente === 'object') return r._fuente as Source;
+  if (typeof r._fuente !== 'string') return null;
+  try { return JSON.parse(r._fuente) as Source; } catch { return null; }
+};
+/** Papel y sección de origen (`paperId:sección`). */
+const originPlace = (r: Row) => text(r._origen).split(':').slice(0, 2).join(':');
 
 /** ¿El auditor cambió esta columna respecto de lo que trajo el origen? */
 const edited = (row: Row, column: string): boolean => {
@@ -58,15 +65,23 @@ export function mergeDeficiencies(existing: Row[], fresh: Record<string, string>
     const i = pending.findIndex(match);
     return i === -1 ? undefined : pending.splice(i, 1)[0];
   };
-  // Primero por origen; las filas traídas antes de guardar el origen, por descripción y área.
+  // Primero por origen; después por descripción y área (filas sin origen, o cuyo texto de origen cambió).
   const priors = fresh.map((row) => (row._origen ? take((p) => p._origen === row._origen) : undefined));
   fresh.forEach((row, i) => { priors[i] ??= take((p) => !p._origen && keyOf(p) === keyOf(row)); });
+  fresh.forEach((row, i) => { priors[i] ??= take((p) => !!p._origen && keyOf(sourceOf(p) ?? p) === keyOf(row)); });
+  // Se corrigió el texto en el origen: si en ese papel y sección queda una sola fila sin pareja de cada lado, es la misma.
+  fresh.forEach((row, i) => {
+    const place = originPlace(row);
+    if (priors[i] || !place || fresh.filter((f, n) => !priors[n] && originPlace(f) === place).length !== 1) return;
+    if (pending.filter((p) => originPlace(p) === place).length === 1) priors[i] = take((p) => originPlace(p) === place);
+  });
 
   const merged: Row[] = fresh.map((row, i) => {
     const source = Object.fromEntries(Object.entries(row).filter(([column]) => !column.startsWith('_')));
     const prior = priors[i];
-    if (!prior) return { ...row, _fuente: source };
-    const out: Row = { ...row, _fuente: source };
+    const stored = JSON.stringify(source);
+    if (!prior) return { ...row, _fuente: stored };
+    const out: Row = { ...row, _fuente: stored };
     for (const [column, value] of Object.entries(prior)) {
       if (column === '_origen' || column === '_fuente') continue;
       if (column.startsWith('_') || edited(prior, column) || (!FROM_SOURCE.has(column) && text(value) && !sourceOf(prior))) {

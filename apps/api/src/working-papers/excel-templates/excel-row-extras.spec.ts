@@ -46,3 +46,17 @@ describe('Excel fuera de línea: notas y evidencia por fila', () => {
     expect(filas[2]).toEqual(antes[0]);
   });
 });
+
+describe('borrar una fila y corregir la siguiente', () => {
+  it('la evidencia de la borrada no pasa a la que se corrigió', () => {
+    const base = { Frecuencia: 'Mensual', Responsable: 'Conta', Resultado: 'Ok' };
+    const tabla = [
+      { ...base, Control: 'Arqueo', Muestra: 5, Nota: 'a', _attachments: '[{"id":"borrada"}]' },
+      { ...base, Control: 'Conciliación', Muestra: 8, Nota: 'b', _nota: 'suya' },
+    ];
+    const { filas, sinReconocer } = conservarExtrasDeFila(tabla, [{ ...base, Control: 'Conciliación', Muestra: 10, Nota: 'b' }]);
+    expect(filas[0]).toMatchObject({ Control: 'Conciliación', _nota: 'suya' });
+    expect(filas[0]).not.toHaveProperty('_attachments');
+    expect(sinReconocer).toBe(1);
+  });
+});

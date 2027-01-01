@@ -321,11 +321,11 @@ export class ExcelTemplateEngineService {
           where: { paperId_sectionKey: { paperId: destPaper.id, sectionKey: destino.escribeEn.sectionKey } },
         });
         const existentes = Array.isArray(actual?.value) ? actual!.value as Record<string, unknown>[] : [];
-        const { filas, sinReconocer } = conservarExtrasDeFila(existentes, valorAEscribir as Record<string, unknown>[]);
+        const { filas, sinReconocer, nombres } = conservarExtrasDeFila(existentes, valorAEscribir as Record<string, unknown>[]);
         if (sinReconocer > 0) {
           advertencias.push({
             rangoNombre: destino.rangoNombre,
-            mensaje: `${sinReconocer} fila(s) con notas o evidencia no se reconocieron en el archivo: se conservaron al final de la tabla. Revíselas en pantalla y quite las que sobren.`,
+            mensaje: `${sinReconocer} fila(s) con notas o evidencia no se reconocieron en el archivo: se conservaron al final de la tabla (${nombres.slice(0, 5).join('; ')}). Revíselas en pantalla y quite las que sobren.`,
           });
         }
         valorAEscribir = filas as unknown as Prisma.InputJsonValue;

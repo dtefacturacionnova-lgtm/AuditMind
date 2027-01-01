@@ -434,9 +434,7 @@ export class DashboardService {
       };
     }
 
-    const openFindingsTotal = allByStatus
-      .filter((f: any) => !['CLOSED', 'ACCEPTED_RISK'].includes(f.status))
-      .reduce((s: number, f: any) => s + f._count.id, 0);
+    const openFindingsTotal = openBySeverity.reduce((s: number, f: any) => s + f._count.id, 0);
     const criticalOpen = openBySeverity.find((f: any) => f.severity === 'CRITICAL')?._count.id ?? 0;
 
     return {

@@ -15,34 +15,60 @@ const tieneAdjuntos = (f: Fila) => CAMPOS_ADJUNTOS.some((c) => {
 });
 
 const datos = (f: Fila) => JSON.stringify(
-  Object.keys(f).filter((k) => !k.startsWith('_') && k !== 'id' && k !== 'attachments').sort().map((k) => [k, f[k]]),
+  Object.keys(f).filter((k) => !k.startsWith('_') && k !== 'id' && k !== 'attachments').sort()
+    .map((k) => {
+      const texto = String(f[k] ?? '').trim();
+      return [k, texto !== '' && !Number.isNaN(Number(texto)) ? Number(texto) : texto];
+    }),
 );
 
-export function conservarAdjuntosEnFilas(actual: unknown, restaurado: unknown): unknown {
+/** En cédulas y tablas por cuenta, la cuenta identifica la fila aunque cambien sus cifras o su identificador. */
+const cuentaDe = (f: Fila) => String(f['cuenta'] ?? f['Código'] ?? '').trim();
+
+/**
+ * `porFila` son los adjuntos de las cédulas analíticas (`content.accountScheduleEvidence`): una fila con adjuntos solo allí
+ * también tiene evidencia.
+ */
+export function conservarAdjuntosEnFilas(actual: unknown, restaurado: unknown, porFila: Fila = {}): unknown {
   if (!Array.isArray(actual)) return restaurado;
   const vigentes = actual.filter(esFila);
+  const conEvidencia = (f: Fila) => tieneAdjuntos(f)
+    || !!(porFila[String(idDe(f) ?? '')] as { attachments?: unknown[] } | undefined)?.attachments?.length;
   if (!Array.isArray(restaurado)) {
-    const conSoporte = vigentes.filter(tieneAdjuntos);
+    const conSoporte = vigentes.filter(conEvidencia);
     if (!conSoporte.length) return restaurado;
     return restaurado === undefined ? conSoporte : actual;
   }
 
   const usadas = new Set<Fila>();
+  const pareja = new Map<unknown, Fila>();
+  // De la señal más segura a la más débil; cada fila de hoy se usa una sola vez.
+  const criterios: Array<(hoy: Fila, fila: Fila) => boolean> = [
+    (hoy, fila) => !!idDe(fila) && idDe(hoy) === idDe(fila),
+    (hoy, fila) => !!cuentaDe(fila) && cuentaDe(hoy) === cuentaDe(fila),
+    (hoy, fila) => !idDe(fila) && datos(hoy) === datos(fila),
+  ];
+  for (const coincide of criterios) {
+    for (const fila of restaurado) {
+      if (!esFila(fila) || pareja.has(fila)) continue;
+      const hoy = vigentes.find((v) => !usadas.has(v) && coincide(v, fila));
+      if (hoy) { usadas.add(hoy); pareja.set(fila, hoy); }
+    }
+  }
+
   const filas = restaurado.map((fila) => {
-    if (!esFila(fila)) return fila;
-    const id = idDe(fila);
-    const hoy = vigentes.find((v) => !usadas.has(v) && (id ? idDe(v) === id : datos(v) === datos(fila)));
-    if (!hoy) return fila;
-    usadas.add(hoy);
+    const hoy = pareja.get(fila);
+    if (!hoy || !esFila(fila)) return fila;
     const salida: Fila = { ...fila };
-    if (!id && hoy['_id']) salida['_id'] = hoy['_id'];
+    // El identificador vigente manda: con él están guardados los adjuntos.
+    for (const clave of ['id', '_id']) if (hoy[clave]) salida[clave] = hoy[clave];
     for (const c of CAMPOS_ADJUNTOS) {
       if (hoy[c] !== undefined) salida[c] = hoy[c];
       else delete salida[c];
     }
     return salida;
   });
-  return [...filas, ...vigentes.filter((v) => !usadas.has(v) && tieneAdjuntos(v))];
+  return [...filas, ...vigentes.filter((v) => !usadas.has(v) && conEvidencia(v))];
 }
 
 export function conservarAdjuntosEnContenido(actual: Fila, restaurado: Fila): Fila {

@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete, Body, Param,
-  Query, ParseIntPipe, DefaultValuePipe,
+  Query, ParseIntPipe, DefaultValuePipe, ForbiddenException
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { UsersService } from './users.service';
@@ -37,6 +37,8 @@ export class UsersController {
   @Roles(UserRole.AUDITOR)
   @ApiOperation({ summary: 'Personas activas de la organización a quienes asignar una tarea (solo nombre e identificador)' })
   assignable(@CurrentUser() user: AuthUser) {
+    // «Solo lectura» no asigna tareas: no necesita la lista del personal.
+    if (user.role === UserRole.READ_ONLY) throw new ForbiddenException('Su rol no permite asignar tareas');
     return this.service.assignable(user);
   }
 

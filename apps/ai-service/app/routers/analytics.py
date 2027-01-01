@@ -56,13 +56,19 @@ router = APIRouter()
 
 # Los análisis corren en el grupo de hilos: sin tope, varios archivos grandes a la vez agotan la memoria del servidor.
 _TURNOS = threading.BoundedSemaphore(2)
+# Menor que el límite de nginx (120 s): quien no alcanza turno recibe aviso en vez de quedar en cola sin que nadie lo espere.
+_ESPERA_SEGUNDOS = 45
 
 
 def _en_turno(funcion):
     @functools.wraps(funcion)
     def envuelta(*args, **kwargs):
-        with _TURNOS:
+        if not _TURNOS.acquire(timeout=_ESPERA_SEGUNDOS):
+            raise HTTPException(status_code=503, detail="Hay otros análisis en curso. Intente de nuevo en un momento.")
+        try:
             return funcion(*args, **kwargs)
+        finally:
+            _TURNOS.release()
     return envuelta
 
 

@@ -393,7 +393,7 @@ export class PaperConsolidationService {
 
     const papers = await this.prisma.workingPaper.findMany({
       where:  { auditId, paperCode: { in: [...Object.keys(LEAD_SCHEDULE_CONFIG), 'PT-FIN-B00'] } },
-      select: { id: true, paperCode: true, content: true, sections: { select: { sectionKey: true, value: true } } },
+      select: { id: true, paperCode: true, status: true, signedOffAt: true, content: true, sections: { select: { sectionKey: true, value: true } } },
     });
     const rowsOf = (value: unknown) => (Array.isArray(value) ? (value as Array<Record<string, unknown>>) : []);
     const own = new Map<string, Array<Record<string, unknown>>>();
@@ -419,12 +419,33 @@ export class PaperConsolidationService {
 
     const carried = carryAccountWork({ paperId, keys, fresh, own, others, classification, evidence, now: new Date().toISOString() });
     if (Object.keys(carried.evidence).length) {
-      const current = await this.prisma.workingPaper.findUnique({ where: { id: paperId }, select: { content: true } });
-      const content = (current?.content ?? {}) as Record<string, unknown>;
-      await this.prisma.workingPaper.update({
-        where: { id: paperId },
-        data:  { content: { ...content, accountScheduleEvidence: { ...(content.accountScheduleEvidence as object ?? {}), ...carried.evidence } } as object },
+      // Se relee con la fila bloqueada: un adjunto subido mientras tanto no debe perderse.
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "working_papers" WHERE "id" = ${paperId} FOR UPDATE`;
+        const current = await tx.workingPaper.findUnique({ where: { id: paperId }, select: { content: true } });
+        const content = (current?.content ?? {}) as Record<string, unknown>;
+        await tx.workingPaper.update({
+          where: { id: paperId },
+          data:  { content: { ...content, accountScheduleEvidence: { ...carried.evidence, ...(content.accountScheduleEvidence as object ?? {}) } } as object },
+        });
       });
+    }
+
+    // Las cédulas que quedaron atrás se marcan para reconsolidar; si una está firmada, se dice en la fila que hay que reabrirla.
+    const behind = papers.filter((p) => p.id !== paperId && p.paperCode !== 'PT-FIN-B00' && (
+      carried.pending.papers.has(p.id)
+      || [...carried.pending.targets].some((t) => t.startsWith(LEAD_SCHEDULE_CONFIG[p.paperCode!].prefix))));
+    const open = behind.filter((p) => !isPaperLocked(p)).map((p) => p.id);
+    if (open.length) await this.prisma.workingPaper.updateMany({ where: { id: { in: open } }, data: { syncStatus: SyncStatus.STALE } });
+    for (const locked of behind.filter((p) => isPaperLocked(p) && carried.pending.papers.has(p.id))) {
+      const codes = new Set(carried.pending.papers.get(locked.id));
+      for (const key of keys) {
+        const rows = carried.sections[key];
+        if (!Array.isArray(rows)) continue;
+        carried.sections[key] = (rows as Array<Record<string, unknown>>).map((r) => (codes.has(String(r.cuenta))
+          ? { ...r, descripcion: `${r.descripcion} (también figura en ${locked.paperCode}, firmado: reábralo y reconsolídelo)` }
+          : r));
+      }
     }
     return carried.sections;
   }

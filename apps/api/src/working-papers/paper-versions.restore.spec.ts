@@ -55,3 +55,19 @@ describe('restaurar no retrocede la evidencia adjunta', () => {
     ]);
   });
 });
+
+describe('restaurar una cédula no repite cuentas', () => {
+  const doc = { id: 'a1' };
+
+  it('reconoce la cuenta aunque la versión no tenga identificador o tenga otro, y usa el vigente', () => {
+    const today = [{ id: 'nuevo', cuenta: '1101', saldo_actual: 100, nota_auditor: 'ok', attachments: [doc] }];
+    for (const version of [[{ cuenta: '1101', saldo_actual: 90 }], [{ id: 'viejo', cuenta: '1101', saldo_actual: 90 }]]) {
+      expect(conservarAdjuntosEnFilas(today, version)).toEqual([{ id: 'nuevo', cuenta: '1101', saldo_actual: 90, attachments: [doc] }]);
+    }
+  });
+
+  it('no quita una fila cuyos adjuntos están guardados aparte', () => {
+    const today = [{ id: 'r9', cuenta: '1200' }];
+    expect(conservarAdjuntosEnFilas(today, [], { r9: { attachments: [doc] } })).toEqual(today);
+  });
+});

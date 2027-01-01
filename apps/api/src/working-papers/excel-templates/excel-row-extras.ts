@@ -28,7 +28,7 @@ function parecido(antes: Row, nueva: Row, columnas: string[]): number {
   return llenas.length ? llenas.filter(k => norm(antes[k]) === norm(nueva[k])).length / llenas.length : 0;
 }
 
-export function conservarExtrasDeFila(existentes: Row[], entrantes: Row[]): { filas: Row[]; sinReconocer: number } {
+export function conservarExtrasDeFila(existentes: Row[], entrantes: Row[]): { filas: Row[]; sinReconocer: number; nombres: string[] } {
   const usadas = new Set<number>();
   const pareja: Array<Row | undefined> = entrantes.map(() => undefined);
   const columnas = [...new Set(entrantes.flatMap(r => Object.keys(r)))].filter(k => !esExtra(k) && !esNumeracion(k));
@@ -41,16 +41,19 @@ export function conservarExtrasDeFila(existentes: Row[], entrantes: Row[]): { fi
     const j = existentes[i] && iguales(existentes[i], i) ? i : existentes.findIndex(iguales);
     if (j >= 0) tomar(i, j);
   });
-  // 2. Editada en su lugar: misma posición y al menos la mitad de sus datos.
-  entrantes.forEach((nueva, i) => {
-    if (!pareja[i] && existentes[i] && libre(i) && parecido(existentes[i], nueva, columnas) >= 0.5) tomar(i, i);
+  // 2. Editada: la fila libre que más se le parece (más de la mitad de sus datos). Con empate solo decide la posición.
+  const candidatas = entrantes.flatMap((nueva, i) => {
+    if (pareja[i]) return [];
+    const parecidas = existentes.map((antes, j) => ({ i, j, p: libre(j) ? parecido(antes, nueva, columnas) : 0 })).filter(c => c.p > 0);
+    const mejor = Math.max(0, ...parecidas.map(c => c.p));
+    const mejores = parecidas.filter(c => c.p === mejor);
+    const elegida = mejores.find(c => c.j === i) ?? (mejores.length === 1 ? mejores[0] : undefined);
+    // Justo la mitad basta solo si no se borró ni agregó ninguna fila y nada más se le parece.
+    const enSuLugar = !!elegida && elegida.j === i && parecidas.length === 1 && entrantes.length === existentes.length;
+    return elegida && (elegida.p > 0.5 || (elegida.p === 0.5 && enSuLugar)) ? [elegida] : [];
   });
-  // 3. Editada y movida: solo si una única fila se le parece en más de la mitad.
-  entrantes.forEach((nueva, i) => {
-    if (pareja[i]) return;
-    const candidatas = existentes.map((antes, j) => ({ j, p: libre(j) ? parecido(antes, nueva, columnas) : 0 })).filter(c => c.p > 0.5);
-    if (candidatas.length === 1) tomar(i, candidatas[0].j);
-  });
+  candidatas.sort((a, b) => b.p - a.p || Math.abs(a.i - a.j) - Math.abs(b.i - b.j))
+    .forEach(c => { if (!pareja[c.i] && libre(c.j)) tomar(c.i, c.j); });
 
   const filas = entrantes.map((nueva, i) => {
     const limpia = Object.fromEntries(Object.entries(nueva).map(([k, v]) => [k, v instanceof Date ? fechaIso(v) : v]));
@@ -59,5 +62,7 @@ export function conservarExtrasDeFila(existentes: Row[], entrantes: Row[]): { fi
     return { ...Object.fromEntries(Object.entries(antes).filter(([k]) => esExtra(k))), ...limpia };
   });
   const huerfanas = existentes.filter((r, j) => libre(j) && tieneSoporte(r));
-  return { filas: [...filas, ...huerfanas], sinReconocer: huerfanas.length };
+  // Para que el aviso diga cuáles son: el primer dato de texto de cada una.
+  const nombres = huerfanas.map(r => columnas.map(k => String(r[k] ?? '').trim()).find(v => v && Number.isNaN(Number(v))) ?? '(sin texto)');
+  return { filas: [...filas, ...huerfanas], sinReconocer: huerfanas.length, nombres };
 }

@@ -18,7 +18,7 @@ describe('una cuenta que cambia de cédula no pierde el trabajo del auditor', ()
     const source = carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [worked]]]), others: [] });
     const marker = (source.sections.S5 as any[])[0];
     expect(marker).toMatchObject({ saldo_actual: 0, ajuste_debito: 0, reclasificada_a: 'B-02c', nota_auditor: 'revisada' });
-    expect(marker.descripcion).toBe('Pasó a B-02c — Anticipos');
+    expect(marker.descripcion).toBe('Pasó a B-02c (ajuste trasladado: débito 20) — Anticipos');
 
     const target = carryAccountWork({ ...base, paperId: 'b02', keys: ['S4'], fresh: { S4: [fresh('1190')] }, own: new Map(), others: [{ paperId: 'b01', row: marker }] });
     expect((target.sections.S4 as any[])[0]).toMatchObject({ id: 'r1', ajuste_debito: 20, nota_auditor: 'revisada', descripcion: 'Anticipos' });
@@ -27,6 +27,27 @@ describe('una cuenta que cambia de cédula no pierde el trabajo del auditor', ()
     // Volver a reconsolidar el origen no duplica la marca ni su texto.
     const again = carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [marker]]]), others: [] });
     expect(again.sections.S5).toEqual([marker]);
+  });
+
+  it('una cuenta que se renumera o sale de la balanza no conserva su saldo', () => {
+    const row = { ...worked, var_abs: 100 };
+    const out = carryAccountWork({ ...base, classification: new Map(), paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [row]]]), others: [] });
+    expect((out.sections.S5 as any[])[0]).toMatchObject({ saldo_actual: 0, ajuste_debito: 0, reclasificada_a: 'sin cédula', nota_auditor: 'revisada' });
+  });
+
+  it('lo que el auditor borra en el destino no vuelve desde la marca', () => {
+    const marker = (carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [worked]]]), others: [] }).sections.S5 as any[])[0];
+    const first = carryAccountWork({ ...base, paperId: 'b02', keys: ['S4'], fresh: { S4: [fresh('1190')] }, own: new Map(), others: [{ paperId: 'b01', row: marker }] });
+    const cleared = { ...(first.sections.S4 as any[])[0], nota_auditor: '', ajuste_debito: 0, traslado_recibido: 'true' };
+    const again = carryAccountWork({ ...base, evidence: new Map(), paperId: 'b02', keys: ['S4'], fresh: { S4: [fresh('1190')] }, own: new Map([['S4', [cleared]]]), others: [{ paperId: 'b01', row: marker }] });
+    expect((again.sections.S4 as any[])[0]).toMatchObject({ nota_auditor: '', ajuste_debito: 0 });
+  });
+
+  it('avisa qué otras cédulas hay que reconsolidar', () => {
+    const out = carryAccountWork({ ...base, paperId: 'b02', keys: ['S4'], fresh: { S4: [fresh('1190')] }, own: new Map(), others: [{ paperId: 'b01', row: worked }] });
+    expect([...out.pending.papers.keys()]).toEqual(['b01']);
+    const source = carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [worked]]]), others: [] });
+    expect([...source.pending.targets]).toEqual(['B-02c']);
   });
 
   it('una cuenta sin trabajo que sale no deja rastro', () => {

@@ -27,6 +27,8 @@ interface AccountRow {
   ajuste_credito?:  number;
   nota_auditor?:   string;
   attachments?:    EvidenceAttachment[];
+  /** La cuenta ya no está en esta cédula: la fila queda con saldo cero y solo se puede quitar. */
+  reclasificada_a?: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -177,6 +179,16 @@ function AccountDetailTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, paperId, sectionKey, update]);
 
+  async function removeRow(row: AccountRow) {
+    const ok = window.confirm(
+      'Se quitará la fila con su nota, su evidencia y el ajuste trasladado que todavía no se haya recogido en la otra cédula. ¿Continuar?',
+    );
+    if (!ok) return;
+    const updated = rows.filter(r => r.id !== row.id);
+    setRows(updated);
+    await update.mutateAsync({ paperId, sectionKey, value: updated });
+  }
+
   async function handleUpload(row: AccountRow, file: File) {
     if (!row.id) return;
     setUploadingId(row.id);
@@ -262,7 +274,14 @@ function AccountDetailTable({
                 return (
                   <tr key={rowId} className="hover:bg-gray-50/50 transition-colors align-top">
                     <td className="px-3 py-2.5 font-mono text-xs text-gray-500 whitespace-nowrap">{row.cuenta}</td>
-                    <td className="px-3 py-2.5 text-gray-800 max-w-[180px]">{row.descripcion}</td>
+                    <td className="px-3 py-2.5 text-gray-800 max-w-[180px]">
+                      {row.descripcion}
+                      {row.reclasificada_a && (
+                        <button type="button" onClick={() => removeRow(row)} className="block mt-1 text-[11px] text-red-600 underline">
+                          Quitar fila
+                        </button>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5 text-right font-mono text-gray-400 whitespace-nowrap">{fmtNum(row.saldo_anterior)}</td>
                     <td className={`px-3 py-2.5 text-right font-mono whitespace-nowrap ${varColor}`}>
                       {row.var_abs >= 0 ? '+' : ''}{fmtNum(row.var_abs)}
@@ -275,6 +294,7 @@ function AccountDetailTable({
                       <input
                         type="text"
                         inputMode="decimal"
+                        disabled={!!row.reclasificada_a}
                         defaultValue={row.ajuste_debito ? String(row.ajuste_debito) : ''}
                         onBlur={e => {
                           const v = parseFloat(e.target.value.replace(/,/g, ''));
@@ -288,6 +308,7 @@ function AccountDetailTable({
                       <input
                         type="text"
                         inputMode="decimal"
+                        disabled={!!row.reclasificada_a}
                         defaultValue={row.ajuste_credito ? String(row.ajuste_credito) : ''}
                         onBlur={e => {
                           const v = parseFloat(e.target.value.replace(/,/g, ''));

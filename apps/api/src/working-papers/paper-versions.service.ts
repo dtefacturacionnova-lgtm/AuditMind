@@ -327,9 +327,10 @@ export class PaperVersionsService {
     });
 
     // 2. Apply the target version's snapshot back into the live paper. La evidencia adjunta no retrocede.
+    const rowEvidence = ((paper.content as Record<string, unknown> | null)?.['accountScheduleEvidence'] ?? {}) as Record<string, unknown>;
     const restoredSections = targetSections.map((s) => ({
       ...s,
-      value: conservarAdjuntosEnFilas(currentSections.find((c) => c.sectionKey === s.sectionKey)?.value, s.value),
+      value: conservarAdjuntosEnFilas(currentSections.find((c) => c.sectionKey === s.sectionKey)?.value, s.value, rowEvidence),
     }));
     const restoredContent = conservarAdjuntosEnContenido((paper.content ?? {}) as Record<string, unknown>, targetContent);
     for (const s of restoredSections) {

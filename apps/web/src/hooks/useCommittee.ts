@@ -161,6 +161,7 @@ export interface CommitteeDashboard {
   };
   kpis: {
     openFindings: number; criticalOpen: number; materialOpen: number;
+    unapprovedFindings?: number; // borradores y en revisión: no cuentan en la postura (las actas antiguas no lo traen)
     overdueActionsCount: number; resolutionRateYtd: number;
   };
   openBySeverity: Record<string, number>;

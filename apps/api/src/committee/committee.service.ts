@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
@@ -16,6 +16,8 @@ const PROGRESS_DONE = new Set(['REVIEWED', 'SIGNED_OFF', 'CLOSED', 'APPROVED', '
 // Umbral más estricto: el disparador de Informe Final necesita firma real.
 const TRIGGER_DONE = new Set(['SIGNED_OFF', 'CLOSED', 'APPROVED', 'ARCHIVED']);
 const OPEN_FINDING = { notIn: ['CLOSED', 'ACCEPTED_RISK'] };
+// Para la postura de riesgo del comité un hallazgo cuenta desde que se aprueba; los borradores se informan aparte.
+const APPROVED_OPEN_FINDING = { notIn: ['DRAFT', 'IN_REVIEW', 'CLOSED', 'ACCEPTED_RISK'] };
 const TOLERANCE_PCT = 8; // margen antes de marcar "en riesgo" vs "a tiempo"
 
 type EngagementState =
@@ -477,28 +479,29 @@ export class CommitteeService {
     // KPIs de gobierno (org-wide, punto en el tiempo — no filtrados por período)
     const [openBySeverity, overdueActions, escalatedFindings, totalFindingsYear, closedFindingsYear, materialOpen, recurring] =
       await Promise.all([
-        this.prisma.finding.groupBy({ by: ['severity'], where: { organizationId: orgId, audit: scope, status: OPEN_FINDING as any }, _count: { id: true } }),
+        this.prisma.finding.groupBy({ by: ['severity'], where: { organizationId: orgId, audit: scope, status: APPROVED_OPEN_FINDING as any }, _count: { id: true } }),
         this.prisma.findingAction.findMany({
           where: { organizationId: orgId, finding: { audit: scope }, status: { not: 'COMPLETED' as any }, dueDate: { lt: today } },
           include: { finding: { select: { id: true, title: true, severity: true, status: true } } },
           orderBy: { dueDate: 'asc' }, take: 30,
         }),
         this.prisma.finding.findMany({
-          where: { organizationId: orgId, audit: scope, status: OPEN_FINDING as any, escalationLevel: { not: 'NONE' as any } },
+          where: { organizationId: orgId, audit: scope, status: APPROVED_OPEN_FINDING as any, escalationLevel: { not: 'NONE' as any } },
           orderBy: [{ severity: 'asc' }, { createdAt: 'asc' }], take: 15,
           select: { id: true, title: true, severity: true, escalationLevel: true, dueDate: true, createdAt: true,
             audit: { select: { id: true, title: true } }, responsible: { select: { name: true } } },
         }),
         this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, createdAt: { gte: new Date(today.getFullYear(), 0, 1) } } }),
         this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, status: 'CLOSED' as any, updatedAt: { gte: new Date(today.getFullYear(), 0, 1) } } }),
-        this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, isMaterial: true, status: OPEN_FINDING as any } }),
+        this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, isMaterial: true, status: APPROVED_OPEN_FINDING as any } }),
         this.prisma.finding.findMany({
-          where: { organizationId: orgId, audit: scope, isRecurring: true, status: OPEN_FINDING as any },
+          where: { organizationId: orgId, audit: scope, isRecurring: true, status: APPROVED_OPEN_FINDING as any },
           take: 5, orderBy: { createdAt: 'desc' },
           select: { id: true, title: true, audit: { select: { title: true } } },
         }),
       ]);
 
+    const unapprovedFindings = await this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, status: { in: ['DRAFT', 'IN_REVIEW'] } } });
     const controlInternoGlobal = await this.computeControlInternoGlobal(orgId, scope);
     const qaip = await this.computeQaipSummary(orgId, year);
 
@@ -553,6 +556,7 @@ export class CommitteeService {
       },
       kpis: {
         openFindings: openFindingsTotal,
+        unapprovedFindings,
         criticalOpen,
         materialOpen,
         overdueActionsCount: overdueActions.length,
@@ -581,6 +585,13 @@ export class CommitteeService {
     // ninguna (ni siquiera la ve completa quien la publica, aunque sea CAE) porque luego la sirve a todos los gerentes.
     const snapshotViewer = { id: '__acta-del-comite__', role: 'AUDIT_MANAGER', organizationId: orgId };
     const payload = await this.computeDashboard(user, periodTypeRaw, periodKeyRaw, today, snapshotViewer);
+
+    // Un acta cerrada no se reemplaza: conservaba la fecha original con cifras de otro día.
+    const existing = await this.prisma.committeeReport.findUnique({
+      where:  { organizationId_period_type: { organizationId: orgId, period: periodKeyRaw, type: periodTypeRaw } },
+      select: { id: true },
+    });
+    if (existing) throw new ConflictException('Este corte ya está cerrado: el acta no se puede reemplazar.');
 
     const report = await this.prisma.committeeReport.upsert({
       where: { organizationId_period_type: { organizationId: orgId, period: periodKeyRaw, type: periodTypeRaw } },

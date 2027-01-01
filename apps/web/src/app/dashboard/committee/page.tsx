@@ -374,8 +374,9 @@ export default function CommitteePage() {
             <p className="text-xs font-semibold uppercase tracking-widest opacity-75">Postura de Riesgo Global</p>
             <p className="text-3xl font-extrabold leading-tight">{posture.label}</p>
             <p className="text-sm opacity-80 mt-0.5">
-              Basado en {data.kpis.openFindings} hallazgos abiertos
+              Basado en {data.kpis.openFindings} hallazgos aprobados y abiertos
               {data.kpis.criticalOpen > 0 && ` · ${data.kpis.criticalOpen} crítico${data.kpis.criticalOpen > 1 ? 's' : ''}`}
+              {!!data.kpis.unapprovedFindings && ` · ${data.kpis.unapprovedFindings} sin aprobar (no cuentan)`}
             </p>
           </div>
         </div>

@@ -6,6 +6,7 @@ set -uo pipefail
 
 WEB="${WEB_LOCAL_URL:-http://127.0.0.1:3008}"
 API="${API_LOCAL_URL:-http://127.0.0.1:4003/api/v1}"
+IA="${IA_LOCAL_URL:-http://127.0.0.1:8003}" # solo con SALUD_SIN_IA=1
 INTENTOS="${INTENTOS:-10}"
 fallos=0
 
@@ -29,7 +30,10 @@ comprobar "el panel pide iniciar sesión"    "$WEB/dashboard"      307
 comprobar "API y base de datos"             "$API/auth/health"    200
 comprobar "el API rechaza sin sesión"       "$API/auth/me"        401
 
-if curl -s -m 10 "$API/auth/health" | grep -q '"ai":true'; then
+# SALUD_SIN_IA=1: se comprueba una versión anterior a la tanda 2, cuyo /auth/health no informa de la IA. Se le pregunta a ella directamente.
+if [ "${SALUD_SIN_IA:-}" = 1 ]; then
+  comprobar "servicio de IA"                "$IA/health"          200
+elif curl -s -m 10 "$API/auth/health" | grep -q '"ai":true'; then
   echo "ok    servicio de IA"
 else
   echo "FALLO servicio de IA: el API no logra hablar con él"

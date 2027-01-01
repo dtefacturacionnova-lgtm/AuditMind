@@ -67,8 +67,9 @@ export class PbcController {
     @Query('status') status?: PbcRequestStatus,
     @Query('page',  new DefaultValuePipe(1),  ParseIntPipe) page: number = 1,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number = 20,
+    @Query('search') search?: string,
   ) {
-    return this.service.findAllForOrg(user, page, limit, status);
+    return this.service.findAllForOrg(user, page, limit, status, search);
   }
 
   @Get('notices-status')

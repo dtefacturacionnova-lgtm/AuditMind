@@ -65,24 +65,19 @@ export default function FindingsPage() {
     status: statusFilter || undefined,
     page,
     limit: 20,
+    search: debouncedSearch.trim() || undefined,
   });
 
   const findings = data?.data ?? [];
   const meta = data?.meta;
 
-  // Client-side search filter
-  const filtered = debouncedSearch
-    ? findings.filter(f =>
-        f.title.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        f.audit?.title?.toLowerCase().includes(debouncedSearch.toLowerCase()),
-      )
-    : findings;
+  const filtered = findings;
 
-  // Summary counts
-  const criticalCount = findings.filter(f => f.severity === 'CRITICAL').length;
-  const overdueCount = findings.filter(f => f.status === 'OVERDUE').length;
-  const inReviewCount = findings.filter(f => f.status === 'IN_REVIEW').length;
-  const closedCount = findings.filter(f => f.status === 'CLOSED').length;
+  // Conteos de todos los hallazgos que cumplen la búsqueda, calculados en el servidor.
+  const criticalCount = meta?.counts?.criticalOpen ?? 0;
+  const overdueCount = meta?.counts?.OVERDUE ?? 0;
+  const inReviewCount = meta?.counts?.IN_REVIEW ?? 0;
+  const closedCount = meta?.counts?.CLOSED ?? 0;
 
   return (
     <div className="flex flex-col h-full">
@@ -161,7 +156,7 @@ export default function FindingsPage() {
                 type="text"
                 placeholder="Buscar por título o auditoría..."
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>

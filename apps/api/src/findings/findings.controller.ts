@@ -72,8 +72,10 @@ export class FindingsController {
     @Query('status') status?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('search') search?: string,
   ) {
     return this.service.findAllForOrg(user, {
+      search,
       severity,
       status,
       page: page ? Number(page) : 1,

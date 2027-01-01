@@ -47,8 +47,9 @@ export class ConfirmationsController {
     @Query('status') status?: ConfirmationStatus,
     @Query('page')   page?: string,
     @Query('limit')  limit?: string,
+    @Query('search') search?: string,
   ) {
-    return this.service.findAllForOrg(user, page ? +page : 1, limit ? +limit : 20, status);
+    return this.service.findAllForOrg(user, page ? +page : 1, limit ? +limit : 20, status, search);
   }
 
   // ── List by audit ──────────────────────────────────────────────────────────

@@ -64,14 +64,17 @@ export function useConfirmationsForOrg(filters?: {
   status?: ConfirmationStatus;
   page?:   number;
   limit?:  number;
+  search?: string;
 }) {
   return useQuery<{ data: ExternalConfirmation[]; meta: { total: number; page: number; totalPages: number } }>({
     queryKey: ['confirmations', 'org', filters],
+    placeholderData: (previous) => previous,
     queryFn:  () => {
       const params = new URLSearchParams();
       if (filters?.status) params.set('status', filters.status);
       if (filters?.page)   params.set('page',   String(filters.page));
       if (filters?.limit)  params.set('limit',  String(filters.limit));
+      if (filters?.search) params.set('search', filters.search);
       const qs = params.toString();
       return apiClient.get(`/confirmations/org${qs ? `?${qs}` : ''}`);
     },

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mezclarContenido } from './content-merge';
 import { assertInOrg, assertCanSelfReview } from '../common/utils/tenant.util';
 import { assertInvestigationAccess, AUDIT_ACCESS_SELECT, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { searchTerm } from '../common/utils/list-search.util';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageUsageService } from '../billing/storage-usage.service';
@@ -201,12 +202,15 @@ export class WorkingPapersService {
     limit    = 30,
     status?: string, // uno o varios separados por coma
     auditId?: string,
+    search?: string,
   ) {
     const estados = estadosDeFiltro(status);
+    const term = searchTerm(search);
     const where = {
       audit: visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
       ...(estados.length > 0 && { status: { in: estados } }),
       ...(auditId && { auditId }),
+      ...(term && { OR: [{ title: term }, { code: term }, { audit: { title: term } }] }),
     };
 
     const [data, total] = await Promise.all([

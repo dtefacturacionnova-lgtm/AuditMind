@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException,
 import { PrismaService } from '../prisma/prisma.service';
 import { SignatureRequestsService } from '../signatures/signature-requests.service';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { searchTerm } from '../common/utils/list-search.util';
 import {
   CreateConfirmationDto, UpdateConfirmationDto,
   ReceiveResponseDto, ReconcileDto, AltProcedureDto,
@@ -88,10 +89,12 @@ export class ConfirmationsService {
   }
 
   // ── List org (all audits) ──────────────────────────────────────────────────
-  async findAllForOrg(user: AuthUser, page = 1, limit = 20, status?: ConfirmationStatus) {
+  async findAllForOrg(user: AuthUser, page = 1, limit = 20, status?: ConfirmationStatus, search?: string) {
+    const term = searchTerm(search);
     const where = {
       audit: visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
       ...(status && { status }),
+      ...(term && { OR: [{ respondentName: term }, { accountRef: term }, { audit: { title: term } }] }),
     };
     const [data, total] = await Promise.all([
       this.prisma.externalConfirmation.findMany({

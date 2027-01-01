@@ -201,15 +201,18 @@ export function useWorkingPapersForOrg(filters?: {
   status?:  string;
   page?:    number;
   limit?:   number;
+  search?:  string;
 }) {
   return useQuery<{ data: WorkingPaper[]; meta: { total: number; page: number; totalPages: number } }>({
     queryKey: ['wps', 'org', filters],
+    placeholderData: (previous) => previous,
     queryFn:  () => {
       const params = new URLSearchParams();
       if (filters?.auditId) params.set('auditId', filters.auditId);
       if (filters?.status)  params.set('status',  filters.status);
       if (filters?.page)    params.set('page',     String(filters.page));
       if (filters?.limit)   params.set('limit',    String(filters.limit));
+      if (filters?.search)  params.set('search',   filters.search);
       const qs = params.toString();
       return apiClient.get(`/working-papers/org${qs ? `?${qs}` : ''}`);
     },

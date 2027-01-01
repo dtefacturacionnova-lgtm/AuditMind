@@ -12,6 +12,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { PbcRequestStatus } from '@prisma/client';
 import { decryptSecret, encryptSecret } from '../common/utils/signing-key.util';
 import { assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere } from '../common/utils/investigation-scope.util';
+import { countByStatus, searchTerm } from '../common/utils/list-search.util';
 import { generateToken, hashToken } from '../signatures/signature-crypto.util';
 import { overdueCutoff } from './pbc-reminders.util';
 import { PBC_EVENT, PbcEventsService } from './pbc-events.service';
@@ -190,15 +191,18 @@ export class PbcService {
     page = 1,
     limit = 20,
     status?: PbcRequestStatus,
+    search?: string,
   ) {
-    const where = {
+    const term = searchTerm(search);
+    const base = {
       organizationId: user.organizationId,
       audit: visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
-      ...(status && { status }),
+      ...(term && { OR: [{ title: term }, { requestedToEmail: term }, { audit: { title: term } }] }),
     };
+    const where = { ...base, ...(status && { status }) };
 
     const now = new Date();
-    const [data, total] = await Promise.all([
+    const [data, total, byStatus] = await Promise.all([
       this.prisma.pbcRequest.findMany({
         where,
         skip:    (page - 1) * limit,
@@ -211,11 +215,13 @@ export class PbcService {
         },
       }),
       this.prisma.pbcRequest.count({ where }),
+      // Las tarjetas cuentan todos los estados, aunque la lista esté filtrada por uno.
+      this.prisma.pbcRequest.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
     ]);
 
     return {
       data: data.map((r) => this.withProgress(r, now)),
-      meta: { total, page, totalPages: Math.ceil(total / limit) },
+      meta: { total, page, totalPages: Math.ceil(total / limit), counts: countByStatus(byStatus) },
     };
   }
 

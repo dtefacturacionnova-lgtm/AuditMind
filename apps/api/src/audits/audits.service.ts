@@ -8,6 +8,7 @@ import { resolveCostRate } from '../timesheet/frozen-rates';
 import {
   assertAuditVisible, assertInvestigationAccess, INVESTIGATION_SELECT, seesAllInvestigations, visibleAuditWhere,
 } from '../common/utils/investigation-scope.util';
+import { countByStatus } from '../common/utils/list-search.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageUsageService } from '../billing/storage-usage.service';
 import { CreateAuditDto } from './dto/create-audit.dto';
@@ -170,18 +171,18 @@ export class AuditsService {
     subtype?: string,
   ) {
     const skip = (page - 1) * limit;
-    const where: Prisma.AuditWhereInput = {
+    const base: Prisma.AuditWhereInput = {
       // `AND`: el filtro de visibilidad trae su propio `OR` y la búsqueda no debe pisarlo.
       AND: [
         visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
         ...(search ? [{ OR: [{ title: { contains: search, mode: 'insensitive' as const } }] }] : []),
       ],
-      ...(status  && { status:  status  as AuditStatus }),
       ...(type    && { type:    type    as any }),
       ...(subtype && { subtype }),
     };
+    const where: Prisma.AuditWhereInput = { ...base, ...(status && { status: status as AuditStatus }) };
 
-    const [audits, total] = await Promise.all([
+    const [audits, total, byStatus] = await Promise.all([
       this.prisma.audit.findMany({
         where,
         skip,
@@ -207,11 +208,13 @@ export class AuditsService {
         },
       }),
       this.prisma.audit.count({ where }),
+      this.prisma.audit.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
     ]);
 
     return {
       data: audits,
       meta: {
+        counts: countByStatus(byStatus),
         total, page, limit,
         totalPages: Math.ceil(total / limit),
         hasNext: page * limit < total,

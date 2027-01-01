@@ -208,14 +208,17 @@ export function usePbcRequestsForOrg(filters?: {
   status?: PbcStatus;
   page?: number;
   limit?: number;
+  search?: string;
 }) {
-  return useQuery<{ data: PbcRequest[]; meta: { total: number; page: number; totalPages: number } }>({
+  return useQuery<{ data: PbcRequest[]; meta: { total: number; page: number; totalPages: number; counts?: Record<string, number> } }>({
     queryKey: ['pbc', 'org', filters],
+    placeholderData: (previous) => previous,
     queryFn: () => {
       const params = new URLSearchParams();
       if (filters?.status) params.set('status', filters.status);
       if (filters?.page)   params.set('page',   String(filters.page));
       if (filters?.limit)  params.set('limit',  String(filters.limit));
+      if (filters?.search) params.set('search', filters.search);
       const qs = params.toString();
       return apiClient.get(`/pbc/org${qs ? `?${qs}` : ''}`);
     },

@@ -97,11 +97,13 @@ export default function AuditsPage() {
 
   // ── KPI counts ──────────────────────────────────────────────────────────────
   const allAudits  = data?.data ?? [];
+  // Del servidor: todas las auditorías que cumplen los demás filtros, no solo la página.
+  const counts     = data?.meta.counts ?? {};
   const kpiCounts  = {
-    active:   allAudits.filter(a => a.status === 'IN_PROGRESS').length,
-    planning: allAudits.filter(a => a.status === 'PLANNING').length,
-    review:   allAudits.filter(a => a.status === 'REVIEW').length,
-    closed:   allAudits.filter(a => a.status === 'CLOSED').length,
+    active:   counts.IN_PROGRESS ?? 0,
+    planning: counts.PLANNING ?? 0,
+    review:   counts.REVIEW ?? 0,
+    closed:   counts.CLOSED ?? 0,
   };
 
   return (

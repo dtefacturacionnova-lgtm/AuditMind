@@ -1,5 +1,6 @@
 'use client';
 
+import { useDebounce } from '@/hooks/useDebounce';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -393,11 +394,14 @@ function PbcContent() {
   const [page, setPage]                 = useState(1);
   const [showCreate, setShowCreate]     = useState(params.get('nueva') === '1'); // «Nueva solicitud» de la pestaña de la auditoría
 
+  const debouncedSearch = useDebounce(search.trim(), 300);
+
   // Con `?auditId=` (botón «Ver en módulo PBC» de la auditoría) se ven solo las solicitudes de esa auditoría.
   const orgQuery   = usePbcRequestsForOrg({
     status: statusFilter as PbcStatus || undefined,
     page,
     limit: 20,
+    search: debouncedSearch || undefined,
   });
   const auditQuery = usePbcRequestsForAudit(auditId);
   const audit      = useAudit(auditId);
@@ -410,7 +414,8 @@ function PbcContent() {
     : orgQuery.data?.data ?? [];
   const meta     = auditId ? undefined : orgQuery.data?.meta;
 
-  const filtered = search
+  // En la vista de toda la organización busca el servidor; con una sola auditoría están todas cargadas.
+  const filtered = auditId && search
     ? requests.filter(r =>
         r.title.toLowerCase().includes(search.toLowerCase()) ||
         r.requestedToEmail.toLowerCase().includes(search.toLowerCase()) ||
@@ -418,11 +423,14 @@ function PbcContent() {
       )
     : requests;
 
-  // KPIs from current page (approximation — in real app use /org/stats)
-  const pending   = requests.filter(r => r.status === 'PENDING').length;
-  const submitted = requests.filter(r => r.status === 'SUBMITTED').length;
-  const overdue   = requests.filter(r => r.status === 'OVERDUE').length;
-  const accepted  = requests.filter(r => r.status === 'ACCEPTED').length;
+  // Las tarjetas cuentan todas las solicitudes, no solo la página que se ve.
+  const countOf   = (status: string) => auditId
+    ? (auditQuery.data ?? []).filter(r => r.status === status).length
+    : orgQuery.data?.meta.counts?.[status] ?? 0;
+  const pending   = countOf('PENDING');
+  const submitted = countOf('SUBMITTED');
+  const overdue   = countOf('OVERDUE');
+  const accepted  = countOf('ACCEPTED');
 
   return (
     <div className="flex flex-col h-full">

@@ -57,6 +57,7 @@ export interface Audit {
 export interface AuditsResponse {
   data: Audit[];
   meta: {
+    counts?: Record<string, number>;
     total: number;
     page: number;
     limit: number;

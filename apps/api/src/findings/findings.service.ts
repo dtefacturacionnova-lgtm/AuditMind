@@ -11,6 +11,7 @@ import { daysLeft } from '../pbc/pbc-reminders.util';
 import {
   assertAssigneeCanSee, assertAuditVisible, assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere,
 } from '../common/utils/investigation-scope.util';
+import { countByStatus, searchTerm } from '../common/utils/list-search.util';
 
 // ─── Quality Score Engine ────────────────────────────────────────────────────
 function computeQualityScore(data: {
@@ -219,20 +220,25 @@ export class FindingsService {
 
   async findAllForOrg(
     user: AuthUser,
-    filters?: { severity?: string; status?: string; page?: number; limit?: number },
+    filters?: { severity?: string; status?: string; page?: number; limit?: number; search?: string },
   ) {
     const page = filters?.page ?? 1;
     const limit = filters?.limit ?? 20;
     const skip = (page - 1) * limit;
 
-    const where = {
+    const term = searchTerm(filters?.search);
+    const base = {
       organizationId: user.organizationId,
       audit: visibleAuditWhere(user), // sin las investigaciones ajenas a su equipo
+      ...(term && { OR: [{ title: term }, { audit: { title: term } }] }),
+    };
+    const where = {
+      ...base,
       ...(filters?.severity && { severity: filters.severity as any }),
       ...(filters?.status && { status: filters.status as any }),
     };
 
-    const [findings, total] = await Promise.all([
+    const [findings, total, byState] = await Promise.all([
       this.prisma.finding.findMany({
         where,
         skip,
@@ -244,11 +250,17 @@ export class FindingsService {
         },
       }),
       this.prisma.finding.count({ where }),
+      this.prisma.finding.groupBy({ by: ['status', 'severity'], where: base, _count: { _all: true } }),
     ]);
+
+    const byStatus = countByStatus(byState);
+    const criticalOpen = byState
+      .filter(r => r.severity === 'CRITICAL' && r.status !== 'CLOSED')
+      .reduce((n, r) => n + r._count._all, 0);
 
     return {
       data: findings,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit), counts: { ...byStatus, criticalOpen } },
     };
   }
 

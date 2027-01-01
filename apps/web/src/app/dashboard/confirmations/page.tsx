@@ -1,5 +1,6 @@
 'use client';
 
+import { useDebounce } from '@/hooks/useDebounce';
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -131,10 +132,16 @@ function ConfirmationsContent() {
   const [statusFilter, setStatus] = useState<ConfirmationStatus | ''>('');
   const [showCreate, setCreate]   = useState(params.get('nueva') === '1'); // «Nueva confirmación» de la pestaña de la auditoría
 
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounce(search.trim(), 300);
+
   const { data: statsData } = useConfirmationStats();
   // Con `?auditId=` (botón «Ver en módulo de Confirmaciones» de la auditoría) se ven solo las confirmaciones de esa auditoría.
   const orgQuery   = useConfirmationsForOrg({
     status: statusFilter || undefined,
+    page,
+    limit: 20,
+    search: debouncedSearch || undefined,
   });
   const auditQuery = useConfirmationsForAudit(auditId);
   const audit      = useAudit(auditId);
@@ -145,8 +152,9 @@ function ConfirmationsContent() {
     : orgQuery.data?.data ?? [];
   const stats = statsData;
 
+  const meta = auditId ? undefined : orgQuery.data?.meta;
   const filtered = confirmations.filter(c =>
-    !search ||
+    !auditId || !search ||
     c.respondentName.toLowerCase().includes(search.toLowerCase()) ||
     c.audit?.title.toLowerCase().includes(search.toLowerCase()) ||
     c.accountRef?.toLowerCase().includes(search.toLowerCase())
@@ -198,7 +206,7 @@ function ConfirmationsContent() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setSearch(e.target.value); setPage(1); }}
               placeholder="Buscar por confirmante, auditoría o cuenta..."
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
@@ -208,7 +216,7 @@ function ConfirmationsContent() {
             <Filter className="w-4 h-4 text-gray-400" />
             <select
               value={statusFilter}
-              onChange={e => setStatus(e.target.value as ConfirmationStatus | '')}
+              onChange={e => { setStatus(e.target.value as ConfirmationStatus | ''); setPage(1); }}
               className="rounded-xl border border-gray-200 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Todos los estados</option>
@@ -304,6 +312,22 @@ function ConfirmationsContent() {
                   })}
                 </tbody>
               </table>
+              {meta && meta.totalPages > 1 && (
+                <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between">
+                  <p className="text-xs text-gray-500">{meta.total} confirmaciones en total</p>
+                  <div className="flex gap-1">
+                    <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                      className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">
+                      Anterior
+                    </button>
+                    <span className="px-3 py-1 text-xs text-gray-500">{page} / {meta.totalPages}</span>
+                    <button onClick={() => setPage(p => Math.min(meta.totalPages, p + 1))} disabled={page >= meta.totalPages}
+                      className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

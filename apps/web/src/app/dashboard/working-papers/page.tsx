@@ -170,6 +170,7 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 // Forward WorkingPaper type from hook
+import { useDebounce } from '@/hooks/useDebounce';
 import type { WorkingPaper } from '@/hooks/useWorkingPapers';
 import { PAPELES_ABIERTOS, PAPELES_EN_REVISION, PAPELES_TERMINADOS } from '@/lib/paper-status';
 
@@ -179,22 +180,19 @@ export default function WorkingPapersPage() {
   const [page, setPage]           = useState(1);
   const [showCreate, setCreate]   = useState(false);
 
+  const debouncedSearch = useDebounce(search.trim(), 300);
+
   const { data, isLoading, error, refetch } = useWorkingPapersForOrg({
     status: statusFilter || undefined,
     page,
     limit: 50,
+    search: debouncedSearch || undefined,
   });
 
   const papers = data?.data ?? [];
   const meta   = data?.meta;
 
-  const filtered = search
-    ? papers.filter(p =>
-        p.title.toLowerCase().includes(search.toLowerCase()) ||
-        p.code.toLowerCase().includes(search.toLowerCase()) ||
-        p.audit?.title?.toLowerCase().includes(search.toLowerCase()),
-      )
-    : papers;
+  const filtered = papers;
 
   // Group by indexSection
   const grouped = filtered.reduce<Record<string, WorkingPaper[]>>((acc, wp) => {

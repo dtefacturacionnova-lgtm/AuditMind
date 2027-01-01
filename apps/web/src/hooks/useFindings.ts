@@ -117,15 +117,18 @@ export function useFindingsForOrg(filters?: {
   status?: string;
   page?: number;
   limit?: number;
+  search?: string;
 }) {
-  return useQuery<{ data: Finding[]; meta: { total: number; page: number; totalPages: number } }>({
+  return useQuery<{ data: Finding[]; meta: { total: number; page: number; totalPages: number; counts?: Record<string, number> } }>({
     queryKey: ['findings', 'org', filters],
+    placeholderData: (previous) => previous,
     queryFn: () => {
       const params = new URLSearchParams();
       if (filters?.severity) params.set('severity', filters.severity);
       if (filters?.status) params.set('status', filters.status);
       if (filters?.page) params.set('page', String(filters.page));
       if (filters?.limit) params.set('limit', String(filters.limit));
+      if (filters?.search) params.set('search', filters.search);
       const qs = params.toString();
       return apiClient.get<{ data: Finding[]; meta: { total: number; page: number; totalPages: number } }>(`/findings/org${qs ? `?${qs}` : ''}`);
     },

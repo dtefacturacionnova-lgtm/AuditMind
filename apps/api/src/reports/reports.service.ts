@@ -256,7 +256,7 @@ export class ReportsService {
         },
         workingPapers: {
           total:     workingPapers.length,
-          approved:  wpByStatus['APPROVED'] ?? 0,
+          approved:  ['APPROVED', 'SIGNED_OFF', 'CLOSED', 'ARCHIVED'].reduce((n, s) => n + (wpByStatus[s] ?? 0), 0),
           byStatus:  wpByStatus,
           bySection: wpBySection,
         },

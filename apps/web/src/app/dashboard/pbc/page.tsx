@@ -265,7 +265,7 @@ function CreatePbcModal({
                 type="email"
                 value={form.assignedToEmail}
                 onChange={e => setForm(p => ({ ...p, assignedToEmail: e.target.value }))}
-                placeholder="contacto@empresa.cl"
+                placeholder="contacto@empresa.com.sv"
                 className={inputCls}
               />
             )}

@@ -82,17 +82,17 @@ function CreateConfirmationModal({ open, onClose, fixedAuditId }: {
           {field('Nombre del confirmante *',
             <input required value={form.respondentName}
               onChange={e => setForm(p => ({ ...p, respondentName: e.target.value }))}
-              placeholder="ej. Banco Santander Chile" className={cls} />
+              placeholder="ej. Banco Agrícola, S.A." className={cls} />
           )}
           {field('Email *',
             <input required type="email" value={form.respondentEmail}
               onChange={e => setForm(p => ({ ...p, respondentEmail: e.target.value }))}
-              placeholder="ej. confirmaciones@santander.cl" className={cls} />
+              placeholder="ej. confirmaciones@banco.com.sv" className={cls} />
           )}
-          {field('Monto a confirmar (CLP)',
+          {field('Monto a confirmar (USD)',
             <input type="number" value={form.amount ?? ''}
               onChange={e => setForm(p => ({ ...p, amount: e.target.value ? +e.target.value : undefined }))}
-              placeholder="ej. 1500000" className={cls} />
+              placeholder="ej. 15000.00" className={cls} />
           )}
           {field('Referencia de cuenta',
             <input value={form.accountRef ?? ''}

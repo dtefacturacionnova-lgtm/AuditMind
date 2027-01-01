@@ -324,7 +324,7 @@ export default function ConfirmationDetailPage() {
                     </div>
                     <div>
                       <label className="text-xs font-medium text-gray-600 block mb-1">
-                        Monto confirmado (CLP) <span className="text-gray-400">(opcional)</span>
+                        Monto confirmado (USD) <span className="text-gray-400">(opcional)</span>
                       </label>
                       <input
                         type="number" value={responseAmount}

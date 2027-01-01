@@ -253,7 +253,7 @@ describe('Firma pública · enlace, estado e interruptor', () => {
   it('una solicitud vencida responde 410 (por fecha, sin esperar al cron)', async () => {
     const h = buildHarness();
     const { token } = await h.create({ expiresInDays: 1 });
-    clock.advance(25 * HOUR);
+    clock.advance(48 * HOUR);
     await expect(h.public.getRequest(token)).rejects.toMatchObject({ status: 410 });
     await expect(h.public.sendOtp(token, INFO)).rejects.toMatchObject({ status: 410 });
   });

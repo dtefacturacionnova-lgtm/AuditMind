@@ -48,7 +48,7 @@ Abreviaturas: `WEB` = `apps/web/src`, `API` = `apps/api/src`, `IA` = `apps/ai-se
 | 10 | Errores de carga y mensajes en español; contadores reales (4.6, 4.7 y 4.10) | Haiku y Sonnet | S | Hecho (`eb3df86`) |
 | 11 | «Restaurar plantillas» pregunta y guarda copia (5.1) | Sonnet | S | Hecho (`a994566`) |
 | 12 | Recordatorios PBC por fecha, enlace vigente y plazo de firma (7.1, 7.2 y 7.13) | Opus y Sonnet | M | Hecho (`cfbecc0`) |
-| 13 | Excel completo de excepciones (3.3) | Sonnet | M | Pendiente, después del 1 |
+| 13 | Excel completo de excepciones (3.3) | Sonnet | M | Hecho (`a1bdf33`) |
 
 ### 1. Archivo completo (3.2)
 
@@ -123,6 +123,12 @@ El botón de administración reescribe las plantillas de sistema sin preguntar. 
 ### 13. Excel de excepciones (3.3)
 
 Descargar todas las excepciones de un análisis, no solo las 10 de muestra: una hoja por prueba, con la fila del archivo original y columnas vacías para la respuesta del cliente y la conclusión del auditor. Prevenir fórmulas en los textos (celdas que empiezan con `=`, `+`, `-` o `@`).
+
+## Lo que quedó fuera a propósito
+
+- Recordatorios: un ajuste pedido tres días o más después de vencida la fecha, sin poner fecha nueva, no se recuerda.
+- Excel de excepciones: las pruebas que agrupan registros (fraccionamiento, proveedores con la misma cuenta) listan el grupo, no cada registro. Sanciones y DTE no llevan número de fila.
+- Nada de esta rama cambia el esquema de la base. Falta la revisión visual en un navegador.
 
 ## Espera decisión del dueño (no hacer)
 

@@ -3,6 +3,7 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { AuditInvestigationAccessService } from '../../investigation-report/audit-investigation-access.service';
 import { buildHarness, INFO, user } from '../../signatures/testing/harness';
 import { InterviewSignatureAdapter } from './interview-signature.adapter';
+import { signingDeadline } from '../../signatures/signature-requests.service';
 
 const auditor = user('AUDITOR');
 const CONTENT = 'El entrevistado explicó el proceso de aprobación de pagos y confirmó que existe segregación de funciones.\nSegunda línea del acta.';
@@ -62,7 +63,7 @@ describe('Acta de entrevista · enviar a firma', () => {
     expect(r).toMatchObject({ documentType: 'INTERVIEW_RECORD', targetId: 'wp1', auditId: 'aud1', status: 'PENDING' });
     expect(r.title).toBe('Acta de entrevista — Carlos Entrevistado');
     expect(r.payload).toMatchObject({ modality: 'VIRTUAL', content: CONTENT, intervieweeName: 'Carlos Entrevistado', intervieweeRole: 'Jefe de Tesorería', paperCode: 'PT-ENTREV' });
-    expect(r.expiresAt.getTime() - Date.now()).toBeLessThan(15.1 * 864e5);
+    expect(r.expiresAt).toEqual(signingDeadline(new Date(), 15));
   });
 
   it('solo desde un papel de entrevista, de la propia organización, con datos válidos; no deja nada a medias', async () => {

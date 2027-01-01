@@ -5,6 +5,7 @@ import { buildHarness, INFO, makePdf, user } from '../signatures/testing/harness
 import { ConfirmationAuthorizationService } from './confirmation-authorization.service';
 import { ConfirmationSignatureAdapter, formatMoney } from './confirmation-signature.adapter';
 import { ConfirmationsService } from './confirmations.service';
+import { signingDeadline } from '../signatures/signature-requests.service';
 
 const auditor = user('AUDITOR');
 const BASE = { mode: 'POSITIVE_WITH_AMOUNT', asOfDate: '2025-12-31', currency: 'USD', recipientVerified: true };
@@ -64,7 +65,7 @@ describe('Confirmación externa · enviar a firma', () => {
     expect(request(id)).toMatchObject({ documentType: 'EXTERNAL_CONFIRMATION', targetId: 'conf1', auditId: 'aud1', status: 'PENDING' });
     expect(request(id).title).toBe('Confirmación externa — Banco — Banco <Cuscatlán> & Cía');
     expect(request(id).payload).toMatchObject({ mode: 'POSITIVE_WITH_AMOUNT', amountShown: 1250.5, currency: 'USD', recipientVerified: true });
-    expect(request(id).expiresAt.getTime() - Date.now()).toBeLessThan(15.1 * 864e5); // 15 días por defecto
+    expect(request(id).expiresAt).toEqual(signingDeadline(new Date(), 15)); // 15 días por defecto
   });
 
   it('con saldo en blanco: el saldo NO aparece en el documento ni se guarda en la solicitud', async () => {

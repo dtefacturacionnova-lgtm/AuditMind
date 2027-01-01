@@ -8,6 +8,7 @@ Endpoints:
 """
 import httpx
 
+from app.services.upload_limits import oversized_reason
 from app.services.caats.parsing import has_three_decimals
 from app.services.url_guard import UnsafeUrlError, join_endpoint, safe_get, same_origin
 import io
@@ -326,6 +327,9 @@ async def parse_file(
         raise HTTPException(status_code=400, detail="Solo se aceptan archivos .csv, .xlsx o .xls")
 
     content = await file.read()
+    reason = oversized_reason(content)
+    if reason:
+        raise HTTPException(status_code=413, detail=reason)
     text = None
     try:
         if ext == "csv":

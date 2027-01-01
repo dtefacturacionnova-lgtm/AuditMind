@@ -36,6 +36,7 @@ from jsonschema import Draft7Validator, validators
 from jsonschema.exceptions import ValidationError
 
 from app.services.caats.dte_mh import clasificar_estado, dte_monto, monto_diferente
+from app.services.caats.dte_signature import signed_content_differences
 from app.services.caats.dte_versions import (
     ENVELOPE_KEYS, detect_dte_version, extract_firma, extract_respuesta, extract_sello, is_confirmed_v1, v1_structure_problems,
 )
@@ -299,16 +300,19 @@ def analyze_dte_validation(dtes: list[dict[str, Any]], mh_consultas: Optional[li
             if err:
                 signature_issues.append({"documento": label, "problema": err})
             else:
-                payload_iden = (payload or {}).get("identificacion") or {}
-                mismatches = [
-                    campo for campo in ("codigoGeneracion", "tipoDte", "numeroControl")
-                    if payload_iden.get(campo) and str(payload_iden.get(campo)) != str(iden.get(campo))
-                ]
-                if mismatches:
+                mismatches = signed_content_differences(payload, dte)
+                if mismatches is None:
                     signature_issues.append({
                         "documento": label,
-                        "problema": f"el contenido firmado no coincide con el documento recibido en: {', '.join(mismatches)} "
-                                    f"— posible alteración posterior a la firma",
+                        "problema": "el contenido firmado no es un documento DTE: no se pudo comparar con el recibido",
+                    })
+                elif mismatches:
+                    more = f"; y {len(mismatches) - 5} diferencia(s) más" if len(mismatches) > 5 else ""
+                    signature_issues.append({
+                        "documento": label,
+                        "problema": f"el contenido firmado no coincide con el documento recibido — posible alteración posterior a la "
+                                    f"firma: {'; '.join(mismatches[:5])}{more}",
+                        "total_diferencias": len(mismatches),
                     })
 
         # ── Ambiente de pruebas mezclado con producción ────────────────────

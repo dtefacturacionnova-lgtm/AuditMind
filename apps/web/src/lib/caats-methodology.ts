@@ -469,7 +469,7 @@ export const METHODOLOGY: Record<string, MethodologyInfo> = {
       { nombre: 'Tipo de DTE No Soportado por el Validador', descripcion: 'El tipo de documento no está entre los esquemas cargados en este motor — no es un hallazgo, es una limitación de cobertura.' },
       { nombre: 'Sin Sello de Recepción de Hacienda', descripcion: 'El documento no tiene evidencia de haber sido recibido/validado por Hacienda.' },
       { nombre: 'Rechazado, Invalidado u Observado por Hacienda', descripcion: 'El estado de la respuesta de Hacienda es distinto de PROCESADO.' },
-      { nombre: 'Firma Electrónica Ausente o Alterada', descripcion: 'Falta la firma, está malformada, o su contenido firmado no coincide con el documento recibido — posible alteración posterior a la firma.' },
+      { nombre: 'Firma Electrónica Ausente o Alterada', descripcion: 'Falta la firma, está malformada, o su contenido firmado no coincide con el documento recibido. Se compara todo lo firmado (emisor, receptor, líneas, montos) y se listan las diferencias — posible alteración posterior a la firma.' },
       { nombre: 'Código de Generación Duplicado', descripcion: 'El mismo identificador único (codigoGeneracion) aparece en más de un documento del lote — posible doble registro contable.' },
       { nombre: 'Número de Control Repetido', descripcion: 'Dos documentos distintos del mismo emisor con el mismo número de control.' },
       { nombre: 'Brecha en la Numeración Correlativa', descripcion: 'Faltan números de control consecutivos dentro del mismo establecimiento/punto de venta — posible ingreso no registrado o documento anulado sin nota de invalidación.' },

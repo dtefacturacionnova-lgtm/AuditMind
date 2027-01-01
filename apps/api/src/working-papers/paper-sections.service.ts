@@ -12,6 +12,7 @@ import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { binomialUpperRate } from './reliability-factor';
+import { mergeDeficiencies } from './keep-auditor-work';
 import { celda } from './matrix-cell';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
@@ -1694,12 +1695,16 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
       }
     }
 
+    // Lo que el auditor completó o agregó a mano en S1 se conserva.
+    const current = await this.prisma.paperSection.findUnique({ where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } } });
+    const merged = mergeDeficiencies(asRows(current?.value), consolidated);
+
     await this.prisma.paperSection.update({
       where: { paperId_sectionKey: { paperId, sectionKey: 'S1' } },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      data:  { value: consolidated as any, isStale: false, staleSince: null, staleReason: null },
+      data:  { value: merged as any, isStale: false, staleSince: null, staleReason: null },
     });
-    await this.graphService.onSectionUpdated(paperId, 'S1', consolidated);
+    await this.graphService.onSectionUpdated(paperId, 'S1', merged);
 
     return {
       consolidated: consolidated.length,

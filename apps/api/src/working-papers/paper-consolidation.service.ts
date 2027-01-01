@@ -7,6 +7,7 @@ import { UsageService } from '../billing/usage.service';
 import { SyncStatus } from '@prisma/client';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { isPaperLocked } from '../common/utils/paper-lock.util';
+import { balancesChanged, writtenTexts } from './keep-auditor-work';
 
 // ─── Event payload ────────────────────────────────────────────────────────────
 
@@ -177,6 +178,7 @@ export class PaperConsolidationService {
     }
 
     try {
+      let staleTexts: string[] = [];
       // ── PI.5: capture snapshot of current state BEFORE modifying ────────
       await this.snapshotCurrentState(paperId, sourceData, userId, reason);
 
@@ -186,6 +188,9 @@ export class PaperConsolidationService {
         sections = await this.generateLeadScheduleSections(lsConfig, auditId, auditTitle);
         if (mode === 'merge') {
           sections = await this.mergeDetailRows(paperId, lsConfig, sections);
+          const kept = await this.keepWrittenTexts(paperId, lsConfig, sections);
+          sections = kept.sections;
+          staleTexts = kept.stale;
         }
       } else {
         sections = await this.generateSections(paperCode, sourceData, auditTitle);
@@ -193,6 +198,12 @@ export class PaperConsolidationService {
 
       // 2. Persist each section value
       await this.persistSections(paperId, sections);
+      if (staleTexts.length) {
+        await this.prisma.paperSection.updateMany({
+          where: { paperId, sectionKey: { in: staleTexts } },
+          data:  { isStale: true, staleSince: new Date(), staleReason: 'Los saldos cambiaron después de escribir este texto: revíselo.' },
+        });
+      }
 
       // 3. Compose the full narrative text
       const narrative = this.composeNarrative(sections, paperCode, auditTitle);
@@ -394,6 +405,30 @@ export class PaperConsolidationService {
       });
     }
     return merged;
+  }
+
+  /**
+   * En modo «mantener», el análisis, los procedimientos y la conclusión que ya tienen texto no se reemplazan. Devuelve además
+   * cuáles quedan desactualizados porque los saldos cambiaron.
+   */
+  private async keepWrittenTexts(
+    paperId: string,
+    config:  LeadScheduleConfig,
+    fresh:   SectionMap,
+  ): Promise<{ sections: SectionMap; stale: string[] }> {
+    const textKeys = [config.analysisSectionKey, config.proceduresSectionKey, config.conclusionSectionKey]
+      .filter((k): k is string => !!k);
+    const detailKeys = config.detailSections.map(d => d.key);
+    const rows = await this.prisma.paperSection.findMany({
+      where:  { paperId, sectionKey: { in: [...textKeys, ...detailKeys] } },
+      select: { sectionKey: true, value: true },
+    });
+    const existing = new Map<string, unknown>(rows.map(s => [s.sectionKey, s.value]));
+    const kept = writtenTexts(textKeys, existing);
+    return {
+      sections: { ...fresh, ...kept },
+      stale:    balancesChanged(detailKeys, existing, fresh) ? Object.keys(kept) : [],
+    };
   }
 
   // ─── Section generation ───────────────────────────────────────────────────

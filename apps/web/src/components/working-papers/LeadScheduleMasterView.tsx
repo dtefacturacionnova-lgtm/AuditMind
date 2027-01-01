@@ -538,7 +538,7 @@ function ReconsolidateModal({
                 {loadingMode === 'merge' && <Loader2 className="w-3 h-3 animate-spin" />}
               </span>
               <span className="block text-xs text-blue-600 mt-0.5">
-                Actualiza saldos y análisis con los datos más recientes de B-00, pero conserva tus notas de revisión, ajustes Débito/Crédito y evidencia adjunta por cuenta.
+                Actualiza los saldos con B-00 y conserva tus notas, ajustes Débito/Crédito, evidencia y los textos ya escritos (análisis, procedimientos y conclusión). Si los saldos cambiaron, esos textos quedan marcados para revisar.
               </span>
             </span>
           </button>

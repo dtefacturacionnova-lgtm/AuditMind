@@ -690,14 +690,24 @@ export class AiService {
   ): Promise<unknown> {
     if (!CAATS_TYPES.has(analysisType)) throw new BadRequestException('Tipo de análisis no válido');
 
-    const res = await fetch(`${this.aiServiceUrl}/analytics/${analysisType}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-internal-key': this.internalKey,
-      },
-      body: JSON.stringify(payload),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${this.aiServiceUrl}/analytics/${analysisType}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-key': this.internalKey,
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(110_000), // antes de que nginx corte a los 120 s
+      });
+    } catch (err) {
+      if ((err as Error).name !== 'TimeoutError') throw err;
+      throw new HttpException(
+        'El análisis tardó demasiado y se canceló la espera. Intente de nuevo en unos minutos o con un archivo más pequeño.',
+        HttpStatus.GATEWAY_TIMEOUT,
+      );
+    }
 
     if (!res.ok) {
       const err = await res.text();

@@ -11,6 +11,8 @@ import { UserRole } from '@prisma/client';
 import { DteValidatorService, DteRecord } from './dte-validator.service';
 import { DgiiService } from './dgii.service';
 import { Anexo12Service } from './anexo12.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { dteHolidays } from './dte-holidays';
 
 class DteRecordDto implements DteRecord {
   @IsString() fecha: string;
@@ -64,13 +66,16 @@ export class FiscalController {
     private readonly dteValidator: DteValidatorService,
     private readonly dgii:         DgiiService,
     private readonly anexo12:      Anexo12Service,
+    private readonly prisma:       PrismaService,
   ) {}
 
   // ─── DTE ─────────────────────────────────────────────────────────────────
   @Post('validate-dte')
   @ApiOperation({ summary: 'Validar correlativo, fechas, horarios, duplicados y anomalías sobre lista de DTEs (CT SV)' })
-  validateDte(@Body() dto: ValidateDteDto, @CurrentUser() _user: AuthUser) {
-    return this.dteValidator.validate(dto.records, dto.holidays);
+  async validateDte(@Body() dto: ValidateDteDto, @CurrentUser() user: AuthUser) {
+    if (dto.holidays) return this.dteValidator.validate(dto.records, dto.holidays);
+    const { holidays, missingYears } = await dteHolidays(this.prisma, user.organizationId, dto.records.map((r) => r.fecha));
+    return this.dteValidator.validate(dto.records, holidays, missingYears);
   }
 
   // ─── Padrón DGII ─────────────────────────────────────────────────────────

@@ -56,27 +56,26 @@ export interface DteValidationResult {
   recommendation:      string;
 }
 
+// Feriados SV 2026 (oficiales, no incluye vacaciones agostinas variables)
+export const HOLIDAYS_SV_2026 = [
+  '2026-01-01', // Año Nuevo
+  '2026-04-02', // Jueves Santo
+  '2026-04-03', // Viernes Santo
+  '2026-04-04', // Sábado Santo
+  '2026-05-01', // Día del Trabajo
+  '2026-05-10', // Día de la Madre
+  '2026-06-17', // Día del Padre
+  '2026-08-03', // Fiestas Agostinas
+  '2026-08-04',
+  '2026-08-05',
+  '2026-08-06',
+  '2026-09-15', // Independencia
+  '2026-11-02', // Día de los Difuntos
+  '2026-12-25', // Navidad
+];
+
 @Injectable()
 export class DteValidatorService {
-
-  // Feriados SV 2026 (oficiales, no incluye vacaciones agostinas variables)
-  // El caller puede pasar su propia lista si audita otro año.
-  private readonly DEFAULT_HOLIDAYS_SV_2026 = [
-    '2026-01-01', // Año Nuevo
-    '2026-04-02', // Jueves Santo
-    '2026-04-03', // Viernes Santo
-    '2026-04-04', // Sábado Santo
-    '2026-05-01', // Día del Trabajo
-    '2026-05-10', // Día de la Madre
-    '2026-06-17', // Día del Padre
-    '2026-08-03', // Fiestas Agostinas
-    '2026-08-04',
-    '2026-08-05',
-    '2026-08-06',
-    '2026-09-15', // Independencia
-    '2026-11-02', // Día de los Difuntos
-    '2026-12-25', // Navidad
-  ];
 
   /** Configuración del análisis */
   private readonly HOURS_BUSINESS_START = 6;   // 06:00
@@ -86,8 +85,8 @@ export class DteValidatorService {
 
   // ─── Public API ──────────────────────────────────────────────────────────
 
-  validate(records: DteRecord[], holidays?: string[]): DteValidationResult {
-    const holidaySet = new Set(holidays ?? this.DEFAULT_HOLIDAYS_SV_2026);
+  validate(records: DteRecord[], holidays?: string[], yearsWithoutHolidays: number[] = []): DteValidationResult {
+    const holidaySet = new Set(holidays ?? HOLIDAYS_SV_2026);
 
     const anomalies: DteAnomaly[] = [];
     let weekendCount     = 0;
@@ -289,7 +288,10 @@ export class DteValidatorService {
                        riskScore < 65 ? 'SUSPECT' :
                        'NON_CONFORMING';
 
-    const recommendation = this.buildRecommendation(conformity, anomalies);
+    // Sin el calendario de un año, «0 en feriado» no significa que se revisó.
+    const recommendation = this.buildRecommendation(conformity, anomalies) + (yearsWithoutHolidays.length
+      ? ` Feriados NO evaluados para ${yearsWithoutHolidays.join(', ')}: cargue los feriados de ese año en la configuración de Capacidad y vuelva a validar.`
+      : '');
 
     return {
       totalRecords:  records.length,

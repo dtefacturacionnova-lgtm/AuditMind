@@ -29,6 +29,9 @@ interface DataSource {
   _count: { imports: number };
 }
 
+// SAP no tiene conector real todavía: no se ofrece para crear fuentes nuevas (las ya creadas se siguen listando).
+const NOT_AVAILABLE: DSType[] = ['SAP_RFC'];
+
 // ─── Config fields by type ────────────────────────────────────────────────────
 
 const TYPE_CONFIGS: Record<DSType, { label: string; icon: React.ElementType; fields: { key: string; label: string; type: string; placeholder: string }[] }> = {
@@ -155,7 +158,7 @@ export default function DataSourcesPage() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Conectores de Datos</h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              Integración con SAP, APIs REST y carga de archivos para CAATs
+              Integración con APIs REST y carga de archivos para CAATs
             </p>
           </div>
           <button
@@ -169,7 +172,7 @@ export default function DataSourcesPage() {
 
         {/* Type cards */}
         <div className="grid grid-cols-4 gap-4 mb-8">
-          {(Object.entries(TYPE_CONFIGS) as [DSType, typeof TYPE_CONFIGS[DSType]][]).map(([type, info]) => {
+          {(Object.entries(TYPE_CONFIGS) as [DSType, typeof TYPE_CONFIGS[DSType]][]).filter(([type]) => !NOT_AVAILABLE.includes(type)).map(([type, info]) => {
             const count = sources.filter(s => s.type === type).length;
             const Icon = info.icon;
             return (
@@ -198,7 +201,7 @@ export default function DataSourcesPage() {
             <Plug className="h-10 w-10 text-gray-300 mx-auto mb-3" />
             <p className="text-gray-600 font-medium">No hay conexiones configuradas</p>
             <p className="text-sm text-gray-400 mt-1">
-              Conecta SAP, QuickBooks, Netsuite u otras fuentes para importar datos a CAATs
+              Conecta QuickBooks, Netsuite u otras fuentes para importar datos a CAATs
             </p>
             <button
               onClick={() => setShowCreate(true)}
@@ -325,7 +328,7 @@ export default function DataSourcesPage() {
                 <input
                   value={formName}
                   onChange={e => setFormName(e.target.value)}
-                  placeholder="SAP Producción, QuickBooks Online..."
+                  placeholder="QuickBooks Online, ERP contable..."
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/20 focus:border-nc-text"
                 />
               </div>
@@ -334,7 +337,7 @@ export default function DataSourcesPage() {
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1.5">Tipo de conexión</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(Object.entries(TYPE_CONFIGS) as [DSType, typeof TYPE_CONFIGS[DSType]][]).map(([type, info]) => {
+                  {(Object.entries(TYPE_CONFIGS) as [DSType, typeof TYPE_CONFIGS[DSType]][]).filter(([type]) => !NOT_AVAILABLE.includes(type)).map(([type, info]) => {
                     const Icon = info.icon;
                     return (
                       <button

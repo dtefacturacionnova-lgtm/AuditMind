@@ -1,6 +1,6 @@
 """
 Connectors router — Agente Vulcano (ETL)
-Soporta: SAP RFC (simulado), REST API genérica, Excel/CSV upload
+Soporta: REST API genérica y Excel/CSV upload (SAP todavía no está disponible)
 
 Endpoints:
   POST /connectors/test    — probar conectividad
@@ -137,24 +137,12 @@ async def _test_rest_api(config: dict) -> dict:
         return {"ok": False, "message": "Error al probar la conexión"}
 
 
+SAP_NOT_AVAILABLE = "La conexión con SAP todavía no está disponible. Exporte los datos de SAP a Excel o CSV y súbalos."
+
+
 def _test_sap_rfc(config: dict) -> dict:
-    """
-    Test SAP RFC/BAPI — simulado.
-    En producción requiere pyrfc + SAP NW RFC Library.
-    """
-    host   = config.get("host", "")
-    client = config.get("client", "")
-    user   = config.get("user", "")
-
-    if not all([host, client, user]):
-        return {"ok": False, "message": "Se requieren: host, client, user, password, sysnr"}
-
-    # Simulación de test exitoso (requiere pyrfc para conexión real)
-    return {
-        "ok": True,
-        "message": f"[Simulado] Conexión SAP a {host} (client {client}) establecida. "
-                   "En producción instala 'pyrfc' y la SAP NW RFC Library.",
-    }
+    """Sin conector real: no se simula una conexión exitosa."""
+    return {"ok": False, "message": SAP_NOT_AVAILABLE}
 
 
 async def _import_rest_api(config: dict, options: dict) -> dict:
@@ -212,55 +200,8 @@ async def _import_rest_api(config: dict, options: dict) -> dict:
 
 
 def _import_sap_rfc(config: dict, options: dict) -> dict:
-    """
-    Importa datos de SAP via RFC/BAPI — simulado con datos demo.
-    En producción: usar pyrfc.Connection + BAPI_GL_GETGLACCOUNTBALANCES, etc.
-    """
-    data_type = options.get("data_type", "gl")
-    count     = int(options.get("max_records", 50))
-
-    if data_type == "gl":
-        records = [
-            {
-                "date": f"2026-0{(i % 3)+1}-{(i % 28)+1:02d}",
-                "account": f"1{1000 + i}",
-                "description": f"Asiento contable SAP #{i+1}",
-                "debit": round(1000.0 * (i % 10 + 1), 2),
-                "credit": 0.0,
-                "reference": f"DOC{100000 + i}",
-                "cost_center": f"CC{(i % 5)+1:03d}",
-                "_raw": {"source": "SAP_RFC", "bapi": "BAPI_GL_GETGLACCOUNTBALANCES"},
-            }
-            for i in range(min(count, 50))
-        ]
-    elif data_type == "ap":
-        records = [
-            {
-                "invoice_id":   f"INV-{2026 * 1000 + i}",
-                "vendor_id":    f"V{(i % 20)+1:04d}",
-                "vendor_name":  f"Proveedor SAP {(i % 20)+1}",
-                "invoice_date": f"2026-0{(i % 3)+1}-{(i % 28)+1:02d}",
-                "due_date":     f"2026-0{(i % 3)+2}-{(i % 28)+1:02d}",
-                "amount":       round(5000.0 * (i % 10 + 1), 2),
-                "currency":     "CLP",
-                "status":       ["PENDING", "PAID", "OVERDUE"][i % 3],
-                "_raw": {"source": "SAP_RFC", "bapi": "BAPI_ACCOUNTINGDOC_POST"},
-            }
-            for i in range(min(count, 50))
-        ]
-    else:
-        records = []
-
-    return {
-        "records": records,
-        "summary": {
-            "data_type":      data_type,
-            "total_imported": len(records),
-            "source":         f"SAP RFC @ {config.get('host', 'demo')}",
-            "note":           "[SIMULADO] Instala pyrfc para conexión real",
-            "imported_at":    datetime.utcnow().isoformat(),
-        },
-    }
+    """Sin conector real: no se entregan registros de demostración como si fueran de la entidad."""
+    raise HTTPException(status_code=501, detail=SAP_NOT_AVAILABLE)
 
 
 # ─── Endpoints ────────────────────────────────────────────────────────────────

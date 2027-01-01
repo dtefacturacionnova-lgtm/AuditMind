@@ -14,6 +14,7 @@
 # NUNCA imprime una clave: solo códigos de estado y «sí / no». Requisito: el código con la clave anterior opcional ya está desplegado.
 set -euo pipefail
 
+if [ "$(id -u)" = "0" ]; then echo "ERROR: no corras este script como root (usa el usuario deploy)." >&2; exit 1; fi
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=deploy/versiones.sh
 source "$AQUI/versiones.sh" # define REPO

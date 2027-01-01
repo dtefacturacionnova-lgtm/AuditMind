@@ -217,7 +217,10 @@ class DocumentacionDeLaApiYDireccionDeEscucha(unittest.TestCase):
 
     def test_pm2_levanta_el_servicio_solo_en_loopback(self):
         eco = (ROOT.parents[1] / "ecosystem.config.cjs").read_text(encoding="utf-8")
-        self.assertRegex(eco, r"main:app --host 127\.0\.0\.1 --port 8003")
+        # El puerto sale de PUERTOS: 8003 en producción y 8013 en la prueba previa de una versión, siempre solo en loopback.
+        self.assertRegex(eco, r"main:app --host 127\.0\.0\.1 --port \$\{PUERTOS\.ai\}")
+        self.assertRegex(eco, r"ai: 8003 \}")
+        self.assertNotIn("0.0.0.0", eco)
 
 
 if __name__ == "__main__":

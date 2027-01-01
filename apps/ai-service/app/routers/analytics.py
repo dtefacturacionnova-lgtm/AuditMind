@@ -132,8 +132,11 @@ class DualRecordsRequest(BaseModel):
 
 
 # ─── GL ───────────────────────────────────────────────────────────────────────
+# Las rutas que solo calculan van como `def`: FastAPI las ejecuta en otro hilo y un análisis grande no congela el resto del servicio.
+
+
 @router.post("/gl")
-async def gl_analysis(
+def gl_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -158,7 +161,7 @@ async def gl_analysis(
 
 # ─── AP ───────────────────────────────────────────────────────────────────────
 @router.post("/ap")
-async def ap_analysis(
+def ap_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -182,7 +185,7 @@ async def ap_analysis(
 
 # ─── Payroll ──────────────────────────────────────────────────────────────────
 @router.post("/payroll")
-async def payroll_analysis(
+def payroll_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -208,7 +211,7 @@ async def payroll_analysis(
 
 # ─── Benford ──────────────────────────────────────────────────────────────────
 @router.post("/benford")
-async def benford_analysis(
+def benford_analysis(
     request: AmountsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -235,7 +238,7 @@ async def benford_analysis(
 
 # ─── Anomaly Detection ────────────────────────────────────────────────────────
 @router.post("/anomaly")
-async def anomaly_detection(
+def anomaly_detection(
     request: AnomalyRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -254,7 +257,7 @@ async def anomaly_detection(
 
 # ─── Segregación de Funciones (SoD) ───────────────────────────────────────────
 @router.post("/sod")
-async def sod_analysis(
+def sod_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -276,7 +279,7 @@ async def sod_analysis(
 
 # ─── Integridad de Maestro de Proveedores ─────────────────────────────────────
 @router.post("/vendor_master")
-async def vendor_master_analysis(
+def vendor_master_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -301,7 +304,7 @@ async def vendor_master_analysis(
 
 # ─── Partes Relacionadas y Conflicto de Interés ───────────────────────────────
 @router.post("/related_parties")
-async def related_parties_analysis(
+def related_parties_analysis(
     request: DualRecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -329,7 +332,7 @@ async def related_parties_analysis(
 
 # ─── Gastos de Representación / Viáticos (T&E) ────────────────────────────────
 @router.post("/expenses")
-async def expenses_analysis(
+def expenses_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -353,7 +356,7 @@ async def expenses_analysis(
 
 # ─── Corte de Ingresos ─────────────────────────────────────────────────────────
 @router.post("/revenue_cutoff")
-async def revenue_cutoff_analysis(
+def revenue_cutoff_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -377,7 +380,7 @@ async def revenue_cutoff_analysis(
 
 # ─── Licitación Colusoria ──────────────────────────────────────────────────────
 @router.post("/bid_rigging")
-async def bid_rigging_analysis(
+def bid_rigging_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -399,7 +402,7 @@ async def bid_rigging_analysis(
 
 # ─── Antigüedad de Cuentas por Cobrar ──────────────────────────────────────────
 @router.post("/ar_aging")
-async def ar_aging_analysis(
+def ar_aging_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -424,7 +427,7 @@ async def ar_aging_analysis(
 
 # ─── Activo Fijo — Existencia y Depreciación ───────────────────────────────────
 @router.post("/fixed_assets")
-async def fixed_assets_analysis(
+def fixed_assets_analysis(
     request: CutoffRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -451,7 +454,7 @@ async def fixed_assets_analysis(
 
 # ─── Pitufeo / Smurfing ─────────────────────────────────────────────────────────
 @router.post("/structuring")
-async def structuring_analysis(
+def structuring_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -472,7 +475,7 @@ async def structuring_analysis(
 
 # ─── Missing Trader / Carrusel de IVA ──────────────────────────────────────────
 @router.post("/missing_trader")
-async def missing_trader_analysis(
+def missing_trader_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -495,7 +498,7 @@ async def missing_trader_analysis(
 
 # ─── Concentración en Jurisdicciones de Baja Tributación ───────────────────────
 @router.post("/tax_haven")
-async def tax_haven_analysis(
+def tax_haven_analysis(
     request: RecordsRequest,
     x_internal_key: str | None = Header(default=None),
 ):
@@ -517,7 +520,7 @@ async def tax_haven_analysis(
 
 # ─── Suite de Validación DTE ───────────────────────────────────────────────────
 @router.post("/dte_validation")
-async def dte_validation_analysis(
+def dte_validation_analysis(
     request: DteValidationRequest,
     x_internal_key: str | None = Header(default=None),
 ):

@@ -11,6 +11,7 @@ desincronicen con este SQL crudo sin que nada lo detecte en compilación —
 si se agrega/renombra un campo en el modelo WatchlistEntry
 (apps/api/prisma/schema.prisma), esta consulta debe actualizarse a mano.
 """
+import asyncio
 import asyncpg
 from dataclasses import dataclass
 from rapidfuzz import fuzz, process, utils
@@ -74,6 +75,11 @@ async def screen_names(query_names: list[str], threshold: float = DEFAULT_THRESH
     if not entries:
         return {name: [] for name in query_names}
 
+    # La comparación tarda minutos con listas y padrones grandes: va en otro hilo para no detener el resto del servicio.
+    return await asyncio.to_thread(_match_names, query_names, entries, threshold)
+
+
+def _match_names(query_names: list[str], entries: list, threshold: float) -> dict[str, list[MatchCandidate]]:
     choices, meta = _build_variant_index(entries)
 
     results: dict[str, list[MatchCandidate]] = {}

@@ -7,7 +7,7 @@ import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-sc
 import { PBC_AWAITING_CLIENT, PBC_LEGACY_EMPTY_PACKAGE, PBC_OPEN_ITEM_STATUSES } from '../common/utils/pbc-counts.util';
 import { overdueCutoff } from '../pbc/pbc-reminders.util';
 import { PAPELES_ABIERTOS, PAPELES_EN_REVISION } from '../working-papers/paper-status';
-import { APPROVED_OPEN_FINDING } from '../common/utils/finding-status.util';
+import { APPROVED_OPEN_FINDING, overdueActionWhere } from '../common/utils/finding-status.util';
 
 @Injectable()
 export class DashboardService {
@@ -348,6 +348,7 @@ export class DashboardService {
     const yearStart = new Date(now.getFullYear(), 0, 1);
 
     const [
+      overdueActionsCount,
       openBySeverity,
       allByStatus,
       overdueActions,
@@ -358,6 +359,7 @@ export class DashboardService {
       closedFindingsYear,
       materialOpen,
     ] = await Promise.all([
+      this.prisma.findingAction.count({ where: overdueActionWhere(orgId, scope, now) }), // la lista trae solo las 30 más antiguas
       this.prisma.finding.groupBy({
         by: ['severity'],
         where: { organizationId: orgId, audit: scope, status: APPROVED_OPEN_FINDING as any },
@@ -369,7 +371,7 @@ export class DashboardService {
         _count: { id: true },
       }),
       this.prisma.findingAction.findMany({
-        where: { organizationId: orgId, finding: { audit: scope }, status: { not: 'COMPLETED' }, dueDate: { lt: now } },
+        where: overdueActionWhere(orgId, scope, now),
         include: {
           finding: { select: { id: true, title: true, severity: true, status: true } },
         },
@@ -443,7 +445,7 @@ export class DashboardService {
         openFindings: openFindingsTotal,
         criticalOpen,
         materialOpen,
-        overdueActionsCount: overdueActions.length,
+        overdueActionsCount,
         resolutionRateYtd: totalFindingsYear > 0
           ? Math.round((closedFindingsYear / totalFindingsYear) * 100) : 0,
       },

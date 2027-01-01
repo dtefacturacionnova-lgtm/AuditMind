@@ -228,7 +228,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       await check('approve', (u) => svc.approve(s.id, u), (u) => svc.approve(n.id, u));
       await check('reject', (u) => svc.reject(s.id, { reason: 'no' } as any, u), (u) => svc.reject(n.id, { reason: 'no' } as any, u));
       await check('assignResponsible', (u) => svc.assignResponsible(s.id, { responsibleId: w.users.lead.id, dueDate: '2026-12-01' } as any, u), (u) => svc.assignResponsible(n.id, { responsibleId: w.users.lead.id, dueDate: '2026-12-01' } as any, u));
-      await check('createAction', (u) => svc.createAction(s.id, { description: 'x', dueDate: '2026-12-01' } as any, u), (u) => svc.createAction(n.id, { description: 'x', dueDate: '2026-12-01' } as any, u));
+      await check('createAction', async (u) => svc.createAction((await fresh(w.inv.id, 'APPROVED')).id, { description: 'x', dueDate: '2026-12-01' } as any, u), async (u) => svc.createAction((await fresh(w.nor.id, 'APPROVED')).id, { description: 'x', dueDate: '2026-12-01' } as any, u));
       await check('addComment', (u) => svc.addComment(s.id, 'texto', false, u), (u) => svc.addComment(n.id, 'texto', false, u));
       await check('close', async (u) => svc.close((await fresh(w.inv.id, 'APPROVED')).id, 'Remediado y verificado', u), async (u) => svc.close((await fresh(w.nor.id, 'APPROVED')).id, 'Remediado y verificado', u));
     });
@@ -279,11 +279,11 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       const approved = await fresh(w.inv.id, 'APPROVED');
       await expect(svc.assignResponsible(approved.id, { responsibleId: w.users.outsider.id, dueDate: '2026-12-01' } as any, w.users.lead))
         .rejects.toThrow(/solo puede ser responsable alguien del equipo/);
-      await expect(svc.createAction(seeded.inv.finding.id, { description: 'x', dueDate: '2026-12-01', responsibleId: w.users.outsider.id } as any, w.users.lead))
+      await expect(svc.createAction(approved.id, { description: 'x', dueDate: '2026-12-01', responsibleId: w.users.outsider.id } as any, w.users.lead))
         .rejects.toThrow(/solo puede ser responsable alguien del equipo/);
       // un integrante del equipo y un CAE sí pueden serlo
-      await expect(svc.createAction(seeded.inv.finding.id, { description: 'x', dueDate: '2026-12-01', responsibleId: w.users.member.id } as any, w.users.lead)).resolves.toBeDefined();
-      await expect(svc.createAction(seeded.inv.finding.id, { description: 'x', dueDate: '2026-12-01', responsibleId: w.users.cae.id } as any, w.users.lead)).resolves.toBeDefined();
+      await expect(svc.createAction(approved.id, { description: 'x', dueDate: '2026-12-01', responsibleId: w.users.member.id } as any, w.users.lead)).resolves.toBeDefined();
+      await expect(svc.createAction(approved.id, { description: 'x', dueDate: '2026-12-01', responsibleId: w.users.cae.id } as any, w.users.lead)).resolves.toBeDefined();
     });
   });
 
@@ -523,6 +523,8 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       await check('createProcedure', (u) => svc.createProcedure(s.section.id, { refNumber: 'N-1', description: 'nuevo' }, u), (u) => svc.createProcedure(n.section.id, { refNumber: 'N-1', description: 'nuevo' }, u));
       await check('getAuditPapersForSection', (u) => svc.getAuditPapersForSection(s.section.id, u), (u) => svc.getAuditPapersForSection(n.section.id, u));
       await check('getAuditRisksForSection', (u) => svc.getAuditRisksForSection(s.section.id, u), (u) => svc.getAuditRisksForSection(n.section.id, u));
+      const programa = [{ description: 'nuevo', assertions: [], significantRisk: false, rmmLevel: null, steps: [] }];
+      await check('createProgram', (u) => svc.createProgram(s.section.id, programa, u), (u) => svc.createProgram(n.section.id, programa, u));
       await check('suggestProcedures', (u) => svc.suggestProcedures(s.section.id, u), (u) => svc.suggestProcedures(n.section.id, u));
     });
 

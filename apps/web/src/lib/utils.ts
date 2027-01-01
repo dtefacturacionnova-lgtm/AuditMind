@@ -23,6 +23,12 @@ export function formatMoney(value: number | string | null | undefined): string {
   return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** ¿Ya pasó el día límite? Vence al terminar ese día en El Salvador, no a la medianoche UTC. */
+export function isPastDue(dueDate: string | Date, now = new Date()): boolean {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/El_Salvador' }).format(now);
+  return new Date(dueDate).toISOString().slice(0, 10) < today;
+}
+
 /** Fecha sin hora («2026-03-31» o medianoche UTC exacta): se lee en UTC para que no salga un día antes en El Salvador. */
 export function dateOnlyZone(value: unknown): 'UTC' | undefined {
   if (value instanceof Date) return value.getTime() % 86_400_000 === 0 ? 'UTC' : undefined;

@@ -180,7 +180,7 @@ export function useUpdateFinding(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Partial<CreateFindingData> & { managementResponse?: string; aiDraftUsed?: boolean }) =>
-      apiClient.patch<Finding>(`/findings/${id}`, data),
+      apiClient.patch<Finding & { materialityNotice?: string | null }>(`/findings/${id}`, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['finding', id] });
       qc.invalidateQueries({ queryKey: ['findings'] });
@@ -305,6 +305,7 @@ export function useUpdateFindingAction(findingId: string) {
       progressPct?: number;
       completionDate?: string;
       comments?: string;
+      verification?: string;
       description?: string;
     }) => apiClient.patch<FindingAction>(`/findings/actions/${actionId}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['finding', findingId] }),

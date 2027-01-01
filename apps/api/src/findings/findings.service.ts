@@ -8,6 +8,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { FindingStatus, UserRole, EscalationLevel, Finding } from '@prisma/client';
 import { assertInOrg } from '../common/utils/tenant.util';
 import { daysLeft } from '../pbc/pbc-reminders.util';
+import { acceptsActions, materialAfterAmount } from '../common/utils/finding-status.util';
 import {
   assertAssigneeCanSee, assertAuditVisible, assertInvestigationAccess, INVESTIGATION_SELECT, visibleAuditWhere,
 } from '../common/utils/investigation-scope.util';
@@ -180,16 +181,30 @@ export class FindingsService {
 
     const score = computeQualityScore(merged);
 
-    return this.prisma.finding.update({
+    const isMaterial = dto.effectAmount === undefined || dto.isMaterial !== undefined
+      ? dto.isMaterial
+      : materialAfterAmount({
+          before: Number(existing.effectAmount ?? 0), after: dto.effectAmount,
+          materiality: Number(existing.audit.materiality ?? 0), isMaterial: existing.isMaterial,
+        });
+    const updated = await this.prisma.finding.update({
       where: { id },
       data: {
         ...Object.fromEntries(
           Object.entries(dto).filter(([, v]) => v !== undefined),
         ),
         risk: dto.risk ?? undefined, // editar el efecto no pisa el riesgo escrito
+        isMaterial,
         qualityScore: score,
       },
     });
+    const changed = isMaterial !== undefined && !!isMaterial !== !!existing.isMaterial;
+    return {
+      ...updated,
+      materialityNotice: !changed ? null : isMaterial
+        ? 'Con este monto el hallazgo pasa a ser material: alcanza la materialidad de la auditoría.'
+        : 'Con este monto el hallazgo deja de ser material: queda por debajo de la materialidad de la auditoría.',
+    };
   }
 
   async findAllForAudit(
@@ -424,6 +439,9 @@ export class FindingsService {
   // ─── FindingAction CRUD ────────────────────────────────────────────────────
   async createAction(findingId: string, dto: CreateActionDto, user: AuthUser) {
     const finding = await this.assertFindingAccess(findingId, user);
+    if (!acceptsActions(finding.status)) {
+      throw new BadRequestException('Solo se agregan acciones a un hallazgo aprobado y abierto. Apruébelo o reábralo primero.');
+    }
     await assertInOrg(this.prisma.user, dto.responsibleId, { organizationId: user.organizationId }, 'El responsable');
     await assertAssigneeCanSee(this.prisma, dto.responsibleId, finding.audit);
     return this.prisma.findingAction.create({
@@ -461,13 +479,30 @@ export class FindingsService {
       data.completionDate = dto.completionDate ? new Date(dto.completionDate) : null;
     }
 
-    // Auto-complete when marking COMPLETED
-    if (dto.status === 'COMPLETED') {
-      if (!data.completionDate) data.completionDate = new Date();
-      if (data.progressPct === undefined) data.progressPct = 100;
+    const completing = dto.status === 'COMPLETED' && action.status !== 'COMPLETED';
+    const verified = dto.verification?.trim() ?? '';
+    if (completing) {
+      if (verified.length < 10) throw new BadRequestException('Para completar la acción escriba qué se verificó (al menos 10 caracteres).');
+      data.completionDate ??= new Date();
+      data.progressPct = 100;
+      data.comments = [dto.comments ?? action.comments, `Verificado: ${verified}`].filter(Boolean).join('\n');
+    } else if (dto.status && dto.status !== 'COMPLETED' && action.status === 'COMPLETED') {
+      data.completionDate = null; // se reabrió: ya no está completada
     }
 
-    return this.prisma.findingAction.update({ where: { id: actionId }, data });
+    const update = this.prisma.findingAction.update({ where: { id: actionId }, data });
+    if (!completing) return update;
+    // La nota del hallazgo deja constancia de quién verificó y cuándo
+    const [updated] = await this.prisma.$transaction([
+      update,
+      this.prisma.findingComment.create({
+        data: {
+          findingId: action.findingId, authorId: user.id, isInternal: true,
+          content: `[ACCIÓN COMPLETADA] ${action.description}\nSe verificó: ${verified}`,
+        },
+      }),
+    ]);
+    return updated;
   }
 
   async addComment(id: string, content: string, isInternal: boolean, user: AuthUser) {

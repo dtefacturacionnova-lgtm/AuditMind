@@ -10,7 +10,9 @@ import {
 } from './period.util';
 import { COSO_COMPONENTS, computeCosoAuditScore, cosoBandFor } from './coso-score.util';
 import { canSeeAudit, visibleAuditWhere } from '../common/utils/investigation-scope.util';
-import { APPROVED_OPEN_FINDING } from '../common/utils/finding-status.util';
+import { APPROVED_OPEN_FINDING, overdueActionWhere } from '../common/utils/finding-status.util';
+import { countDays, daysLate, metDeadline } from '../common/utils/deadline.util';
+import { daysLeft } from '../pbc/pbc-reminders.util';
 
 // Papel/fase "terminado" para efectos de avance ponderado.
 const PROGRESS_DONE = new Set(['REVIEWED', 'SIGNED_OFF', 'CLOSED', 'APPROVED', 'ARCHIVED']);
@@ -130,7 +132,7 @@ export class CommitteeService {
     const end: Date | null = item.tentativeEndDate;
 
     if (!item.audit) {
-      const notStarted = !start || today < start;
+      const notStarted = !start || daysLeft(start, today) >= 0;
       return {
         state: (notStarted ? 'NOT_STARTED_ON_TRACK' : 'NOT_STARTED_OVERDUE') as EngagementState,
         pct: 0,
@@ -140,8 +142,8 @@ export class CommitteeService {
         auditStatus: null as string | null,
         financials: null as Awaited<ReturnType<ProfitabilityService['getAuditFinancialSummary']>> | null,
         dateNote: notStarted
-          ? (start ? `Inicio previsto ${start.toLocaleDateString('es')}` : 'Sin fecha planificada')
-          : `Planificado desde hace ${daysBetween(today, start!)} días, sin iniciar`,
+          ? (start ? `Inicio previsto ${start.toLocaleDateString('es-SV', { timeZone: 'UTC' })}` : 'Sin fecha planificada')
+          : `Planificado desde hace ${countDays(daysLate(start!, today))}, sin iniciar`,
         findings: { total: 0, bySeverity: {}, highest: null as string | null },
       };
     }
@@ -185,15 +187,15 @@ export class CommitteeService {
 
     if (isDone) {
       const signOffDate: Date = triggerPaper!.signedOffAt ?? triggerPaper!.updatedAt;
-      const onTime = !end || signOffDate <= end;
+      const onTime = metDeadline(signOffDate, end);
       return {
         state: (onTime ? 'DONE_ON_TIME' : 'DONE_LATE') as EngagementState,
         pct: 100,
         currentPhaseLabel: null,
         hoursReal, hoursPlanned, auditStatus, financials,
         dateNote: onTime
-          ? `Informe final firmado ${signOffDate.toLocaleDateString('es')}`
-          : `Firmado con ${daysBetween(signOffDate, end!)} días de atraso`,
+          ? `Informe final firmado ${signOffDate.toLocaleDateString('es-SV', { timeZone: 'America/El_Salvador' })}`
+          : `Firmado con ${countDays(daysLate(end!, signOffDate))} de atraso`,
         findings: { total: findingsTotal, bySeverity, highest },
       };
     }
@@ -204,13 +206,13 @@ export class CommitteeService {
       const elapsed = Math.min(Math.max(daysBetween(today, start), 0), totalDays);
       expectedPct = (elapsed / totalDays) * 100;
     }
-    const pastDeadline = !!end && today > end;
+    const pastDeadline = !metDeadline(today, end);
 
     let state: EngagementState;
     let dateNote: string;
     if (pastDeadline) {
       state = 'IN_PROGRESS_OVERDUE';
-      dateNote = `${daysBetween(today, end!)} días vencido sin informe firmado`;
+      dateNote = `${countDays(daysLate(end!, today))} vencido sin informe firmado`;
     } else if (progress.pct + TOLERANCE_PCT >= expectedPct) {
       state = 'IN_PROGRESS_ON_TRACK';
       dateNote = `A tiempo — ${Math.round(expectedPct)}% del período planificado transcurrido`;
@@ -476,11 +478,12 @@ export class CommitteeService {
       : 0;
 
     // KPIs de gobierno (org-wide, punto en el tiempo — no filtrados por período)
-    const [openBySeverity, overdueActions, escalatedFindings, totalFindingsYear, closedFindingsYear, materialOpen, recurring] =
+    const [overdueActionsCount, openBySeverity, overdueActions, escalatedFindings, totalFindingsYear, closedFindingsYear, materialOpen, recurring] =
       await Promise.all([
+        this.prisma.findingAction.count({ where: overdueActionWhere(orgId, scope, today) }), // la lista trae solo las 30 más antiguas
         this.prisma.finding.groupBy({ by: ['severity'], where: { organizationId: orgId, audit: scope, status: APPROVED_OPEN_FINDING as any }, _count: { id: true } }),
         this.prisma.findingAction.findMany({
-          where: { organizationId: orgId, finding: { audit: scope }, status: { not: 'COMPLETED' as any }, dueDate: { lt: today } },
+          where: overdueActionWhere(orgId, scope, today),
           include: { finding: { select: { id: true, title: true, severity: true, status: true } } },
           orderBy: { dueDate: 'asc' }, take: 30,
         }),
@@ -558,7 +561,7 @@ export class CommitteeService {
         unapprovedFindings,
         criticalOpen,
         materialOpen,
-        overdueActionsCount: overdueActions.length,
+        overdueActionsCount,
         resolutionRateYtd: totalFindingsYear > 0 ? Math.round((closedFindingsYear / totalFindingsYear) * 100) : 0,
       },
       openBySeverity: Object.fromEntries(openBySeverity.map((f: any) => [f.severity, f._count.id])),

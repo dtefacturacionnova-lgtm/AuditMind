@@ -3,6 +3,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { ProfitabilityService } from '../portfolio/profitability.service';
 import { DEFAULT_MIN_CPE_HOURS_YEAR } from './competencies.service';
+import { metDeadline } from '../common/utils/deadline.util';
+import { overdueActionWhere } from '../common/utils/finding-status.util';
+import { overdueCutoff } from '../pbc/pbc-reminders.util';
 import { hiddenInvestigationIds, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 
 // Mismo umbral que classifyPlanItem() de CommitteeService — un papel de
@@ -63,7 +66,7 @@ export class PerformanceService {
         _count: { id: true },
       }),
       this.prisma.qaipRemediationAction.count({
-        where: { status: 'OPEN', dueDate: { lt: today }, finding: qaipScope },
+        where: { status: 'OPEN', dueDate: { lt: overdueCutoff(today) }, finding: qaipScope },
       }),
       this.prisma.client.count({ where: { organizationId: orgId, status: 'ACTIVE' } }),
       this.prisma.client.count({
@@ -200,7 +203,7 @@ export class PerformanceService {
       if (!isDone) return;
       completed++;
       const signOffDate = trigger!.signedOffAt ?? trigger!.updatedAt;
-      if (!item.tentativeEndDate || signOffDate <= item.tentativeEndDate) completedOnTime++;
+      if (metDeadline(signOffDate, item.tentativeEndDate)) completedOnTime++;
     });
 
     return {
@@ -263,7 +266,7 @@ export class PerformanceService {
     const [totalYear, closedYear, overdueActionsCount, totalActions, completedActions, recurringYear] = await Promise.all([
       this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, createdAt: { gte: yearStart } } }),
       this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, status: 'CLOSED' as any, updatedAt: { gte: yearStart } } }),
-      this.prisma.findingAction.count({ where: { organizationId: orgId, finding: { audit: scope }, status: { not: 'COMPLETED' as any }, dueDate: { lt: today } } }),
+      this.prisma.findingAction.count({ where: overdueActionWhere(orgId, scope, today) }),
       this.prisma.findingAction.count({ where: { organizationId: orgId, finding: { audit: scope }, createdAt: { gte: yearStart } } }),
       this.prisma.findingAction.count({ where: { organizationId: orgId, finding: { audit: scope }, status: 'COMPLETED' as any, createdAt: { gte: yearStart } } }),
       this.prisma.finding.count({ where: { organizationId: orgId, audit: scope, isRecurring: true, createdAt: { gte: yearStart } } }),

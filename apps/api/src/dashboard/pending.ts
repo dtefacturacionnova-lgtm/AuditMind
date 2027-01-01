@@ -5,6 +5,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { ROLE_HIERARCHY } from '../common/guards/roles.guard';
 import { visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { overdueCutoff } from '../pbc/pbc-reminders.util';
+import { overdueActionWhere } from '../common/utils/finding-status.util';
 import { PAPELES_TERMINADOS } from '../working-papers/paper-status';
 
 export interface Pending {
@@ -55,8 +56,7 @@ export async function findPending(prisma: PrismaService, user: AuthUser, auditId
       : [],
     prisma.findingAction.findMany({
       where: {
-        finding: { audit: visibles, status: { notIn: [FindingStatus.CLOSED, FindingStatus.ACCEPTED_RISK] } },
-        status: { not: 'COMPLETED' }, dueDate: { lt: corte },
+        ...overdueActionWhere(user.organizationId, visibles, now),
         ...(gerente ? {} : { responsibleId: user.id }),
       },
       select: { id: true, description: true, finding: { select: { id: true, title: true } } }, take: MAXIMO,

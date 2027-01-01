@@ -2,6 +2,7 @@ import {
   IsString,
   IsOptional,
   IsEnum,
+  IsIn,
   IsNumber,
   Min,
   Max,
@@ -210,8 +211,14 @@ export class CreateActionDto {
 export class UpdateActionDto {
   @ApiPropertyOptional({ enum: ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'OVERDUE'] })
   @IsOptional()
-  @IsString()
+  @IsIn(['PENDING', 'IN_PROGRESS', 'COMPLETED', 'OVERDUE'])
   status?: string;
+
+  @ApiPropertyOptional({ description: 'Qué se verificó; obligatorio al completar la acción' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  verification?: string;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 100 })
   @IsOptional()

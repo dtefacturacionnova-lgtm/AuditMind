@@ -39,7 +39,7 @@ import {
   type Finding,
 } from '@/hooks/useFindings';
 import { useAssignableUsers, useOrgUsersList } from '@/hooks/useCapacity';
-import { formatDate, cn, dateOnlyZone } from '@/lib/utils';
+import { formatDate, cn, dateOnlyZone, isPastDue } from '@/lib/utils';
 import { SEMAFORO } from '@/lib/brand/semaforo';
 import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
 
@@ -776,10 +776,12 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
   const [draftStatus, setDraftStatus] = useState<ActionStatus>(action.status);
   const [draftPct, setDraftPct] = useState(action.progressPct);
   const [draftComments, setDraftComments] = useState(action.comments ?? '');
+  const [verification, setVerification] = useState('');
   const update = useUpdateFindingAction(findingId);
+  const completing = draftStatus === 'COMPLETED' && action.status !== 'COMPLETED';
 
   const cfg = ACTION_STATUS_CONFIG[action.status] ?? ACTION_STATUS_CONFIG['PENDING'];
-  const isOverdue = !['COMPLETED'].includes(action.status) && new Date(action.dueDate) < new Date();
+  const isOverdue = action.status !== 'COMPLETED' && isPastDue(action.dueDate);
 
   const handleSave = async () => {
     try {
@@ -788,6 +790,7 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
         status: draftStatus,
         progressPct: draftPct,
         comments: draftComments,
+        ...(completing && { verification: verification.trim() }),
       });
       setEditing(false);
     } catch (e) {
@@ -884,13 +887,27 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
           </div>
+          {completing && (
+            <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">
+              ¿Qué se verificó para darla por completada? *
+              <textarea
+                value={verification}
+                onChange={e => setVerification(e.target.value)}
+                rows={2}
+                maxLength={2000}
+                placeholder="Documento revisado, prueba hecha, fecha…"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-normal text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              />
+              <span className="font-normal">Queda como nota del hallazgo, con su nombre y la fecha.</span>
+            </label>
+          )}
           <div className="flex gap-2 justify-end">
             <button onClick={() => setEditing(false)} className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
               Cancelar
             </button>
             <button
               onClick={handleSave}
-              disabled={update.isPending}
+              disabled={update.isPending || (completing && verification.trim().length < 10)}
               className="px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
             >
               {update.isPending ? 'Guardando…' : 'Guardar'}
@@ -900,7 +917,7 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
       ) : (
         <div className="flex justify-end pt-1">
           <button
-            onClick={() => { setDraftStatus(action.status); setDraftPct(action.progressPct); setDraftComments(action.comments ?? ''); setEditing(true); }}
+            onClick={() => { setDraftStatus(action.status); setDraftPct(action.progressPct); setDraftComments(action.comments ?? ''); setVerification(''); setEditing(true); }}
             className="flex items-center gap-1 text-xs text-gray-400 hover:text-blue-600 transition-colors"
           >
             <Edit3 className="w-3.5 h-3.5" />
@@ -914,10 +931,11 @@ function ActionCard({ action, findingId }: { action: FindingAction; findingId: s
 
 // ─── Seguimiento Tab ──────────────────────────────────────────────────────────
 function TrackingTab({ finding, onAddAction }: { finding: Finding; onAddAction: () => void }) {
+  const acceptsActions = !['DRAFT', 'IN_REVIEW', 'CLOSED', 'ACCEPTED_RISK'].includes(finding.status);
   const actions = finding.actions ?? [];
   const total = actions.length;
   const completed = actions.filter(a => a.status === 'COMPLETED').length;
-  const overdue = actions.filter(a => a.status !== 'COMPLETED' && new Date(a.dueDate) < new Date()).length;
+  const overdue = actions.filter(a => a.status !== 'COMPLETED' && isPastDue(a.dueDate)).length;
   const inProgress = actions.filter(a => a.status === 'IN_PROGRESS').length;
 
   return (
@@ -957,11 +975,19 @@ function TrackingTab({ finding, onAddAction }: { finding: Finding; onAddAction: 
       {/* Add action button */}
       <button
         onClick={onAddAction}
-        className="w-full flex items-center justify-center gap-2 py-2.5 border border-dashed border-blue-300 rounded-xl text-sm text-blue-600 hover:bg-blue-50 transition-colors"
+        disabled={!acceptsActions}
+        className="w-full flex items-center justify-center gap-2 py-2.5 border border-dashed border-blue-300 rounded-xl text-sm text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:hover:bg-transparent"
       >
         <Plus className="w-4 h-4" />
         Agregar acción
       </button>
+      {!acceptsActions && (
+        <p className="text-xs text-gray-500 text-center">
+          {finding.status === 'DRAFT' || finding.status === 'IN_REVIEW'
+            ? 'Las acciones se agregan cuando el hallazgo está aprobado.'
+            : 'El hallazgo está cerrado: reábralo para agregar acciones.'}
+        </p>
+      )}
     </div>
   );
 }
@@ -977,6 +1003,7 @@ export default function FindingDetailPage() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showImproveModal, setShowImproveModal] = useState(false);
   const [showAddAction, setShowAddAction] = useState(false);
+  const [materialityNotice, setMaterialityNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'detail' | 'actions' | 'comments'>('detail');
 
   if (isLoading) {
@@ -1235,8 +1262,14 @@ export default function FindingDetailPage() {
                       key={finding.id}
                       referencia={finding.normativeReference ?? ''}
                       monto={finding.effectAmount ? String(finding.effectAmount) : ''}
-                      onSave={data => updateFinding.mutate(data, { onError: err => alert((err as Error).message) })}
+                      onSave={data => updateFinding.mutate(data, {
+                        onSuccess: r => { if (data.effectAmount !== undefined) setMaterialityNotice(r.materialityNotice ?? null); },
+                        onError: err => alert((err as Error).message),
+                      })}
                     />
+                  )}
+                  {materialityNotice && (
+                    <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{materialityNotice}</p>
                   )}
                   {!isEditable && finding.normativeReference && (
                     <div className="flex gap-2">

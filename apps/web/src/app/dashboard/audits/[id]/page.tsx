@@ -321,7 +321,7 @@ export default function AuditDetailPage() {
               color="border border-nc-line bg-nc-panel text-nc-muted"
               sub={(audit.recurringFindingsCount ?? 0) > 0 ? `+ ${audit.recurringFindingsCount} de seguimiento` : undefined}
             />
-            <StatCard icon={Upload} label="PBC Pendientes" value={audit._count?.pbcRequests ?? 0} color="border border-nc-line bg-nc-panel text-nc-muted" />
+            <StatCard icon={Upload} label="Solicitudes PBC" value={audit._count?.pbcRequests ?? 0} color="border border-nc-line bg-nc-panel text-nc-muted" />
             <StatCard icon={BadgeCheck} label="Confirmaciones" value={audit._count?.externalConfirmations ?? 0} color="border border-nc-line bg-nc-panel text-nc-muted" />
           </div>
 
@@ -990,7 +990,7 @@ function OverviewTab({ audit, progressPct }: { audit: any; progressPct: number }
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <p className="text-xs text-gray-400 mt-1">{progressPct}% completado</p>
+          <p className="text-xs text-gray-400 mt-1">{progressPct}% de las horas estimadas (no mide el trabajo terminado)</p>
         </div>
 
         {/* Scope */}

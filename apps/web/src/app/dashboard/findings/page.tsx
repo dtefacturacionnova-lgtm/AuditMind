@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle, Filter, Search, ChevronRight,
@@ -59,6 +59,25 @@ export default function FindingsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(searchTerm, 300);
+
+  // Los filtros viven en la dirección: «Ver todos» llega filtrado y al volver no se pierden.
+  const [fromUrl, setFromUrl] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setStatusFilter(q.get('status') ?? '');
+    setSeverityFilter(q.get('severity') ?? '');
+    setSearchTerm(q.get('q') ?? '');
+    setFromUrl(true);
+  }, []);
+  useEffect(() => {
+    if (!fromUrl) return;
+    const q = new URLSearchParams();
+    if (statusFilter) q.set('status', statusFilter);
+    if (severityFilter) q.set('severity', severityFilter);
+    if (debouncedSearch.trim()) q.set('q', debouncedSearch.trim());
+    const query = q.toString();
+    window.history.replaceState(window.history.state, '', query ? `?${query}` : window.location.pathname);
+  }, [fromUrl, statusFilter, severityFilter, debouncedSearch]);
 
   const { data, isLoading, error, refetch } = useFindingsForOrg({
     severity: severityFilter || undefined,

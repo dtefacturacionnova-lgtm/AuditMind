@@ -85,7 +85,7 @@ function buildSuggestions(a: AuditSnapshot) {
         (a.riskModel
           ? `riesgo de auditoría calculado en ${(a.riskModel.auditRisk * 100).toFixed(1)}%, `
           : '') +
-        `${a.pbcRequests} solicitudes PBC pendientes. ` +
+        `${a.pbcRequests} solicitudes PBC en total (incluye las ya recibidas). ` +
         `¿Qué áreas presentan mayor riesgo residual sin evidencia suficiente? ` +
         `¿Qué procedimientos adicionales se recomiendan antes del cierre?`,
     },

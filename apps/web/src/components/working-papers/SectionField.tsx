@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Pencil, Bot, X, Check, Sparkles, RefreshCw, AlertTriangle, ShieldCheck, Paperclip, Upload, Trash2, FileText, Loader2 } from 'lucide-react';
 import type { MentionItem, PaperSection, SectionAttachment, SectionFieldType } from '@/hooks/useWorkingPaperGraph';
+import { ConsolidationProposal } from './ConsolidationProposal';
 import { useAssistSection, useConfirmSection, useAttachToSection, useRemoveSectionAttachment } from '@/hooks/useWorkingPaperGraph';
 import { HighlightedMentions, MentionableTextarea } from './MentionableTextarea';
 import { AccountScheduleSection } from './AccountScheduleSection';
@@ -757,6 +758,19 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             <p className="text-[11px] text-orange-800 font-medium">
               {section.staleReason ?? 'Una fuente cambió después de redactar esta sección.'}
             </p>
+            {section.proposal && !editing ? (
+              <ConsolidationProposal
+                current={typeof section.value === 'string' ? section.value : ''}
+                proposal={section.proposal}
+                busy={confirmSection.isPending}
+                onKeep={() => void confirmSection.mutateAsync({ paperId, sectionKey: section.sectionKey })}
+                onUse={() => saveIfChanged(section.proposal)}
+                onEdit={() => {
+                  startEdit();
+                  setLocal(`${typeof section.value === 'string' ? section.value : ''}\n\n${section.proposal}`);
+                }}
+              />
+            ) : (
             <div className="flex items-center gap-2 mt-1">
               <button
                 onClick={() => confirmSection.mutateAsync({ paperId, sectionKey: section.sectionKey })}
@@ -778,6 +792,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
                 </button>
               )}
             </div>
+            )}
           </div>
         </div>
       )}

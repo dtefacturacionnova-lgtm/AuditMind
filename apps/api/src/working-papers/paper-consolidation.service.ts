@@ -4,12 +4,13 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsageService } from '../billing/usage.service';
-import { SyncStatus } from '@prisma/client';
+import { Prisma, SyncStatus } from '@prisma/client';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { isPaperLocked } from '../common/utils/paper-lock.util';
 import { balancesChanged, writtenTexts } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
 import { carryAccountWork, PriorRow } from './carry-account-work';
+import { CONSOLIDATION_KEY, PROPOSAL_REASON, planConsolidation, readRecord } from './consolidation-proposals';
 
 // ─── Event payload ────────────────────────────────────────────────────────────
 
@@ -180,11 +181,13 @@ export class PaperConsolidationService {
 
     try {
       let staleTexts: string[] = [];
+      let staleReason = 'Los saldos cambiaron después de escribir este texto: revíselo.';
       // ── PI.5: capture snapshot of current state BEFORE modifying ────────
       await this.snapshotCurrentState(paperId, sourceData, userId, reason);
 
       // 1. Generate section content (AI or fallback)
       let sections: SectionMap;
+      let toPersist: SectionMap | null = null; // null = todas
       if (lsConfig) {
         sections = await this.generateLeadScheduleSections(lsConfig, auditId, auditTitle);
         if (mode === 'merge') {
@@ -194,15 +197,20 @@ export class PaperConsolidationService {
           staleTexts = kept.stale;
         }
       } else {
-        sections = await this.generateSections(paperCode, sourceData, auditTitle);
+        const fresh = await this.generateSections(paperCode, sourceData, auditTitle);
+        const plan = await this.planGenericSections(paperId, fresh, mode);
+        sections = plan.sections;
+        toPersist = plan.write;
+        staleTexts = plan.proposed;
+        staleReason = PROPOSAL_REASON;
       }
 
       // 2. Persist each section value
-      await this.persistSections(paperId, sections);
+      await this.persistSections(paperId, toPersist ?? sections);
       if (staleTexts.length) {
         await this.prisma.paperSection.updateMany({
           where: { paperId, sectionKey: { in: staleTexts } },
-          data:  { isStale: true, staleSince: new Date(), staleReason: 'Los saldos cambiaron después de escribir este texto: revíselo.' },
+          data:  { isStale: true, staleSince: new Date(), staleReason },
         });
       }
 
@@ -468,6 +476,31 @@ export class PaperConsolidationService {
       sections: { ...fresh, ...kept },
       stale:    balancesChanged(detailKeys, existing, fresh) ? Object.keys(kept) : [],
     };
+  }
+
+  /**
+   * PT-MEMO y PT-PROG: separa lo que se puede escribir de lo que el auditor ya redactó, y guarda esto último como propuesta. Devuelve
+   * las secciones con el texto que queda en el papel (lo conservado incluido: de ahí sale la narrativa).
+   */
+  private async planGenericSections(
+    paperId: string,
+    fresh:   SectionMap,
+    mode:    'overwrite' | 'merge',
+  ): Promise<{ sections: SectionMap; write: SectionMap; proposed: string[] }> {
+    return this.prisma.$transaction(async (tx) => {
+      // `content` guarda también los procedimientos: se relee con la fila bloqueada para no pisar otro cambio
+      await tx.$queryRaw`SELECT 1 FROM "working_papers" WHERE "id" = ${paperId} FOR UPDATE`;
+      const paper = await tx.workingPaper.findUnique({ where: { id: paperId }, select: { content: true } });
+      const rows = await tx.paperSection.findMany({ where: { paperId }, select: { sectionKey: true, value: true } });
+      const existing = new Map<string, unknown>(rows.map((r) => [r.sectionKey, mode === 'overwrite' ? null : r.value]));
+      const { write, proposed, record } = planConsolidation(existing, fresh, readRecord(paper?.content));
+      await tx.workingPaper.update({
+        where: { id: paperId },
+        data:  { content: { ...((paper?.content ?? {}) as object), [CONSOLIDATION_KEY]: record } as unknown as Prisma.InputJsonValue },
+      });
+      const kept = Object.fromEntries(proposed.map((key) => [key, existing.get(key)]));
+      return { sections: { ...write, ...kept }, write, proposed };
+    });
   }
 
   // ─── Section generation ───────────────────────────────────────────────────

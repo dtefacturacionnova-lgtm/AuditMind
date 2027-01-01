@@ -208,6 +208,8 @@ export function MasterPaperView({
     ? sections.filter(s => s.isStale).length
     : staleCount;
 
+  const proposalCount = sections.filter(s => s.proposal).length;
+
   // Find key sections for structured display — S2/S3/S4/S8 with these exact labels
   // (Entendimiento/RI/Materialidad/Conclusión) is PT-MEMO's shape specifically. Other
   // MASTER papers (e.g. PT-PROG, whose S1/S2/S6 mean something else entirely) fall
@@ -256,6 +258,13 @@ export function MasterPaperView({
       {consolidate.isError && (
         <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl px-5 py-3">
           No se pudo consolidar: {(consolidate.error as Error).message}
+        </p>
+      )}
+
+      {proposalCount > 0 && !isRegenerating && (
+        <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-3">
+          La consolidación no cambió lo que usted escribió. Hay {proposalCount === 1 ? 'una sección' : `${proposalCount} secciones`} con una
+          propuesta nueva para comparar en la pestaña <strong>Secciones</strong>.
         </p>
       )}
 

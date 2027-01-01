@@ -74,6 +74,7 @@ export interface WpPaperSection {
   isStale?:     boolean;
   staleSince?:  string;
   staleReason?: string;
+  proposal?:    string | null;
 }
 
 export interface WorkingPaper {

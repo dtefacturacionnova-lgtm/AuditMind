@@ -45,7 +45,7 @@ Abreviaturas: `WEB` = `apps/web/src`, `API` = `apps/api/src`, `IA` = `apps/ai-se
 | 7 | «Sugerir programa» se revisa antes de crear (5.7) | Sonnet | M | Pendiente |
 | 8 | Atrasos, acciones vencidas y materialidad correctos (6.6, 6.7 y 6.9) | Sonnet | S | Pendiente |
 | 9 | Rentabilidad: horas sin costear y costo sin honorario (6.20) | Sonnet | S | Pendiente |
-| 10 | Errores de carga y mensajes en español; contadores reales (4.6, 4.7 y 4.10) | Haiku y Sonnet | S | Pendiente |
+| 10 | Errores de carga y mensajes en español; contadores reales (4.6, 4.7 y 4.10) | Haiku y Sonnet | S | Hecho (`eb3df86`) |
 | 11 | «Restaurar plantillas» pregunta y guarda copia (5.1) | Sonnet | S | Pendiente |
 | 12 | Recordatorios PBC por fecha, enlace vigente y plazo de firma (7.1, 7.2 y 7.13) | Opus y Sonnet | M | Pendiente |
 | 13 | Excel completo de excepciones (3.3) | Sonnet | M | Pendiente, después del 1 |

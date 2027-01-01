@@ -47,6 +47,8 @@ export interface PaperSection {
   isStale?: boolean;
   staleSince?: string;
   staleReason?: string;
+  /** Texto nuevo de la consolidación, pendiente de que el auditor elija (su texto se conservó). */
+  proposal?: string | null;
   // Documentos de soporte de la sección
   attachments?: SectionAttachment[];
   // MATRIX sections that should start with one row per row of a sibling MATRIX

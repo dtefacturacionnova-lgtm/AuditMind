@@ -9,6 +9,7 @@ import { UsageService } from '../billing/usage.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { assertAuditVisible, assertInvestigationAccess, INVESTIGATION_SELECT } from '../common/utils/investigation-scope.util';
 import { PaperGraphService } from './paper-graph.service';
+import { pendingProposal, readRecord } from './consolidation-proposals';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
@@ -92,7 +93,7 @@ export class PaperSectionsService {
 
     const paper = await this.prisma.workingPaper.findUnique({
       where:  { id: paperId },
-      select: { paperCode: true },
+      select: { paperCode: true, content: true },
     });
 
     if (paper?.paperCode && PAPER_TEMPLATES[paper.paperCode]) {
@@ -172,11 +173,12 @@ export class PaperSectionsService {
     const tplByKey = paper?.paperCode && PAPER_TEMPLATES[paper.paperCode]
       ? new Map(PAPER_TEMPLATES[paper.paperCode].map(t => [t.sectionKey, t]))
       : null;
-    if (!tplByKey) return sections;
+    const record = readRecord(paper?.content);
     return sections.map(s => ({
       ...s,
-      linkedFrom: tplByKey.get(s.sectionKey)?.linkedFrom ?? null,
-      tab:        tplByKey.get(s.sectionKey)?.tab ?? null,
+      proposal:   pendingProposal(s, record),
+      linkedFrom: tplByKey?.get(s.sectionKey)?.linkedFrom ?? null,
+      tab:        tplByKey?.get(s.sectionKey)?.tab ?? null,
     }));
   }
 

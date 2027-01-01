@@ -216,6 +216,11 @@ export class FakeDb {
         return rows.map((r) => this.withInclude(table, this.pick(r, select), include));
       },
       count: async ({ where }: any = {}) => t().filter((r) => this.match(table, r, where)).length,
+      groupBy: async ({ by, where }: any) => {
+        const groups = new Map<unknown, number>();
+        for (const r of t().filter((x) => this.match(table, x, where))) groups.set(r[by[0]], (groups.get(r[by[0]]) ?? 0) + 1);
+        return [...groups].map(([value, n]) => ({ [by[0]]: value, _count: { _all: n } }));
+      },
       update: async ({ where, data }: any) => {
         const row = t().find((r) => this.match(table, r, where));
         if (!row) throw new Error(`Record to update not found in ${table}`);

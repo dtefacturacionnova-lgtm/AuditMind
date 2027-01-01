@@ -32,9 +32,10 @@ describe('traer datos conserva el trabajo del auditor', () => {
     const evaluated = { _origen: 'PT_A2', _clave: 'fraude en ingresos', Riesgo: 'Fraude en ingresos', 'Control Mitigante': 'Doble firma' };
     const { service, saved } = serviceWith('PT-MRCI', {
       'm:S1': [evaluated],
-      'PT-A2:S6': [{ 'Área': 'Ingresos', Riesgo: 'Fraude en ingresos' }, { 'Área': 'Inventario', Riesgo: 'Inventario obsoleto' }],
+      'PT-A2:S6': [{ 'Área': 'Ingresos', 'Riesgo significativo': 'Fraude en ingresos' }, { 'Área': 'Inventario', 'Riesgo significativo': 'Inventario obsoleto' }],
     });
-    await service.propagateRiesgosToMrci('m', {} as never);
+    const out = await service.propagateRiesgosToMrci('m', {} as never);
+    expect(out).toMatchObject({ added: 1 });
     expect(saved.S1).toHaveLength(2);
     expect(saved.S1[0]).toMatchObject({ 'Control Mitigante': 'Doble firma' });
   });

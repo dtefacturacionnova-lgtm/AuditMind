@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, ForbiddenException, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Get, HttpCode, HttpStatus } from '@nestjs/common';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { assertCanGrantRole } from '../common/utils/tenant.util';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -27,17 +27,6 @@ export class AuthController {
   @ApiOperation({ summary: 'Obtiene el perfil del usuario autenticado' })
   getMe(@CurrentUser() user: AuthUser) {
     return user;
-  }
-
-  // DEV ONLY — bloqueado en producción
-  @Post('setup-demo')
-  @Public()
-  @ApiOperation({ summary: '[DEV ONLY] Sincroniza usuarios demo con Supabase Auth' })
-  setupDemo() {
-    if (process.env.NODE_ENV === 'production') {
-      throw new ForbiddenException('Endpoint deshabilitado en producción');
-    }
-    return this.authService.setupDemo();
   }
 
   @Post('invite')

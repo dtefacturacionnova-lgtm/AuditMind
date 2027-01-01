@@ -73,9 +73,10 @@ async function bootstrap() {
   }
 
   // Railway inyecta PORT automáticamente; PORT_API es el fallback local.
-  // En el VPS API_HOST=127.0.0.1 (ecosystem): solo nginx llega a la API. En local escucha en todas las interfaces.
+  // En el VPS API_HOST=127.0.0.1 (ecosystem): solo nginx llega a la API. En desarrollo tampoco se abre a la red local, porque
+  // puede usar la base de producción; para probar desde otro equipo, definir API_HOST=0.0.0.0.
   const port = process.env.PORT ?? process.env.PORT_API ?? 3001;
-  const host = process.env.API_HOST || '0.0.0.0';
+  const host = process.env.API_HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
   await app.listen(port, host);
   console.log(`🚀 Nova-AudiTech API corriendo en http://${host}:${port}/api/v1`);
   if (swagger) console.log(`📚 Swagger en http://localhost:${port}/api/docs`);

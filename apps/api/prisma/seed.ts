@@ -5,6 +5,10 @@ import {
   TickMark, FindingSeverity, FindingStatus,
 } from '@prisma/client';
 
+// El seed escribe y pisa datos: solo contra una base local.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+require('../scripts/assert-local-db').assertLocal();
+
 const prisma = new PrismaClient();
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -905,13 +909,13 @@ async function main() {
   console.log('Confirmac.   : 5  total (3 bancarias + 2 clientes)');
   console.log('Tick marks   : 13 total');
   console.log('Riesgos      : 3');
-  console.log('\nCredenciales demo (password: Auditoria2026$):');
+  console.log('\nUsuarios demo (la contraseña la define usted al sincronizarlos):');
   console.log('  cae@demo.cl      → CAE');
   console.log('  gerente@demo.cl  → AUDIT_MANAGER');
   console.log('  senior@demo.cl   → SENIOR_AUDITOR');
   console.log('  auditor@demo.cl  → AUDITOR');
   console.log('  auditor2@demo.cl → AUDITOR');
-  console.log('\n⚠️  Ejecuta POST /api/v1/auth/setup-demo para sincronizar con Supabase Auth');
+  console.log('\n⚠️  Para entrar con ellos: defina DEMO_PASSWORD y corra npx ts-node prisma/setup-demo-auth.ts');
 }
 
 main()

@@ -426,7 +426,7 @@ export function WorkingPaperIndexReport({ auditId, onClose }: Props) {
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Índice de Papeles — ${audit?.title ?? ''}</title>
+  <title>Índice de Papeles — ${(audit?.title ?? '').replace(/[&<>]/g, (c: string) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string)}</title>
   <style>
     @page { size: ${printPageSize(readPaper())}; margin: 12mm 10mm 12mm 10mm; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; margin: 0; padding: 0; }

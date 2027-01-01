@@ -35,15 +35,8 @@ function publicPageHeaders(frameSrc) {
 
 const nextConfig = {
   reactStrictMode: true,
-  images: {
-    domains: ['avatars.githubusercontent.com'],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**.supabase.co',
-      },
-    ],
-  },
+  // La aplicación no usa next/image: el optimizador queda apagado (aceptaba imágenes de cualquier proyecto de Supabase).
+  images: { unoptimized: true },
   // Sin rewrite de `/api/*` hacia la API (revisión F5b, 2026-10-19): nadie lo usaba (el navegador llama a
   // NEXT_PUBLIC_API_URL) y Next compara rutas sin distinguir mayúsculas: `/API/...` esquivaba el `location /api/` de
   // nginx, entraba por Next y llegaba a la API desde el propio servidor, con la IP del VPS en la evidencia de la firma.

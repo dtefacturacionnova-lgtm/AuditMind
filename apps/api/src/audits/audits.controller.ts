@@ -40,6 +40,7 @@ import { AuditsService } from './audits.service';
 import { CreateAuditDto } from './dto/create-audit.dto';
 import { UpdateAuditDto, UpdateAuditStatusDto } from './dto/update-audit.dto';
 import { UpdateTeamMemberRateDto } from './dto/team-rate.dto';
+import { IssueReportDto } from './dto/issue-report.dto';
 import { AddTeamMemberDto, UpdateTeamMemberDto } from './dto/team.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -112,6 +113,17 @@ export class AuditsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.update(id, dto, user);
+  }
+
+  @Patch(':id/report-issuance')
+  @Roles(UserRole.AUDIT_MANAGER)
+  @ApiOperation({ summary: 'Emitir el informe: fecha y calificación' })
+  issueReport(
+    @Param('id') id: string,
+    @Body() dto: IssueReportDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.issueReport(id, dto, user);
   }
 
   @Get(':id/reopenings')

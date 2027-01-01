@@ -69,6 +69,16 @@ export class CreateAuditDto {
   @IsDateString()
   endDate: string;
 
+  @ApiPropertyOptional({ example: '2025-01-01', description: 'Inicio del período examinado (no son las fechas del trabajo)' })
+  @IsOptional()
+  @IsDateString()
+  auditPeriodStart?: string;
+
+  @ApiPropertyOptional({ example: '2025-12-31', description: 'Fin del período examinado' })
+  @IsOptional()
+  @IsDateString()
+  auditPeriodEnd?: string;
+
   @ApiPropertyOptional({ example: 200 })
   @IsOptional()
   @IsNumber()

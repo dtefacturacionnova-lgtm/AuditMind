@@ -19,6 +19,8 @@ interface FormData {
   startDate: string;
   endDate: string;
   plannedHours: string;
+  auditPeriodStart: string;
+  auditPeriodEnd: string;
   scope: string;
   objectives: string;
   isInvestigationMode: boolean;
@@ -41,6 +43,8 @@ const INITIAL_FORM: FormData = {
   startDate: '',
   endDate: '',
   plannedHours: '',
+  auditPeriodStart: '',
+  auditPeriodEnd: '',
   scope: '',
   objectives: '',
   isInvestigationMode: false,
@@ -145,6 +149,8 @@ export default function NewAuditPage() {
       auditableUnitId: form.auditableUnitId,
       startDate: form.startDate,
       endDate: form.endDate,
+      auditPeriodStart: form.auditPeriodStart || undefined,
+      auditPeriodEnd: form.auditPeriodEnd || undefined,
       plannedHours: form.plannedHours ? Number(form.plannedHours) : undefined,
       scope: form.scope.trim() || undefined,
       objectives: form.objectives.trim() || undefined,
@@ -416,6 +422,25 @@ export default function NewAuditPage() {
                     placeholder="Ej. 120"
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nc-text/30"
                   />
+                </div>
+              </div>
+
+              <div>
+                <p className="text-sm font-medium text-gray-700">Período examinado</p>
+                <p className="text-xs text-gray-500 mb-1.5">Los meses o el ejercicio que se revisa, no las fechas del trabajo. Sale en el informe.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {(['auditPeriodStart', 'auditPeriodEnd'] as const).map((campo) => (
+                    <label key={campo} className="block text-xs text-gray-500">
+                      {campo === 'auditPeriodStart' ? 'Desde' : 'Hasta'}
+                      <input
+                        type="date"
+                        value={form[campo]}
+                        min={campo === 'auditPeriodEnd' ? form.auditPeriodStart || undefined : undefined}
+                        onChange={(e) => set(campo, e.target.value)}
+                        className="mt-1 w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-nc-text/30"
+                      />
+                    </label>
+                  ))}
                 </div>
               </div>
 

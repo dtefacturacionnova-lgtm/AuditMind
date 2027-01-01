@@ -74,6 +74,7 @@ export interface AuditReportData {
   audit: {
     title: string; code: string; type: string;
     startDate?: Date | string | null; endDate?: Date | string | null;
+    auditPeriodStart?: Date | string | null; auditPeriodEnd?: Date | string | null; reportIssuanceDate?: Date | string | null;
     scope?: string | null; objectives?: string | null; overallConclusion?: string | null;
     materiality?: number | null;
     auditEntity?: { name: string } | null;
@@ -165,10 +166,12 @@ export function renderAuditReportBody(data: AuditReportData): string {
           <div><span class="kv-label">Código:</span> ${esc(audit.code)}</div>
           <div><span class="kv-label">Tipo:</span> ${esc(TIPO_AUDITORIA[audit.type] ?? audit.type)}</div>
           <div><span class="kv-label">Entidad:</span> ${esc(audit.auditEntity?.name ?? '—')}</div>
+          <div><span class="kv-label">Período examinado:</span> ${audit.auditPeriodStart && audit.auditPeriodEnd ? `${fmtDate(audit.auditPeriodStart)} — ${fmtDate(audit.auditPeriodEnd)}` : 'No definido'}</div>
         </div>
         <div class="kv">
-          <div><span class="kv-label">Inicio:</span> ${fmtDate(audit.startDate)}</div>
-          <div><span class="kv-label">Fin:</span> ${fmtDate(audit.endDate)}</div>
+          <div><span class="kv-label">Inicio del trabajo:</span> ${fmtDate(audit.startDate)}</div>
+          <div><span class="kv-label">Fin del trabajo:</span> ${fmtDate(audit.endDate)}</div>
+          <div><span class="kv-label">Fecha de emisión:</span> ${audit.reportIssuanceDate ? fmtDate(audit.reportIssuanceDate) : preliminary ? 'Borrador' : 'Sin emitir'}</div>
           <div><span class="kv-label">Materialidad:</span> ${audit.materiality ? `USD ${fmtMoney(audit.materiality)}` : '—'}</div>
         </div>
       </div>

@@ -12,6 +12,8 @@ import { countByStatus } from '../common/utils/list-search.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageUsageService } from '../billing/storage-usage.service';
 import { CreateAuditDto } from './dto/create-audit.dto';
+import { IssueReportDto } from './dto/issue-report.dto';
+import { todayInSalvador } from '../timesheet/hours-close.calendar';
 import { toCents } from './visits/visit-rules';
 import { UpdateAuditDto, UpdateAuditStatusDto } from './dto/update-audit.dto';
 import { UpdateTeamMemberRateDto } from './dto/team-rate.dto';
@@ -75,7 +77,14 @@ export class AuditsService {
     };
   }
 
+  private assertPeriodOrder(start?: Date | string | null, end?: Date | string | null) {
+    if (start && end && new Date(end) < new Date(start)) {
+      throw new BadRequestException('El período examinado termina antes de empezar.');
+    }
+  }
+
   async create(dto: CreateAuditDto, user: AuthUser) {
+    this.assertPeriodOrder(dto.auditPeriodStart, dto.auditPeriodEnd);
     const unit = await this.prisma.auditEntity.findFirst({
       where: { id: dto.auditableUnitId, organizationId: user.organizationId },
     });
@@ -105,6 +114,8 @@ export class AuditsService {
         leadAuditorId: user.id,
         startDate: dto.startDate ? new Date(dto.startDate) : undefined,
         endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+        auditPeriodStart: dto.auditPeriodStart ? new Date(dto.auditPeriodStart) : undefined,
+        auditPeriodEnd: dto.auditPeriodEnd ? new Date(dto.auditPeriodEnd) : undefined,
         estimatedHours: dto.plannedHours ?? 0,
         scope: dto.scope,
         objectives: dto.objectives,
@@ -276,6 +287,8 @@ export class AuditsService {
       throw new ForbiddenException('Solo CAE, ADMIN o SUPER_ADMIN pueden activar o desactivar el modo investigación de una auditoría existente.');
     }
 
+    this.assertPeriodOrder(dto.auditPeriodStart ?? current.auditPeriodStart, dto.auditPeriodEnd ?? current.auditPeriodEnd);
+
     const materialityData = dto.materiality
       ? this.computeMateriality(dto.materiality.base, dto.materiality.percentage)
       : undefined;
@@ -295,6 +308,8 @@ export class AuditsService {
         isInvestigationMode: dto.isInvestigationMode,
         ...(dto.startDate && { startDate: new Date(dto.startDate) }),
         ...(dto.endDate && { endDate: new Date(dto.endDate) }),
+        ...(dto.auditPeriodStart && { auditPeriodStart: new Date(dto.auditPeriodStart) }),
+        ...(dto.auditPeriodEnd && { auditPeriodEnd: new Date(dto.auditPeriodEnd) }),
         ...(materialityData && {
           materiality: materialityData.materiality,
           materialityExecution: materialityData.materialityExecution,
@@ -304,6 +319,21 @@ export class AuditsService {
         }),
         ...(riskModelData && { auditRiskModel: riskModelData }),
       },
+    });
+  }
+
+  /** Emite el informe: fija su fecha y la calificación. Sin esto el informe dice «Sin emitir». */
+  async issueReport(id: string, dto: IssueReportDto, user: AuthUser) {
+    await this.findOne(id, user);
+    const day = dto.issuanceDate.slice(0, 10);
+    if (day > todayInSalvador()) throw new BadRequestException('La fecha de emisión no puede ser futura.');
+    return this.prisma.audit.update({
+      where: { id },
+      data: {
+        reportIssuanceDate: new Date(`${day}T00:00:00.000Z`),
+        ...(dto.opinion && { auditOpinion: dto.opinion }),
+      },
+      select: { id: true, reportIssuanceDate: true, auditOpinion: true },
     });
   }
 

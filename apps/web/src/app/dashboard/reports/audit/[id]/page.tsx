@@ -4,6 +4,7 @@ import { use, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuditReport, type ReportFinding } from '@/hooks/useReports';
 import { formatDate, dateOnlyZone } from '@/lib/utils';
+import { IssueReport } from '@/components/audits/IssueReport';
 import { getTypeLabel } from '@/lib/audit-types';
 import { STATUS_CONFIG, type FindingStatus } from '@/hooks/useFindings';
 import { WP_STATUS_CONFIG, type WpStatus } from '@/hooks/useWorkingPapers';
@@ -315,6 +316,16 @@ function ReportContent({ id }: { id: string }) {
           </p>
         )}
 
+        {!isPreliminary && (
+          <IssueReport
+            auditId={id}
+            issuanceDate={audit.reportIssuanceDate}
+            opinion={audit.auditOpinion}
+            fromDictamen={report.opinionSource === 'DICTAMEN'}
+            missingPeriod={!audit.auditPeriodStart || !audit.auditPeriodEnd}
+          />
+        )}
+
         {/* ── Portada ───────────────────────────────────────────────────────── */}
         <div className="mb-10 pb-8 border-b-4 border-nc-text">
           <div className="flex items-start justify-between mb-6">
@@ -340,7 +351,7 @@ function ReportContent({ id }: { id: string }) {
               <p className="font-medium text-gray-700">
                 {audit.auditPeriodStart && audit.auditPeriodEnd
                   ? `${formatDate(audit.auditPeriodStart)} — ${formatDate(audit.auditPeriodEnd)}`
-                  : audit.startDate ? `${formatDate(audit.startDate)} — ${formatDate(audit.endDate ?? '')}` : '—'}
+                  : 'Período no definido'}
               </p>
             </div>
             <div>
@@ -358,7 +369,7 @@ function ReportContent({ id }: { id: string }) {
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wide">Fecha emisión</p>
               <p className="font-medium text-gray-700">
-                {audit.reportIssuanceDate ? formatDate(audit.reportIssuanceDate) : isPreliminary ? 'Borrador' : new Date().toLocaleDateString('es-SV')}
+                {audit.reportIssuanceDate ? formatDate(audit.reportIssuanceDate) : isPreliminary ? 'Borrador' : 'Sin emitir'}
               </p>
             </div>
           </div>

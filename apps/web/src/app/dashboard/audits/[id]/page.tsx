@@ -486,6 +486,12 @@ export default function AuditDetailPage() {
                 className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-nc-text/30 mb-4"
               />
             )}
+            {elegido === 'CANCELLED' && (
+              <p role="alert" className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                Cancelar no se puede deshacer: la auditoría ya no podrá cambiar de estado, y su encargo de Cartera y las
+                cuotas por cobrar pendientes también se cancelan.
+              </p>
+            )}
             {elegido === 'CLOSED' && (
               <p className="mb-4 text-sm text-amber-700">
                 Al cerrar se bloquean los papeles, hallazgos y evidencias. Solo un gerente puede reabrir, dejando el motivo.
@@ -497,7 +503,7 @@ export default function AuditDetailPage() {
               disabled={!elegido || updateStatus.isPending || faltaMotivo}
               className="w-full mb-2 py-2 rounded-xl bg-nc-accent text-white text-sm font-medium hover:bg-nc-accent-hover disabled:opacity-50"
             >
-              {updateStatus.isPending ? 'Guardando…' : 'Confirmar'}
+              {updateStatus.isPending ? 'Guardando…' : elegido === 'CANCELLED' ? 'Sí, cancelar la auditoría' : 'Confirmar'}
             </button>
             <button
               onClick={() => { setShowStatusModal(false); setElegido(''); }}

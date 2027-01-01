@@ -255,6 +255,13 @@ jobs:
         run: node scripts/comparar-esquema.js
         working-directory: apps/api
 
+      - name: Check manual SQL and their reversals
+        # Los SQL de infrastructure/db-migrations se aplican a mano en producción: aquí se prueban antes, ida y vuelta.
+        # Va ANTES de las pruebas: con datos cargados, algunas reversas se niegan a borrarlos (es lo correcto).
+        env:
+          TEST_DB_PSQL: psql -h localhost -p 54329 -U postgres
+        run: python3 infrastructure/test-db/check_sql_reversals.py
+
       - name: Jest — api
         run: npx jest --ci --json --outputFile=jest-report.json
         working-directory: apps/api
@@ -268,12 +275,6 @@ jobs:
             if (r.numPendingTests > 0 || r.numPendingTestSuites > 0) { console.error('Hay pruebas omitidas: revisar COLLECTIONS_TEST_DATABASE_URL y la base de pruebas.'); process.exit(1); }
           "
         working-directory: apps/api
-
-      - name: Check manual SQL and their reversals
-        # Los SQL de infrastructure/db-migrations se aplican a mano en producción: aquí se prueban antes, ida y vuelta.
-        env:
-          TEST_DB_PSQL: psql -h localhost -p 54329 -U postgres
-        run: python3 infrastructure/test-db/check_sql_reversals.py
 
   # Servicio de IA: ≈180 pruebas de pytest. Instala solo lo necesario para importar el servicio (requirements-test.txt), sin torch ni pyannote.
   test-ai-service:

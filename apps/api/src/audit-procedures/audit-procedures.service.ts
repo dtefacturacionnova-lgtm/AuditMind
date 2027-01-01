@@ -14,11 +14,27 @@ import {
   BUDGETS, assessPaperContext, buildPaperBrief, buildRagBlock, clip, frameworkFor, insufficientInstruction, insufficientMessage,
   loadPaperAiInput, parseInsufficient, ragBaseFor, ragQueryFor, usesFinancialAssertions, valueSummary,
 } from '../working-papers/paper-ai-context';
+import { coverageNote, tableForAi } from '../working-papers/table-for-ai';
 import {
   ProcStatus, StepStatus, StepConclusion, TestType, AuditNature, AuditTiming,
 } from '@prisma/client';
+import { cleanProposal, nextNumber, procedureRef, type ProposedProcedure } from './program-proposal';
 import { assertCanSelfReview } from '../common/utils/tenant.util';
 import { assertPaperEditable } from '../common/utils/paper-lock.util';
+
+/** De dónde salen los riesgos del encargo para proponer el programa, y cuánto de cada tabla cabe en la consulta. */
+const RISK_SOURCES: { paper: string; section: string; label: string; chars: number; isRisk?: boolean }[] = [
+  { paper: 'PT-A2', section: 'S1', label: 'Áreas auditadas', chars: 800 },
+  { paper: 'PT-A2', section: 'S4', label: 'Score de Riesgo Inherente por área', chars: 800 },
+  { paper: 'PT-A2', section: 'S5', label: 'Riesgos específicos identificados', chars: 2500, isRisk: true },
+  { paper: 'PT-A2', section: 'S6', label: 'Riesgos significativos', chars: 2000, isRisk: true },
+  { paper: 'PT-A2', section: 'S7', label: 'Riesgo de fraude', chars: 1000 },
+  { paper: 'PT-A5', section: 'S1', label: 'Matriz RMM por área y aserción', chars: 1500 },
+  { paper: 'PT-A5', section: 'S3', label: 'Riesgos significativos consolidados', chars: 1500, isRisk: true },
+  { paper: 'PT-FISC-RISK', section: 'S1', label: 'Riesgo inherente de incumplimiento por impuesto', chars: 1500, isRisk: true },
+  { paper: 'PT-FISC-RISK', section: 'S3', label: 'Riesgo de incumplimiento significativo', chars: 500 },
+  { paper: 'PT-STRAT', section: 'S5', label: 'Enfoque de auditoría por área', chars: 1000 },
+];
 
 export interface CreateProcedureDto {
   refNumber:      string;
@@ -458,7 +474,8 @@ export class AuditProceduresService {
 
   // ─── AI auto-suggest ───────────────────────────────────────────────────────
 
-  async suggestAndCreateProcedures(sectionId: string, user: AuthUser) {
+  /** Propone un programa; NO crea nada (lo hace `createProgram` con lo que el auditor acepte). */
+  async suggestProcedures(sectionId: string, user: AuthUser) {
     const section = await this.assertSectionAccess(sectionId, user);
     assertPaperEditable(section.paper);
 
@@ -479,25 +496,22 @@ export class AuditProceduresService {
     });
     if (!paper) throw new NotFoundException('Papel no encontrado');
 
-    // "Auditoría Financiera Externa v1.0" no tiene un papel PT-A5 dedicado — la
-    // evaluación de riesgos vive en PT-A2 (score RMM por área en S4, riesgos
-    // significativos NIA 315 en S6) y el enfoque por área en PT-STRAT S5.
-    // En otros tipos de encargo estos papeles no existen y el bloque de riesgo simplemente no se incluye.
+    // Los papeles de riesgo que tenga el encargo (RISK_SOURCES); el que no exista o esté vacío no se incluye.
     const siblingPapers = await this.prisma.workingPaper.findMany({
-      where:   { auditId: paper.auditId, paperCode: { in: ['PT-A2', 'PT-STRAT'] } },
+      where:   { auditId: paper.auditId, paperCode: { in: RISK_SOURCES.map((r) => r.paper) } },
       include: { sections: { orderBy: { sortOrder: 'asc' } } },
     });
-    const a2Paper     = siblingPapers.find(p => p.paperCode === 'PT-A2');
-    const stratPaper  = siblingPapers.find(p => p.paperCode === 'PT-STRAT');
     const riskBlocks: string[] = [];
-    const addRisk = (label: string, value: unknown) => {
-      const text = clip(valueSummary(value), 500);
-      if (text) riskBlocks.push(`### ${label}\n${text}`);
-    };
-    addRisk('Áreas auditadas (PT-A2 S1)', a2Paper?.sections.find(x => x.sectionKey === 'S1')?.value);
-    addRisk('Score de Riesgo Inherente por área (PT-A2 S4)', a2Paper?.sections.find(x => x.sectionKey === 'S4')?.value);
-    addRisk('Riesgos Significativos NIA 315 (PT-A2 S6)', a2Paper?.sections.find(x => x.sectionKey === 'S6')?.value);
-    addRisk('Enfoque de auditoría por área (PT-STRAT S5)', stratPaper?.sections.find(x => x.sectionKey === 'S5')?.value);
+    const risks = { considered: 0, total: 0 }; // filas de riesgo enviadas a la IA y registradas en el encargo
+    for (const source of RISK_SOURCES) {
+      const value = siblingPapers.find(p => p.paperCode === source.paper)?.sections.find(x => x.sectionKey === source.section)?.value;
+      const table = tableForAi(value, source.chars);
+      const text = table?.text ?? clip(valueSummary(value), 500);
+      if (!text) continue;
+      const note = table ? coverageNote(table) : '';
+      riskBlocks.push(`### ${source.label} (${source.paper} ${source.section})${note ? ` ${note}` : ''}\n${text}`);
+      if (table && source.isRisk) { risks.considered += table.used; risks.total += table.total; }
+    }
 
     const auditType = paperInput.audit.type;
     const paperLabel = section.label ?? 'Programa de Auditoría';
@@ -572,22 +586,14 @@ timing values: INTERIM, YEAR_END, ROLLFORWARD
 `;
 
     let insufficientReason: string | null = null;
-    let parsed: { procedures: Array<{
-      refNumber: string; description: string; assertions?: string[];
-      significantRisk?: boolean; rmmLevel?: string;
-      steps: Array<{
-        refNumber: string; description: string; assertions?: string[];
-        testType?: string; nature?: string; timing?: string;
-        extent?: string; population?: string;
-      }>;
-    }> };
+    let procedures: ProposedProcedure[] = [];
 
     try {
       const raw = await this.callLlmText(prompt);
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
       const motivo = parseInsufficient(cleaned);
       if (motivo !== null) insufficientReason = motivo;
-      parsed = motivo !== null ? { procedures: [] } : JSON.parse(cleaned);
+      else procedures = cleanProposal(JSON.parse(cleaned));
     } catch (e) {
       this.logger.error('AI suggest parse error', e);
       throw new BadRequestException('La IA no pudo generar procedimientos válidos. Intente de nuevo.');
@@ -596,47 +602,37 @@ timing values: INTERIM, YEAR_END, ROLLFORWARD
     // La IA dijo que con la ficha no puede proponer algo específico de este papel: se avisa y no se crea nada.
     if (insufficientReason !== null) throw new BadRequestException(insufficientMessage([insufficientReason]));
 
-    const baseCount = await this.prisma.auditProcedure.count({ where: { sectionId } });
+    if (procedures.length === 0) throw new BadRequestException('La IA no pudo generar procedimientos válidos. Intente de nuevo.');
 
-    const created = [];
-    for (let pi = 0; pi < parsed.procedures.length; pi++) {
-      const p = parsed.procedures[pi];
-      const proc = await this.prisma.auditProcedure.create({
-        data: {
-          sectionId,
-          refNumber:       p.refNumber,
-          description:     p.description,
-          assertions:      p.assertions   ?? [],
-          significantRisk: p.significantRisk ?? false,
-          rmmLevel:        p.rmmLevel     ?? null,
-          sortOrder:       baseCount + pi,
-        },
-      });
+    return { procedures, risks };
+  }
 
-      const steps = [];
-      for (let si = 0; si < (p.steps ?? []).length; si++) {
-        const s = p.steps[si];
-        const step = await this.prisma.auditStep.create({
+  /** Crea juntos los procedimientos que el auditor aceptó de la propuesta, con la numeración que sigue en la sección. */
+  async createProgram(sectionId: string, proposal: ProposedProcedure[], user: AuthUser) {
+    const section = await this.assertSectionAccess(sectionId, user);
+    assertPaperEditable(section.paper);
+    const accepted = cleanProposal({ procedures: proposal });
+    if (accepted.length === 0) throw new BadRequestException('Elija al menos un procedimiento.');
+
+    return this.prisma.$transaction(async (tx) => {
+      // Dos personas aceptando a la vez no deben recibir el mismo número
+      await tx.$queryRaw`SELECT 1 FROM "paper_sections" WHERE "id" = ${sectionId} FOR UPDATE`;
+      const existing = await tx.auditProcedure.findMany({ where: { sectionId }, select: { refNumber: true, sortOrder: true } });
+      const first = nextNumber(existing.map((p) => p.refNumber));
+      const order = Math.max(-1, ...existing.map((p) => p.sortOrder)) + 1;
+      const created = [];
+      for (const [i, { steps, ...procedure }] of accepted.entries()) {
+        const refNumber = procedureRef(first + i);
+        created.push(await tx.auditProcedure.create({
           data: {
-            procedureId:  proc.id,
-            refNumber:    s.refNumber,
-            description:  s.description,
-            assertions:   s.assertions  ?? [],
-            testType:     (s.testType   as TestType)     ?? TestType.DETAIL,
-            nature:       (s.nature     as AuditNature)  ?? AuditNature.INSPECTION,
-            timing:       (s.timing     as AuditTiming)  ?? AuditTiming.YEAR_END,
-            extent:       s.extent      ?? null,
-            population:   s.population  ?? null,
-            sortOrder:    si,
+            ...procedure, sectionId, refNumber, sortOrder: order + i,
+            steps: { create: steps.map((step, n) => ({ ...step, refNumber: `${refNumber}.${n + 1}`, sortOrder: n })) },
           },
-          include: { evidences: true },
-        });
-        steps.push(step);
+          include: { steps: { orderBy: { sortOrder: 'asc' }, include: { evidences: true } } },
+        }));
       }
-      created.push({ ...proc, steps });
-    }
-
-    return created;
+      return created;
+    }, { timeout: 20_000 });
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────

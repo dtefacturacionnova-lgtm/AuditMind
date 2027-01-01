@@ -10,6 +10,7 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { assertAuditVisible, assertInvestigationAccess, INVESTIGATION_SELECT } from '../common/utils/investigation-scope.util';
 import { PaperGraphService } from './paper-graph.service';
 import { pendingProposal, readRecord } from './consolidation-proposals';
+import { coverageNote, tableForAi } from './table-for-ai';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
@@ -471,12 +472,16 @@ export class PaperSectionsService {
       if (p.paperCode) peerByCode.set(p.paperCode, p);
     }
 
+    const tableText = (value: unknown): string | null => {
+      const table = tableForAi(value, 1200);
+      return table && `${coverageNote(table)}\n${table.text}`;
+    };
     const summarizePaper = (p: (typeof peers)[number] | undefined): string => {
       if (!p) return '';
       const sectionsText = p.sections
         .filter(s => s.value != null && String(s.value).trim().length > 0)
         .slice(0, 12)
-        .map(s => `  • ${s.label}: ${this.valueToText(s.value).slice(0, 400)}`)
+        .map(s => `  • ${s.label}: ${tableText(s.value) ?? this.valueToText(s.value).slice(0, 400)}`)
         .join('\n');
       return [
         `Papel: ${p.code} — ${p.title}`,

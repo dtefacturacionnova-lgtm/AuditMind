@@ -1703,6 +1703,7 @@ export default function WpDetailPage() {
               paperCode={wp.paperCode}
               auditId={wp.auditId}
               auditPeriodEnd={wp.audit?.auditPeriodEnd}
+              coverage={(wp.content as { consolidacionCobertura?: string[] } | null)?.consolidacionCobertura}
             />
           )}
 

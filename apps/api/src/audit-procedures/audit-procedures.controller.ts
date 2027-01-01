@@ -5,7 +5,9 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
-import { IsString, IsArray, IsNumber, IsOptional, IsEnum } from 'class-validator';
+import {
+  ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, ValidateNested,
+} from 'class-validator';
 import { StrictBoolean } from '../common/validators/strict-boolean.decorator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -14,6 +16,7 @@ import {
 } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AuditProceduresService } from './audit-procedures.service';
+import { MAX_DESCRIPTION, MAX_PROPOSED_PROCEDURES, MAX_PROPOSED_STEPS, RMM_LEVELS, type ProposedProcedure } from './program-proposal';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
 import { LocksWithAudit } from '../common/guards/closed-audit.guard';
@@ -61,6 +64,29 @@ class CreateProcedureDto {
   @IsNumber()
   @Type(() => Number)
   sortOrder?: number;
+}
+
+class ProposedStepDto {
+  @IsString() @IsNotEmpty() @MaxLength(MAX_DESCRIPTION) description: string;
+  @IsOptional() @IsArray() @IsString({ each: true }) assertions?: string[];
+  @IsEnum(TestType) testType: TestType;
+  @IsEnum(AuditNature) nature: AuditNature;
+  @IsEnum(AuditTiming) timing: AuditTiming;
+  @IsOptional() @IsString() @MaxLength(MAX_DESCRIPTION) extent?: string | null;
+  @IsOptional() @IsString() @MaxLength(MAX_DESCRIPTION) population?: string | null;
+}
+
+class ProposedProcedureDto {
+  @IsString() @IsNotEmpty() @MaxLength(MAX_DESCRIPTION) description: string;
+  @IsOptional() @IsArray() @IsString({ each: true }) assertions?: string[];
+  @IsOptional() @StrictBoolean() significantRisk?: boolean;
+  @IsOptional() @IsIn(RMM_LEVELS) rmmLevel?: string | null;
+  @IsArray() @ArrayMaxSize(MAX_PROPOSED_STEPS) @ValidateNested({ each: true }) @Type(() => ProposedStepDto) steps: ProposedStepDto[];
+}
+
+class CreateProgramDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_PROPOSED_PROCEDURES) @ValidateNested({ each: true }) @Type(() => ProposedProcedureDto)
+  procedures: ProposedProcedureDto[];
 }
 
 class UpdateProcedureDto {
@@ -305,12 +331,22 @@ export class AuditProceduresController {
   }
 
   @Post('section/:sectionId/ai-suggest')
-  @ApiOperation({ summary: 'Generar procedimientos automáticamente con IA (Gemini)' })
+  @ApiOperation({ summary: 'Proponer un programa con IA (no crea nada)' })
   aiSuggest(
     @Param('sectionId') sectionId: string,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.svc.suggestAndCreateProcedures(sectionId, user);
+    return this.svc.suggestProcedures(sectionId, user);
+  }
+
+  @Post('section/:sectionId/program')
+  @ApiOperation({ summary: 'Crear juntos los procedimientos aceptados de una propuesta' })
+  createProgram(
+    @Param('sectionId') sectionId: string,
+    @Body() dto: CreateProgramDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.svc.createProgram(sectionId, dto.procedures as ProposedProcedure[], user);
   }
 
   @Patch(':id')

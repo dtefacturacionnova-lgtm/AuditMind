@@ -8,6 +8,7 @@ import {
   Link2, Target, UserCheck,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { ProgramProposalReview, type ProgramProposal, type ProposedProcedure } from './ProgramProposalReview';
 import { useUser, useMyProfile } from '@/hooks/useUser';
 import { semToneClass } from '@/lib/brand/semaforo';
 import { formatDate } from '@/lib/utils';
@@ -1183,6 +1184,7 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
   const [addingProc, setAddProc]    = useState(false);
   const [saving,     setSaving]     = useState(false);
   const [aiLoading,  setAiLoading]  = useState(false);
+  const [proposal, setProposal] = useState<ProgramProposal | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -1288,16 +1290,20 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
   // ─── AI suggest
 
   const handleAiSuggest = async () => {
-    if (!confirm('¿Generar procedimientos con IA basados en el contexto de riesgo del encargo? Se agregarán a los procedimientos existentes.')) return;
     setAiLoading(true);
     try {
-      const created = await apiClient.post<AuditProcedure[]>(`/audit-procedures/section/${sectionId}/ai-suggest`, {});
-      setProcedures(prev => [...prev, ...created]);
+      setProposal(await apiClient.post<ProgramProposal>(`/audit-procedures/section/${sectionId}/ai-suggest`, {}));
     } catch (e: unknown) {
       alert(e instanceof Error ? e.message : 'Error al generar procedimientos con IA');
     } finally {
       setAiLoading(false);
     }
+  };
+
+  const handleAcceptProgram = async (accepted: ProposedProcedure[]) => {
+    const created = await apiClient.post<AuditProcedure[]>(`/audit-procedures/section/${sectionId}/program`, { procedures: accepted });
+    setProcedures(prev => [...prev, ...created]);
+    setProposal(null);
   };
 
   // ─── Stats
@@ -1374,7 +1380,9 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
       </div>
 
       {/* Add procedure form or buttons */}
-      {addingProc ? (
+      {proposal && !readOnly ? (
+        <ProgramProposalReview proposal={proposal} onAccept={handleAcceptProgram} onDiscard={() => setProposal(null)} />
+      ) : addingProc ? (
         <ProcForm
           papers={papers}
           risks={risks}
@@ -1395,12 +1403,12 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
             onClick={handleAiSuggest}
             disabled={aiLoading}
             className="flex items-center justify-center gap-2 px-4 py-3 text-sm text-gray-700 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl hover:bg-gray-100 hover:border-gray-500 disabled:opacity-60 transition-colors"
-            title="Generar procedimientos automáticamente con IA basados en el contexto de riesgo del encargo"
+            title="La IA propone procedimientos según los riesgos del encargo; usted elige cuáles agregar"
           >
             {aiLoading
               ? <Loader2 className="w-4 h-4 animate-spin" />
               : <Sparkles className="w-4 h-4" />}
-            {aiLoading ? 'Generando…' : 'IA genera programa'}
+            {aiLoading ? 'Generando…' : 'Proponer programa con IA'}
           </button>
         </div>
       ) : procedures.length === 0 ? (

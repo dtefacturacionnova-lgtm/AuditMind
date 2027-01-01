@@ -523,7 +523,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       await check('createProcedure', (u) => svc.createProcedure(s.section.id, { refNumber: 'N-1', description: 'nuevo' }, u), (u) => svc.createProcedure(n.section.id, { refNumber: 'N-1', description: 'nuevo' }, u));
       await check('getAuditPapersForSection', (u) => svc.getAuditPapersForSection(s.section.id, u), (u) => svc.getAuditPapersForSection(n.section.id, u));
       await check('getAuditRisksForSection', (u) => svc.getAuditRisksForSection(s.section.id, u), (u) => svc.getAuditRisksForSection(n.section.id, u));
-      await check('suggestAndCreateProcedures', (u) => svc.suggestAndCreateProcedures(s.section.id, u), (u) => svc.suggestAndCreateProcedures(n.section.id, u));
+      await check('suggestProcedures', (u) => svc.suggestProcedures(s.section.id, u), (u) => svc.suggestProcedures(n.section.id, u));
     });
 
     it('por procedimiento: editar, borrar y crear actividades', async () => {

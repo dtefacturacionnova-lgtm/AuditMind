@@ -164,6 +164,8 @@ interface MasterPaperViewProps {
   paperCode?:      string | null;
   auditId?:        string | null;
   auditPeriodEnd?: string | null;
+  /** Fuentes que la consolidación no leyó completas. */
+  coverage?:       string[];
 }
 
 export function MasterPaperView({
@@ -176,6 +178,7 @@ export function MasterPaperView({
   paperCode,
   auditId,
   auditPeriodEnd,
+  coverage = [],
 }: MasterPaperViewProps) {
   const consolidate = useConsolidatePaper();
 
@@ -266,6 +269,13 @@ export function MasterPaperView({
           La consolidación no cambió lo que usted escribió. Hay {proposalCount === 1 ? 'una sección' : `${proposalCount} secciones`} con una
           propuesta nueva para comparar en la pestaña <strong>Secciones</strong>.
         </p>
+      )}
+
+      {coverage.length > 0 && !isRegenerating && (
+        <details className="text-sm text-gray-700 bg-white border border-gray-200 rounded-2xl px-5 py-3">
+          <summary className="cursor-pointer">La IA no leyó completas {coverage.length === 1 ? 'una fuente' : `${coverage.length} fuentes`}: revise que no falte algo importante</summary>
+          <ul className="mt-2 list-disc pl-5 text-xs space-y-0.5">{coverage.map(c => <li key={c}>{c}</li>)}</ul>
+        </details>
       )}
 
       {/* ── STALE banner ── */}

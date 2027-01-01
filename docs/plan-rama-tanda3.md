@@ -40,7 +40,7 @@ Abreviaturas: `WEB` = `apps/web/src`, `API` = `apps/api/src`, `IA` = `apps/ai-se
 | 2 | No perder lo escrito en papeles, horas, propuesta y carta (4.2) | Opus diseña, Sonnet aplica | M | Hecho (`b8602fa`) |
 | 3 | Avisar cuando una acción falla (4.1) | Opus diseña, Sonnet aplica | M | Hecho (`538bc30`) |
 | 4 | Mostrar el texto restaurado (4.4) | Sonnet | S | Hecho (`b8602fa`) |
-| 5 | Reconsolidar respeta lo redactado por el auditor (5.3) | Sonnet | M | Pendiente |
+| 5 | Reconsolidar respeta lo redactado por el auditor (5.3) | Sonnet | M | Hecho (`293b3f9`) |
 | 6 | La IA recibe los riesgos reales y dice cuántos usó (5.4 y 5.5) | Sonnet | M | Pendiente |
 | 7 | «Sugerir programa» se revisa antes de crear (5.7) | Sonnet | M | Pendiente |
 | 8 | Atrasos, acciones vencidas y materialidad correctos (6.6, 6.7 y 6.9) | Sonnet | S | Pendiente |

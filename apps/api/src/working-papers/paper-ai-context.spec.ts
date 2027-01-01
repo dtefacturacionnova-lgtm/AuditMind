@@ -94,7 +94,7 @@ describe('buildPaperBrief — la ficha lleva el contexto del papel', () => {
     expect(b).toContain('[S1] Objetivo');
   });
 
-  it('las matrices y listas se resumen, no se vuelcan', () => {
+  it('de una tabla van las filas que caben y se dice cuántas quedaron fuera', () => {
     const filas = Array.from({ length: 50 }, (_, i) => ({ cuenta: `1101-${i}`, saldo: i * 1000 }));
     expect(valueSummary(filas)).toBe('[50 elementos]');
     expect(valueSummary([{ a: 1 }])).toBe('[1 elemento]');
@@ -102,8 +102,8 @@ describe('buildPaperBrief — la ficha lleva el contexto del papel', () => {
     expect(valueSummary(null)).toBe('');
     expect(valueSummary({ texto: 'hola', n: 3 })).toBe('hola');
     const b = buildPaperBrief(papel({ sections: [{ key: 'S3', label: 'Detalle', value: filas }] }));
-    expect(b).toContain('[S3] Detalle: [50 elementos]');
-    expect(b).not.toContain('1101-');
+    expect(b).toMatch(/\[S3\] Detalle: \(\d+ de 50 filas, las de mayor riesgo primero\) - cuenta: 1101-0 \| saldo: 0/);
+    expect(b).not.toContain('1101-20');
   });
 
   it('el presupuesto ligero es más corto que el estándar con el mismo papel', () => {

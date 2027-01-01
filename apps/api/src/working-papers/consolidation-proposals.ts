@@ -6,6 +6,8 @@ import { createHash } from 'crypto';
  * Vive en `content` del papel (no necesita columnas nuevas).
  */
 export const CONSOLIDATION_KEY = 'consolidacionIA';
+/** Fuentes que no cupieron completas en lo que se envió a la IA; se dice en pantalla. */
+export const COVERAGE_KEY = 'consolidacionCobertura';
 export const PROPOSAL_REASON = 'La consolidación redactó una versión nueva. Su texto se conservó: compárelos y elija.';
 
 interface SectionRecord { hash: string; proposal?: string }

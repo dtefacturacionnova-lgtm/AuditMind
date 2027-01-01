@@ -9,6 +9,7 @@
  * Diseño: docs/ia-contexto-del-papel-propuesta.md
  */
 import { PAPER_TEMPLATES } from './paper-templates';
+import { coverageNote, tableForAi } from './table-for-ai';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ export function clip(s: string, max: number): string {
   return t.length <= max ? t : `${t.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
 }
 
-/** Resumen corto de un valor de sección: texto tal cual; listas y matrices como «N elementos», nunca volcadas. */
+/** Resumen corto de un valor de sección: texto tal cual; matrices como «N elementos» (sus filas van con `sectionText`). */
 export function valueSummary(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return collapse(value);
@@ -116,6 +117,13 @@ export function valueSummary(value: unknown): string {
     return collapse(texts.join(' · '));
   }
   return '';
+}
+
+/** Contenido de una sección para la ficha: de una tabla, las filas de mayor riesgo que quepan y cuántas quedaron fuera. */
+export function sectionText(value: unknown, maxChars: number): string {
+  const table = tableForAi(value, Math.max(40, maxChars - 60), 90);
+  if (!table) return clip(valueSummary(value), maxChars);
+  return [coverageNote(table), collapse(table.text)].filter(Boolean).join(' ');
 }
 
 function fmtDate(d: Date | string | null | undefined): string {
@@ -157,7 +165,7 @@ export function buildPaperBrief(input: PaperAiInput, budget: BriefBudget = BUDGE
   const empty: string[] = [];
   for (const s of input.sections) {
     const v = valueSummary(s.value);
-    if (v) filled.push(`- [${s.key}] ${clip(s.label, 60)}: ${clip(v, budget.sectionChars)}`);
+    if (v) filled.push(`- [${s.key}] ${clip(s.label, 60)}: ${sectionText(s.value, budget.sectionChars)}`);
     else empty.push(clip(s.label, 50));
   }
   const procs = input.procedures.map(procLabel).filter(Boolean).map((p) => clip(p, budget.procChars));

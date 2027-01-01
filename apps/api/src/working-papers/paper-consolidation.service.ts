@@ -10,7 +10,8 @@ import { isPaperLocked } from '../common/utils/paper-lock.util';
 import { balancesChanged, writtenTexts } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
 import { carryAccountWork, PriorRow } from './carry-account-work';
-import { CONSOLIDATION_KEY, PROPOSAL_REASON, planConsolidation, readRecord } from './consolidation-proposals';
+import { coverageNote, rankedRows, tableForAi } from './table-for-ai';
+import { CONSOLIDATION_KEY, COVERAGE_KEY, PROPOSAL_REASON, planConsolidation, readRecord } from './consolidation-proposals';
 
 // ─── Event payload ────────────────────────────────────────────────────────────
 
@@ -43,6 +44,10 @@ interface SourceSection {
   isAutoFilled: boolean;
   sortOrder:    number;
 }
+
+/** Tope por sección de las fuentes que se envían a la IA. */
+const SOURCE_TABLE_CHARS = 2000;
+const SOURCE_TEXT_CHARS = 1200;
 
 // ─── Generated sections map ───────────────────────────────────────────────────
 
@@ -197,8 +202,9 @@ export class PaperConsolidationService {
           staleTexts = kept.stale;
         }
       } else {
-        const fresh = await this.generateSections(paperCode, sourceData, auditTitle);
-        const plan = await this.planGenericSections(paperId, fresh, mode);
+        const coverage: string[] = [];
+        const fresh = await this.generateSections(paperCode, sourceData, auditTitle, coverage);
+        const plan = await this.planGenericSections(paperId, fresh, mode, coverage);
         sections = plan.sections;
         toPersist = plan.write;
         staleTexts = plan.proposed;
@@ -486,6 +492,7 @@ export class PaperConsolidationService {
     paperId: string,
     fresh:   SectionMap,
     mode:    'overwrite' | 'merge',
+    coverage: string[],
   ): Promise<{ sections: SectionMap; write: SectionMap; proposed: string[] }> {
     return this.prisma.$transaction(async (tx) => {
       // `content` guarda también los procedimientos: se relee con la fila bloqueada para no pisar otro cambio
@@ -496,7 +503,7 @@ export class PaperConsolidationService {
       const { write, proposed, record } = planConsolidation(existing, fresh, readRecord(paper?.content));
       await tx.workingPaper.update({
         where: { id: paperId },
-        data:  { content: { ...((paper?.content ?? {}) as object), [CONSOLIDATION_KEY]: record } as unknown as Prisma.InputJsonValue },
+        data:  { content: { ...((paper?.content ?? {}) as object), [CONSOLIDATION_KEY]: record, [COVERAGE_KEY]: coverage } as unknown as Prisma.InputJsonValue },
       });
       const kept = Object.fromEntries(proposed.map((key) => [key, existing.get(key)]));
       return { sections: { ...write, ...kept }, write, proposed };
@@ -514,10 +521,14 @@ export class PaperConsolidationService {
     paperCode: string | null,
     sourceData: SourcePaperData[],
     auditTitle: string,
+    coverage:   string[] = [], // salida: fuentes que no se enviaron completas
   ): Promise<SectionMap> {
     if (isLlmConfigured(this.config)) {
       try {
-        return await this.callLlm(paperCode, sourceData, auditTitle);
+        const partial: string[] = [];
+        const sections = await this.callLlm(paperCode, sourceData, auditTitle, partial);
+        coverage.push(...partial);
+        return sections;
       } catch (err) {
         this.logger.warn('[Consolidation] LLM failed, using template fallback', String(err));
       }
@@ -546,8 +557,9 @@ export class PaperConsolidationService {
     paperCode:  string | null,
     sourceData: SourcePaperData[],
     auditTitle: string,
+    coverage:   string[],
   ): Promise<SectionMap> {
-    const prompt = this.buildPrompt(paperCode, sourceData, auditTitle);
+    const prompt = this.buildPrompt(paperCode, sourceData, auditTitle, coverage);
     return this.callLlmWithPrompt(prompt);
   }
 
@@ -557,6 +569,7 @@ export class PaperConsolidationService {
     paperCode:  string | null,
     sourceData: SourcePaperData[],
     auditTitle: string,
+    coverage:   string[],
   ): string {
     const contextLines: string[] = [
       `Auditoría: "${auditTitle}"`,
@@ -571,7 +584,15 @@ export class PaperConsolidationService {
         const val = this.valToString(s.value);
         if (val.trim()) {
           contextLines.push(`[${s.sectionKey}] ${s.label}:`);
-          contextLines.push(val.slice(0, 800));   // hard cap per section
+          const table = tableForAi(s.value, SOURCE_TABLE_CHARS);
+          if (table) {
+            const note = coverageNote(table);
+            if (note) coverage.push(`${code} · ${s.label} ${note}`);
+            contextLines.push(...(note ? [note] : []), table.text);
+          } else {
+            if (val.length > SOURCE_TEXT_CHARS) coverage.push(`${code} · ${s.label} (solo el inicio del texto)`);
+            contextLines.push(val.length > SOURCE_TEXT_CHARS ? `${val.slice(0, SOURCE_TEXT_CHARS)}… (texto recortado)` : val);
+          }
           contextLines.push('');
         }
       }
@@ -806,10 +827,11 @@ ${claims.join(',\n')}
     // por fila, usando la primera columna como etiqueta) — mismo espíritu que
     // a1Bullets arriba, reutilizable para cualquier sección MATRIX de origen.
     const matrixBullets = (section: { value: unknown } | undefined, cols: string[], max = 6): string => {
-      const rows = Array.isArray(section?.value) ? (section!.value as Record<string, unknown>[]) : [];
+      const rows = rankedRows(section?.value);
       if (rows.length === 0) return '';
       return rows.slice(0, max)
         .map(r => `• ${cols.map(c => r[c]).filter(v => v !== undefined && v !== '').join(' — ')}`)
+        .concat(rows.length > max ? [`(se muestran ${max} de ${rows.length}, las de mayor riesgo primero)`] : [])
         .join('\n');
     };
 

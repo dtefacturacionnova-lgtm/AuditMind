@@ -1,5 +1,5 @@
 'use client';
-import { Bell, Search, Bot, Check, CheckCheck, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/useUser';
@@ -162,20 +162,6 @@ export function Header({ title, breadcrumbs }: HeaderProps) {
           <h1 className="truncate text-base font-semibold text-gray-800">{title}</h1>
         )}
       </div>
-
-      {/* Search */}
-      <button
-        className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-500 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-      >
-        <Search className="h-3.5 w-3.5" />
-        <span className="hidden sm:block">Buscar...</span>
-        <kbd className="hidden sm:block rounded bg-gray-200 px-1.5 text-[10px] text-gray-500">⌘K</kbd>
-      </button>
-
-      {/* AI Assistant quick launch */}
-      <button className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors">
-        <Bot className="h-4 w-4" />
-      </button>
 
       {/* Notifications bell */}
       <div className="relative" ref={panelRef}>

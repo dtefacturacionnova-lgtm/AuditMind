@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, CalendarClock, MessageSquarePlus, PhoneCall, Pencil, Trash2 } from 'lucide-react';
-import { useUser } from '@/hooks/useUser';
+import { useUser, useMyProfile } from '@/hooks/useUser';
 import {
   CONTACT_METHOD_LABEL, PROMISE_STATUS_CONFIG, CollectionNoteRow, PromiseStatus,
   useAlerts, useCollectionNotes, useDeleteCollectionNote, useSetPromiseStatus,
@@ -64,7 +64,8 @@ function AlertCard({ icon, title, count, tone, children }: { icon: React.ReactNo
 
 /** Pestaña «Gestión de cobro»: línea de tiempo de contactos y promesas, con alta, corrección, estado de la promesa y borrado. */
 export function ManagementPanel({ clientId, onOpenInvoice }: { clientId: string; onOpenInvoice: (id: string) => void }) {
-  const { user, hasRole } = useUser();
+  const { hasRole } = useUser();
+  const { data: me } = useMyProfile();
   const canDirect = hasRole(DIRECTION);
   const [page, setPage] = useState(1);
   const [promiseFilter, setPromiseFilter] = useState<PromiseStatus | ''>('');
@@ -74,7 +75,7 @@ export function ManagementPanel({ clientId, onOpenInvoice }: { clientId: string;
   const [deleting, setDeleting] = useState<CollectionNoteRow | null>(null);
   const setStatus = useSetPromiseStatus();
   const remove = useDeleteCollectionNote();
-  const canEdit = (n: CollectionNoteRow) => canDirect || n.createdById === user?.id;
+  const canEdit = (n: CollectionNoteRow) => canDirect || n.createdById === me?.id;
 
   return (
     <section className="space-y-4">

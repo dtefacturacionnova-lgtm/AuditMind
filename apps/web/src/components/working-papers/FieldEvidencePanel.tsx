@@ -7,7 +7,7 @@ import {
   Volume2, ImageIcon, Download, Quote, RotateCcw, Video, FileUp, Network,
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
-import { useUser } from '@/hooks/useUser';
+import { useUser, useMyProfile } from '@/hooks/useUser';
 import type { PaperSection } from '@/hooks/useWorkingPaperGraph';
 import { PhotoAnnotator } from './PhotoAnnotator';
 import {
@@ -328,6 +328,7 @@ function EvidenciaCard({
   const reintentar = useRetryFieldEvidence(paperId);
   const reprocesarGrafo = useReprocessGraph(paperId);
   const { user } = useUser();
+  const { data: me } = useMyProfile();
   const [verNoVerificables, setVerNoVerificables] = useState(false);
 
   const validados = evidencia.findings.filter(f => f.validadaCita);
@@ -339,7 +340,7 @@ function EvidenciaCard({
     : evidencia.kind === 'AUDIO_NOTE' ? Mic : FileText;
   const hayHablantes = evidencia.transcript?.segmentos?.some(s => s.hablante) ?? false;
   const puedeDescargar = Boolean(
-    user && (user.id === evidencia.capturedById || ROLES_DESCARGA.includes(user.role)),
+    user && (me?.id === evidencia.capturedById || ROLES_DESCARGA.includes(user.role)),
   );
 
   return (

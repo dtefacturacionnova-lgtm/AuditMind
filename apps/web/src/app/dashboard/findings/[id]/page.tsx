@@ -686,6 +686,7 @@ function AddActionModal({ findingId, onClose }: { findingId: string; onClose: ()
   const [dueDate, setDueDate] = useState('');
   const [responsibleId, setResponsibleId] = useState('');
   const create = useCreateFindingAction(findingId);
+  const { data: personas = [] } = useOrgUsersList();
 
   const cls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 
@@ -712,13 +713,11 @@ function AddActionModal({ findingId, onClose }: { findingId: string; onClose: ()
             <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={cls} />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-gray-600">ID del responsable (opcional)</label>
-            <input
-              value={responsibleId}
-              onChange={e => setResponsibleId(e.target.value)}
-              placeholder="ID del usuario responsable"
-              className={cls}
-            />
+            <label className="text-xs font-medium text-gray-600">Responsable (opcional)</label>
+            <select value={responsibleId} onChange={e => setResponsibleId(e.target.value)} className={`${cls} bg-white`}>
+              <option value="">Sin asignar</option>
+              {personas.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
           </div>
         </div>
         {create.isError && (
@@ -736,7 +735,7 @@ function AddActionModal({ findingId, onClose }: { findingId: string; onClose: ()
               await create.mutateAsync({
                 description: description.trim(),
                 dueDate,
-                ...(responsibleId.trim() && { responsibleId: responsibleId.trim() }),
+                ...(responsibleId && { responsibleId }),
               });
               onClose();
             }}

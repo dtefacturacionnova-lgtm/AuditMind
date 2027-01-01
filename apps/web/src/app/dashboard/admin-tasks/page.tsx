@@ -5,7 +5,7 @@ import {
   Plus, CheckSquare, Clock, Loader2, X, Trash2, AlertCircle, Users2,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
-import { useUser } from '@/hooks/useUser';
+import { useUser, useMyProfile } from '@/hooks/useUser';
 import { useOrgUsersList } from '@/hooks/useCapacity';
 import {
   useAdminTasks, useCreateAdminTask, useUpdateAdminTaskStatus, useDeleteAdminTask,
@@ -173,13 +173,14 @@ function BoardColumn({ status, tasks }: { status: AdminTaskStatus; tasks: AdminT
 }
 
 export default function AdminTasksPage() {
-  const { hasRole, user } = useUser();
+  const { hasRole } = useUser();
+  const { data: me } = useMyProfile();
   const isManager = hasRole(MANAGER_ROLES);
   const [onlyMine, setOnlyMine] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
   const { data: tasks = [], isLoading } = useAdminTasks(
-    isManager && onlyMine && user ? { assignedToId: user.id } : undefined,
+    isManager && onlyMine && me ? { assignedToId: me.id } : undefined,
   );
 
   const byStatus = (status: AdminTaskStatus) => tasks.filter(t => t.status === status);

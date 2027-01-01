@@ -439,7 +439,6 @@ const ROUTE_HELP: RouteHelpEntry[] = [
 const DEFAULT_HELP: HelpTopic = {
   title: 'Nova-AudiTech',
   body: [
-    'Usa el buscador (⌘K) para saltar rápido a cualquier auditoría, cliente o papel de trabajo.',
     'Cada pantalla de Cartera y de papeles de trabajo específicos tiene su propia ayuda contextual — este es el contenido general.',
   ],
 };

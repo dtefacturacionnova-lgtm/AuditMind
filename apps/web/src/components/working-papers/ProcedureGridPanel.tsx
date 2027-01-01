@@ -262,7 +262,7 @@ function AssignMeButton({ onAssign, label }: { onAssign: (name: string, id: stri
   return (
     <button
       type="button"
-      onClick={() => onAssign(user.name, user.id, new Date().toISOString().slice(0, 10), profile?.initials)}
+      onClick={() => onAssign(user.name, profile?.id ?? user.id, new Date().toISOString().slice(0, 10), profile?.initials)}
       className="flex items-center gap-1 text-[10px] text-gray-600 hover:text-gray-800 px-1.5 py-0.5 rounded hover:bg-gray-50 transition-colors"
       title={`Asignarme como ${label.toLowerCase()} con la fecha de hoy`}
     >

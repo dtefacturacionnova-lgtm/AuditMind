@@ -196,9 +196,16 @@ describe('PT-NIA530: muestras bien dimensionadas, proyección y completitud', ()
     expect(r.area('Cartera').accion).toBe('AMPLIAR_MUESTRA');
   });
 
-  it.each([['5', 59, undefined], ['5', 46, '200']])('atributos sin desviaciones (tasa %s %%, n %i) queda verde', async (tdt, n, universo) => {
+  it.each([['5', 59, undefined], ['5', 51, '200']])('atributos sin desviaciones (tasa %s %%, n %i) queda verde', async (tdt, n, universo) => {
     const r = await recalc([atributos(tdt, String(n), universo)], [], pruebas(n));
     expect(r.area('Compras')).toMatchObject({ accion: 'NINGUNA', semaforo: 'VERDE' });
+  });
+
+  it('atributos en población pequeña: una menos de las necesarias pide exactamente la que falta', async () => {
+    const r = await recalc([atributos('5', '50', '200')], [], pruebas(50));
+    expect(r.area('Compras')).toMatchObject({
+      accion: 'AMPLIAR_MUESTRA', ampliacionSugerida: { itemsAdicionales: 1, muestraTotalSugerida: 51 },
+    });
   });
 
   it('atributos con una desviación en 59 pide ampliar', async () => {

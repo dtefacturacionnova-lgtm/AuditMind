@@ -91,8 +91,12 @@ class TamanoMuestraAtributos(unittest.TestCase):
             self.assertEqual(ctx.exception.status_code, 400)
 
     def test_poblacion_pequena_reduce_la_muestra(self):
-        r = calculate_attribute(AttributeRequest(tolerable_deviation_rate=5, confidence_level=95, population_size=100))
-        self.assertLess(r.sample_size, 59)
+        # Hipergeométrica sin desviaciones: P(0) con 45 de 100 y 5 casos = C(95,45)/C(100,45) = 4.6 %; con 44 pasa de 5 %.
+        # Los mismos casos están en reliability-factor.spec.ts (API): el tamaño y la evaluación deben coincidir.
+        for poblacion, tolerable, esperada, n in ((100, 5, 0, 45), (50, 5, 0, 31), (12, 10, 0, 9), (4, 5, 0, 4), (200, 5, 1, 78)):
+            r = calculate_attribute(AttributeRequest(
+                tolerable_deviation_rate=tolerable, expected_deviation_rate=esperada, confidence_level=95, population_size=poblacion))
+            self.assertEqual(r.sample_size, n, f"población {poblacion}, tolerable {tolerable} %, esperada {esperada} %")
 
     def test_poblacion_grande_no_cambia_la_muestra(self):
         r = calculate_attribute(AttributeRequest(tolerable_deviation_rate=5, confidence_level=95, population_size=100_000))

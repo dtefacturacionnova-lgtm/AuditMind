@@ -12,7 +12,7 @@ import { PaperGraphService } from './paper-graph.service';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
 import { ContentLibraryService } from '../content-library/content-library.service';
-import { binomialUpperRate } from './reliability-factor';
+import { binomialUpperRate, exceedsTolerableRate, requiredAttributeSample } from './reliability-factor';
 import { mergeDeficiencies } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, balanceChanged, classificationOutdated } from './balance-drift';
 import { celda } from './matrix-cell';
@@ -2908,22 +2908,24 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
         } else {
           tasaDesviacionMuestra = (itemsConDesviacion / itemsExaminados) * 100;
           const riskLevel = 1 - clPct / 100;
-          // Cota binomial exacta: la misma base de la tabla con la que se calculó el tamaño de muestra.
+          // Cota exacta: la misma base con la que se calculó el tamaño de muestra.
           limiteSuperiorDesviacion = binomialUpperRate(itemsConDesviacion, itemsExaminados, riskLevel, universoN) * 100;
+          const excede = tdt != null && exceedsTolerableRate(limiteSuperiorDesviacion, tdt, itemsExaminados, universoN);
 
           if (tdt == null) {
             accion = 'SIN_EVALUAR'; semaforo = 'GRIS';
             nota = (nota ? nota + ' ' : '') + 'Sin Tasa de Desviación Tolerable (TDT) definida en S2 para esta área — no es posible evaluar contra un umbral; se muestra solo la tasa de desviación observada.';
-          } else if (limiteSuperiorDesviacion > tdt && tasaDesviacionMuestra >= tdt) {
+          } else if (excede && tasaDesviacionMuestra >= tdt) {
             accion = 'CONTROL_NO_EFECTIVO'; semaforo = 'ROJO';
-          } else if (limiteSuperiorDesviacion > tdt) {
+          } else if (excede) {
             accion = 'AMPLIAR_MUESTRA'; semaforo = 'AMARILLO';
           } else if (itemsConDesviacion > 0 && limiteSuperiorDesviacion >= tdt * 0.75) {
             accion = 'CERCA_DEL_LIMITE'; semaforo = 'AMARILLO';
           }
 
           if (tdt != null && (accion === 'AMPLIAR_MUESTRA' || accion === 'CERCA_DEL_LIMITE')) {
-            const nTotal = Math.ceil(itemsExaminados * (limiteSuperiorDesviacion / tdt));
+            const nTotal = requiredAttributeSample(itemsConDesviacion, tdt, riskLevel, universoN)
+              ?? Math.ceil(itemsExaminados * (limiteSuperiorDesviacion / tdt));
             const itemsAdicionales = Math.max(0, nTotal - itemsExaminados);
             if (itemsAdicionales > 0) ampliacionSugerida = { itemsAdicionales, muestraTotalSugerida: nTotal };
           }

@@ -19,7 +19,7 @@ import random
 import secrets
 from typing import Any, Literal, Optional
 
-from scipy.stats import binom
+from scipy.stats import binom, hypergeom
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
@@ -53,6 +53,21 @@ def _attribute_sample_size(tolerable: float, expected: float, confidence: int) -
     deviations = np.ceil(expected * sizes / 100 - 1e-9)
     ok = np.nonzero(binom.cdf(deviations, sizes, tolerable / 100) <= 1 - confidence / 100 + 1e-12)[0]
     return int(sizes[ok[0]]) if ok.size else None
+
+
+def _finite_attribute_sample_size(population: int, tolerable: float, expected: float, confidence: int) -> int:
+    """
+    Lo mismo con la población conocida: distribución hipergeométrica, que es la exacta al elegir sin reposición (antes se usaba
+    una aproximación que se quedaba corta: 38 de 100 en vez de 45). Los casos tolerables se redondean hacia arriba. Si ningún
+    tamaño alcanza, se examina toda la población. La evaluación usa la misma regla (`finiteUpperDeviations` en la API).
+    """
+    cases = math.ceil(population * tolerable / 100 - 1e-9)
+    # Sin reposición nunca hace falta más muestra que con la binomial: su tamaño es el tope de la búsqueda
+    limit = _attribute_sample_size(tolerable, expected, confidence) or _ATTRIBUTE_MAX_SAMPLE
+    sizes = np.arange(1, min(population, limit) + 1)
+    deviations = np.ceil(expected * sizes / 100 - 1e-9)
+    ok = np.nonzero(hypergeom.cdf(deviations, population, cases, sizes) <= 1 - confidence / 100 + 1e-12)[0]
+    return int(sizes[ok[0]]) if ok.size else population
 
 
 # ───────────────────────────────────────────────────────────────────────────────
@@ -121,7 +136,7 @@ def calculate_mus(req: MUSRequest) -> MUSResponse:
 
 class AttributeRequest(BaseModel):
     method: Literal["ATTRIBUTE"] = "ATTRIBUTE"
-    population_size: Optional[int] = Field(None, description="Tamaño de la población (opcional, para corrección de población finita)")
+    population_size: Optional[int] = Field(None, gt=0, description="Tamaño de la población (opcional: con él se usa la distribución hipergeométrica)")
     tolerable_deviation_rate: float = Field(..., gt=0, le=20, description="Tasa de desviación tolerable %")
     expected_deviation_rate: float = Field(0, ge=0, description="Tasa de desviación esperada %")
     confidence_level: Literal[90, 95, 99] = Field(95, description="Nivel de confianza %")
@@ -140,22 +155,19 @@ def calculate_attribute(req: AttributeRequest) -> AttributeResponse:
             status_code=400,
             detail="La desviación esperada debe ser menor que la tolerable: si ya se espera superarla, la prueba del control no permite confiar en él.",
         )
-    base = _attribute_sample_size(req.tolerable_deviation_rate, req.expected_deviation_rate, req.confidence_level)
-    if base is None:
+    rates = (req.tolerable_deviation_rate, req.expected_deviation_rate, req.confidence_level)
+    # Con un millón o más las dos distribuciones dan lo mismo
+    finite = req.population_size is not None and req.population_size < 1_000_000
+    sample_size = _finite_attribute_sample_size(req.population_size, *rates) if finite else _attribute_sample_size(*rates)
+    if sample_size is None or (finite and sample_size == req.population_size > _ATTRIBUTE_MAX_SAMPLE):
         raise HTTPException(status_code=400, detail="La desviación esperada está demasiado cerca de la tolerable: la muestra necesaria no es practicable.")
-
-    # Población pequeña: la corrección por población finita solo se aplica sin desviaciones esperadas, igual que en la evaluación.
-    sample_size = base
-    if req.population_size:
-        if req.expected_deviation_rate == 0 and req.population_size < base * 10:
-            sample_size = min(base, math.ceil((base * req.population_size) / (base + req.population_size)))
-        else:
-            sample_size = min(base, req.population_size)
 
     return AttributeResponse(
         sample_size=sample_size,
         methodology_note=(
-            f"Muestreo por Atributos NIA 530. Binomial exacta: confianza={req.confidence_level}%, "
+            f"Muestreo por Atributos NIA 530. "
+            f"{f'Hipergeométrica exacta (población de {req.population_size:,})' if finite else 'Binomial exacta'}: "
+            f"confianza={req.confidence_level}%, "
             f"tasa tolerable={req.tolerable_deviation_rate}%, tasa esperada={req.expected_deviation_rate}%. "
             f"Tamaño muestra = {sample_size}."
         ),

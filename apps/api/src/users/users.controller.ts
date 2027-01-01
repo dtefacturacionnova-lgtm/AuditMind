@@ -33,6 +33,13 @@ export class UsersController {
     return this.service.findAll(user, page, limit, search, inactive === 'true');
   }
 
+  @Get('assignable')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Personas activas de la organización a quienes asignar una tarea (solo nombre e identificador)' })
+  assignable(@CurrentUser() user: AuthUser) {
+    return this.service.assignable(user);
+  }
+
   @Get('me')
   @ApiOperation({ summary: 'Perfil del usuario actual' })
   getMe(@CurrentUser() user: AuthUser) {

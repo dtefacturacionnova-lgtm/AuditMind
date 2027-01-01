@@ -37,7 +37,7 @@ import {
   type ActionStatus,
   type Finding,
 } from '@/hooks/useFindings';
-import { useOrgUsersList } from '@/hooks/useCapacity';
+import { useAssignableUsers, useOrgUsersList } from '@/hooks/useCapacity';
 import { formatDate, cn, dateOnlyZone } from '@/lib/utils';
 import { SEMAFORO } from '@/lib/brand/semaforo';
 import { RiskTag, FindingStatusTag } from '@/components/brand/NcTags';
@@ -686,7 +686,7 @@ function AddActionModal({ findingId, onClose }: { findingId: string; onClose: ()
   const [dueDate, setDueDate] = useState('');
   const [responsibleId, setResponsibleId] = useState('');
   const create = useCreateFindingAction(findingId);
-  const { data: personas = [] } = useOrgUsersList();
+  const { data: personas = [], isError: sinPersonas } = useAssignableUsers();
 
   const cls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
 
@@ -718,6 +718,7 @@ function AddActionModal({ findingId, onClose }: { findingId: string; onClose: ()
               <option value="">Sin asignar</option>
               {personas.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
+            {sinPersonas && <p className="text-xs text-red-600">No se pudo cargar la lista de personas: cierre y vuelva a intentarlo.</p>}
           </div>
         </div>
         {create.isError && (

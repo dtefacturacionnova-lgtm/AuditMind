@@ -339,6 +339,15 @@ interface UsersListResponse {
   meta: { total: number; page: number; totalPages: number };
 }
 
+/** Personas a quienes asignar una tarea: disponible desde el rol Auditor (la lista completa exige Gerente). */
+export function useAssignableUsers() {
+  return useQuery<Array<{ id: string; name: string }>>({
+    queryKey: ['assignable-users'],
+    queryFn:  () => apiClient.get('/users/assignable'),
+    staleTime: 60_000,
+  });
+}
+
 export function useOrgUsersList() {
   return useQuery<OrgUserOption[]>({
     queryKey: ['org-users-list'],

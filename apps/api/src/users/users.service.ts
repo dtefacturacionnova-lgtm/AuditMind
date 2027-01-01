@@ -17,6 +17,15 @@ export class UsersService {
     @Optional() private entitlements?: EntitlementsService,
   ) {}
 
+  /** Para elegir responsable sin exponer correos ni roles a quien no administra usuarios. */
+  assignable(user: AuthUser) {
+    return this.prisma.user.findMany({
+      where:   { organizationId: user.organizationId, active: true },
+      orderBy: { name: 'asc' },
+      select:  { id: true, name: true },
+    });
+  }
+
   async findAll(user: AuthUser, page = 1, limit = 20, search?: string, inactive = false) {
     const skip = (page - 1) * limit;
     const where = {

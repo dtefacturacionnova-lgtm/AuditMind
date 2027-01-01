@@ -130,6 +130,10 @@ export interface OrgProfitability {
   totalCost: number;
   totalMargin: number;
   totalMarginPct: number | null;
+  /** Costo de encargos sin honorario: no entra en la utilidad. Ausente en cortes cerrados antes de este cambio. */
+  costWithoutFee?: number;
+  /** Horas de personas sin costo cargado. */
+  uncostedHours?: number;
 }
 
 // QAIP y Calidad — resultado de la(s) autoevaluación(es) DECIDIDAS del año del

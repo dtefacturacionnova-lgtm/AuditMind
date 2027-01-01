@@ -414,6 +414,21 @@ describe('Rentabilidad de toda la organización', () => {
     expect(r.totalMarginPct).toBeCloseTo(75.5, 1);
     expect(db.total()).toBeLessThanOrEqual(20); // + las consultas del devengado (adendas, facturas, notas de crédito, hitos, horas, equipo, papel disparador)
   });
+  it('el costo sin honorario y las horas sin costear se informan aparte y no alteran la utilidad', async () => {
+    const data: Data = {
+      engagements: [engagement('e1', 'a1', 'p1'), engagement('e2', 'a2', null)],
+      proposals: [{ id: 'p1', feeAmount: 100000, feeCurrency: 'USD' }],
+      users: [{ id: 'ana', name: 'Ana' }, { id: 'leo', name: 'Leo' }],
+      costProfiles: [{ organizationId: 'org1', userId: 'ana', year: 2026, costRatePerHour: 100 }],
+      entries: [
+        entry({ auditId: 'a1', userId: 'ana', workDate: d('2026-03-01'), hours: 400 }),
+        entry({ auditId: 'a2', userId: 'ana', workDate: d('2026-03-01'), hours: 500 }),
+        entry({ auditId: 'a1', userId: 'leo', workDate: d('2026-03-01'), hours: 7 }), // sin costo cargado
+      ],
+    } as Data;
+    const r = await new ProfitabilityService(makeDb(data).prisma).getOrgWideProfitability('org1');
+    expect(r).toMatchObject({ totalIncome: 100000, totalMargin: 60000, totalCost: 90000, costWithoutFee: 50000, uncostedHours: 7 });
+  });
   it('sin ingresos no hay porcentaje', async () => {
     const data: Data = { engagements: [engagement('e1', 'a1', null)] };
     const r = await new ProfitabilityService(makeDb(data).prisma).getOrgWideProfitability('org1');

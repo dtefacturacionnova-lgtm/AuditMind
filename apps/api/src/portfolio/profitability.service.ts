@@ -285,6 +285,8 @@ export class ProfitabilityService {
     let totalAccrued = 0;
     let accruedMargin = 0;
     let engagementsWithAccrual = 0;
+    let costWithoutFee = 0;
+    let uncostedHours = 0;
 
     for (const s of summaries) {
       if (s.accrued !== null) {
@@ -294,9 +296,12 @@ export class ProfitabilityService {
       }
       totalCost += s.cost;
       provisionalHours += s.provisionalHours;
+      uncostedHours += s.uncostedHours;
       if (s.revenue !== null) {
         totalIncome += s.revenue;
         engagementsWithRevenue++;
+      } else {
+        costWithoutFee += s.cost;
       }
       if (s.margin !== null) {
         totalMargin += s.margin;
@@ -311,6 +316,9 @@ export class ProfitabilityService {
       totalIncome: round2(totalIncome),
       totalCost: round2(totalCost),
       totalMargin: round2(totalMargin),
+      // Parte del costo total que NO entra en la utilidad: la de encargos sin honorario conocido
+      costWithoutFee: round2(costWithoutFee),
+      uncostedHours: round2(uncostedHours), // horas de personas sin costo cargado: con alguna, la utilidad real es menor
       totalMarginPct: totalIncome !== 0 ? round2((totalMargin / totalIncome) * 100) : null,
       // Devengado (fase 3c): lo ganado según el avance, solo de los encargos con avance calculable (sin presupuesto de horas, no entran).
       engagementsWithAccrual,

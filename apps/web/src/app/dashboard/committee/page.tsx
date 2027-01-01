@@ -766,6 +766,9 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
           <div className="rounded-xl border border-gray-100 p-3">
             <p className="text-[11px] font-medium text-gray-400 uppercase tracking-wide">Costo Total</p>
             <p className="text-lg font-bold text-gray-800 mt-0.5">{money(orgProfitability.totalCost)}</p>
+            {(orgProfitability.costWithoutFee ?? 0) > 0 && (
+              <p className="text-[11px] text-gray-500 mt-0.5">{money(orgProfitability.costWithoutFee ?? 0)} son de encargos sin honorario y no entran en la utilidad</p>
+            )}
           </div>
           <div className="rounded-xl border border-gray-100 p-3">
             <p className="text-[11px] font-medium text-gray-400 uppercase tracking-wide">Utilidad Total</p>
@@ -777,6 +780,11 @@ function DetallesTab({ planExecution, controlInternoGlobal: cig, orgProfitabilit
             <p className="text-lg font-bold text-gray-800 mt-0.5">{orgProfitability.totalMarginPct !== null ? `${orgProfitability.totalMarginPct.toFixed(0)}%` : '—'}</p>
           </div>
         </div>
+        {(orgProfitability.uncostedHours ?? 0) > 0 && (
+          <p className="mx-5 mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {orgProfitability.uncostedHours} h sin costear; margen no confiable: la utilidad real es menor. Cargue el costo por hora de esas personas en Costeo y Tarifas.
+          </p>
+        )}
       </div>
 
       {/* ── Utilización de la Firma y Ranking de Presupuesto ─────────────── */}

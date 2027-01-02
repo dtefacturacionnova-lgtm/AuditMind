@@ -34,6 +34,12 @@ export const PAPER_CATALOGUE: PaperCatalogueEntry[] = [
   { code: 'PT-MRCI',  group: 'General — Planificación y Riesgo', wpKind: 'MASTER', type: 'CONTROL_EVALUATION',     title: 'Matriz de Riesgo, Control e Impacto (MRCI)',                    hint: 'Consolida todos los riesgos identificados con controles mitigantes e impacto en dictamen' },
   { code: 'PT-DIFS',  group: 'General — Planificación y Riesgo', wpKind: 'MASTER', type: 'CLOSURE_CONCLUSION',     title: 'Cédula de Diferencias y Ajustes',                               hint: 'Acumula excepciones, semáforo vs materialidad, propuesta de opinión' },
 
+  // ── General — Pruebas por área ────────────────────────────────────────────
+  { code: 'PT-B1', group: 'General — Pruebas por área', wpKind: 'SMART', type: 'CONTROL_EVALUATION', title: 'Cuestionario de Controles o Requisitos', hint: 'Preguntas con respuesta, evidencia y conclusión', reusable: true },
+  { code: 'PT-B2', group: 'General — Pruebas por área', wpKind: 'SMART', type: 'SUBSTANTIVE_TEST', title: 'Prueba Sustantiva — Registrado contra Determinado', hint: 'Comparación por partida, total de diferencias y conclusión', reusable: true },
+  { code: 'PT-B4', group: 'General — Pruebas por área', wpKind: 'SMART', type: 'DATA_ANALYSIS', title: 'Cédula de Análisis de Datos (CAATs)', hint: 'Resultados de las pruebas de datos y conclusión', reusable: true },
+  { code: 'PT-EEFF', group: 'General — Pruebas por área', wpKind: 'SMART', type: 'SUBSTANTIVE_TEST', title: 'Estados Financieros / Cédula Madre (formato anterior)', hint: 'Para encargos que ya la usan; en los nuevos use la Cédula Madre PT-FIN-B00' },
+
   // ── Seguimiento de Hallazgos — Universal ──────────────────────────────────
   { code: 'PT-HALL',      group: 'Seguimiento de Hallazgos', wpKind: 'SMART',  type: 'FINDING',           title: 'Hallazgo Individual (5 elementos + seguimiento de respuesta)',               hint: 'Condición, Criterio, Causa, Efecto, Recomendación + comunicación y estado de cierre', reusable: true },
   { code: 'PT-HALL-COM',  group: 'Seguimiento de Hallazgos', wpKind: 'SMART',  type: 'CLOSURE_CONCLUSION', title: 'Comunicación Formal de Hallazgos al Cliente/Área',                           hint: 'Carta estructurada: hallazgos, plazo de respuesta, acuse de recibo, estado' },
@@ -77,6 +83,8 @@ export const PAPER_CATALOGUE: PaperCatalogueEntry[] = [
   { code: 'PT-COMP-CHK',     group: 'Auditoría Financiera — Pruebas y Cierre', wpKind: 'SMART',  type: 'CLOSURE_CONCLUSION',  title: 'Lista de Verificación de Cumplimiento',                            hint: 'Gate final antes de fechar el informe — checklist ítem por ítem contra los papeles de cierre' },
   { code: 'PT-EQR',          group: 'Auditoría Financiera — Pruebas y Cierre', wpKind: 'SMART',  type: 'CLOSURE_CONCLUSION',  title: 'Revisión del Control de Calidad del Encargo',                     hint: 'Revisor independiente del equipo — procedimientos, confirmaciones, conclusión' },
   { code: 'PT-CARRYFWD',     group: 'Auditoría Financiera — Pruebas y Cierre', wpKind: 'SMART',  type: 'CLOSURE_CONCLUSION',  title: 'Asuntos para Revisiones Futuras',                                  hint: 'Notas de traspaso al próximo ejercicio — no es trabajo pendiente del actual' },
+  { code: 'PT-FIN-C-NORM', group: 'Auditoría Financiera — Pruebas y Cierre', wpKind: 'SMART', type: 'NORMATIVE_ANALYSIS', title: 'Evaluación Normativa por Marco', hint: 'Requisito, evaluación y revelación', reusable: true },
+  { code: 'PT-FIN-D02CI', group: 'Auditoría Financiera — Pruebas y Cierre', wpKind: 'SMART', type: 'CLOSURE_CONCLUSION', title: 'Carta de Control Interno (formato anterior)', hint: 'Para encargos que ya la usan; en los nuevos use la Carta de Debilidades PT-NIA265' },
 
   // ── Auditoría Fiscal SV (NACOT) ───────────────────────────────────────────
   { code: 'PT-FISC-INDEP',   group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART',  type: 'PLANNING_UNDERSTANDING', title: 'Independencia Fiscal (NACOT Sec. 2)',             hint: '5 amenazas CIEPC, servicios prohibidos, salvaguardas' },
@@ -87,6 +95,17 @@ export const PAPER_CATALOGUE: PaperCatalogueEntry[] = [
   { code: 'PT-FISC-PT',      group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART',  type: 'SUBSTANTIVE_TEST',       title: 'Precios de Transferencia (Art. 199-A CT)',        hint: '5 métodos OCDE, principio plena competencia, ajuste ISR, F982' },
   { code: 'PT-FISC-ZF',      group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART',  type: 'CLOSURE_CONCLUSION',     title: 'Dictamen Semestral Zona Franca / SI',             hint: 'Régimen de exención, 1er y 2do semestre' },
   { code: 'PT-FISC-DICT',    group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'MASTER', type: 'CLOSURE_CONCLUSION',     title: 'Dictamen Fiscal NACOT Anexo 1',                  hint: 'Modelo oficial, 3 tipos de opinión NACOT, independencia auto-fill' },
+  { code: 'PT-FISC-MAT', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'PLANNING_UNDERSTANDING', title: 'Materialidad Fiscal por Tributo', hint: 'Base global y base por cada tributo' },
+  { code: 'PT-FISC-REP', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'CLOSURE_CONCLUSION', title: 'Carta de Manifestaciones del Contribuyente', hint: 'Manifestaciones obtenidas y su fecha' },
+  { code: 'PT-FISC-CAAT-REDFLAGS', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'DATA_ANALYSIS', title: 'Señales de Alerta de Evasión Fiscal', hint: 'Indicadores detectados en la población' },
+  { code: 'PT-FISC-CAAT-TESTAFERROS', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'DATA_ANALYSIS', title: 'Transacciones Inusuales y Posibles Testaferros', hint: 'Contrapartes con indicadores de riesgo' },
+  { code: 'PT-FISC-CAAT-IVAEVASION', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'DATA_ANALYSIS', title: 'Compras sin CCF Válido', hint: 'Validación de proveedores y documentos' },
+  { code: 'PT-FISC-CAAT-PARAISOS', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'DATA_ANALYSIS', title: 'Operaciones con Jurisdicciones de Baja Tributación', hint: 'Contrapartes, montos y retención' },
+  { code: 'PT-FISC-CAAT-100PCT', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'DATA_ANALYSIS', title: 'Análisis de Datos Fiscal sobre Toda la Población', hint: 'Pruebas aplicadas y disposición de excepciones' },
+  { code: 'PT-FISC-CAAT-PAC', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'SUBSTANTIVE_TEST', title: 'Revisión del Pago a Cuenta Mensual', hint: 'Recálculo por mes y plazo de presentación' },
+  { code: 'PT-FISC-CAAT-LIBROSIVA', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'SUBSTANTIVE_TEST', title: 'Libros de IVA contra Declaraciones', hint: 'Compras y ventas por período' },
+  { code: 'PT-FISC-CAAT-DTE', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'SUBSTANTIVE_TEST', title: 'Verificación de DTE — Correlativo e Invalidaciones', hint: 'Saltos, nulos y su justificación' },
+  { code: 'PT-FISC-CAAT-PLAZOS', group: 'Auditoría Fiscal SV (NACOT)', wpKind: 'SMART', type: 'NORMATIVE_ANALYSIS', title: 'Declaraciones Presentadas en Plazo', hint: 'Fecha legal contra fecha de presentación' },
 
   // ── Especializado (ISO · NAIG · LA/FT) ───────────────────────────────────
   { code: 'PT-GOV-HAL',  group: 'Especializado (ISO · NAIG · LA/FT)', wpKind: 'SMART', type: 'FINDING',            title: 'Hallazgo Gubernamental (NAIG — 5 elementos)',          hint: 'Condición, Criterio, Causa, Efecto, Recomendación + clasificación NAIG' },
@@ -99,6 +118,7 @@ export const PAPER_CATALOGUE: PaperCatalogueEntry[] = [
 // Estos sets definen qué papeles pueden agregarse según el tipo de encargo.
 
 const _HALL = ['PT-HALL', 'PT-HALL-COM', 'PT-HALL-RESP'];
+const _AREA = ['PT-B1', 'PT-B2', 'PT-B4'];
 
 const _EXT_FIN = [
   'PT-FIN-ENCARGO', 'PT-INDEP', 'PT-A1', 'PT-A2', 'PT-A3', 'PT-A4', 'PT-A5',
@@ -108,7 +128,7 @@ const _EXT_FIN = [
   'PT-FIN-A3-KC', 'PT-FIN-B00', 'PT-FIN-B01', 'PT-FIN-B02', 'PT-FIN-B03',
   'PT-FIN-B04', 'PT-FIN-B05', 'PT-FIN-B06', 'PT-FIN-B07', 'PT-FIN-B08', 'PT-FIN-B09',
   'PT-ADJ-RECLASIF', 'PT-DIFS', 'PT-CIRC', 'PT-FIN-C-SUST', 'PT-NIA550', 'PT-NIA570',
-  'PT-FIN-C-ESTIM', 'PT-FIN-C-GEN', 'PT-ENTREV',
+  'PT-FIN-C-ESTIM', 'PT-FIN-C-GEN', 'PT-FIN-C-NORM', 'PT-ENTREV', 'PT-B4',
   'PT-REP580', 'PT-NIA560', 'PT-NIA265', 'PT-NIA260',
   'PT-FIN-DICT', 'PT-COMP-CHK', 'PT-EQR', 'PT-CARRYFWD',
   ..._HALL,
@@ -116,17 +136,19 @@ const _EXT_FIN = [
 
 const _FISCAL = [
   'PT-A1', 'PT-A2', 'PT-A3', 'PT-A4', 'PT-A5', 'PT-STRAT', 'PT-APE04',
-  'PT-MEMO', 'PT-PROG', 'PT-PLD',
+  'PT-MEMO', 'PT-PROG', 'PT-PLD', 'PT-DIFS',
   'PT-FISC-INDEP', 'PT-FISC-QC', 'PT-FISC-ENCARGO', 'PT-FISC-RISK',
-  'PT-FISC-AML', 'PT-FISC-PT', 'PT-FISC-ZF', 'PT-FISC-DICT',
-  ..._HALL,
+  'PT-FISC-AML', 'PT-FISC-PT', 'PT-FISC-ZF', 'PT-FISC-DICT', 'PT-FISC-MAT', 'PT-FISC-REP',
+  'PT-FISC-CAAT-REDFLAGS', 'PT-FISC-CAAT-TESTAFERROS', 'PT-FISC-CAAT-IVAEVASION', 'PT-FISC-CAAT-PARAISOS', 'PT-FISC-CAAT-100PCT',
+  'PT-FISC-CAAT-PAC', 'PT-FISC-CAAT-LIBROSIVA', 'PT-FISC-CAAT-DTE', 'PT-FISC-CAAT-PLAZOS',
+  ..._AREA, ..._HALL,
 ];
 
 const _INTERNAL = [
   'PT-A1', 'PT-A2', 'PT-A3', 'PT-A4', 'PT-A5', 'PT-COSO',
-  'PT-STRAT', 'PT-APE04', 'PT-ITGC', 'PT-MRCI', 'PT-PLD',
-  'PT-MEMO', 'PT-PROG', 'PT-DIFS',
-  ..._HALL,
+  'PT-STRAT', 'PT-APE04', 'PT-APE06', 'PT-ITGC', 'PT-MRCI', 'PT-PLD',
+  'PT-MEMO', 'PT-PROG', 'PT-DIFS', 'PT-ENTREV',
+  ..._AREA, ..._HALL,
 ];
 
 const _NAIG = [
@@ -137,17 +159,17 @@ const _NAIG = [
 
 const _IT = [
   'PT-A1', 'PT-A3', 'PT-A5', 'PT-ITGC', 'PT-MEMO', 'PT-PROG', 'PT-SEC-RISK', 'PT-BIA',
-  ..._HALL,
+  ..._AREA, ..._HALL,
 ];
 
 const _AML = [
   'PT-A1', 'PT-A3', 'PT-MEMO', 'PT-PROG', 'PT-AML-RISK', 'PT-PLD',
-  ..._HALL,
+  ..._AREA, ..._HALL,
 ];
 
 const _FORENSIC = [
   'PT-A2', 'PT-MEMO', 'PT-PROG', 'PT-DIFS',
-  ..._HALL,
+  ..._AREA, ..._HALL,
 ];
 
 export const ALLOWED_CODES_BY_AUDIT_TYPE: Record<string, string[]> = {

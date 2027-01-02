@@ -3,7 +3,7 @@ import {
   Injectable, NotFoundException, ForbiddenException, BadRequestException,
   Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma, FindingSeverity, FindingStatus, ConfirmationStatus, ConfirmationType } from '@prisma/client';
+import { Prisma, WpKind, FindingSeverity, FindingStatus, ConfirmationStatus, ConfirmationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsageService } from '../billing/usage.service';
 import { AuthUser } from '../auth/jwt.strategy';
@@ -12,6 +12,7 @@ import { PaperGraphService } from './paper-graph.service';
 import { pendingProposal, readRecord } from './consolidation-proposals';
 import { coverageNote, tableForAi } from './table-for-ai';
 import { PAPER_TEMPLATES } from './paper-templates';
+import { PAPER_CATALOGUE } from './paper-catalogue';
 import { AiService } from '../ai/ai.service';
 import { NO_NORMS_RULE, lookupNorms, type NormsNote } from './norms-lookup';
 import { ContentLibraryService } from '../content-library/content-library.service';
@@ -19,6 +20,7 @@ import { binomialUpperRate, exceedsTolerableRate, requiredAttributeSample } from
 import { mergeDeficiencies } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, balanceChanged, classificationOutdated } from './balance-drift';
 import { celda } from './matrix-cell';
+import { PULLS, REFERENCE_SECTIONS, loadSources, parseSourceRef, referenceText } from './source-sections';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { assertPaperEditable, isPaperLocked } from '../common/utils/paper-lock.util';
@@ -43,6 +45,8 @@ const PENDIENTE_LABEL: Record<string, string> = {
 };
 /** Papeles cuyos importes se muestran en la hoja de diferencias pero no son incorrecciones. */
 const NO_SE_SUMA: ReadonlySet<string> = new Set(['PT-NIA550', 'PT-NIA570']);
+
+const paperName = (code: string): string => PAPER_CATALOGUE.find(p => p.code === code)?.title ?? code;
 
 @Injectable()
 export class PaperSectionsService {
@@ -91,7 +95,8 @@ export class PaperSectionsService {
    *      in which case the stale text value is cleared so the UI renders correctly.
    */
   async getSections(paperId: string, user: AuthUser) {
-    const locked = isPaperLocked(await this.assertPaperAccess(paperId, user));
+    const wp = await this.assertPaperAccess(paperId, user);
+    const locked = isPaperLocked(wp);
 
     const paper = await this.prisma.workingPaper.findUnique({
       where:  { id: paperId },
@@ -103,7 +108,10 @@ export class PaperSectionsService {
 
       const existing = await this.prisma.paperSection.findMany({
         where:  { paperId },
-        select: { sectionKey: true, fieldType: true, label: true, sortOrder: true, aiHint: true, description: true },
+        select: {
+          sectionKey: true, fieldType: true, label: true, sortOrder: true, aiHint: true, description: true,
+          isRequired: true, isAutoFilled: true, sourceRef: true, options: true,
+        },
       });
       const existingMap = new Map(existing.map(s => [s.sectionKey, s]));
 
@@ -142,7 +150,11 @@ export class PaperSectionsService {
           || e.sortOrder    !== (t.sortOrder ?? 0)
           || e.label        !== t.label
           || e.aiHint       !== (t.aiHint ?? null)
-          || e.description  !== (t.description ?? null);
+          || e.description  !== (t.description ?? null)
+          || e.isRequired   !== (t.isRequired ?? false)
+          || e.isAutoFilled !== (t.isAutoFilled ?? false)
+          || e.sourceRef    !== (t.sourceRef ?? null)
+          || (!!t.options && !isDeepStrictEqual(e.options, t.options));
       });
       for (const t of locked ? [] : stale) {
         const e = existingMap.get(t.sectionKey)!;
@@ -157,12 +169,17 @@ export class PaperSectionsService {
             description: t.description ?? null,
             sortOrder:   t.sortOrder   ?? 0,
             aiHint:      t.aiHint      ?? null,
+            isRequired:   t.isRequired   ?? false,
+            isAutoFilled: t.isAutoFilled ?? false,
             sourceRef:   t.sourceRef   ?? null,
             options:     t.options ? (t.options as any) : undefined,
             ...(clearValue ? { value: Prisma.DbNull } : {}),
           },
         });
       }
+
+      // 3 — secciones de solo lectura que vienen del encargo o de otro papel: se ponen al día al abrir.
+      if (!locked) await this.refreshReferences(paperId, wp.auditId, paper.paperCode);
     }
 
     const sections = await this.prisma.paperSection.findMany({
@@ -181,7 +198,52 @@ export class PaperSectionsService {
       proposal:   pendingProposal(s, record),
       linkedFrom: tplByKey?.get(s.sectionKey)?.linkedFrom ?? null,
       tab:        tplByKey?.get(s.sectionKey)?.tab ?? null,
+      canPull:    !!paper?.paperCode && `${paper.paperCode}::${s.sectionKey}` in PULLS,
     }));
+  }
+
+  /** Solo escribe si la fuente tiene datos y el texto cambió: una fuente vacía no borra lo que ya estaba. */
+  private async refreshReferences(paperId: string, auditId: string, paperCode: string) {
+    const keys = REFERENCE_SECTIONS[paperCode];
+    if (!keys) return;
+    const defs = PAPER_TEMPLATES[paperCode].filter(t => keys.includes(t.sectionKey) && t.sourceRef);
+    const codes = defs.flatMap(t => (t.sourceRef === 'audit::header' ? [] : parseSourceRef(t.sourceRef!).map(s => s.paper)));
+    const { header, papers } = await loadSources(this.prisma, auditId, [...new Set(codes)]);
+    const current = new Map((await this.prisma.paperSection.findMany({ where: { paperId, sectionKey: { in: keys } }, select: { sectionKey: true, value: true } })).map(s => [s.sectionKey, s.value]));
+    for (const t of defs) {
+      const text = referenceText(t.sourceRef!, header, papers);
+      const before = current.get(t.sectionKey);
+      // Solo se actualiza lo que se armó así: un texto puesto de otra forma (importado, de una versión anterior) se respeta.
+      const ours = !before || (typeof before === 'string' && /^(Entidad|Encargo): |^\S+ — /.test(before));
+      if (text && ours && before !== text) {
+        await this.prisma.paperSection.updateMany({ where: { paperId, sectionKey: t.sectionKey }, data: { value: text, isStale: false, staleSince: null, staleReason: null } });
+      }
+    }
+  }
+
+  /** «Traer de la fuente»: arma la propuesta y no escribe nada; el auditor decide si la usa. */
+  async pullFromSource(paperId: string, sectionKey: string, user: AuthUser) {
+    const wp = await this.assertPaperWritable(paperId, user);
+    const pull = PULLS[`${wp.paperCode}::${sectionKey}`];
+    if (!pull) throw new BadRequestException('Esta sección no tiene una fuente de donde traer datos.');
+    const { header, papers } = await loadSources(this.prisma, wp.auditId, pull.from ? [pull.from] : []);
+    const own = new Map((await this.prisma.paperSection.findMany({ where: { paperId }, select: { sectionKey: true, value: true } })).map(s => [s.sectionKey, s.value as unknown]));
+    const sourceName = pull.from ? paperName(pull.from) : 'este encargo';
+    if (pull.from && papers.length === 0) return { value: null, source: sourceName, notes: [`El encargo no tiene el papel «${sourceName}».`] };
+    for (const p of pull.from ? papers : [null]) {
+      const pulled = pull.build(new Map((p?.sections ?? []).map(s => [s.sectionKey, s.value as unknown])), own, header);
+      if (pulled) return { value: pulled.value, source: p ? `${p.code} — ${sourceName}` : sourceName, notes: pulled.notes ?? [] };
+    }
+    return { value: null, source: sourceName, notes: [`No hay datos nuevos que traer de ${pull.from ? `«${sourceName}»` : 'este papel'}.`] };
+  }
+
+  /** Un papel inteligente sin formato ni secciones pasa a papel de texto libre para poder escribir en él. */
+  async useAsBlankPaper(paperId: string, user: AuthUser) {
+    const wp = await this.assertPaperWritable(paperId, user);
+    if (wp.wpKind !== WpKind.SMART) throw new BadRequestException('Este papel ya no es un papel inteligente.');
+    if (await this.prisma.paperSection.count({ where: { paperId } })) throw new BadRequestException('El papel ya tiene secciones: no se puede pasar a papel en blanco.');
+    await this.prisma.workingPaper.update({ where: { id: paperId }, data: { wpKind: WpKind.STANDARD } });
+    return { ok: true };
   }
 
   /**

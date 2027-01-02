@@ -13,7 +13,7 @@ import { usePbcLinksForRow, useLinkPbcToRow, useUnlinkPbc } from '@/hooks/useWor
 import { padMatrixRows } from '@/lib/matrix-rows';
 import { NormsNote, type Norms } from './NormsNote';
 import { reconcileLinkedRows } from '@/lib/linked-rows';
-import { ordenarColumnas, parseColumnsFromAiHint } from '@/lib/matrix-columns';
+import { ordenarColumnas, parseColumnsFromAiHint, columnOptions, keepsFullName, shortColumnLabel } from '@/lib/matrix-columns';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -179,29 +179,6 @@ function matchAlertKind(raw: string): AlertKind | null {
     if (re.test(norm)) return kind;
   }
   return null;
-}
-
-
-/** Short header label (text before the first parenthetical hint). */
-function shortColumnLabel(col: string): string {
-  const idx = col.indexOf('(');
-  return idx > 0 ? col.slice(0, idx).trim() : col;
-}
-
-/**
- * A column named like "Respuesta (Sí/No/N-A)" or "Clasificación (Significativa/Material)"
- * carries a closed set of choices in its trailing parenthetical — render it as a dropdown
- * instead of free text. By convention the first option is the "positive"/best answer
- * (used by the group-tally badge below). Guards against matching prose parentheticals
- * (long descriptions) by requiring short, comma-free slash-separated tokens.
- */
-function parseColumnOptions(col: string): string[] | null {
-  const m = col.match(/\(([^)]+)\)\s*$/);
-  if (!m) return null;
-  const parts = m[1].split('/').map(s => s.trim()).filter(Boolean);
-  if (parts.length < 2 || parts.length > 6) return null;
-  if (!parts.every(p => p.length > 0 && p.length <= 14 && !/[.,;:]/.test(p))) return null;
-  return parts;
 }
 
 function optionPillClasses(opt: string): string {
@@ -606,7 +583,9 @@ export function MatrixGridPanel({
   const suggestedFull  = parseColumnsFromAiHint(aiHint);
   // Columns whose parenthetical is a closed option list (e.g. "Respuesta (Sí/No/N-A)")
   // keep their full text as the header/key — it doubles as the dropdown's option source.
-  const suggestedShort = dedupeLabels(suggestedFull.map(f => (parseColumnOptions(f) ? f : shortColumnLabel(f))));
+  const suggestedShort = dedupeLabels(suggestedFull.map(f => (keepsFullName(f) ? f : shortColumnLabel(f))));
+  // Las opciones salen del nombre guardado o, si se guardó abreviado, de la ayuda de la sección.
+  const optionsOf = (col: string) => columnOptions(col) ?? columnOptions(suggestedFull.find(f => shortColumnLabel(f) === col) ?? '');
   const suggestedTitleByLabel = Object.fromEntries(suggestedShort.map((s, i) => [s, suggestedFull[i]]));
 
   const initialRows = enableRowExtras ? withRowIds(parseValue(value)) : parseValue(value);
@@ -942,9 +921,9 @@ export function MatrixGridPanel({
         // natural/stored row order).
         const groupCol = columns.length > 1 ? columns[0] : null;
         const tallyCol = groupCol
-          ? columns.find(c => c !== groupCol && (parseColumnOptions(c)?.length ?? 0) >= 2 && (parseColumnOptions(c)?.length ?? 0) <= 3)
+          ? columns.find(c => c !== groupCol && keepsFullName(c) && (columnOptions(c)?.length ?? 9) <= 3)
           : undefined;
-        const positiveOption = tallyCol ? parseColumnOptions(tallyCol)?.[0] : undefined;
+        const positiveOption = tallyCol ? columnOptions(tallyCol)?.[0] : undefined;
         const hasRepeatedGroups = groupCol ? rows.some((r, idx) => idx > 0 && r[groupCol] === rows[idx - 1][groupCol] && r[groupCol]) : false;
         const showGroups = !sortColumn && !!groupCol && !!tallyCol && !!positiveOption && hasRepeatedGroups;
 
@@ -1083,7 +1062,7 @@ export function MatrixGridPanel({
                       const isSelectedCol = selectedCell?.col === col;
                       const isSelectedCell = isSelectedRow && isSelectedCol;
                       const alertKind = matchAlertKind(row[col] ?? '');
-                      const cellOptions = parseColumnOptions(col);
+                      const cellOptions = optionsOf(col);
                       return (
                       <td
                         key={col}
@@ -1110,6 +1089,7 @@ export function MatrixGridPanel({
                                 hover:border-gray-200 focus:border-blue-400 focus:outline-none py-0.5"
                             >
                               <option value="">—</option>
+                              {row[col] && !cellOptions.includes(row[col]) && <option value={row[col]}>{row[col]}</option>}
                               {cellOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                             </select>
                           )

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Pencil, Bot, X, Check, Sparkles, RefreshCw, AlertTriangle, ShieldCheck, Paperclip, Upload, Trash2, FileText, Loader2 } from 'lucide-react';
 import type { MentionItem, PaperSection, SectionAttachment, SectionFieldType } from '@/hooks/useWorkingPaperGraph';
 import { ConsolidationProposal } from './ConsolidationProposal';
+import { SourcePull } from './SourcePull';
 import { useAssistSection, useConfirmSection, useAttachToSection, useRemoveSectionAttachment } from '@/hooks/useWorkingPaperGraph';
 import { HighlightedMentions, MentionableTextarea } from './MentionableTextarea';
 import { AccountScheduleSection } from './AccountScheduleSection';
@@ -117,13 +118,15 @@ function ReferenceBadge({ value }: { value: unknown }) {
       {refs.filter(Boolean).map((r, i) => (
         <span
           key={i}
-          className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-mono font-medium bg-gray-50 border border-gray-200 text-gray-700"
+          className={String(r).length > 60 || String(r).includes('\n')
+            ? 'w-full whitespace-pre-wrap text-sm leading-relaxed text-gray-700'
+            : 'inline-flex items-center px-2 py-0.5 rounded-[3px] text-xs font-mono font-medium bg-gray-50 border border-gray-200 text-gray-700'}
         >
           {String(r)}
         </span>
       ))}
       {refs.filter(Boolean).length === 0 && (
-        <span className="text-xs text-gray-400 italic">Sin referencia</span>
+        <span className="text-xs text-gray-400 italic">Sin datos todavía: se llena al completar el papel de origen</span>
       )}
     </div>
   );
@@ -684,7 +687,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
           {section.isAutoFilled && (
             <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-[3px]">
               <Bot className="w-2.5 h-2.5" />
-              de: {section.sourceRef ?? 'IA'}
+              de: {section.sourceRef === 'audit::header' ? 'datos del encargo' : section.sourceRef ?? 'cálculo'}
             </span>
           )}
           {isStale && (
@@ -756,6 +759,16 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
         </p>
       )}
 
+      {section.canPull && !readonly && paperId && !editing && (
+        <SourcePull
+          paperId={paperId}
+          sectionKey={section.sectionKey}
+          hasValue={section.value !== null && section.value !== undefined && section.value !== ''}
+          format={(v) => displayValue(v, section.fieldType)}
+          onUse={(v) => onSave(section.sectionKey, v)}
+        />
+      )}
+
       {/* PI.2 — Stale banner with reason + confirm button */}
       {isStale && !readonly && paperId && (
         <div className="mb-2 flex items-start gap-2 bg-orange-50 border border-orange-200 rounded-lg px-2.5 py-1.5">
@@ -806,11 +819,11 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
       {/* Value display / edit */}
       <div className={`group relative ${autoFilledWrap}`}>
         {/* Overlay edit button for auto-filled fields */}
-        {section.isAutoFilled && !editing && !readonly && (
+        {section.isAutoFilled && !editing && !isReadOnlyField && (
           <button
             onClick={startEdit}
             className="absolute top-1 right-1 p-1 rounded hover:bg-amber-200 text-amber-500 hover:text-amber-700 transition-colors z-10"
-            title="Editar manualmente (sobrescribir valor de IA)"
+            title="Editar manualmente (reemplaza el valor calculado)"
           >
             <Pencil className="w-3 h-3" />
           </button>

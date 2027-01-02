@@ -70,6 +70,38 @@ export function parseColumnsFromAiHint(aiHint?: string): string[] {
   return parseGroupedColumns(aiHint);
 }
 
+/** «Respuesta (Sí/No)»: columnas cuyo nombre se guarda completo, con sus opciones. No cambiar: es la clave de las filas ya guardadas. */
+export function keepsFullName(col: string): boolean {
+  const m = col.match(/\(([^)]+)\)\s*$/);
+  if (!m) return false;
+  const parts = m[1].split('/').map(s => s.trim()).filter(Boolean);
+  return parts.length >= 2 && parts.length <= 6 && parts.every(p => p.length <= 14 && !/[.,;:]/.test(p));
+}
+
+/** Nombre corto con el que se guarda la columna: sin la explicación entre paréntesis. */
+export function shortColumnLabel(col: string): string {
+  const idx = col.indexOf('(');
+  return idx > 0 ? col.slice(0, idx).trim() : col;
+}
+
+// «(Nombre / Cargo)», «(persona/rol)» o «(Sí/No/Fecha)» dicen qué escribir, no entre qué elegir; «Ref. …» es una referencia
+// y «Aserciones afectadas» admite varias a la vez.
+const PLACEHOLDER = /^(nombre|cargo|persona|rol|[aá]rea|fecha|n\s.*)$/i;
+const FREE_TEXT_COLUMN = /^(ref\.|aserciones|afirmaciones)/i;
+
+/** Lista cerrada de opciones de una columna, para mostrarla como desplegable; null si se escribe libre. */
+export function columnOptions(col: string): string[] | null {
+  const m = col.match(/\(([^)]+)\)\s*\.?\s*$/);
+  if (!m || FREE_TEXT_COLUMN.test(col)) return null;
+  // «(opcional — Bajo/Alto)», «(BAJO/ALTO — de PT-A2 S4)» y «(… / 🟢 <ME, de S6)»: la aclaración no es una opción.
+  const inner = m[1].replace(/^opcional\s*—\s*/i, '').replace(/\s*(—|,)\s*(de|NIA)\s[^/]*(\/S\d+)*$/, '');
+  const parts = inner.replace(/N\/A/g, 'N∕A').split(/\s\/\s/.test(inner) ? /\s\/\s/ : '/').map(s => s.trim().replace('∕', '/')).filter(Boolean);
+  if (parts.length < 2 || parts.length > 8) return null;
+  if (!parts.every(p => p.length <= 45 && !/[.,;:=|—]/.test(p) && !PLACEHOLDER.test(p))) return null;
+  // Frases en minúscula («monto pagado/determinado…») son explicación.
+  return parts.some(p => p.length > 14) && /^\p{Ll}/u.test(parts[0]) ? null : parts;
+}
+
 /** La base de datos devuelve las claves en otro orden: se respeta el que ya se veía (o el de la plantilla). */
 export function ordenarColumnas(columnas: string[], preferidas: string[]): string[] {
   const conocidas = preferidas.filter(c => columnas.includes(c));

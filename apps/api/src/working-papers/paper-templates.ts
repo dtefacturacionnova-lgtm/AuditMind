@@ -756,7 +756,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   6,
-      aiHint:      'Tabla: Nombre | Rol | Fase Planificación | Fase Ejecución | Fase Cierre | Total Horas.',
+      aiHint:      'Columnas: Nombre | Rol | Fase Planificación | Fase Ejecución | Fase Cierre | Total Horas.',
     },
     {
       sectionKey:  'S7',
@@ -1400,7 +1400,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   3,
-      aiHint:      'Estructura: Activos Corrientes / Activos No Corrientes / Total Activos / Pasivos Corrientes / Pasivos No Corrientes / Patrimonio / Total Pasivos + Patrimonio. Verificar cuadre: Activos = Pasivos + Patrimonio.',
+      aiHint:      'Columnas: Rubro | Período actual | Período anterior | Variación | % Variación | Ref. papel. Estructura: Activos Corrientes / Activos No Corrientes / Total Activos / Pasivos Corrientes / Pasivos No Corrientes / Patrimonio / Total Pasivos + Patrimonio. Verificar cuadre: Activos = Pasivos + Patrimonio.',
     },
     {
       sectionKey:  'S4',
@@ -1410,7 +1410,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   4,
-      aiHint:      'Incluir: Ingresos operacionales / Costo de ventas / Utilidad bruta / Gastos operativos / EBITDA / Depreciación / EBIT / Gastos financieros / UAI / Impuesto corriente / Utilidad neta. Calcular márgenes: bruto, operativo, neto.',
+      aiHint:      'Columnas: Rubro | Período actual | Período anterior | Variación | % Variación | Ref. papel. Incluir: Ingresos operacionales / Costo de ventas / Utilidad bruta / Gastos operativos / EBITDA / Depreciación / EBIT / Gastos financieros / UAI / Impuesto corriente / Utilidad neta. Calcular márgenes: bruto, operativo, neto.',
     },
     {
       sectionKey:  'S5',
@@ -1420,7 +1420,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  false,
       isAutoFilled:false,
       sortOrder:   5,
-      aiHint:      'Método indirecto: Utilidad neta → Ajustes por no monetarios → Capital de trabajo → Flujo operativo → Actividades de inversión → Actividades de financiamiento → Variación neta en caja → Saldo final.',
+      aiHint:      'Columnas: Actividad | Concepto | Período actual | Período anterior | Ref. papel. Método indirecto: Utilidad neta → Ajustes por no monetarios → Capital de trabajo → Flujo operativo → Actividades de inversión → Actividades de financiamiento → Variación neta en caja → Saldo final.',
     },
     {
       sectionKey:  'S6',
@@ -1484,19 +1484,18 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       description:  'Comparación del total acumulado de diferencias contra MG, ME y UAE del proyecto.',
       fieldType:    FieldType.MATRIX,
       isRequired:   true,
-      isAutoFilled: true,
-      sourceRef:    'PT-A4::S3,S4,S5',
+      isAutoFilled: false,
       sortOrder:    2,
       aiHint:       'Filas: Diferencias factuales / Por estimación / Proyectadas / Total. Columnas: Acumulado | MG | ME | UAE | ¿Supera ME? | ¿Supera MG? Fuente: materialidad de PT-A4.',
     },
     {
       sectionKey:   'S3',
       label:        'Semáforo de Opinión',
-      description:  'Estado automático basado en diferencias acumuladas vs. materialidad global.',
+      description:  'Estado según las diferencias acumuladas vs. materialidad global.',
       fieldType:    FieldType.ENUM_SELECT,
       options:      ['VERDE_OPINION_LIMPIA', 'AMARILLO_EVALUAR_IMPACTO', 'ROJO_SALVEDAD_O_ADVERSA'],
       isRequired:   true,
-      isAutoFilled: true,
+      isAutoFilled: false,
       sortOrder:    3,
       aiHint:       'VERDE: total diferencias < UAE → sin impacto material, opinión limpia posible. AMARILLO: UAE ≤ total < MG → evaluar materialidad e impacto acumulado. ROJO: total ≥ MG → opinión con salvedad o adversa salvo ajuste completo del cliente.',
     },
@@ -1508,7 +1507,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:   false,
       isAutoFilled: false,
       sortOrder:    4,
-      aiHint:       'Para cada ajuste: # | Descripción | Cuenta Débito | Cuenta Crédito | Monto | Norma aplicable (NIA/NIIF) | Impacto en UAI (↑↓ utilidad en $). Proponer solo ajustes que superen UAE individualmente o en acumulado.',
+      aiHint:       'Columnas: # | Descripción | Cuenta Débito | Cuenta Crédito | Monto | Norma aplicable (NIA/NIIF) | Impacto en UAI (↑↓ utilidad en $). Proponer solo ajustes que superen UAE individualmente o en acumulado.',
     },
     {
       sectionKey:   'S5',
@@ -1526,7 +1525,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       description:  'Suma de diferencias que el cliente no corrigió. Comparación final con MG para determinar impacto en opinión.',
       fieldType:    FieldType.CURRENCY,
       isRequired:   true,
-      isAutoFilled: true,
+      isAutoFilled: false,
       sortOrder:    6,
       aiHint:       'Total = suma de diferencias rechazadas o parcialmente aceptadas. Si supera MG → modifica la opinión del auditor. Documentar en carta de representación (NIA 580) para que management reconozca las diferencias no ajustadas.',
     },
@@ -1682,7 +1681,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   2,
-      aiHint:      'Para cada activo: amenaza (ransomware, acceso no autorizado, desastre), vulnerabilidad (parche faltante, control débil, sin política), vector de ataque.',
+      aiHint:      'Columnas: Activo | Amenaza | Vulnerabilidad | Vector de ataque | Control existente | Ref. evidencia. Para cada activo: amenaza (ransomware, acceso no autorizado, desastre), vulnerabilidad (parche faltante, control débil, sin política), vector de ataque.',
     },
     {
       sectionKey:  'S3',
@@ -1692,7 +1691,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   3,
-      aiHint:      'Escala 1-5. Riesgo = Probabilidad × Impacto. Criterios CVSS para vulnerabilidades técnicas. Priorizar riesgos ≥ 12 (Alto) y ≥ 20 (Crítico).',
+      aiHint:      'Columnas: Activo / Riesgo | Impacto en confidencialidad | Impacto en integridad | Impacto en disponibilidad | Probabilidad (1/2/3/4/5) | Impacto (1/2/3/4/5) | Riesgo resultante | Prioridad (Baja/Media/Alta/Crítica). Escala 1-5. Riesgo = Probabilidad × Impacto. Criterios CVSS para vulnerabilidades técnicas. Priorizar riesgos ≥ 12 (Alto) y ≥ 20 (Crítico).',
     },
     {
       sectionKey:  'S4',
@@ -1702,7 +1701,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   4,
-      aiHint:      'Para cada control aplicable del SoA: estado (Implementado/Parcial/No Implementado), evidencia revisada, observaciones. Focalizar en A.8 tecnológicos: A.8.2 accesos, A.8.16 incidentes, A.8.24 criptografía.',
+      aiHint:      'Columnas: Control del Anexo A | Tema (Organizacionales/Personas/Físicos/Tecnológicos) | Estado (Implementado/Parcial/No implementado/No aplica) | Evidencia revisada | Observaciones. Para cada control aplicable del SoA: estado (Implementado/Parcial/No Implementado), evidencia revisada, observaciones. Focalizar en A.8 tecnológicos: A.8.2 accesos, A.8.16 incidentes, A.8.24 criptografía.',
     },
     {
       sectionKey:  'S5',
@@ -1864,7 +1863,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   4,
-      aiHint:      'MTPoD siempre es mayor al RTO. Si el plan no puede recuperar en RTO < MTPoD, el plan es inviable. Incluir impacto regulatorio (suspensión de licencia) y reputacional.',
+      aiHint:      'Columnas: Proceso | MTPoD | RTO definido | ¿El RTO es menor que el MTPoD? (Sí/No) | Impacto regulatorio | Impacto reputacional | Observaciones. MTPoD siempre es mayor al RTO. Si el plan no puede recuperar en RTO < MTPoD, el plan es inviable. Incluir impacto regulatorio (suspensión de licencia) y reputacional.',
     },
     {
       sectionKey:  'S5',
@@ -1874,7 +1873,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   5,
-      aiHint:      'Para cada proceso: sistemas TI dependientes, proveedor clave (¿tiene BCP propio?), personas críticas y sus suplentes, utilidades (energía, internet, telecomunicaciones).',
+      aiHint:      'Columnas: Proceso | Sistemas de TI | Proveedor clave | ¿El proveedor tiene plan de continuidad? (Sí/No) | Persona crítica | Suplente | Servicios básicos. Para cada proceso: sistemas TI dependientes, proveedor clave (¿tiene BCP propio?), personas críticas y sus suplentes, utilidades (energía, internet, telecomunicaciones).',
     },
     {
       sectionKey:  'S6',
@@ -1941,7 +1940,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   2,
-      aiHint:      'Para cada producto: transferencias internacionales, efectivo, corresponsalía, criptoactivos/Chivo. Evalúa: anonimato, velocidad, facilidad para estructurar operaciones.',
+      aiHint:      'Columnas: Producto o servicio | Anonimato (Bajo/Medio/Alto) | Velocidad (Bajo/Medio/Alto) | Facilidad para estructurar (Bajo/Medio/Alto) | Nivel de riesgo (Bajo/Medio/Alto/Muy Alto) | Justificación. Para cada producto: transferencias internacionales, efectivo, corresponsalía, criptoactivos/Chivo. Evalúa: anonimato, velocidad, facilidad para estructurar operaciones.',
     },
     {
       sectionKey:  'S3',
@@ -1951,7 +1950,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   3,
-      aiHint:      'Evalúa: sucursales presenciales, banca digital/app, cajeros, corresponsales no bancarios, API/Fintech. Riesgo mayor en canales sin contacto visual o verificación biométrica.',
+      aiHint:      'Columnas: Canal | Contacto con el cliente | Verificación de identidad | Nivel de riesgo (Bajo/Medio/Alto/Muy Alto) | Justificación. Evalúa: sucursales presenciales, banca digital/app, cajeros, corresponsales no bancarios, API/Fintech. Riesgo mayor en canales sin contacto visual o verificación biométrica.',
     },
     {
       sectionKey:  'S4',
@@ -1961,7 +1960,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   4,
-      aiHint:      'Referencias: Lista GAFI de jurisdicciones no cooperantes, Índice de Basilea AML, EFCC. Para El Salvador: municipios con alta actividad criminal. Incluye exposición a jurisdicciones offshore.',
+      aiHint:      'Columnas: Zona o país | Exposición del sujeto obligado | Fuente consultada | Nivel de riesgo (Bajo/Medio/Alto/Muy Alto) | Justificación. Referencias: Lista GAFI de jurisdicciones no cooperantes, Índice de Basilea AML, EFCC. Para El Salvador: municipios con alta actividad criminal. Incluye exposición a jurisdicciones offshore.',
     },
     {
       sectionKey:  'S5',
@@ -1971,7 +1970,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   5,
-      aiHint:      'Ponderación NRP-36: Clientes 40% / Productos 30% / Canales 20% / Geografía 10%. Score total = suma ponderada. Escala 1-4 donde 4 = Muy Alto.',
+      aiHint:      'Columnas: Categoría | Ponderación | Puntaje | Resultado ponderado | Nivel (Bajo/Medio/Alto/Muy Alto). Ponderación NRP-36: Clientes 40% / Productos 30% / Canales 20% / Geografía 10%. Score total = suma ponderada. Escala 1-4 donde 4 = Muy Alto.',
     },
     {
       sectionKey:  'S6',
@@ -1992,7 +1991,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:  true,
       isAutoFilled:false,
       sortOrder:   7,
-      aiHint:      'Línea 1 (negocio): identifica y reporta. Línea 2 (Oficial Cumplimiento): políticas, monitoreo, capacitación. Línea 3 (AI/AE): revisión independiente. Para cada línea: fortalezas, debilidades, calificación.',
+      aiHint:      'Columnas: Línea de defensa | Fortalezas | Debilidades | Calificación (Efectiva/Parcial/Inefectiva) | Ref. evidencia. Línea 1 (negocio): identifica y reporta. Línea 2 (Oficial Cumplimiento): políticas, monitoreo, capacitación. Línea 3 (AI/AE): revisión independiente. Para cada línea: fortalezas, debilidades, calificación.',
     },
     {
       sectionKey:  'S8',
@@ -2026,11 +2025,10 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
     {
       sectionKey:   'S1',
       label:        'Matriz RMM por Área y Aserción (NIA 315.32)',
-      description:  'Consolidación de Riesgo Inherente (PT-A2) + Riesgo de Control (PT-A3) = RMM por área/aserción. Pre-cargada con datos de PT-A2 S4 y PT-A3 S5. Completar y validar por auditor.',
+      description:  'Consolidación de Riesgo Inherente (PT-A2) + Riesgo de Control (PT-A3) = RMM por área/aserción. Complétela con PT-A2 S4 y PT-A3 S5.',
       fieldType:    FieldType.MATRIX,
       isRequired:   true,
-      isAutoFilled: true,
-      sourceRef:    'PT-A2::S4,PT-A3::S5',
+      isAutoFilled: false,
       sortOrder:    1,
       aiHint:       'Columnas: Área/Ciclo | Cuenta/Saldo estimado | Aserción principal (EXI/VAL/COM/OCC/COR/CLA — NIA 315) | RI (BAJO/MODERADO/ALTO/MUY_ALTO — de PT-A2 S4) | RC (BAJO/MODERADO/ALTO/MUY_ALTO — de PT-A3 S5) | RMM = RI×RC (ver fórmula abajo) | ¿Riesgo Significativo? (S/N) | Tipo de Respuesta (Solo_Sustantivo/Controles+Sustantivo/100%_Sustantivo) | Enfoque específico | Ref. papel de ejecución (ej. C-01, B-03). FÓRMULA RMM: BAJO×BAJO=BAJO · BAJO×MOD=BAJO · MOD×MOD=MODERADO · ALTO×MOD=ALTO · ALTO×ALTO=MUY_ALTO · MUY_ALTO×cualquiera=MUY_ALTO. Marcar Riesgo Significativo: (a) toda combinación con RMM=MUY_ALTO, (b) riesgo catalogado como significativo en PT-A2 S6, (c) presunciones NIA 240 (ingresos + management override). Para áreas sin PT-A3 evaluado, usar RC=ALTO por defecto (máxima prudencia). REGLA DE TIPO DE RESPUESTA: RMM=BAJO → Controles+Sustantivo reducido. RMM=MODERADO → Controles+Sustantivo. RMM=ALTO → Solo_Sustantivo ampliado. RMM=MUY_ALTO → 100%_Sustantivo.',
     },
@@ -2484,7 +2482,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
     {
       sectionKey: 'S2', label: 'Riesgo de Control Tributario',
       description: 'Evaluación del SCI sobre los procesos fiscales (proviene de A-02 / SCI Tributario).',
-      fieldType: FieldType.TEXTAREA, isRequired: true, isAutoFilled: true, sourceRef: 'A-02::S7', sortOrder: 2,
+      fieldType: FieldType.TEXTAREA, isRequired: true, isAutoFilled: false, sortOrder: 2,
       aiHint: 'Sintetiza la evaluación del control interno tributario y su efecto en el riesgo.',
     },
     {
@@ -2696,7 +2694,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
     {
       sectionKey: 'S5', label: 'Responsabilidad de la Firma Auditora',
       description: 'Examen conforme a la NACOT; incluye declaración de independencia según el CIEPC.',
-      fieldType: FieldType.TEXTAREA, isRequired: true, isAutoFilled: true, sourceRef: 'APF-08::S5', sortOrder: 5,
+      fieldType: FieldType.TEXTAREA, isRequired: true, isAutoFilled: false, sortOrder: 5,
       aiHint: 'Párrafo de responsabilidad de la firma; incorpora la declaración de independencia (de APF-08).',
     },
     {
@@ -3600,7 +3598,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       sectionKey: 'S5', label: 'Análisis de Márgenes y Ratios de Rentabilidad',
       description: 'Margen bruto, operativo, EBITDA y neto para el período actual vs anteriores.',
       fieldType: FieldType.MATRIX, isRequired: true, isAutoFilled: false, sortOrder: 5,
-      aiHint: 'Calcular: Margen Bruto = UB/Ingresos, Margen Operativo = EBIT/Ingresos, EBITDA Margin = (EBIT+D&A)/Ingresos, Margen Neto = UN/Ingresos. Comparar con año anterior y promedio sectorial. Variaciones >3pp requieren explicación.',
+      aiHint: 'Columnas: Indicador | Período actual | Período anterior | Variación | Promedio del sector | Explicación. Calcular: Margen Bruto = UB/Ingresos, Margen Operativo = EBIT/Ingresos, EBITDA Margin = (EBIT+D&A)/Ingresos, Margen Neto = UN/Ingresos. Comparar con año anterior y promedio sectorial. Variaciones >3pp requieren explicación.',
     },
     {
       sectionKey: 'S6', label: 'Cuadre con B-00 y Conclusión', fieldType: FieldType.TEXTAREA, isRequired: true, isAutoFilled: false, sortOrder: 6,
@@ -3738,7 +3736,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
     {
       sectionKey: 'S6', label: 'Total Diferencias No Ajustadas',
       description: 'Suma final de diferencias que el cliente no corrigió.',
-      fieldType: FieldType.CURRENCY, isRequired: true, isAutoFilled: true, sortOrder: 6,
+      fieldType: FieldType.CURRENCY, isRequired: true, isAutoFilled: false, sortOrder: 6,
       aiHint: 'Tome los AJEs de S4 de este mismo papel cuya fila correspondiente en S5 tenga Decisión = Rechaza o Pendiente, y sume sus montos (Monto Debe o Monto Haber, son iguales por partida doble). Si el total supera la Materialidad Global (MG, de A-06 PT-A4): modifica la opinión del auditor — ver S8. Documentar en carta de representación (NIA 580) para reconocimiento formal del management.',
     },
     {
@@ -4178,14 +4176,13 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
     {
       sectionKey:   'S6',
       label:        'Tipo de Opinión',
-      description:  'Tipo de opinión basado en los resultados. Se pre-llena desde B-08 S8.',
+      description:  'Tipo de opinión basado en los resultados. Puede traer la propuesta de la Cédula de Diferencias (S8) y confirmarla.',
       fieldType:    FieldType.ENUM_SELECT,
       options:      ['SIN_MODIFICAR', 'SALVEDAD_INCORRECCIÓN_MATERIAL', 'OPINION_ADVERSA', 'ABSTENCIÓN_DE_OPINIÓN'],
       isRequired:   true,
-      isAutoFilled: true,
-      sourceRef:    'B-08::S8',
+      isAutoFilled: false,
       sortOrder:    6,
-      aiHint:       'SIN_MODIFICAR (NIA 700): EEFF presentan razonablemente. SALVEDAD (NIA 705.7): incorrecciones materiales no generalizadas, O limitación de alcance no generalizada. ADVERSA (NIA 705.8): incorrecciones materiales Y generalizadas. ABSTENCIÓN (NIA 705.9): incapacidad para obtener evidencia suficiente Y efectos posiblemente generalizados. El valor se propaga desde B-08 S8 — el socio confirma o modifica.',
+      aiHint:       'SIN_MODIFICAR (NIA 700): EEFF presentan razonablemente. SALVEDAD (NIA 705.7): incorrecciones materiales no generalizadas, O limitación de alcance no generalizada. ADVERSA (NIA 705.8): incorrecciones materiales Y generalizadas. ABSTENCIÓN (NIA 705.9): incapacidad para obtener evidencia suficiente Y efectos posiblemente generalizados. La propuesta está en la Cédula de Diferencias, S8 — el socio confirma o modifica.',
     },
     {
       sectionKey:   'S7',
@@ -4267,7 +4264,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       isRequired:   false,
       isAutoFilled: false,
       sortOrder:    3,
-      aiHint:       'Mismas columnas que S2. Debilidades IMPORTANTES: no alcanzan nivel de deficiencias significativas pero merecen atención de la dirección. Incluir controles faltantes o ineficientes que elevan el riesgo de error o fraude por debajo del umbral de materialidad. Ordenar por área/proceso.',
+      aiHint:       'Columnas: N° | Área/Proceso | Condición encontrada | Criterio (control esperado) | Causa raíz | Riesgo/Efecto potencial | Recomendación. Debilidades IMPORTANTES: no alcanzan nivel de deficiencias significativas pero merecen atención de la dirección. Incluir controles faltantes o ineficientes que elevan el riesgo de error o fraude por debajo del umbral de materialidad. Ordenar por área/proceso.',
     },
     {
       sectionKey:   'S4',
@@ -4715,8 +4712,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       description:  'Resumen de debilidades de CI referenciadas de D-04 para comunicación al TCWG.',
       fieldType:    FieldType.TEXTAREA,
       isRequired:   false,
-      isAutoFilled: true,
-      sourceRef:    'D-04::S1',
+      isAutoFilled: false,
       sortOrder:    4,
       aiHint:       'Esta sección hace referencia a las debilidades comunicadas en D-04. Indique si las debilidades significativas ya fueron comunicadas por escrito a la administración y al TCWG conforme NIA 265. Distinga claramente entre "deficiencias significativas" (comunica al TCWG) y "deficiencias menores" (solo a la administración).',
     },
@@ -4736,10 +4732,9 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       description:  'AJEs propuestos que se comunican al TCWG, especialmente los rechazados por la administración.',
       fieldType:    FieldType.MATRIX,
       isRequired:   false,
-      isAutoFilled: true,
-      sourceRef:    'B-05::S3',
+      isAutoFilled: false,
       sortOrder:    6,
-      aiHint:       'Columnas: AJE / Referencia | Descripción | Monto | Estado. Una fila por cada ajuste propuesto por el auditor relevante para comunicar al TCWG (de B-05 S3), especialmente los rechazados por la Administración — Estado = "Aceptado y registrado" o "Rechazado por la Administración — pendiente de comunicar (NIA 450.11)". Si NO existen ajustes rechazados, incluya de todas formas una fila resumen: AJE/Referencia="N/A", Descripción explicando la naturaleza de los ajustes de rutina identificados y que fueron aceptados/registrados por la Administración (ver B-05), Monto=cuadre final del balance, Estado="Sin ajustes rechazados — no hay incorrecciones no corregidas pendientes de comunicar".',
+      aiHint:       'Columnas: AJE / Referencia | Descripción | Monto | Estado. Una fila por cada ajuste propuesto por el auditor relevante para comunicar al TCWG (del Libro de Ajustes), especialmente los rechazados por la Administración — Estado = "Aceptado y registrado" o "Rechazado por la Administración — pendiente de comunicar (NIA 450.11)". Si NO existen ajustes rechazados, incluya de todas formas una fila resumen: AJE/Referencia="N/A", Descripción explicando la naturaleza de los ajustes de rutina identificados y que fueron aceptados/registrados por la Administración (ver B-05), Monto=cuadre final del balance, Estado="Sin ajustes rechazados — no hay incorrecciones no corregidas pendientes de comunicar".',
     },
     {
       sectionKey:   'S7',
@@ -4776,8 +4771,7 @@ export const PAPER_TEMPLATES: Record<string, SectionTemplate[]> = {
       description:  'Identificación de quién emite la carta, a quién va dirigida y el período cubierto.',
       fieldType:    FieldType.TEXT,
       isRequired:   true,
-      isAutoFilled: true,
-      sourceRef:    'audit::header',
+      isAutoFilled: false,
       sortOrder:    1,
       aiHint:       'Formato: "A: [Nombre de la firma de auditoría]. De: [Nombre completo del CEO y CFO / Representante Legal]. Cargo: [Cargos]. Fecha: [debe coincidir con la fecha del Informe del Auditor — NIA 580.17]. Período cubierto: del [fecha inicio] al [fecha cierre]." La fecha de la carta no puede ser posterior a la fecha del informe del auditor.',
     },

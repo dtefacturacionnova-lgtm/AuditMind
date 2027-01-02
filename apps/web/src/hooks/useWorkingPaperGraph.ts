@@ -56,6 +56,8 @@ export interface PaperSection {
   // section in the same paper (e.g. "Pruebas de Controles" seeded from
   // "Controles Clave Identificados") — computed from the template, not stored.
   linkedFrom?: { sectionKey: string; keyColumns: string[] } | null;
+  /** Tiene una fuente de donde «traer» una propuesta. */
+  canPull?: boolean;
   // Groups sections into named tabs within the paper editor (e.g. PT-FIN-B00's
   // "Importación" / "Clasificación" / "Análisis Avanzado" / "Cierre"). Computed
   // from the template, not stored. Sections without a tab render in one flat list.
@@ -483,6 +485,23 @@ export function useInitFromTemplate() {
     onSuccess: (_res, vars) => {
       qc.invalidateQueries({ queryKey: ['wp', vars.paperId, 'sections'] });
     },
+  });
+}
+
+/** Pasa a papel de texto libre un papel inteligente sin formato ni secciones. */
+export function useBlankPaper() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (paperId: string) => apiClient.post(`/working-papers/${paperId}/sections/blank`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['wp'] }),
+  });
+}
+
+/** Propuesta desde el papel de origen; no escribe nada. */
+export function usePullFromSource() {
+  return useMutation({
+    mutationFn: ({ paperId, sectionKey }: { paperId: string; sectionKey: string }) =>
+      apiClient.get<{ value: unknown; source: string; notes: string[] }>(`/working-papers/${paperId}/sections/${sectionKey}/source`),
   });
 }
 

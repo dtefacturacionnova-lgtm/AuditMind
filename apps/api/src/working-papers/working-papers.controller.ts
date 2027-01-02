@@ -497,6 +497,20 @@ export class WorkingPapersController {
     return this.sectionsService.initFromTemplate(id, templateKey, user);
   }
 
+  @Post(':id/sections/blank')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Pasar a papel de texto libre un papel inteligente que no tiene formato ni secciones' })
+  useAsBlankPaper(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.sectionsService.useAsBlankPaper(id, user);
+  }
+
+  @Get(':id/sections/:sectionKey/source')
+  @Roles(UserRole.AUDITOR)
+  @ApiOperation({ summary: 'Proponer el valor de una sección a partir de su papel de origen (no escribe)' })
+  pullFromSource(@Param('id') id: string, @Param('sectionKey') sectionKey: string, @CurrentUser() user: AuthUser) {
+    return this.sectionsService.pullFromSource(id, sectionKey, user);
+  }
+
   // ─── PI.3: AI assistant por sección ──────────────────────────────────────
   @Post(':id/sections/:sectionKey/assist')
   @Roles(UserRole.AUDITOR)

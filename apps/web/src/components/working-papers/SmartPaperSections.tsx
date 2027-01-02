@@ -4,7 +4,6 @@ import { useState, Component, type ErrorInfo, type ReactNode } from 'react';
 import { Loader2, LayoutTemplate, CheckCircle2, AlertTriangle, RefreshCw, Sparkles } from 'lucide-react';
 import {
   usePaperSections,
-  useInitFromTemplate,
   useMentionIndex,
   useCreateReference,
   usePropagateTrialBalance,
@@ -24,6 +23,7 @@ import {
 } from '@/hooks/useWorkingPaperGraph';
 import { useSectionSaves } from '@/hooks/useSectionSaves';
 import { ApiError } from '@/lib/api-client';
+import { InitPaperPanel } from './InitPaperPanel';
 import { SectionField } from './SectionField';
 import type { AiDraftConfig } from './SectionField';
 import { WorkOfflinePanel } from './WorkOfflinePanel';
@@ -705,215 +705,6 @@ class SectionErrorBoundary extends Component<
   }
 }
 
-// ─── Template key selector ────────────────────────────────────────────────────
-
-// Conjuntos de claves permitidas por tipo de auditoría.
-// Deben mantenerse en sync con TEMPLATE_ALLOWED_CODES en new/page.tsx.
-const _HALL_KEYS = new Set(['PT-HALL', 'PT-HALL-COM', 'PT-HALL-RESP']);
-const _EXT_FIN_KEYS = new Set([
-  'PT-INDEP','PT-A1','PT-A2','PT-A3','PT-A4','PT-COSO','PT-MEMO','PT-PROG',
-  'PT-NIA250','PT-NIA530','PT-NIA610','PT-NIA620',
-  'PT-FIN-ENCARGO',
-  'PT-FIN-A3-KC','PT-FIN-B00','PT-FIN-B01','PT-FIN-B02','PT-FIN-B03',
-  'PT-FIN-B04','PT-FIN-B05','PT-FIN-B06','PT-FIN-B07','PT-FIN-B08','PT-FIN-B09',
-  'PT-ADJ-RECLASIF','PT-DIFS','PT-CIRC','PT-FIN-C-SUST','PT-NIA550','PT-NIA570','PT-FIN-C-ESTIM','PT-FIN-C-GEN','PT-ENTREV',
-  'PT-REP580','PT-NIA560','PT-NIA265','PT-NIA260','PT-FIN-DICT',
-  'PT-COMP-CHK','PT-EQR','PT-CARRYFWD',
-  ..._HALL_KEYS,
-]);
-const _FISCAL_KEYS    = new Set(['PT-A1','PT-A2','PT-A3','PT-A4','PT-MEMO','PT-PROG','PT-FISC-INDEP','PT-FISC-QC','PT-FISC-ENCARGO','PT-FISC-RISK','PT-FISC-AML','PT-FISC-PT','PT-FISC-ZF','PT-FISC-DICT',..._HALL_KEYS]);
-const _INTERNAL_KEYS  = new Set(['PT-A1','PT-A2','PT-A3','PT-A4','PT-COSO','PT-MEMO','PT-PROG','PT-DIFS',..._HALL_KEYS]);
-const _NAIG_KEYS      = new Set(['PT-A1','PT-A2','PT-A4','PT-COSO','PT-MEMO','PT-PROG','PT-GOV-HAL',..._HALL_KEYS]);
-const _IT_KEYS        = new Set(['PT-A1','PT-A3','PT-MEMO','PT-PROG','PT-SEC-RISK','PT-BIA',..._HALL_KEYS]);
-const _AML_KEYS       = new Set(['PT-A1','PT-A3','PT-MEMO','PT-PROG','PT-AML-RISK',..._HALL_KEYS]);
-const _FORENSIC_KEYS  = new Set(['PT-A2','PT-MEMO','PT-PROG','PT-DIFS',..._HALL_KEYS]);
-const TEMPLATE_FILTER: Record<string, Set<string>> = {
-  EXTERNAL: _EXT_FIN_KEYS, FINANCIAL: _EXT_FIN_KEYS, EXTERNAL_FINANCIAL: _EXT_FIN_KEYS,
-  FISCAL: _FISCAL_KEYS,
-  INTERNAL: _INTERNAL_KEYS, OPERATIONAL: _INTERNAL_KEYS, IT: _INTERNAL_KEYS,
-  COMPLIANCE: _INTERNAL_KEYS, ESG: _INTERNAL_KEYS, BCP_DRP: _INTERNAL_KEYS,
-  INTERNAL_GOVERNMENTAL: _NAIG_KEYS,
-  IT_SECURITY: _IT_KEYS,
-  AML: _AML_KEYS,
-  FORENSIC: _FORENSIC_KEYS,
-};
-
-// Las claves DEBEN coincidir con PAPER_TEMPLATES del backend (paperCode).
-// Ver apps/api/src/working-papers/paper-templates.ts
-const AVAILABLE_TEMPLATES = [
-  { key: 'PT-A1',       label: 'Entendimiento del Negocio (PT-A1)' },
-  { key: 'PT-A2',       label: 'Evaluación de Riesgo Inherente (PT-A2)' },
-  { key: 'PT-A3',       label: 'Evaluación de Control Interno (PT-A3)' },
-  { key: 'PT-A4',       label: 'Materialidad (PT-A4)' },
-  { key: 'PT-COSO',     label: 'Evaluación COSO 2013 (PT-COSO)' },
-  { key: 'PT-MEMO',     label: 'Memorando de Planificación (PT-MEMO)' },
-  { key: 'PT-PROG',     label: 'Programa de Auditoría (PT-PROG)' },
-  { key: 'PT-EEFF',     label: 'Estados Financieros / Cédula Madre (PT-EEFF)' },
-  { key: 'PT-DIFS',     label: 'Cédula de Diferencias (PT-DIFS)' },
-  { key: 'PT-GOV-HAL',  label: 'Hallazgo Gubernamental (PT-GOV-HAL)' },
-  { key: 'PT-SEC-RISK', label: 'Riesgo de Seguridad TI (PT-SEC-RISK)' },
-  { key: 'PT-BIA',      label: 'Análisis de Impacto al Negocio (PT-BIA)' },
-  { key: 'PT-AML-RISK', label: 'Riesgo LA/FT — AML (PT-AML-RISK)' },
-  // ── Fiscal El Salvador v6.1 — NACOT 2018 ──
-  { key: 'PT-FISC-INDEP',   label: 'Fiscal · Independencia NACOT/CIEPC (PT-FISC-INDEP)' },
-  { key: 'PT-FISC-QC',      label: 'Fiscal · Control de Calidad del Encargo (PT-FISC-QC)' },
-  { key: 'PT-FISC-ENCARGO', label: 'Fiscal · Carta de Encargo NACOT (PT-FISC-ENCARGO)' },
-  { key: 'PT-FISC-RISK',    label: 'Fiscal · Riesgo de Incumplimiento NIA315+NACOT (PT-FISC-RISK)' },
-  { key: 'PT-FISC-AML',     label: 'Fiscal · Anti-Lavado PLD/FT (PT-FISC-AML)' },
-  { key: 'PT-FISC-PT',      label: 'Fiscal · Precios de Transferencia OCDE (PT-FISC-PT)' },
-  { key: 'PT-FISC-ZF',      label: 'Fiscal · Dictamen Semestral Zona Franca (PT-FISC-ZF)' },
-  { key: 'PT-FISC-DICT',    label: 'Fiscal · Dictamen NACOT Anexo 1 (PT-FISC-DICT)' },
-  // ── Auditoría Financiera Externa v1.0 — Lead Schedules Automáticos ──────
-  { key: 'PT-FIN-B00', label: 'Fin.Ext · EEFF Importación + Clasificador de Cuentas (PT-FIN-B00)' },
-  { key: 'PT-FIN-B01', label: 'Fin.Ext · Cédula Sumaria Activos Corrientes (PT-FIN-B01)'          },
-  { key: 'PT-FIN-B02', label: 'Fin.Ext · Cédula Sumaria Activos No Corrientes (PT-FIN-B02)'       },
-  { key: 'PT-FIN-B03', label: 'Fin.Ext · Cédula Sumaria Pasivos Corrientes (PT-FIN-B03)'          },
-  { key: 'PT-FIN-B04', label: 'Fin.Ext · Cédula Sumaria Pasivos No Corrientes (PT-FIN-B04)'       },
-  { key: 'PT-FIN-B05', label: 'Fin.Ext · Cédula Sumaria Patrimonio (PT-FIN-B05)'                  },
-  { key: 'PT-FIN-B06', label: 'Fin.Ext · Cédula Sumaria Resultados P&G (PT-FIN-B06)'              },
-  { key: 'PT-FIN-B07', label: 'Fin.Ext · Análisis de Variaciones NIA 520 (PT-FIN-B07)'            },
-  { key: 'PT-FIN-B08', label: 'Fin.Ext · Cédula Diferencias + Semáforo Opinión NIA 450 (PT-FIN-B08)' },
-  { key: 'PT-FIN-B09',    label: 'Fin.Ext · Libro de AJEs con Base Técnica NIIF (PT-FIN-B09)'                    },
-  // ── Ejecución (C papers) ────────────────────────────────────────────────────────────────────
-  { key: 'PT-FIN-C-SUST', label: 'Fin.Ext · Prueba Sustantiva de Ejecución — C-01..C-12, C-14 (PT-FIN-C-SUST)' },
-  { key: 'PT-NIA570',     label: 'Fin.Ext · Continuidad Operativa — Negocio en Marcha NIA 570 — C-15 (PT-NIA570)' },
-  { key: 'PT-NIA550',     label: 'Fin.Ext · Partes Relacionadas NIA 550 — C-13 (PT-NIA550)'                    },
-  { key: 'PT-ENTREV',     label: 'Fin.Ext · Guía y Papel de Entrevista — B-04 (PT-ENTREV)'                     },
-  // ── Cierre e Informe ────────────────────────────────────────────────────────────────────────
-  { key: 'PT-FIN-DICT',   label: 'Fin.Ext · Dictamen del Auditor Independiente NIA 700-720 (PT-FIN-DICT)'      },
-  // ── Planificación / Aceptación del Encargo ────────────────────────────────
-  { key: 'PT-FIN-ENCARGO', label: 'Fin.Ext · Carta de Encargo y Términos del Trabajo NIA 210 (PT-FIN-ENCARGO)' },
-  // ── Archivo Permanente / Conocimiento ────────────────────────────────────
-  { key: 'PT-FIN-A3-KC',  label: 'Fin.Ext · Conocimiento del Cliente y su Entorno NIA 315 (PT-FIN-A3-KC)'    },
-  { key: 'PT-INDEP',       label: 'Fin.Ext · Independencia, Ética y Aceptación NIA 220/IESBA (PT-INDEP)'      },
-  // ── NIAs Específicas (Planificación) ─────────────────────────────────────
-  { key: 'PT-NIA250',  label: 'NIA 250 · Cumplimiento con Leyes y Regulaciones (PT-NIA250)' },
-  { key: 'PT-NIA530',  label: 'NIA 530 · Plan Maestro de Muestreo Estadístico (PT-NIA530)' },
-  { key: 'PT-NIA610',  label: 'NIA 610 · Uso del Trabajo de Auditoría Interna (PT-NIA610)' },
-  { key: 'PT-NIA620',  label: 'NIA 620 · Uso del Trabajo de Experto del Auditor (PT-NIA620)' },
-  // ── NIAs Específicas (Cierre) ─────────────────────────────────────────────
-  { key: 'PT-REP580',  label: 'NIA 580 · Carta de Representación de la Dirección (PT-REP580)' },
-  { key: 'PT-NIA560',  label: 'NIA 560 · Eventos Posteriores al Cierre (PT-NIA560)' },
-  { key: 'PT-NIA265',  label: 'NIA 265 · Carta de Debilidades de CI (PT-NIA265)' },
-  { key: 'PT-NIA260',  label: 'NIA 260 · Comunicación con Gobierno Corporativo (PT-NIA260)' },
-  // ── Cierre del Encargo y Control de Calidad ───────────────────────────────
-  { key: 'PT-COMP-CHK', label: 'Fin.Ext · Lista de Verificación de Cumplimiento (PT-COMP-CHK)' },
-  { key: 'PT-EQR',      label: 'Fin.Ext · Revisión del Control de Calidad del Encargo (PT-EQR)' },
-  { key: 'PT-CARRYFWD', label: 'Fin.Ext · Asuntos para Revisiones Futuras (PT-CARRYFWD)' },
-  // ── Pruebas de Ejecución (papers adicionales financieros) ─────────────────
-  { key: 'PT-CIRC',        label: 'Fin.Ext · Circularización de CxC NIA 505 (PT-CIRC)'                         },
-  { key: 'PT-FIN-C-GEN',   label: 'Fin.Ext · Área / Cuenta Adicional — Sustantiva Genérica (PT-FIN-C-GEN)'   },
-  { key: 'PT-FIN-C-ESTIM', label: 'Fin.Ext · Estimaciones Contables NIA 540 Rev. (PT-FIN-C-ESTIM)'             },
-  { key: 'PT-ADJ-RECLASIF',label: 'Fin.Ext · Libro de Ajustes y Reclasificaciones del Auditor (PT-ADJ-RECLASIF)'},
-  // ── Hallazgos y Seguimiento — Universal (todas las plantillas) ────────────
-  { key: 'PT-HALL',        label: 'Universal · Hallazgo Individual — 5 Elementos + Seguimiento (PT-HALL)'       },
-  { key: 'PT-HALL-COM',    label: 'Universal · Comunicación Formal de Hallazgos al Cliente/Área (PT-HALL-COM)'  },
-  { key: 'PT-HALL-RESP',   label: 'Universal · Seguimiento Consolidado — Respondidos/Vigentes/Vencidos (PT-HALL-RESP)'},
-];
-
-function InitFromTemplatePanel({
-  paperId,
-  defaultKey,
-  auditType,
-  onDone,
-}: {
-  paperId: string;
-  defaultKey?: string;
-  auditType?: string;
-  onDone: () => void;
-}) {
-  const allowedKeys = auditType ? TEMPLATE_FILTER[auditType] : undefined;
-  const visibleTemplates = allowedKeys
-    ? AVAILABLE_TEMPLATES.filter(t => allowedKeys.has(t.key))
-    : AVAILABLE_TEMPLATES;
-
-  // Si el papel ya tiene una plantilla preasignada (paperCode) que existe en la lista, usarla directamente
-  const preassigned = defaultKey ? visibleTemplates.find(t => t.key === defaultKey) : undefined;
-  const initialKey = preassigned ? defaultKey! : '';
-  const [selected, setSelected] = useState(initialKey);
-  const initMutation = useInitFromTemplate();
-
-  async function handleInit() {
-    const key = preassigned ? defaultKey! : selected;
-    if (!key) return;
-    await initMutation.mutateAsync({ paperId, templateKey: key });
-    onDone();
-  }
-
-  // ── Caso A: Plantilla preasignada → botón directo sin dropdown ─────────────
-  if (preassigned) {
-    return (
-      <div className="flex flex-col items-center py-16 gap-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center">
-          <LayoutTemplate className="w-8 h-8 text-blue-400" />
-        </div>
-        <div>
-          <p className="text-base font-semibold text-gray-800 mb-1">
-            Este papel no tiene secciones todavía
-          </p>
-          <p className="text-sm text-gray-500 max-w-sm">
-            Plantilla asignada: <span className="font-semibold text-blue-700">{preassigned.key}</span>
-          </p>
-          <p className="text-xs text-gray-400 mt-1 max-w-sm">{preassigned.label}</p>
-        </div>
-        <button
-          onClick={handleInit}
-          disabled={initMutation.isPending}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-40 transition-colors"
-        >
-          {initMutation.isPending ? (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Inicializando…</>
-          ) : (
-            <><LayoutTemplate className="w-4 h-4" /> Iniciar papel</>
-          )}
-        </button>
-      </div>
-    );
-  }
-
-  // ── Caso B: Sin plantilla preasignada → dropdown de selección ─────────────
-  return (
-    <div className="flex flex-col items-center py-16 gap-6 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center">
-        <LayoutTemplate className="w-8 h-8 text-blue-400" />
-      </div>
-      <div>
-        <p className="text-base font-semibold text-gray-800 mb-1">
-          Este papel no tiene secciones todavía
-        </p>
-        <p className="text-sm text-gray-400 max-w-sm">
-          Elige una plantilla para inicializar las secciones estructuradas de este papel inteligente.
-        </p>
-      </div>
-
-      <div className="w-full max-w-xs space-y-3">
-        <select
-          value={selected}
-          onChange={e => setSelected(e.target.value)}
-          className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-        >
-          <option value="">— Seleccionar plantilla —</option>
-          {visibleTemplates.map(t => (
-            <option key={t.key} value={t.key}>{t.label}</option>
-          ))}
-        </select>
-
-        <button
-          onClick={handleInit}
-          disabled={!selected || initMutation.isPending}
-          className="w-full flex items-center justify-center gap-2 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-40 transition-colors"
-        >
-          {initMutation.isPending ? (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Inicializando…</>
-          ) : (
-            <><LayoutTemplate className="w-4 h-4" /> Inicializar secciones</>
-          )}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // ─── Progress bar ─────────────────────────────────────────────────────────────
 
 function SectionProgressBar({ filled, total }: { filled: number; total: number }) {
@@ -992,12 +783,7 @@ export function SmartPaperSections({
 
   if (!sections || sections.length === 0) {
     return (
-      <InitFromTemplatePanel
-        paperId={paperId}
-        defaultKey={paperCode ?? undefined}
-        auditType={auditType}
-        onDone={() => { /* query will auto-refresh */ }}
-      />
+      <InitPaperPanel paperId={paperId} paperCode={paperCode ?? undefined} auditType={auditType} />
     );
   }
 

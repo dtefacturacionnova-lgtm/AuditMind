@@ -1,6 +1,9 @@
 'use client';
 
 import { LoadError } from '@/components/LoadError';
+import { LockableButton, RoleNote } from '@/components/LockableButton';
+import { useUser } from '@/hooks/useUser';
+import { missingRoleFor } from '@/lib/permissions';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -419,6 +422,16 @@ function WorkflowActions({ status, id, qualityScore, openActions }: {
   const [showReject, setShowReject] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const reject = useRejectFinding();
+  const { user } = useUser();
+  const cannotDecide = missingRoleFor(user?.role, 'decideFinding');
+
+  // Enviar a revisión es de cualquier auditor; aprobar, rechazar, cerrar y reabrir, del gerente.
+  if (cannotDecide && status !== 'DRAFT') {
+    const what = status === 'IN_REVIEW' ? 'Está en revisión: falta aprobarlo o devolverlo.'
+      : status === 'CLOSED' || status === 'ACCEPTED_RISK' ? 'Está cerrado: reabrirlo necesita un motivo.'
+      : 'Está aprobado: falta cerrarlo cuando se cumpla lo acordado.';
+    return <RoleNote action="decideFinding">{what}</RoleNote>;
+  }
 
   if (status === 'CLOSED' || status === 'ACCEPTED_RISK') {
     return <ReasonStep id={id} label="Reabrir hallazgo" hook={useReopenFinding} />;
@@ -438,7 +451,7 @@ function WorkflowActions({ status, id, qualityScore, openActions }: {
           </button>
           {qualityScore < 60 && (
             <p className="text-xs text-amber-600 text-center">
-              Score actual: {qualityScore}/100. Mínimo 60 para enviar.
+              Calidad de la redacción: {qualityScore} de 100. Se necesitan 60 para enviarlo.
             </p>
           )}
         </div>
@@ -1138,7 +1151,7 @@ export default function FindingDetailPage() {
                           : 'border-transparent text-gray-500 hover:text-gray-700'
                       }`}
                     >
-                      {tab === 'detail' ? 'C·C·C·E·R·R' : tab === 'actions' ? `Seguimiento (${finding.actions?.length ?? 0})` : `Notas (${finding.comments?.length ?? 0})`}
+                      {tab === 'detail' ? 'Contenido' : tab === 'actions' ? `Seguimiento (${finding.actions?.length ?? 0})` : `Notas (${finding.comments?.length ?? 0})`}
                     </button>
                   ))}
                   {/* La propuesta de IA solo se aplica a un borrador */}
@@ -1231,7 +1244,7 @@ export default function FindingDetailPage() {
               <div className={`rounded-xl border p-4 ${qualityScoreBg(finding.qualityScore)}`}>
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                    Score de Calidad
+                    Calidad de la redacción
                   </p>
                   <span className={`text-lg font-bold ${qualityScoreColor(finding.qualityScore)}`}>
                     {finding.qualityScore}/100
@@ -1329,13 +1342,14 @@ export default function FindingDetailPage() {
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Acciones</p>
                 <WorkflowActions status={finding.status} id={id} qualityScore={finding.qualityScore} openActions={(finding.actions ?? []).filter(a => a.status !== 'COMPLETED').length} />
                 {finding.status === 'APPROVED' && !finding.responsible && (
-                  <button
+                  <LockableButton
+                    action="assignFinding"
                     onClick={() => setShowAssignModal(true)}
                     className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-blue-200 text-blue-600 text-sm font-medium rounded-lg hover:bg-blue-50 transition-colors"
                   >
                     <UserPlus className="w-4 h-4" />
                     Asignar responsable
-                  </button>
+                  </LockableButton>
                 )}
               </div>
 

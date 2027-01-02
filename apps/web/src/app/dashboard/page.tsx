@@ -15,6 +15,8 @@ import {
 import { useUser } from '@/hooks/useUser';
 import { LoadError } from '@/components/LoadError';
 import { PendingList } from '@/components/dashboard/PendingList';
+import { escalationLabel, severityLabel, teamRoleLabel } from '@/lib/labels';
+import { roleLabel } from '@/lib/roles';
 import { formatDate, formatRelativeTime } from '@/lib/utils';
 import { RiskTag } from '@/components/brand/NcTags';
 import { semToneClass } from '@/lib/brand/semaforo';
@@ -32,8 +34,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function KpiCard({
-  title, value, subtitle, icon: Icon, variant = 'default', loading = false,
+  title, value, subtitle, icon: Icon, variant = 'default', loading = false, href,
 }: {
+  /** La lista que explica la cifra. */
+  href?: string;
   title: string; value: string | number; subtitle?: string;
   icon: React.ElementType; variant?: 'default' | 'danger' | 'warning' | 'success' | 'info';
   loading?: boolean;
@@ -52,8 +56,9 @@ function KpiCard({
     success: 'bg-sem-verde text-sem-ink',
     info:    'bg-nc-accent text-white',
   };
-  return (
-    <div className={`rounded-xl border p-5 shadow-sm ${variantStyles[variant]}`}>
+  const className = `block rounded-xl border p-5 shadow-sm ${variantStyles[variant]}`;
+  const body = (
+    <>
       <div className="flex items-start justify-between">
         <p className="text-sm font-medium text-gray-500">{title}</p>
         <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${iconStyles[variant]}`}>
@@ -66,8 +71,11 @@ function KpiCard({
         <p className="mt-2 text-3xl font-bold tracking-tight text-gray-900">{value}</p>
       )}
       {subtitle && <p className="mt-1 text-xs text-gray-500">{subtitle}</p>}
-    </div>
+    </>
   );
+  return href
+    ? <Link href={href} className={`${className} hover:bg-nc-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-nc-text`}>{body}</Link>
+    : <div className={className}>{body}</div>;
 }
 
 // ─── Panel CAE / Manager ──────────────────────────────────────────────────────
@@ -87,11 +95,11 @@ function ManagerPanel() {
     <div className="space-y-6">
       {/* KPIs gerenciales */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        <KpiCard title="Cerradas este año"  value={k?.auditsClosedThisYear ?? 0} icon={FileCheck} variant="success" />
+        <KpiCard title="Cerradas este año"  value={k?.auditsClosedThisYear ?? 0} icon={FileCheck} variant="success" href="/dashboard/audits?status=CLOSED" />
         <KpiCard title="Resolución hallazgos" value={`${k?.findingResolutionRate ?? 0}%`} icon={Target} variant="info"
-          subtitle={`${k?.findingsClosedThisYear ?? 0} / ${k?.findingsThisYear ?? 0}`} />
+          subtitle={`${k?.findingsClosedThisYear ?? 0} de ${k?.findingsThisYear ?? 0} cerrados`} href="/dashboard/findings" />
         <KpiCard title="Pendientes aprobación" value={k?.pendingApprovalCount ?? 0} icon={CheckCircle2}
-          variant={k?.pendingApprovalCount ? 'warning' : 'default'} />
+          variant={k?.pendingApprovalCount ? 'warning' : 'default'} href="/dashboard/findings?status=IN_REVIEW" />
         <KpiCard title="Hallazgos escalados" value={k?.escalatedCount ?? 0} icon={ShieldAlert}
           variant={k?.escalatedCount ? 'danger' : 'default'} />
       </div>
@@ -114,7 +122,7 @@ function ManagerPanel() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-gray-800 truncate">{m.name}</p>
-                    <p className="text-[10px] text-gray-400">{m.role?.replace('_', ' ')}</p>
+                    <p className="text-[10px] text-gray-400">{roleLabel(m.role)}</p>
                   </div>
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-[3px] ${
                     m.activeAudits >= 3 ? 'bg-sem-rojo text-sem-ink' :
@@ -147,7 +155,7 @@ function ManagerPanel() {
               {data.pendingApproval.slice(0, 5).map((f: any) => (
                 <Link key={f.id} href={`/dashboard/findings/${f.id}`}
                   className="flex items-center gap-2 rounded-lg border border-gray-100 px-3 py-2 hover:bg-blue-50 transition-colors">
-                  <RiskTag level={f.severity} className="shrink-0 uppercase">{f.severity}</RiskTag>
+                  <RiskTag level={f.severity} className="shrink-0 uppercase">{severityLabel(f.severity)}</RiskTag>
                   <p className="flex-1 min-w-0 truncate text-xs font-medium text-gray-800">{f.title}</p>
                   <span className="shrink-0 text-[10px] text-gray-400">{f.qualityScore}</span>
                 </Link>
@@ -171,7 +179,7 @@ function ManagerPanel() {
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-500 mt-0.5" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-gray-800">{f.title}</p>
-                  <p className="text-[10px] text-gray-500">{f.audit?.title} · escalado a {f.escalatedTo}</p>
+                  <p className="text-[10px] text-gray-500">{f.audit?.title} · escalado a {escalationLabel(f.escalationLevel)}</p>
                 </div>
               </Link>
             ))}
@@ -199,13 +207,13 @@ function AuditorPanel() {
     <div className="space-y-6">
       {/* KPIs personales */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        <KpiCard title="Mis auditorías"      value={k?.activeAudits ?? 0}    icon={ClipboardList} variant="info" />
+        <KpiCard title="Mis auditorías"      value={k?.activeAudits ?? 0}    icon={ClipboardList} variant="info" href="/dashboard/audits?mine=1" />
         <KpiCard title="Hallazgos asignados" value={k?.openFindings ?? 0}    icon={AlertTriangle}
           variant={k?.overdueFindings ? 'danger' : 'warning'}
-          subtitle={k?.overdueFindings ? `${k.overdueFindings} vencidos` : undefined} />
-        <KpiCard title="Papeles pendientes"  value={k?.pendingPapers ?? 0}  icon={FileCheck} variant="default" />
+          subtitle={k?.overdueFindings ? `${k.overdueFindings} vencidos` : undefined} href="/dashboard/findings" />
+        <KpiCard title="Papeles pendientes"  value={k?.pendingPapers ?? 0}  icon={FileCheck} variant="default" href="/dashboard/working-papers?mine=1" />
         <KpiCard title="PBC pendientes"      value={k?.pendingPbc ?? 0}     icon={Upload}
-          variant={k?.pendingPbc ? 'warning' : 'default'} />
+          variant={k?.pendingPbc ? 'warning' : 'default'} href="/dashboard/pbc" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -227,7 +235,7 @@ function AuditorPanel() {
                   className="flex items-start gap-2 rounded-lg border border-gray-100 px-3 py-2 hover:bg-blue-50 transition-colors">
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-xs font-medium text-gray-800">{a.title}</p>
-                    <p className="text-[10px] text-gray-400">{a.auditEntity?.name} · {a.myRole}</p>
+                    <p className="text-[10px] text-gray-400">{[a.auditEntity?.name, teamRoleLabel(a.myRole)].filter(Boolean).join(' · ')}</p>
                   </div>
                   <div className="shrink-0 text-right">
                     <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] ${STATUS_COLORS[a.status] ?? semToneClass('neutral')}`}>
@@ -261,7 +269,7 @@ function AuditorPanel() {
                 return (
                   <Link key={f.id} href={`/dashboard/findings/${f.id}`}
                     className={`flex items-center gap-2 rounded-lg border px-3 py-2 hover:bg-blue-50 transition-colors ${isOverdue ? 'border-red-200 bg-red-50/50' : 'border-gray-100'}`}>
-                    <RiskTag level={f.severity} className="shrink-0 uppercase">{f.severity}</RiskTag>
+                    <RiskTag level={f.severity} className="shrink-0 uppercase">{severityLabel(f.severity)}</RiskTag>
                     <p className="flex-1 min-w-0 truncate text-xs font-medium text-gray-800">{f.title}</p>
                     {f.dueDate && (
                       <span className={`shrink-0 text-[10px] ${isOverdue ? 'text-red-600 font-semibold' : 'text-gray-400'}`}>
@@ -366,6 +374,7 @@ export default function DashboardPage() {
             value={kpis?.auditsInProgress ?? '—'}
             icon={ClipboardList}
             variant="info"
+            href="/dashboard/audits?status=IN_PROGRESS"
             loading={kpisLoading}
           />
           <KpiCard
@@ -374,6 +383,7 @@ export default function DashboardPage() {
             subtitle={kpis?.criticalFindings ? `${kpis.criticalFindings} críticos` : undefined}
             icon={AlertTriangle}
             variant={kpis?.criticalFindings ? 'danger' : 'warning'}
+            href="/dashboard/findings"
             loading={kpisLoading}
           />
           <KpiCard
@@ -381,6 +391,7 @@ export default function DashboardPage() {
             value={kpis?.overduePbcRequests ?? '—'}
             icon={Upload}
             variant={kpis?.overduePbcRequests ? 'danger' : 'default'}
+            href="/dashboard/pbc?status=OVERDUE"
             loading={kpisLoading}
           />
           <KpiCard
@@ -389,6 +400,7 @@ export default function DashboardPage() {
             subtitle={!kpis ? undefined : kpis.planTotal ? `${kpis.planDone} de ${kpis.planTotal} del plan del año con informe firmado` : 'No hay un plan aprobado para este año'}
             icon={TrendingUp}
             variant="success"
+            href={kpis?.planTotal ? '/dashboard/plans' : undefined}
             loading={kpisLoading}
           />
         </div>
@@ -439,7 +451,7 @@ export default function DashboardPage() {
             </div>
             <div className="space-y-2">
               {deadlines?.pbcDue?.slice(0, 3).map((item: any) => (
-                <div key={item.id} className="flex items-center gap-3 rounded-lg border border-nc-line bg-nc-panel px-3 py-2">
+                <Link key={item.id} href={`/dashboard/pbc/${item.id}`} className="flex items-center gap-3 rounded-lg border border-nc-line bg-nc-panel px-3 py-2 hover:bg-nc-hover">
                   <Upload className="h-3.5 w-3.5 shrink-0 text-nc-muted" />
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-xs font-medium text-gray-800">{item.title}</p>
@@ -447,10 +459,10 @@ export default function DashboardPage() {
                   <span className="shrink-0 text-[11px] font-medium text-nc-text">
                     {formatDate(item.dueDate)}
                   </span>
-                </div>
+                </Link>
               ))}
               {deadlines?.auditsEnding?.slice(0, 2).map((item: any) => (
-                <div key={item.id} className="flex items-center gap-3 rounded-lg border border-nc-line bg-nc-panel px-3 py-2">
+                <Link key={item.id} href={`/dashboard/audits/${item.id}`} className="flex items-center gap-3 rounded-lg border border-nc-line bg-nc-panel px-3 py-2 hover:bg-nc-hover">
                   <ClipboardList className="h-3.5 w-3.5 shrink-0 text-nc-muted" />
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-xs font-medium text-gray-800">{item.title}</p>
@@ -458,7 +470,7 @@ export default function DashboardPage() {
                   <span className="shrink-0 text-[11px] font-medium text-nc-text">
                     {formatDate(item.endDate)}
                   </span>
-                </div>
+                </Link>
               ))}
               {deadlines && !deadlines.pbcDue?.length && !deadlines.auditsEnding?.length && (
                 <p className="text-sm text-gray-400 text-center py-4">Sin vencimientos próximos</p>

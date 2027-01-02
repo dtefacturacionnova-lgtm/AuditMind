@@ -205,7 +205,7 @@ function PapersGraphInner({ auditId }: PapersGraphViewProps) {
           <StatChip label="Papeles" value={data.stats.totalPapers} color="text-gray-700" />
           <StatChip label="Vínculos" value={data.stats.totalLinks} color="text-gray-700" />
           <span className="w-px h-4 bg-gray-200" />
-          <StatChip label="SMART" value={data.stats.smartPapers} color="text-blue-600" />
+          <StatChip label="Inteligentes" value={data.stats.smartPapers} color="text-blue-600" />
           <StatChip label="MASTER" value={data.stats.masterPapers} color="text-gray-600" />
           <span className="w-px h-4 bg-gray-200" />
           <StatChip label="Sincronizados" value={data.stats.syncedPapers} color="text-emerald-600" />

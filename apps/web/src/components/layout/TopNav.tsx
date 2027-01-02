@@ -7,6 +7,8 @@ import { useUser } from '@/hooks/useUser';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { useBilling } from '@/contexts/BillingContext';
 import { lockedHref } from '@/lib/billing/menu';
+import { missingRoleForPath, whoCan } from '@/lib/permissions';
+import { roleLabel } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
@@ -25,7 +27,7 @@ import { TopNavEntry, buildTopNav, isActiveEntry, isActiveHref, navState, tabLin
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nc-text';
 
 /** Una opción dentro de un menú: mismas reglas que la barra lateral para el plan (oculta o con candado), deshabilitada, fase e insignia. */
-function MenuLink({ item, pathname, depth = 1 }: { item: NavItem; pathname: string; depth?: 0 | 1 }) {
+function MenuLink({ item, pathname, role, depth = 1 }: { item: NavItem; pathname: string; role?: string; depth?: 0 | 1 }) {
   const billing = useBilling();
   const state = navState(item, depth, billing);
   if (state.kind === 'hidden') return null;
@@ -46,13 +48,15 @@ function MenuLink({ item, pathname, depth = 1 }: { item: NavItem; pathname: stri
   }
 
   const active = isActiveHref(pathname, item.href);
+  const needed = missingRoleForPath(role, item.href); // con candado y quién puede; la opción no desaparece
   return (
     <Link
       href={item.disabled ? '#' : (item.href as string)}
-      title={item.hint}
+      title={needed ? `La usa: ${whoCan(needed)}` : item.hint}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex h-9 items-center gap-2.5 px-4 text-[13px] text-nc-text hover:bg-nc-hover',
+        'flex h-9 items-center gap-2.5 px-4 text-[13px] hover:bg-nc-hover',
+        needed ? 'text-nc-muted' : 'text-nc-text',
         active && 'font-semibold shadow-[inset_2px_0_0_var(--nc-text)]',
         item.disabled && 'cursor-not-allowed opacity-40',
         FOCUS,
@@ -62,17 +66,18 @@ function MenuLink({ item, pathname, depth = 1 }: { item: NavItem; pathname: stri
       <span className="flex-1 whitespace-nowrap">{item.label}</span>
       {item.phase && <span className="ml-3 rounded-nc border border-nc-line px-1.5 py-0.5 text-[10px] text-nc-muted">{item.phase}</span>}
       {item.badge && <span className="ml-3 rounded-nc bg-nc-danger px-1.5 py-0.5 text-[10px] font-bold text-white">{item.badge}</span>}
+      {needed && <><Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="sr-only">La usa: {whoCan(needed)}</span></>}
     </Link>
   );
 }
 
 /** Columnas de un menú (1 o 2, en el orden de siempre). */
-function MenuColumns({ entry, pathname }: { entry: TopNavEntry; pathname: string }) {
+function MenuColumns({ entry, pathname, role }: { entry: TopNavEntry; pathname: string; role?: string }) {
   return (
     <div className="flex">
       {entry.columns.map((col, i) => (
         <div key={i} className="min-w-[230px]">
-          {col.map((child) => <MenuLink key={child.label} item={child} pathname={pathname} />)}
+          {col.map((child) => <MenuLink key={child.label} item={child} pathname={pathname} role={role} />)}
         </div>
       ))}
     </div>
@@ -118,7 +123,7 @@ function TabLink({ entry, pathname }: { entry: TopNavEntry; pathname: string }) 
 }
 
 /** Pestaña que abre un menú con las opciones del grupo. */
-function TabMenu({ entry, pathname, open, onToggle }: { entry: TopNavEntry; pathname: string; open: boolean; onToggle: () => void }) {
+function TabMenu({ entry, pathname, role, open, onToggle }: { entry: TopNavEntry; pathname: string; role?: string; open: boolean; onToggle: () => void }) {
   const billing = useBilling();
   const state = navState(entry.item, 0, billing);
   if (state.kind === 'hidden') return null;
@@ -153,7 +158,7 @@ function TabMenu({ entry, pathname, open, onToggle }: { entry: TopNavEntry; path
       </button>
       {open && (
         <div className="absolute left-0 top-full z-50 border border-t-0 border-nc-line bg-nc-panel py-1.5 shadow-lg">
-          <MenuColumns entry={entry} pathname={pathname} />
+          <MenuColumns entry={entry} pathname={pathname} role={role} />
         </div>
       )}
     </div>
@@ -210,7 +215,7 @@ export function TopNav() {
         {tabs.map((entry) => (
           entry.kind === 'link'
             ? <TabLink key={entry.label} entry={entry} pathname={pathname} />
-            : <TabMenu key={entry.label} entry={entry} pathname={pathname} open={openId === entry.label} onToggle={() => toggle(entry.label)} />
+            : <TabMenu key={entry.label} entry={entry} pathname={pathname} role={user?.role} open={openId === entry.label} onToggle={() => toggle(entry.label)} />
         ))}
       </nav>
 
@@ -234,7 +239,7 @@ export function TopNav() {
             </div>
             <div className="border-b border-nc-line px-4 py-3">
               <p className="truncate text-[11px] font-medium text-nc-muted">{user.organizationName ?? 'Mi Organización'}</p>
-              <p className="text-[10px] uppercase tracking-wide text-nc-muted">{user.role?.replace(/_/g, ' ')}</p>
+              <p className="text-[11px] text-nc-muted">{roleLabel(user.role)}</p>
               <p className="mt-1.5 truncate text-[13px] font-semibold text-nc-text">{user.name}</p>
               <p className="truncate text-[11px] text-nc-muted">{user.email}</p>
             </div>
@@ -242,7 +247,7 @@ export function TopNav() {
               <div className="py-1.5">
                 <p className="px-4 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-nc-muted">{admin.label}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2">
-                  {admin.children.map((child) => <MenuLink key={child.label} item={child} pathname={pathname} />)}
+                  {admin.children.map((child) => <MenuLink key={child.label} item={child} pathname={pathname} role={user?.role} />)}
                 </div>
               </div>
             )}
@@ -266,7 +271,7 @@ export function TopNav() {
       {openId === 'mobile' && (
         <nav aria-label="Menú" className="absolute inset-x-0 top-full z-50 max-h-[calc(100vh-56px)] overflow-y-auto border-b border-nc-line bg-nc-panel shadow-lg xl:hidden">
           {tabs.map((entry) => (
-            <MobileGroup key={entry.label} entry={entry} pathname={pathname} />
+            <MobileGroup key={entry.label} entry={entry} pathname={pathname} role={user?.role} />
           ))}
         </nav>
       )}
@@ -275,7 +280,7 @@ export function TopNav() {
 }
 
 /** Un grupo del panel angosto: título con sus opciones debajo (todo visible, sin menús anidados). */
-function MobileGroup({ entry, pathname }: { entry: TopNavEntry; pathname: string }) {
+function MobileGroup({ entry, pathname, role }: { entry: TopNavEntry; pathname: string; role?: string }) {
   const billing = useBilling();
   const { item } = entry;
   const state = navState(item, 0, billing);
@@ -296,12 +301,12 @@ function MobileGroup({ entry, pathname }: { entry: TopNavEntry; pathname: string
   }
 
   if (entry.item.href) {
-    return <div className="border-b border-nc-line py-1"><MenuLink item={item} pathname={pathname} depth={0} /></div>;
+    return <div className="border-b border-nc-line py-1"><MenuLink item={item} pathname={pathname} role={role} depth={0} /></div>;
   }
   return (
     <div className="border-b border-nc-line py-1.5">
       <p className="px-4 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-nc-muted">{item.label}</p>
-      {entry.children.map((child) => <MenuLink key={child.label} item={child} pathname={pathname} />)}
+      {entry.children.map((child) => <MenuLink key={child.label} item={child} pathname={pathname} role={role} />)}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { clearAllDrafts, draftKeys } from '@/lib/drafts';
 import { useQuery } from '@tanstack/react-query';
 import { createClient } from '../lib/supabase/client';
 import { apiClient } from '../lib/api-client';
+import { atLeast } from '../lib/roles';
 import type { User } from '@supabase/supabase-js';
 
 export interface AppUser {
@@ -67,11 +68,7 @@ export function useUser() {
 
   const hasRole = (roles: string[]): boolean => {
     if (!user) return false;
-    const hierarchy: Record<string, number> = {
-      SUPER_ADMIN: 100, ADMIN: 90, CAE: 80, AUDIT_MANAGER: 70,
-      SENIOR_AUDITOR: 60, AUDITOR: 50, AUDITEE: 20, READ_ONLY: 10,
-    };
-    return roles.some(r => (hierarchy[user.role] ?? 0) >= (hierarchy[r] ?? 0));
+    return roles.some(r => atLeast(user.role, r));
   };
 
   const signOut = async () => {

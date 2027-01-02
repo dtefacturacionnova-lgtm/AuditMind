@@ -98,7 +98,7 @@ const NATURE_LABEL: Record<AuditNature, string> = {
   REPERFORMANCE: 'Rejecución', ANALYTICAL: 'Analítico',
 };
 const TIMING_LABEL: Record<AuditTiming, string> = {
-  INTERIM: 'Interino', YEAR_END: 'Cierre', ROLLFORWARD: 'Rollforward',
+  INTERIM: 'Interino', YEAR_END: 'Cierre', ROLLFORWARD: 'Actualización al cierre',
 };
 
 const RMM_COLOR: Record<string, string> = {

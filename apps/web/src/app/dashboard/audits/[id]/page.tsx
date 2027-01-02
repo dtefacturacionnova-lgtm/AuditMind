@@ -1,5 +1,7 @@
 'use client';
 import { LoadError } from '@/components/LoadError';
+import { LockableButton } from '@/components/LockableButton';
+import { teamRoleLabel } from '@/lib/labels';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -162,8 +164,8 @@ export default function AuditDetailPage() {
   }
 
   const cerrada = audit.status === 'CLOSED';
-  // Reabrir una auditoría cerrada es de gerente o superior.
-  const nextStatuses = cerrada && !hasAuditRole(['AUDIT_MANAGER']) ? [] : STATUS_TRANSITIONS[audit.status] ?? [];
+  // Cambiar el estado (y reabrir) es de gerente o superior: el botón queda con candado para los demás.
+  const nextStatuses = STATUS_TRANSITIONS[audit.status] ?? [];
   const faltaMotivo = cerrada && statusComment.trim().length < 10;
   const progressPct = audit.estimatedHours > 0
     ? Math.min(100, Math.round((audit.actualHours / audit.estimatedHours) * 100))
@@ -180,8 +182,8 @@ export default function AuditDetailPage() {
     { key: 'confirmations', label: 'Confirmaciones',   count: audit._count?.externalConfirmations ?? 0 },
     { key: 'signoff',         label: '✍ Matriz de Firmas' },
     { key: 'trial-balance',  label: '📊 Balance' },
-    { key: 'graph',          label: '🕸️ Grafo' },
-    { key: 'evidence-graph', label: '🔎 Grafo de Evidencia' },
+    { key: 'graph',          label: '🕸️ Mapa de papeles' },
+    { key: 'evidence-graph', label: '🔎 Mapa de evidencia' },
     ...(showControlInterno ? [{ key: 'control-interno' as Tab, label: '🛡️ Control Interno' }] : []),
     ...(audit.isInvestigationMode ? [{ key: 'investigador' as Tab, label: '🕵️ Investigador' }] : []),
   ];
@@ -207,7 +209,7 @@ export default function AuditDetailPage() {
         `NovaAudiTech_Backup_${id.slice(0, 8)}.zip`,
       );
     } catch (err) {
-      alert((err as Error).message || 'Error al descargar el backup');
+      alert((err as Error).message || 'No se pudo descargar el respaldo');
     } finally {
       setDescargandoBackup(false);
     }
@@ -276,24 +278,26 @@ export default function AuditDetailPage() {
                   Índice PDF
                 </button>
                 {/* F6.1 Roll-forward */}
-                <button
+                <LockableButton
+                  action="rollForward"
                   onClick={() => setShowRollForward(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-700 text-sm font-medium hover:bg-gray-100 transition-colors"
                   title="Crear nueva auditoría copiando la estructura de esta"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Roll-forward
-                </button>
+                  Copiar al año siguiente
+                </LockableButton>
                 {/* BKP-06 — Backup completo del encargo (rol CAE o superior) */}
-                <button
+                <LockableButton
+                  action="downloadBackup"
                   onClick={handleDescargarBackup}
                   disabled={descargandoBackup}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-medium hover:bg-emerald-100 disabled:opacity-50 transition-colors"
-                  title="Descargar backup completo del encargo — datos, archivos y referencias"
+                  title="Descargar un respaldo del encargo — datos, archivos y referencias"
                 >
                   {descargandoBackup ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                  {descargandoBackup ? 'Generando…' : 'Backup'}
-                </button>
+                  {descargandoBackup ? 'Generando…' : 'Respaldo'}
+                </LockableButton>
                 {/* PI.7d — Orquestador de pruebas IA */}
                 <button
                   onClick={() => setShowAiTests(true)}
@@ -304,13 +308,14 @@ export default function AuditDetailPage() {
                   Pruebas IA
                 </button>
                 {nextStatuses.length > 0 && (
-                  <button
+                  <LockableButton
+                    action="changeAuditStatus"
                     onClick={() => setShowStatusModal(true)}
                     className="px-3 py-1.5 bg-nc-accent text-white rounded-lg text-sm font-medium hover:bg-nc-accent-hover flex items-center gap-1.5"
                   >
                     <Edit2 className="h-3.5 w-3.5" />
                     Cambiar Estado
-                  </button>
+                  </LockableButton>
                 )}
               </div>
             </div>
@@ -437,29 +442,31 @@ export default function AuditDetailPage() {
             {showDangerZone && (
               <div className="px-4 pb-4 pt-1">
                 <p className="text-xs text-red-600/80 mb-3">
-                  Restaurar un backup SOBRE este encargo sobrescribe todo su contenido actual — para
+                  Restaurar un respaldo SOBRE este encargo sobrescribe todo su contenido actual — para
                   recuperarlo de un borrado o daño accidental, no para mover datos entre encargos.
                 </p>
-                <button
+                <LockableButton
+                  action="replaceOrDeleteAudit"
                   onClick={() => setShowDestructiveRestore(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 text-sm font-medium hover:bg-red-50 transition-colors"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" />
-                  Restaurar backup sobre este encargo
-                </button>
+                  Restaurar respaldo sobre este encargo
+                </LockableButton>
 
                 <div className="mt-3 pt-3 border-t border-red-100">
                   <p className="text-xs text-red-600/80 mb-2">
                     Borrar este encargo por completo — papeles, hallazgos, horas, adjuntos, todo.
                     No queda nada que restaurar. No se puede deshacer.
                   </p>
-                  <button
+                  <LockableButton
+                    action="replaceOrDeleteAudit"
                     onClick={() => setShowDeleteAudit(true)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 text-sm font-medium hover:bg-red-50 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Borrar encargo por completo
-                  </button>
+                  </LockableButton>
                 </div>
               </div>
             )}
@@ -1271,14 +1278,6 @@ function formatMoneyRate(n: number): string {
   return new Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD' }).format(n);
 }
 
-const roleLabels: Record<string, string> = {
-  LEAD: 'Auditor Líder',
-  AUDITOR: 'Auditor',
-  SUPERVISOR: 'Supervisor',
-  EXPERT: 'Experto',
-  OBSERVER: 'Observador',
-};
-
 /** Formulario para agregar un miembro nuevo — solo lista usuarios de la
  *  organización que todavía NO están en el equipo de este encargo. */
 function competencyLabel(entry?: CompetencyRosterEntry): string {
@@ -1418,7 +1417,7 @@ function TeamTab({ auditId, team }: { auditId: string; team: any[] }) {
                       {TEAM_ROLE_OPTIONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                     </select>
                   ) : (
-                    <p className="text-xs text-gray-500">{roleLabels[member.role] ?? member.role}</p>
+                    <p className="text-xs text-gray-500">{teamRoleLabel(member.role)}</p>
                   )}
                 </div>
                 {member.role === 'LEAD' && (

@@ -29,8 +29,8 @@ const WORKING_PAPER_TYPES = [
 
 const WP_KINDS = [
   { value: 'STANDARD', label: 'Estándar', icon: FileText,  description: 'Documento tradicional con adjuntos y narrativa libre',          color: 'bg-gray-50 border-gray-300 text-gray-700' },
-  { value: 'SMART',    label: 'Inteligente', icon: Database, description: 'Secciones tipadas, asistencia IA por sección, propagación al grafo', color: 'bg-blue-50 border-blue-400 text-blue-700' },
-  { value: 'MASTER',   label: 'Maestro',   icon: Sparkles, description: 'Consolida múltiples papeles SMART vía IA',                       color: 'bg-gray-50 border-gray-500 text-gray-700' },
+  { value: 'SMART',    label: 'Inteligente', icon: Database, description: 'Secciones tipadas, asistencia IA por sección, datos que pasan a otros papeles', color: 'bg-blue-50 border-blue-400 text-blue-700' },
+  { value: 'MASTER',   label: 'Maestro',   icon: Sparkles, description: 'Reúne varios papeles inteligentes con ayuda de la IA',                       color: 'bg-gray-50 border-gray-500 text-gray-700' },
   { value: 'LIVE',     label: 'Vivo',      icon: Activity, description: 'Dashboard en tiempo real (no editable manualmente)',             color: 'bg-emerald-50 border-emerald-500 text-emerald-700' },
   { value: 'FILE',     label: 'Archivo',   icon: Paperclip, description: 'Solo archivo adjunto sin contenido propio',                     color: 'bg-amber-50 border-amber-400 text-amber-700' },
 ] as const;

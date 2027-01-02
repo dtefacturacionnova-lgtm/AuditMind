@@ -119,14 +119,14 @@ function ComponentCard({ comp }: { comp: CosoComponent }) {
 export function assessmentToText(a: CosoAssessment): string {
   const lines: string[] = [];
   lines.push('═════════ EVALUACIÓN COSO 2013 (asistida por IA) ═════════');
-  lines.push(`Score global: ${a.overallScore}/100 · Madurez: ${MATURITY_STYLE[a.overallMaturity]?.label ?? a.overallMaturity}`);
+  lines.push(`Puntaje global: ${a.overallScore}/100 · Madurez: ${MATURITY_STYLE[a.overallMaturity]?.label ?? a.overallMaturity}`);
   lines.push('');
   lines.push('RESUMEN EJECUTIVO');
   lines.push(a.executiveSummary);
   lines.push('');
   for (const c of a.components) {
     lines.push(`──── ${c.key} · ${c.name} ────`);
-    lines.push(`Score: ${c.score}/100 · ${MATURITY_STYLE[c.maturity]?.label ?? c.maturity}`);
+    lines.push(`Puntaje: ${c.score}/100 · ${MATURITY_STYLE[c.maturity]?.label ?? c.maturity}`);
     lines.push(c.narrative);
     if (c.deficiencies.length) {
       lines.push('Debilidades:');

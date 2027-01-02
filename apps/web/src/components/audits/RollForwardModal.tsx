@@ -53,7 +53,7 @@ export function RollForwardModal({ auditId, sourceTitle, sourceStartDate, source
               <RotateCcw className="h-4 w-4 text-white" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-white">Roll-forward</p>
+              <p className="text-sm font-semibold text-white">Copiar al año siguiente</p>
               <p className="text-xs text-white/90">Copiar estructura al siguiente período</p>
             </div>
           </div>
@@ -177,7 +177,7 @@ export function RollForwardModal({ auditId, sourceTitle, sourceStartDate, source
                 {rollForward.isPending ? (
                   <><Loader2 className="h-4 w-4 animate-spin" />Creando...</>
                 ) : (
-                  <><RotateCcw className="h-4 w-4" />Crear Roll-forward</>
+                  <><RotateCcw className="h-4 w-4" />Crear la auditoría nueva</>
                 )}
               </button>
             </div>

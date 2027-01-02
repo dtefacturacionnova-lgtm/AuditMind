@@ -7,6 +7,7 @@ import {
   LayoutGrid, Building2, PieChart, Percent, DollarSign, ShieldCheck,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { escalationLabel } from '@/lib/labels';
 import { LoadError } from '@/components/LoadError';
 import {
   useCommitteeDashboard, useCommitteePeriods, usePublishCommitteeSnapshot,
@@ -660,7 +661,7 @@ export default function CommitteePage() {
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] text-[10px] font-semibold bg-red-50 text-red-700">
-                          {f.escalationLevel?.replace(/_/g, ' ')}
+                          Escalado a {escalationLabel(f.escalationLevel)}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-gray-500">{f.responsible?.name ?? '—'}</td>

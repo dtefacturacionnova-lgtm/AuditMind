@@ -9,6 +9,7 @@ import { useBilling } from '@/contexts/BillingContext';
 import { lockedHref, moduleOfGroup, moduleOfItem } from '@/lib/billing/menu';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS, getVisibleNavItems, type NavItem } from './nav-config';
+import { roleLabel } from '@/lib/roles';
 
 function NavGroup({ item, depth = 0, pathname }: { item: NavItem; depth?: number; pathname: string }) {
   const { isLocked, planActive } = useBilling();
@@ -118,7 +119,7 @@ export function Sidebar() {
       {user && (
         <div className="mx-3 mt-3 rounded-lg bg-[#1a4a7a]/50 px-3 py-2">
           <p className="truncate text-[11px] font-medium text-blue-300">{user.organizationName ?? 'Mi Organización'}</p>
-          <p className="text-[10px] text-slate-400">{user.role?.replace(/_/g, ' ')}</p>
+          <p className="text-[10px] text-slate-400">{roleLabel(user.role)}</p>
         </div>
       )}
 

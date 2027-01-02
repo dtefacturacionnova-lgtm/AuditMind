@@ -2,26 +2,15 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { apiClient } from '@/lib/api-client';
-
-interface PendingData {
-  total: number;
-  items: { key: string; urgency: 1 | 2 | 3; title: string; detail: string; href: string }[];
-  progress?: { done: number; total: number };
-}
+import { usePending } from '@/hooks/usePending';
 
 const PUNTO = { 1: 'bg-red-500', 2: 'bg-amber-500', 3: 'bg-gray-300' } as const;
 
 /** «Me toca a mí» en el tablero y «Siguiente paso» en el encargo: el mismo motor de pendientes. Sugiere y enlaza; no impide nada. */
 export function PendingList({ auditId }: { auditId?: string }) {
   const [todos, setTodos] = useState(false);
-  const { data, isError, refetch } = useQuery<PendingData>({
-    queryKey: ['pending', auditId ?? 'mine'],
-    queryFn: () => apiClient.get(`/dashboard/pending${auditId ? `?auditId=${auditId}` : ''}`),
-    staleTime: 30_000,
-  });
+  const { data, isError, refetch } = usePending(auditId);
 
   if (isError) {
     return (

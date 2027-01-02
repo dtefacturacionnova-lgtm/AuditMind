@@ -169,7 +169,7 @@ export default function TimesheetPage() {
     [saved],
   );
 
-  const renderRowCells = (rowKey: string, disabledAll = false) => days.map(day => {
+  const renderRowCells = (rowKey: string, rowLabel: string, disabledAll = false) => days.map(day => {
     const dayClosed = isClosedDay(day, closed);
     return (
       <td key={day} className="px-1 py-1.5 text-center">
@@ -178,7 +178,7 @@ export default function TimesheetPage() {
           value={values[rowKey]?.[day] ?? ''}
           disabled={dayClosed || disabledAll}
           onChange={e => setCell(rowKey, day, e.target.value)}
-          placeholder="—" aria-label={`${rowKey} ${day}`}
+          placeholder="—" aria-label={`Horas, ${rowLabel}, ${parseDateKey(day).toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long' })}`}
           className={cellCls}
         />
       </td>
@@ -324,7 +324,7 @@ export default function TimesheetPage() {
                       <FragmentRow key={row.key}>
                         <tr className="border-t border-gray-100">
                           <td className="px-4 pt-2.5 pb-1 text-gray-700 font-medium align-top">{row.label}</td>
-                          {renderRowCells(row.key, !weekHasOpenDays)}
+                          {renderRowCells(row.key, row.label, !weekHasOpenDays)}
                         </tr>
                         <tr className="border-b border-gray-100">
                           <td colSpan={8} className="px-4 pb-2.5">
@@ -372,7 +372,7 @@ export default function TimesheetPage() {
                   {otherRows.map(row => (
                     <tr key={row.key} className="border-b border-gray-50 hover:bg-gray-50/50">
                       <td className="px-4 py-2 text-gray-700 font-medium">{row.label}</td>
-                      {renderRowCells(row.key, !weekHasOpenDays)}
+                      {renderRowCells(row.key, row.label, !weekHasOpenDays)}
                     </tr>
                   ))}
                 </tbody>
@@ -436,6 +436,7 @@ export default function TimesheetPage() {
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200">
                     <th className="text-left px-4 py-2 font-semibold text-gray-600">Día</th>
+                    <th className="text-left px-4 py-2 font-semibold text-gray-600">Encargo</th>
                     <th className="text-left px-4 py-2 font-semibold text-gray-600">Categoría</th>
                     <th className="text-right px-4 py-2 font-semibold text-gray-600">Horas</th>
                     <th className="text-left px-4 py-2 font-semibold text-gray-600">Descripción</th>
@@ -449,6 +450,7 @@ export default function TimesheetPage() {
                     return (
                       <tr key={e.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
                         <td className="px-4 py-2 text-gray-600 whitespace-nowrap">{fmtShort(day)}</td>
+                        <td className="px-4 py-2 text-gray-800">{e.audit?.title ?? <span className="text-gray-400">Sin encargo</span>}</td>
                         <td className="px-4 py-2 text-gray-600">
                           {CATEGORY_LABELS[e.category]}
                           {e.nonBillableReason && (

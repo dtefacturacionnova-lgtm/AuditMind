@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -149,9 +150,9 @@ export function Header({ title, breadcrumbs }: HeaderProps) {
               <span key={crumb.label} className="flex items-center gap-1">
                 {i > 0 && <span className="text-gray-300">/</span>}
                 {crumb.href ? (
-                  <a href={crumb.href} className="hover:text-gray-800 transition-colors">
+                  <Link href={crumb.href} className="hover:text-gray-800 transition-colors">
                     {crumb.label}
-                  </a>
+                  </Link>
                 ) : (
                   <span className="font-medium text-gray-800">{crumb.label}</span>
                 )}
@@ -167,6 +168,8 @@ export function Header({ title, breadcrumbs }: HeaderProps) {
       <div className="relative" ref={panelRef}>
         <button
           onClick={() => setNotifOpen(v => !v)}
+          aria-label={unread?.count ? `Notificaciones: ${unread.count} sin leer` : 'Notificaciones'}
+          aria-expanded={notifOpen}
           className="relative flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
         >
           <Bell className="h-4 w-4" />

@@ -75,6 +75,7 @@ export default function NewAuditPage() {
   const [templateId, setTemplateId] = useState<string>('');
   const [scaffoldMode, setScaffoldMode] = useState<'FULL' | 'STRUCTURE_ONLY'>('FULL');
 
+  const [submitError, setSubmitError] = useState('');
   const createAudit = useCreateAudit();
   const { data: universeData } = useAuditUniverse({ limit: 100 });
   const { data: templates } = useAuditTemplates(form.type);
@@ -135,7 +136,9 @@ export default function NewAuditPage() {
       }
     }
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    const faltan = Object.values(newErrors);
+    setSubmitError(faltan.length ? `Antes de crear: ${faltan.join('; ')}.` : '');
+    return faltan.length === 0;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -178,7 +181,7 @@ export default function NewAuditPage() {
       const audit = await createAudit.mutateAsync(payload) as { id: string };
       router.push(`/dashboard/audits/${audit.id}`);
     } catch (err: any) {
-      setErrors({ title: err.message ?? 'Error al crear la auditoría' });
+      setSubmitError(err.message ?? 'No se pudo crear la auditoría');
     }
   }
 
@@ -622,6 +625,7 @@ export default function NewAuditPage() {
             </div>
 
             {/* Submit */}
+            {submitError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{submitError}</p>}
             <div className="flex items-center justify-end gap-3 pb-8">
               <Link
                 href="/dashboard/audits"

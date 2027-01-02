@@ -35,6 +35,8 @@ export interface TimesheetEntry {
   /** Entró por un ajuste aprobado después del cierre del mes. */
   afterClose?:    boolean;
   closedAt?:      string | null;
+  /** Encargo al que se cargó (solo en mis registros). */
+  audit?:         { title: string } | null;
   createdAt:      string;
   updatedAt:      string;
 }

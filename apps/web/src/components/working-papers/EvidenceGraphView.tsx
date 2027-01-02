@@ -180,7 +180,7 @@ function EvidenceGraphInner({ auditId }: EvidenceGraphViewProps) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
         <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
-        <p className="text-sm text-gray-500">Construyendo el grafo de evidencia…</p>
+        <p className="text-sm text-gray-500">Construyendo el mapa de evidencia…</p>
       </div>
     );
   }
@@ -198,7 +198,7 @@ function EvidenceGraphInner({ auditId }: EvidenceGraphViewProps) {
     return (
       <div className="bg-gray-50 border border-gray-200 rounded-2xl p-10 text-center">
         <Database className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-        <p className="text-sm font-semibold text-gray-600">Aún no hay entidades en el grafo de evidencia</p>
+        <p className="text-sm font-semibold text-gray-600">Aún no hay entidades en el mapa de evidencia</p>
         <p className="text-xs text-gray-400 mt-1">
           Captura evidencia de campo (nota, audio, foto o video) — las personas, cuentas, transacciones
           y demás entidades que la IA identifique aparecerán aquí conectadas.

@@ -22,6 +22,7 @@ import {
 import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
 import { useUser } from '@/hooks/useUser';
+import { ROLE_LABELS } from '@/lib/roles';
 import { createClient } from '@/lib/supabase/client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -61,17 +62,6 @@ interface NotifPrefs {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN:    'Super Admin',
-  ADMIN:          'Administrador',
-  CAE:            'CAE / Director',
-  AUDIT_MANAGER:  'Gerente de Auditoría',
-  SENIOR_AUDITOR: 'Auditor Senior',
-  AUDITOR:        'Auditor',
-  AUDITEE:        'Auditado (Portal)',
-  READ_ONLY:      'Solo Lectura',
-};
 
 const ROLE_COLORS: Record<string, string> = {
   SUPER_ADMIN:    'bg-gray-900 text-white',

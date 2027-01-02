@@ -74,7 +74,8 @@ export function useAudits(params?: {
   status?: string;
   type?: string;
   subtype?: string;
-}) {
+  mine?: boolean;
+}, enabled = true) {
   const query = new URLSearchParams();
   if (params?.page)    query.set('page',    String(params.page));
   if (params?.limit)   query.set('limit',   String(params.limit));
@@ -82,10 +83,13 @@ export function useAudits(params?: {
   if (params?.status)  query.set('status',  params.status);
   if (params?.type)    query.set('type',    params.type);
   if (params?.subtype) query.set('subtype', params.subtype);
+  if (params?.mine)    query.set('mine',    '1');
 
   return useQuery({
     queryKey: ['audits', params],
     queryFn: () => apiClient.get<AuditsResponse>(`/audits?${query}`),
+    placeholderData: (previous) => previous, // al buscar o cambiar de página la lista no desaparece
+    enabled,
   });
 }
 

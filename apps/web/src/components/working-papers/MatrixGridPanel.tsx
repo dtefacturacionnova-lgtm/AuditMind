@@ -862,7 +862,7 @@ export function MatrixGridPanel({
               <Sparkles className="w-3 h-3" /> Propuesta IA — {aiPreview.length} fila{aiPreview.length === 1 ? '' : 's'}
               {!aiUsedReal && (
                 <span className="text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-[3px] ml-1">
-                  Fallback
+                  Sin respuesta de la IA
                 </span>
               )}
             </span>

@@ -1443,7 +1443,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
                       <th className="w-9 py-2 pl-4 pr-1" />
                       <th className="w-20 px-1 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400">Ref.</th>
                       <th className="px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400">Documento · Carpeta</th>
-                      <th className="w-8 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400" title="Estado">St.</th>
+                      <th className="w-8 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400" title="Estado">Est.</th>
                       <th className="w-24 px-1 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400">Indicadores</th>
                       <th className="w-10 py-2 pl-1 pr-3" />
                     </tr>
@@ -1548,7 +1548,7 @@ export function ExpedienteTab({ auditId, templateId, onCreatePaper }: Expediente
                       <th className="w-9 py-2 pl-4 pr-1" />
                       <th className="w-20 px-1 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400">Ref.</th>
                       <th className="px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400">Documento</th>
-                      <th className="w-8 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400" title="Estado">St.</th>
+                      <th className="w-8 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400" title="Estado">Est.</th>
                       <th className="w-24 px-1 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400">Indicadores</th>
                       <th className="w-10 py-2 pl-1 pr-3" />
                     </tr>

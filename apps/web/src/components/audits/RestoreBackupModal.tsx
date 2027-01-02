@@ -57,7 +57,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
           <div className="flex items-center gap-2">
             <FileArchive className="w-4 h-4 text-emerald-600" />
             <h3 id="restore-backup-title" className="text-sm font-semibold text-gray-800">
-              Restaurar backup
+              Restaurar respaldo
             </h3>
           </div>
           <button
@@ -105,7 +105,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
             <>
               <p className="text-xs text-gray-500 leading-relaxed">
                 Sube el archivo <code className="bg-gray-100 px-1 py-0.5 rounded">.zip</code> generado
-                por el botón &quot;Backup&quot; de un encargo. Siempre se crea un{' '}
+                por el botón &quot;Respaldo&quot; de un encargo. Siempre se crea un{' '}
                 <strong>encargo nuevo</strong> — nunca sobrescribe uno existente.
               </p>
 
@@ -153,7 +153,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
               {restore.isError && (
                 <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-red-700">{(restore.error as Error).message || 'Error al restaurar el backup'}</p>
+                  <p className="text-xs text-red-700">{(restore.error as Error).message || 'No se pudo restaurar el respaldo'}</p>
                 </div>
               )}
 

@@ -1210,7 +1210,7 @@ function MaturityScoreCard({ plan }: { plan: AuditPlan }) {
     <div className={`rounded-xl border p-4 ${bg}`}>
       <div className="flex items-center justify-between mb-3">
         <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Score de Madurez</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Madurez del plan</p>
           <p className="text-[10px] text-gray-400 mt-0.5">Completitud del plan — 0 a 100</p>
         </div>
         <div className="text-right">

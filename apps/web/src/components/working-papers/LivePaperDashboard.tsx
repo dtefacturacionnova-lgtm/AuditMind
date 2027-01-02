@@ -236,7 +236,7 @@ export function LivePaperDashboard({ paperId }: LivePaperDashboardProps) {
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Papeles inteligentes</p>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs text-center">
             {[
-              { label: 'SMART',        value: intelligentPapers.smart,      color: 'text-blue-600' },
+              { label: 'Inteligentes',        value: intelligentPapers.smart,      color: 'text-blue-600' },
               { label: 'MASTER',       value: intelligentPapers.master,     color: 'text-gray-600' },
               { label: 'Al día',       value: intelligentPapers.synced,     color: 'text-emerald-600' },
               { label: 'Desact.',      value: intelligentPapers.stale,      color: 'text-amber-600' },

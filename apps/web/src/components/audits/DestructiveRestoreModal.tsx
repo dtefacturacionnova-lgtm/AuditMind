@@ -78,7 +78,7 @@ export function DestructiveRestoreModal({
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-red-600" />
             <h3 id="destructive-restore-title" className="text-sm font-semibold text-gray-800">
-              Restaurar backup sobre este encargo
+              Restaurar respaldo sobre este encargo
             </h3>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors shrink-0" title="Cerrar">
@@ -120,7 +120,7 @@ export function DestructiveRestoreModal({
                 <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <p className="text-xs text-red-700 leading-relaxed">
                   Esto <strong>borra el contenido actual</strong> de &quot;{auditTitle}&quot; y lo
-                  reemplaza por el del backup. Todo lo hecho después de generar ese backup se pierde.
+                  reemplaza por el del respaldo. Todo lo hecho después de generar ese respaldo se pierde.
                   No se puede deshacer.
                 </p>
               </div>
@@ -163,12 +163,12 @@ export function DestructiveRestoreModal({
               ) : (
                 <>
                   <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-600 space-y-1">
-                    <p><span className="font-medium text-gray-700">Backup generado:</span> {new Date(preview.backup.generadoEn).toLocaleString('es-SV')}</p>
-                    <p><span className="font-medium text-gray-700">Título en el backup:</span> {preview.backup.auditTitulo}</p>
+                    <p><span className="font-medium text-gray-700">Respaldo generado:</span> {new Date(preview.backup.generadoEn).toLocaleString('es-SV')}</p>
+                    <p><span className="font-medium text-gray-700">Título en el respaldo:</span> {preview.backup.auditTitulo}</p>
                   </div>
 
                   {diferencias.length === 0 ? (
-                    <p className="text-xs text-gray-500 italic">Sin diferencias en el conteo de filas — el backup coincide con el estado actual.</p>
+                    <p className="text-xs text-gray-500 italic">Sin diferencias en el conteo de filas — el respaldo coincide con el estado actual.</p>
                   ) : (
                     <div className="rounded-xl border border-gray-200 overflow-hidden">
                       <table className="w-full text-xs">
@@ -176,7 +176,7 @@ export function DestructiveRestoreModal({
                           <tr>
                             <th className="text-left px-3 py-1.5 font-medium">Modelo</th>
                             <th className="text-right px-3 py-1.5 font-medium">Actual</th>
-                            <th className="text-right px-3 py-1.5 font-medium">Backup</th>
+                            <th className="text-right px-3 py-1.5 font-medium">Respaldo</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">

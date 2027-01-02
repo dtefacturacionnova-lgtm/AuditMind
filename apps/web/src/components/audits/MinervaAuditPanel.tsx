@@ -58,7 +58,7 @@ function buildSuggestions(a: AuditSnapshot) {
   return [
     {
       icon: TrendingUp,
-      label: 'Analizar avance y detectar gaps',
+      label: 'Analizar avance y detectar lo que falta',
       prompt:
         `Analiza el avance actual de la auditoría "${a.title}" (${pct}% horas consumidas, ` +
         `${a.workingPapers} papeles de trabajo, ${a.findings} hallazgos identificados). ` +

@@ -8,6 +8,7 @@ import { ContextualHelpProvider } from '@/contexts/ContextualHelpContext';
 import { ContextualHelpWidget } from '@/components/layout/ContextualHelpWidget';
 import { PlanBanner } from '@/components/billing/PlanBanner';
 import { PlanGate } from '@/components/billing/PlanGate';
+import { RoleGate } from '@/components/RoleGate';
 import { BillingNoticeHost } from '@/components/billing/BillingNoticeHost';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <TopNav />
             <main className="flex-1 overflow-y-auto">
               <PlanBanner />
-              <PlanGate>{children}</PlanGate>
+              <PlanGate><RoleGate>{children}</RoleGate></PlanGate>
             </main>
             <footer className="flex-none border-t border-nc-line bg-nc-bg px-4 py-1.5">
               <CopyrightNotice />

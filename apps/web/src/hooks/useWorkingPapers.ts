@@ -203,7 +203,8 @@ export function useWorkingPapersForOrg(filters?: {
   page?:    number;
   limit?:   number;
   search?:  string;
-}) {
+  mine?:    boolean;
+}, enabled = true) {
   return useQuery<{ data: WorkingPaper[]; meta: { total: number; page: number; totalPages: number; byStatus?: Record<string, number> } }>({
     queryKey: ['wps', 'org', filters],
     placeholderData: (previous) => previous,
@@ -214,9 +215,11 @@ export function useWorkingPapersForOrg(filters?: {
       if (filters?.page)    params.set('page',     String(filters.page));
       if (filters?.limit)   params.set('limit',    String(filters.limit));
       if (filters?.search)  params.set('search',   filters.search);
+      if (filters?.mine)    params.set('mine',     '1');
       const qs = params.toString();
       return apiClient.get(`/working-papers/org${qs ? `?${qs}` : ''}`);
     },
+    enabled,
     staleTime: 30_000,
   });
 }
@@ -280,6 +283,7 @@ export function useUpdateWpStatus() {
     onSuccess: (res: WorkingPaper) => {
       qc.invalidateQueries({ queryKey: ['wp', res.id] });
       qc.invalidateQueries({ queryKey: ['wps', 'org'] });
+      qc.invalidateQueries({ queryKey: ['pending'] });
     },
   });
 }

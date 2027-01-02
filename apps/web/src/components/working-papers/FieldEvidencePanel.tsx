@@ -448,7 +448,7 @@ function EvidenciaCard({
             type="button"
             onClick={() => reprocesarGrafo.mutate(evidencia.id)}
             disabled={reprocesarGrafo.isPending}
-            title="Vuelve a registrar las entidades/relaciones de esta evidencia en el Grafo de Evidencia, sin volver a llamar a la IA"
+            title="Vuelve a registrar las entidades/relaciones de esta evidencia en el mapa de evidencia, sin volver a llamar a la IA"
             className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500 hover:text-gray-800 disabled:opacity-50"
           >
             {reprocesarGrafo.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Network className="w-3 h-3" />}

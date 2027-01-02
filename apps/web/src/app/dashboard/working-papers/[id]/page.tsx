@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { LoadError } from '@/components/LoadError';
+import { ReviewChain } from '@/components/working-papers/ReviewChain';
 import {
   useWorkingPaper, useUpdateWorkingPaper, useUpdateWpStatus,
   useAddTickMark, useRemoveTickMark, useAddWpComment, useResolveWpComment,
@@ -1183,7 +1184,7 @@ export default function WpDetailPage() {
       const audit = (wp.audit as any)?.title ?? 'la auditoría';
       const reviewPrompts: Record<string, string> = {
         PLANNING_UNDERSTANDING:
-          `Revisa el papel ${code} de ${audit}. Identifica: (1) gaps en el entendimiento del negocio, (2) riesgos significativos no cubiertos en el alcance, (3) si la materialidad y los riesgos están correctamente documentados según NIA 315. Sé específico sobre qué falta.`,
+          `Revisa el papel ${code} de ${audit}. Identifica: (1) vacíos en el entendimiento del negocio, (2) riesgos significativos no cubiertos en el alcance, (3) si la materialidad y los riesgos están correctamente documentados según NIA 315. Sé específico sobre qué falta.`,
         CONTROL_EVALUATION:
           `Revisa la evaluación de controles internos ${code} de ${audit}. Verifica: (1) si las pruebas de controles son suficientes para cada riesgo, (2) si las deficiencias están documentadas según COSO 2013, (3) si el impacto de las debilidades en el riesgo de detección es correcto.`,
         SUBSTANTIVE_TEST:
@@ -1202,7 +1203,7 @@ export default function WpDetailPage() {
           `Revisa el análisis normativo ${code} de ${audit}. Evalúa: (1) si todos los requisitos regulatorios relevantes están cubiertos, (2) si los incumplimientos tienen evidencia suficiente, (3) si las implicaciones legales están correctamente evaluadas.`,
       };
       const prompt = reviewPrompts[wp.type]
-        ?? `Revisa el contenido del papel ${code} de ${audit}. Identifica gaps, inconsistencias y oportunidades de mejora en la documentación.`;
+        ?? `Revisa el contenido del papel ${code} de ${audit}. Identifica vacíos, inconsistencias y oportunidades de mejora en la documentación.`;
 
       setAgentAutoMsg(prompt);
       setReviewAlert(true);
@@ -1288,7 +1289,7 @@ export default function WpDetailPage() {
     { key: 'file'     as TabKey, label: 'Documento',   icon: Download,       show: isFilePaper },
     { key: 'content'  as TabKey, label: 'Contenido',   icon: FileText,       show: !isFilePaper && wpKind !== 'MASTER' && wpKind !== 'LIVE' && wpKind !== 'SMART' },
     { key: 'sections' as TabKey, label: 'Secciones',   icon: Brain,          show: showSectionsTab },
-    { key: 'graph'    as TabKey, label: 'Grafo',        icon: Network,        show: showGraphTab },
+    { key: 'graph'    as TabKey, label: 'Papeles vinculados', icon: Network,        show: showGraphTab },
     { key: 'review'   as TabKey, label: `Revisión${openComments.length ? ` (${openComments.length})` : ''}`, icon: MessageSquare, show: true },
     { key: 'history'  as TabKey, label: 'Historial',   icon: History,        show: true },
   ];
@@ -1311,6 +1312,7 @@ export default function WpDetailPage() {
       <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 overflow-auto p-6">
         <div className="max-w-6xl mx-auto space-y-4">
+          <ReviewChain paperId={wp.id} auditId={wp.auditId} />
 
           {/* ── Paper header — encabezado estándar de auditoría ── */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -1635,7 +1637,7 @@ export default function WpDetailPage() {
                 <p className="text-xs text-blue-600">
                   ¿Quieres que{' '}
                   <span className="font-semibold">{agentMeta.agentName}</span>{' '}
-                  revise el contenido y detecte gaps antes de aprobar?
+                  revise el contenido y detecte lo que falta antes de aprobar?
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
@@ -1644,7 +1646,7 @@ export default function WpDetailPage() {
                     onClick={() => { setActiveTab('review'); setReviewAlert(false); }}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors"
                   >
-                    <Star className="w-3.5 h-3.5" /> Quality Gate
+                    <Star className="w-3.5 h-3.5" /> Revisión de calidad
                   </button>
                 )}
                 <button
@@ -1850,9 +1852,9 @@ export default function WpDetailPage() {
                     <ul className="space-y-2">
                       {findings.map(f => (
                         <li key={f.id} className="text-xs">
-                          <a href={`/dashboard/findings/${f.id}`} className="text-blue-600 hover:underline line-clamp-2">
+                          <Link href={`/dashboard/findings/${f.id}`} className="text-blue-600 hover:underline line-clamp-2">
                             {f.title}
-                          </a>
+                          </Link>
                         </li>
                       ))}
                     </ul>

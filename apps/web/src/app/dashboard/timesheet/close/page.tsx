@@ -7,6 +7,7 @@ import {
   Mail, Settings2, ShieldAlert, XCircle,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
+import { ROLE_LABELS } from '@/lib/roles';
 import { Modal, btnGhost, btnPrimary, inputCls } from '@/components/timesheet/Modal';
 import { useUser } from '@/hooks/useUser';
 import {
@@ -19,9 +20,6 @@ import { NON_BILLABLE_REASON_LABELS, formatHours, monthName, parseDateKey } from
 
 const MANAGER_ROLES = new Set(['AUDIT_MANAGER', 'CAE', 'ADMIN', 'SUPER_ADMIN']);
 const DIRECTION_ROLES = new Set(['CAE', 'ADMIN', 'SUPER_ADMIN']);
-const ROLE_LABELS: Record<string, string> = {
-  AUDITOR: 'Auditor', SENIOR_AUDITOR: 'Auditor sénior', AUDIT_MANAGER: 'Gerente', CAE: 'Dirección (CAE)', ADMIN: 'Administrador', SUPER_ADMIN: 'Superadministrador',
-};
 const WARNING_LABELS: Record<WarningCode, string> = {
   MISSING_DAYS: 'Días sin horas', HOURS_LOW: 'Pocas horas', HOURS_HIGH: 'Muchas horas', LONG_DAYS: 'Días largos',
   NO_DESCRIPTION: 'Sin descripción', NO_COST_PROFILE: 'Sin perfil de costeo', NO_AVAILABILITY_PROFILE: 'Sin perfil de disponibilidad',

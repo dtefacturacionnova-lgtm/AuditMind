@@ -389,7 +389,7 @@ function CopyLinkButton({ id }: { id: string }) {
 function PbcContent() {
   const params  = useSearchParams();
   const auditId = params.get('auditId') ?? '';
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(() => STATUS_OPTIONS.find(o => o.value === params.get('status'))?.value ?? '');
   const [search, setSearch]             = useState('');
   const [page, setPage]                 = useState(1);
   const [showCreate, setShowCreate]     = useState(params.get('nueva') === '1'); // «Nueva solicitud» de la pestaña de la auditoría

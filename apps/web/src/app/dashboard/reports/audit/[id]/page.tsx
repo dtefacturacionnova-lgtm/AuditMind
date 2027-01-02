@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuditReport, type ReportFinding } from '@/hooks/useReports';
 import { formatDate, dateOnlyZone } from '@/lib/utils';
@@ -222,7 +223,7 @@ function FindingBlock({ finding, index, isPreliminary }: {
               <span>Responsable: <span className="font-semibold text-gray-600">{finding.responsible.name}</span></span>
             )}
             {finding.qualityScore != null && (
-              <span>Score calidad: <span className="font-semibold text-gray-600">{finding.qualityScore}/100</span></span>
+              <span>Calidad de la redacción: <span className="font-semibold text-gray-600">{finding.qualityScore}/100</span></span>
             )}
           </div>
         </div>
@@ -269,14 +270,14 @@ function ReportContent({ id }: { id: string }) {
         <div className="flex items-center gap-2 shrink-0">
           {/* Mode toggle */}
           <div className="flex rounded-xl overflow-hidden border border-nc-line-strong text-xs font-semibold">
-            <a href={modeLink('preliminary')}
+            <Link href={modeLink('preliminary')}
               className={`px-3 py-1.5 transition-colors ${isPreliminary ? 'bg-sem-amarillo text-sem-ink' : 'bg-transparent text-nc-line hover:bg-nc-muted'}`}>
               Preliminar
-            </a>
-            <a href={modeLink('final')}
+            </Link>
+            <Link href={modeLink('final')}
               className={`px-3 py-1.5 transition-colors ${!isPreliminary ? 'bg-sem-verde text-sem-ink' : 'bg-transparent text-nc-line hover:bg-nc-muted'}`}>
               Final
-            </a>
+            </Link>
           </div>
           <button
             onClick={() => {

@@ -193,7 +193,7 @@ function SectionAiDraft({
           </span>
           {!usedAI && draft && (
             <span className="text-[10px] text-amber-600 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-[3px]">
-              Fallback (sin IA)
+              La IA no respondió
             </span>
           )}
         </div>
@@ -714,8 +714,9 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
         {!isReadOnlyField && !editing && (
           <button
             onClick={startEdit}
-            className="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-all"
+            className="p-1 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors"
             title="Editar"
+            aria-label={`Editar ${section.label}`}
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
@@ -726,6 +727,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
             onClick={handleCancelOverride}
             className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"
             title="Cancelar edición"
+            aria-label="Cancelar edición"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1074,7 +1076,7 @@ export function SectionField({ section, allSections, readonly = false, onSave, p
                 paperId={paperId}
                 templateKey="PRUEBA_PPE"
                 label="Prueba de PPE"
-                description="Solo si esta área es Propiedad, Planta y Equipo: documente el rollforward de costo/depreciación por cuenta (saldo inicial + adiciones − bajas ± traslados ± reclasificaciones) fuera de línea — si el movimiento no cuadra contra la balanza o el cuadro del cliente, se agrega aquí automáticamente."
+                description="Solo si esta área es Propiedad, Planta y Equipo: documente el movimiento de costo/depreciación por cuenta (saldo inicial + adiciones − bajas ± traslados ± reclasificaciones) fuera de línea — si el movimiento no cuadra contra la balanza o el cuadro del cliente, se agrega aquí automáticamente."
               />
             )}
 

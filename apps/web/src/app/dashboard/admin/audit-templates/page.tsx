@@ -44,7 +44,7 @@ const WP_TYPE_LABELS: Record<WorkingPaperType, string> = {
 
 const WP_KIND_LABELS: Record<WpKind, string> = {
   STANDARD: 'Estándar',
-  SMART:    'SMART',
+  SMART:    'Inteligente',
   MASTER:   'Maestro',
 };
 

@@ -42,6 +42,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { ElementType } from 'react';
+import { ROLE_RANK } from '@/lib/roles';
 import type { AuditModality } from '@/contexts/OrganizationContext';
 
 /**
@@ -72,9 +73,7 @@ export interface NavItem {
   hint?: string;
 }
 
-export const ROLE_RANK: Record<string, number> = {
-  SUPER_ADMIN: 100, ADMIN: 90, CAE: 80, AUDIT_MANAGER: 70, SENIOR_AUDITOR: 60, AUDITOR: 50, AUDITEE: 20, READ_ONLY: 10,
-};
+export { ROLE_RANK };
 
 export const NAV_ITEMS: NavItem[] = [
   {

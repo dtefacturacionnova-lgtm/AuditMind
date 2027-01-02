@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Search, Plus, ClipboardList, Lock,
   ChevronDown, Sparkles, FileText,
@@ -10,7 +11,12 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { LoadError } from '@/components/LoadError';
+import { LockableButton } from '@/components/LockableButton';
+import { MineToggle } from '@/components/MineToggle';
 import { useAudits } from '@/hooks/useAudits';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { pageOf } from '@/lib/url-filters';
 import { formatDate } from '@/lib/utils';
 import {
   AUDIT_TYPES, AUDIT_SUBTYPES,
@@ -78,22 +84,19 @@ const STATUS_FILTERS = [
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
+const NO_FILTERS = { q: '', status: '', type: '', subtype: '', mine: '', page: '1' };
+
 export default function AuditsPage() {
-  const [search,    setSearch]    = useState('');
-  const [status,    setStatus]    = useState('');
-  const [type,      setType]      = useState('');
-  const [subtype,   setSubtype]   = useState('');
-  const [page,      setPage]      = useState(1);
+  const { filters, setFilter, clear, ready, active } = useUrlFilters(NO_FILTERS);
+  const { status, type, subtype } = filters;
+  const page = pageOf(filters.page);
+  const search = useDebounce(filters.q.trim(), 300);
+  const router = useRouter();
   const [showAtlas, setShowAtlas] = useState(false);
   const [showRestore, setShowRestore] = useState(false);
 
-  function handleTypeChange(v: string) {
-    setType(v);
-    setSubtype('');
-    setPage(1);
-  }
-
-  const { data, isLoading, error, refetch } = useAudits({ search, status, type, subtype, page });
+  const { data, isLoading: loading, error, refetch } = useAudits({ search, status, type, subtype, page, mine: filters.mine === '1' }, ready);
+  const isLoading = loading || !ready;
 
   // ── KPI counts ──────────────────────────────────────────────────────────────
   const allAudits  = data?.data ?? [];
@@ -123,7 +126,7 @@ export default function AuditsPage() {
             <h1 className="text-2xl font-bold text-gray-900">Auditorías</h1>
             {data && (
               <p className="text-sm text-gray-400 mt-0.5">
-                {data.meta.total} auditorías en tu organización
+                {data.meta.total} {active ? 'que coinciden con los filtros' : 'auditorías en tu organización'}
               </p>
             )}
           </div>
@@ -136,21 +139,23 @@ export default function AuditsPage() {
               Análisis Multi-Año
             </button>
             {/* BKP-09 — restaurar un backup (siempre como encargo nuevo) */}
-            <button
+            <LockableButton
+              action="restoreBackup"
               onClick={() => setShowRestore(true)}
               className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 shadow-sm transition-colors"
-              title="Restaurar un backup como encargo nuevo"
+              title="Recuperar un respaldo como encargo nuevo"
             >
               <FileArchive className="h-4 w-4" />
-              Restaurar Backup
-            </button>
-            <Link
-              href="/dashboard/audits/new"
+              Restaurar respaldo
+            </LockableButton>
+            <LockableButton
+              action="createAudit"
+              onClick={() => router.push('/dashboard/audits/new')}
               className="flex items-center gap-1.5 rounded-xl bg-nc-accent px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-nc-accent-hover transition-colors"
             >
               <Plus className="h-4 w-4" />
               Nueva Auditoría
-            </Link>
+            </LockableButton>
           </div>
         </div>
 
@@ -158,7 +163,7 @@ export default function AuditsPage() {
         {data && (
           <div className="flex items-center gap-3 flex-wrap">
             <button
-              onClick={() => { setStatus(''); setPage(1); }}
+              onClick={() => setFilter({ status: '' })}
               className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
                 status === ''
                   ? 'bg-nc-accent text-white border-nc-text shadow-sm'
@@ -191,7 +196,7 @@ export default function AuditsPage() {
               return (
                 <button
                   key={kpi.key}
-                  onClick={() => { setStatus(isActive ? '' : kpi.key); setPage(1); }}
+                  onClick={() => setFilter({ status: isActive ? '' : kpi.key })}
                   className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors shadow-sm ${
                     isActive ? activeMap[kpi.color] : colorMap[kpi.color]
                   }`}
@@ -211,8 +216,9 @@ export default function AuditsPage() {
             <input
               type="text"
               placeholder="Buscar por título..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              value={filters.q}
+              aria-label="Buscar auditorías por título"
+              onChange={(e) => setFilter({ q: e.target.value })}
               className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 py-2.5 text-sm placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 shadow-sm"
             />
           </div>
@@ -220,7 +226,8 @@ export default function AuditsPage() {
           <div className="relative">
             <select
               value={type}
-              onChange={(e) => handleTypeChange(e.target.value)}
+              onChange={(e) => setFilter({ type: e.target.value, subtype: '' })}
+              aria-label="Tipo de auditoría"
               className="appearance-none rounded-xl border border-gray-200 bg-white pl-3 pr-8 py-2.5 text-sm text-gray-700 focus:border-blue-400 focus:outline-none shadow-sm"
             >
               <option value="">Todos los tipos</option>
@@ -235,7 +242,8 @@ export default function AuditsPage() {
             <div className="relative">
               <select
                 value={subtype}
-                onChange={(e) => { setSubtype(e.target.value); setPage(1); }}
+                onChange={(e) => setFilter({ subtype: e.target.value })}
+                aria-label="Sub-tipo de auditoría"
                 className="appearance-none rounded-xl border border-blue-200 bg-blue-50 pl-3 pr-8 py-2.5 text-sm text-blue-700 focus:border-blue-400 focus:outline-none shadow-sm"
               >
                 <option value="">Todos los sub-tipos</option>
@@ -246,6 +254,8 @@ export default function AuditsPage() {
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-blue-400" />
             </div>
           )}
+          <MineToggle on={filters.mine === '1'} onChange={(on) => setFilter({ mine: on ? '1' : '' })} />
+          {active && <button type="button" onClick={clear} className="text-sm font-medium text-gray-600 underline">Quitar filtros</button>}
         </div>
 
         {/* ── Audit cards list ──────────────────────────────────────────────── */}
@@ -261,14 +271,25 @@ export default function AuditsPage() {
               <div className="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center mb-4">
                 <ClipboardList className="h-8 w-8 text-gray-300" />
               </div>
-              <p className="text-base font-semibold text-gray-500">No hay auditorías</p>
-              <p className="text-sm text-gray-400 mt-1 mb-5">Crea la primera auditoría de tu organización</p>
-              <Link
-                href="/dashboard/audits/new"
-                className="flex items-center gap-2 rounded-xl bg-nc-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-nc-accent-hover"
-              >
-                <Plus className="h-4 w-4" /> Nueva Auditoría
-              </Link>
+              {active ? (
+                <>
+                  <p className="text-base font-semibold text-gray-500">Ninguna auditoría coincide</p>
+                  <p className="text-sm text-gray-400 mt-1 mb-5">Hay filtros puestos: quítalos para ver todas.</p>
+                  <button type="button" onClick={clear} className="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Quitar filtros</button>
+                </>
+              ) : (
+                <>
+                  <p className="text-base font-semibold text-gray-500">No hay auditorías</p>
+                  <p className="text-sm text-gray-400 mt-1 mb-5">Crea la primera auditoría de tu organización</p>
+                  <LockableButton
+                    action="createAudit"
+                    onClick={() => router.push('/dashboard/audits/new')}
+                    className="flex items-center gap-2 rounded-xl bg-nc-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-nc-accent-hover"
+                  >
+                    <Plus className="h-4 w-4" /> Nueva Auditoría
+                  </LockableButton>
+                </>
+              )}
             </div>
           ) : (
             allAudits.map((audit) => {
@@ -404,14 +425,14 @@ export default function AuditsPage() {
             </p>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setPage(p => p - 1)}
+                onClick={() => setFilter({ page: String(page - 1) })}
                 disabled={!data.meta.hasPrev}
                 className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors shadow-sm"
               >
                 ← Anterior
               </button>
               <button
-                onClick={() => setPage(p => p + 1)}
+                onClick={() => setFilter({ page: String(page + 1) })}
                 disabled={!data.meta.hasNext}
                 className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors shadow-sm"
               >

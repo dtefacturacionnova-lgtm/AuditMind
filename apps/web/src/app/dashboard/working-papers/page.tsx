@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { LoadError } from '@/components/LoadError';
+import { MineToggle } from '@/components/MineToggle';
 import {
   useWorkingPapersForOrg, useCreateWorkingPaper,
   WP_STATUS_CONFIG, WP_TYPE_CONFIG, INDEX_SECTIONS,
@@ -171,23 +172,30 @@ function SectionGroup({ sectionKey, papers }: { sectionKey: string; papers: Work
 // ─── Page ─────────────────────────────────────────────────────────────────────
 // Forward WorkingPaper type from hook
 import { useDebounce } from '@/hooks/useDebounce';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { pageOf } from '@/lib/url-filters';
 import type { WorkingPaper } from '@/hooks/useWorkingPapers';
 import { PAPELES_ABIERTOS, PAPELES_EN_REVISION, PAPELES_TERMINADOS } from '@/lib/paper-status';
 
+const NO_FILTERS = { q: '', status: '', auditId: '', mine: '', page: '1' };
+
 export default function WorkingPapersPage() {
-  const [search, setSearch]       = useState('');
-  const [statusFilter, setStatus] = useState('');
-  const [page, setPage]           = useState(1);
+  const { filters, setFilter, clear, ready, active } = useUrlFilters(NO_FILTERS);
+  const page = pageOf(filters.page);
   const [showCreate, setCreate]   = useState(false);
+  const { data: audits } = useAudits({ limit: 100 });
 
-  const debouncedSearch = useDebounce(search.trim(), 300);
+  const debouncedSearch = useDebounce(filters.q.trim(), 300);
 
-  const { data, isLoading, error, refetch } = useWorkingPapersForOrg({
-    status: statusFilter || undefined,
+  const { data, isLoading: loading, error, refetch } = useWorkingPapersForOrg({
+    status: filters.status || undefined,
+    auditId: filters.auditId || undefined,
+    mine: filters.mine === '1',
     page,
     limit: 50,
     search: debouncedSearch || undefined,
-  });
+  }, ready);
+  const isLoading = loading || !ready;
 
   const papers = data?.data ?? [];
   const meta   = data?.meta;
@@ -238,19 +246,31 @@ export default function WorkingPapersPage() {
 
         {/* Filters + New button */}
         <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="flex gap-3">
-            <div className="relative flex-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[220px] flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
-                value={search}
-                onChange={e => { setSearch(e.target.value); setPage(1); }}
+                value={filters.q}
+                aria-label="Buscar papeles"
+                onChange={e => setFilter({ q: e.target.value })}
                 placeholder="Buscar por código, título o auditoría..."
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <select
-              value={statusFilter}
-              onChange={e => { setStatus(e.target.value); setPage(1); }}
+              value={filters.auditId}
+              aria-label="Encargo"
+              onChange={e => setFilter({ auditId: e.target.value })}
+              className="max-w-[240px] px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+            >
+              <option value="">Todos los encargos</option>
+              {filters.auditId && !audits?.data.some(a => a.id === filters.auditId) && <option value={filters.auditId}>Encargo elegido</option>}
+              {(audits?.data ?? []).map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+            </select>
+            <select
+              value={filters.status}
+              aria-label="Estado"
+              onChange={e => setFilter({ status: e.target.value })}
               className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             >
               <option value="">Todos los estados</option>
@@ -259,12 +279,14 @@ export default function WorkingPapersPage() {
               <option value={PAPELES_TERMINADOS.join(',')}>Aprobados o cerrados</option>
               <option value="RETURNED">Observados (devueltos)</option>
             </select>
+            <MineToggle on={filters.mine === '1'} onChange={on => setFilter({ mine: on ? '1' : '' })} />
+            {active && <button type="button" onClick={clear} className="text-sm font-medium text-gray-600 underline">Quitar filtros</button>}
             <button
               onClick={() => setCreate(true)}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              Nuevo PT
+              Nuevo papel
             </button>
           </div>
         </div>
@@ -281,16 +303,16 @@ export default function WorkingPapersPage() {
         ) : presentKeys.length === 0 ? (
           <div className="py-20 text-center bg-white rounded-xl border border-gray-200">
             <FileText className="w-12 h-12 text-gray-200 mx-auto mb-4" />
-            <p className="text-gray-500 font-medium">No hay papeles de trabajo</p>
+            <p className="text-gray-500 font-medium">{active ? 'Ningún papel coincide' : 'No hay papeles de trabajo'}</p>
             <p className="text-gray-400 text-sm mt-1 mb-4">
-              {search || statusFilter ? 'Prueba con otros filtros' : 'Crea el primer papel de trabajo'}
+              {active ? 'Hay filtros puestos: cámbialos o quítalos para ver los demás' : 'Crea el primer papel de trabajo'}
             </p>
-            {!search && !statusFilter && (
+            {!active && (
               <button
                 onClick={() => setCreate(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
               >
-                <Plus className="w-4 h-4" /> Nuevo PT
+                <Plus className="w-4 h-4" /> Nuevo papel
               </button>
             )}
           </div>
@@ -307,12 +329,12 @@ export default function WorkingPapersPage() {
           <div className="flex items-center justify-between">
             <p className="text-xs text-gray-500">{meta.total} papeles en total</p>
             <div className="flex gap-1">
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+              <button onClick={() => setFilter({ page: String(page - 1) })} disabled={page <= 1}
                 className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">
                 Anterior
               </button>
               <span className="px-3 py-1 text-xs text-gray-500">{page} / {meta.totalPages}</span>
-              <button onClick={() => setPage(p => Math.min(meta.totalPages, p + 1))} disabled={page >= meta.totalPages}
+              <button onClick={() => setFilter({ page: String(page + 1) })} disabled={page >= meta.totalPages}
                 className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">
                 Siguiente
               </button>

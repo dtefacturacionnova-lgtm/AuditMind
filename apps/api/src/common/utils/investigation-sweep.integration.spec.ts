@@ -786,7 +786,7 @@ suite('modo investigación · barrido por módulo (Postgres real)', () => {
       for (const a of [w.inv, w.nor]) await prisma.audit.update({ where: { id: a.id }, data: { status: 'IN_PROGRESS', startDate: yesterday, endDate: tomorrow } });
       for (const [k, a] of [['inv', w.inv], ['nor', w.nor]] as const) {
         const finding = await mkFinding(a.id, { status: 'IN_REVIEW', escalationLevel: 'CAE', isMaterial: true });
-        const action = await prisma.findingAction.create({ data: { findingId: finding.id, organizationId: w.org.id, description: 'plan', dueDate: yesterday } });
+        const action = await prisma.findingAction.create({ data: { findingId: finding.id, organizationId: w.org.id, description: 'plan', dueDate: new Date(Date.now() - 2 * 86_400_000) /* vencida a cualquier hora: el corte es el día de El Salvador */ } });
         const pbc = await prisma.pbcRequest.create({ data: { auditId: a.id, organizationId: w.org.id, title: `Entrega ${k}`, description: 'd', requestedToEmail: `${k}@t.test`, createdById: w.users.lead.id, dueDate: tomorrow } });
         d[k] = { finding, action, pbc };
       }

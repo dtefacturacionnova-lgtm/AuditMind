@@ -1,17 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { loginPath } from '@/lib/after-login';
 import { redirectTo } from '@/lib/relative-redirect';
+import { safeAfterLoginPath } from '@/lib/safe-redirect';
 
-const ROLE_HOME: Record<string, string> = {
-  SUPER_ADMIN: '/dashboard',
-  ADMIN: '/dashboard',
-  CAE: '/dashboard',
-  AUDIT_MANAGER: '/dashboard',
-  SENIOR_AUDITOR: '/dashboard/audits',
-  AUDITOR: '/dashboard/audits',
-  AUDITEE: '/portal-redirect',
-  READ_ONLY: '/dashboard',
-};
 
 // Páginas públicas para externos (firma por enlace, verificación, portal PBC y precios): no usan la sesión de Nova-AudiTech.
 // Se salta Supabase por completo (ni consulta de usuario ni cookies de sesión en una página que abre un tercero).
@@ -49,12 +41,12 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
 
-  // Ruta de login: si ya tiene sesión, redirige al dashboard según rol
+  // Ruta de login: si ya tiene sesión, va a donde iba o al tablero (ahí está «Me toca a mí» para todos)
   if (pathname === '/login') {
     if (user) {
-      const role = (user.app_metadata?.role as string) ?? 'AUDITOR';
-      const home = ROLE_HOME[role] ?? '/dashboard';
-      return redirectTo(request, home);
+      // El auditado no entra al panel: mandarlo ahí daría vueltas sin fin
+      if (user.app_metadata?.role === 'AUDITEE') return redirectTo(request, '/portal-redirect');
+      return redirectTo(request, safeAfterLoginPath(request.nextUrl.searchParams.get('next')));
     }
     return response;
   }
@@ -62,7 +54,7 @@ export async function middleware(request: NextRequest) {
   // Rutas protegidas /dashboard/*
   if (pathname.startsWith('/dashboard')) {
     if (!user) {
-      return redirectTo(request, '/login');
+      return redirectTo(request, loginPath(pathname + request.nextUrl.search));
     }
 
     // AUDITEE no tiene acceso al dashboard principal

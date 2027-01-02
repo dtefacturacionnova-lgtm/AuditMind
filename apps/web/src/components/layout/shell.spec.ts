@@ -87,7 +87,7 @@ describe('barra superior', () => {
     expect(model).toContain('item.planOnly && !billing.planActive');
   });
   it('conserva lo que mostraba la barra lateral: avisos de ayuda, fase, insignia, deshabilitada y cerrar sesión', () => {
-    for (const keep of ['item.hint', 'item.phase', 'item.badge', 'item.disabled', 'signOut', 'user.organizationName', "user.role?.replace(/_/g, ' ')", 'user.email']) {
+    for (const keep of ['item.hint', 'item.phase', 'item.badge', 'item.disabled', 'signOut', 'user.organizationName', 'roleLabel(user.role)', 'user.email']) {
       expect(nav).toContain(keep);
     }
   });
@@ -109,13 +109,14 @@ describe('acceso: la lógica no cambió', () => {
   ].join('\n@@\n');
 
   it('el estado, el aviso de enlace vencido y los tres envíos son exactamente los de antes del rediseño', () => {
-    // Huella del código anterior al rediseño. Si cambia a propósito (p. ej. otro flujo de acceso), se actualiza aquí con la decisión.
-    expect(createHash('sha256').update(logic).digest('hex')).toBe('1931e69bac2fcbe9388acc1cf048c07e706350ba9ebedb2af632dfb0d18e0dbd');
+    // Huella del código. Si cambia a propósito (p. ej. otro flujo de acceso), se actualiza aquí con la decisión.
+    // 2027-01-01: se vuelve a la pantalla que se pidió antes de entrar (`?next=`, solo rutas del panel); los tres envíos no cambiaron.
+    expect(createHash('sha256').update(logic).digest('hex')).toBe('f5ddc6802627196c65b0577435b1a1a7e5adf50ade59388394d41a72ea182e27');
   });
   it('conserva los tres modos, sus textos y la navegación al entrar', () => {
     for (const t of ['Iniciar sesión', 'Recuperar contraseña', 'Contraseña', 'Enlace mágico', 'Correo electrónico', 'Ingresar', 'Ingresando...',
       '¿Olvidaste tu contraseña?', 'Volver a iniciar sesión', 'Enviar enlace para crear contraseña', 'Enviar enlace de acceso', 'Revisa tu correo',
-      'Usar otro método', '<CopyrightNotice variant="full"', "router.push('/dashboard')"]) {
+      'Usar otro método', '<CopyrightNotice variant="full"', 'router.push(safeAfterLoginPath(requestedPage()))']) {
       expect(login).toContain(t);
     }
   });
@@ -182,7 +183,8 @@ describe('páginas públicas y de acceso (fase 1b)', () => {
   it('verificación de acceso: la lógica es la de antes y solo cambió el aspecto', () => {
     const s = read('app', 'auth', 'callback', 'page.tsx');
     const logic = s.slice(s.indexOf('export default'), s.indexOf('  if (error) return null;'));
-    expect(createHash('sha256').update(logic).digest('hex')).toBe('8e784d91fc4fdfa696d97bac4727f3abec73a6a5f5f17653d53c2345998dbbd4');
+    // 2027-01-01: el enlace mágico vuelve a la pantalla que se pidió antes de entrar; lo demás no cambió.
+    expect(createHash('sha256').update(logic).digest('hex')).toBe('0ed24b1a771b8538c41ac25c226130eb59465f36cf969d8c9e58d4ea944a712e');
     expect(s).toContain('Verificando acceso…');
   });
 

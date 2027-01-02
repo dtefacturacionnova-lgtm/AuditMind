@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { SessionExpiredLink } from '@/components/SessionExpiredLink';
 import { ApiError } from '@/lib/api-client';
 
 const AUTO_HIDE_MS = 12_000;
@@ -39,7 +39,7 @@ export function ErrorNoticeHost() {
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-semibold">No se pudo completar la acción</p>
           <p className="mt-1 leading-relaxed break-words">{shown.message}</p>
-          {shown.status === 401 && <Link href="/login" className="mt-2 inline-block font-semibold underline underline-offset-2">Iniciar sesión</Link>}
+          {shown.status === 401 && <SessionExpiredLink className="mt-2 leading-relaxed" />}
         </div>
         <button type="button" onClick={() => setShown(null)} aria-label="Cerrar aviso" className="rounded p-1 hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current">
           <X className="h-4 w-4" aria-hidden="true" />

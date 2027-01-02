@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '../../../lib/supabase/client';
+import { rememberAfterLogin } from '@/lib/after-login';
 import { markPasswordReset } from '@/lib/password-reset-flag';
+import { safeAfterLoginPath } from '@/lib/safe-redirect';
 import { isUnknownUserError, magicLinkOptions } from '@/lib/magic-link';
 import { NovaAudiTechLogo } from '@/components/brand/NovaAudiTechLogo';
 import { CopyrightNotice } from '@/components/brand/CopyrightNotice';
@@ -22,6 +24,9 @@ function Spinner() {
     </svg>
   );
 }
+
+/** La pantalla a la que iba antes de pedirle la sesión (`?next=`). */
+const requestedPage = () => new URLSearchParams(window.location.search).get('next');
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -50,7 +55,7 @@ export default function LoginPage() {
     if (error) {
       setError('Credenciales inválidas. Verifica tu email y contraseña.');
     } else {
-      router.push('/dashboard');
+      router.push(safeAfterLoginPath(requestedPage()));
       router.refresh();
     }
     setLoading(false);
@@ -61,6 +66,7 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
+    rememberAfterLogin(requestedPage());
     // Solo entra quien ya tiene cuenta: no se crean cuentas desde aquí. Un correo sin cuenta se trata igual que un envío normal (no se revela cuáles existen).
     const { error } = await supabase.auth.signInWithOtp({ email, options: magicLinkOptions(window.location.origin) });
     if (error && !isUnknownUserError(error)) {

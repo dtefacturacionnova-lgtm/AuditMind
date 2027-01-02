@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
 import { safeAfterLoginPath } from '@/lib/safe-redirect';
+import { consumeAfterLogin } from '@/lib/after-login';
 import { consumePasswordReset } from '@/lib/password-reset-flag';
 
 /**
@@ -34,8 +35,9 @@ export default function AuthCallbackPage() {
     );
 
     const params = new URLSearchParams(window.location.search);
-    const next = safeAfterLoginPath(params.get('next')); // solo rutas del panel: nunca otro sitio ni javascript:
     const code = params.get('code');
+    // Solo rutas del panel: nunca otro sitio ni javascript:. El enlace mágico deja su destino en este navegador.
+    const next = params.get('next') ? safeAfterLoginPath(params.get('next')) : code ? consumeAfterLogin() : safeAfterLoginPath(null);
 
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const hashType = hashParams.get('type');

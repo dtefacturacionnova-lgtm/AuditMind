@@ -135,8 +135,9 @@ export class WorkingPapersController {
     @Query('page',  new DefaultValuePipe(1),  ParseIntPipe) page: number = 1,
     @Query('limit', new DefaultValuePipe(30), ParseIntPipe) limit: number = 30,
     @Query('search') search?: string,
+    @Query('mine') mine?: string,
   ) {
-    return this.service.findAllForOrg(user, page, limit, status, auditId, search);
+    return this.service.findAllForOrg(user, page, limit, status, auditId, search, mine === '1');
   }
 
   @Get('by-audit/:auditId')

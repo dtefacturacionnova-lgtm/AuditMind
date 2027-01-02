@@ -71,6 +71,7 @@ export class AuditsController {
   @ApiQuery({ name: 'status', required: false, type: String })
   @ApiQuery({ name: 'type',    required: false, type: String })
   @ApiQuery({ name: 'subtype', required: false, type: String })
+  @ApiQuery({ name: 'mine', required: false, type: String, description: '1: solo las que dirijo o en cuyo equipo estoy' })
   findAll(
     @CurrentUser() user: AuthUser,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -79,8 +80,9 @@ export class AuditsController {
     @Query('status')  status?:  string,
     @Query('type')    type?:    string,
     @Query('subtype') subtype?: string,
+    @Query('mine')    mine?:    string,
   ) {
-    return this.service.findAll(user, page, limit, search, status, type, subtype);
+    return this.service.findAll(user, page, limit, search, status, type, subtype, mine === '1');
   }
 
   @Get(':id')

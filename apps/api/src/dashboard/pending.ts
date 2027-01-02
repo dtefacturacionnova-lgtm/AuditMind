@@ -127,5 +127,9 @@ export async function findPending(prisma: PrismaService, user: AuthUser, auditId
   }
 
   items.sort((a, b) => a.urgency - b.urgency);
-  return { total: items.length, items: items.slice(0, MAXIMO), ...(progress && { progress }) };
+  // Orden fijo (encargo y código) para revisar en cadena: que aprobar uno no revuelva los demás.
+  const reviews = porRevisar
+    .map((p) => ({ id: p.id, code: p.code, title: p.title, auditId: p.audit.id, auditTitle: p.audit.title }))
+    .sort((a, b) => a.auditTitle.localeCompare(b.auditTitle, 'es') || a.auditId.localeCompare(b.auditId) || a.code.localeCompare(b.code, 'es', { numeric: true }));
+  return { total: items.length, items: items.slice(0, MAXIMO), reviews, ...(progress && { progress }) };
 }

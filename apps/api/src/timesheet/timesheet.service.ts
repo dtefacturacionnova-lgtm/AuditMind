@@ -183,7 +183,9 @@ export class TimesheetService {
     if (query.category) where.category = query.category;
     if (query.auditId)  where.auditId = query.auditId;
 
-    return this.prisma.timeEntry.findMany({ where, orderBy: { workDate: 'desc' }, select: ENTRY_PUBLIC_SELECT });
+    return this.prisma.timeEntry.findMany({
+      where, orderBy: { workDate: 'desc' }, select: { ...ENTRY_PUBLIC_SELECT, audit: { select: { title: true } } },
+    });
   }
 
   // ── PATCH /timesheet/entries/:id ──────────────────────────────────────────

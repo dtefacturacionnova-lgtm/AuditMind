@@ -32,6 +32,13 @@ describe('pendientes del auditor', () => {
     expect(consultas.findingAction[0].where.responsibleId).toBe('u1');
   });
 
+  it('la lista para revisar en cadena va por encargo y código, y solo para quien revisa', async () => {
+    const fila = (id: string, code: string, encargo: string) => ({ ...papel(id, 'PENDING_REVIEW'), code, audit: { id: encargo, title: encargo } });
+    const datos = { workingPaper: [fila('3', 'A-10', 'Beta'), fila('2', 'A-10', 'Alfa'), fila('1', 'A-2', 'Alfa')] };
+    expect((await findPending(fake(datos).prisma, gerente)).reviews.map((p) => p.id)).toEqual(['1', '2', '3']);
+    expect((await findPending(fake(datos).prisma, auditor)).reviews).toEqual([]);
+  });
+
   it('todo se filtra por organización y modo investigación', async () => {
     const { prisma, consultas } = fake();
     await findPending(prisma, gerente, 'aud1');

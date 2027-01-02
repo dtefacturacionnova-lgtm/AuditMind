@@ -213,6 +213,7 @@ export class WorkingPapersService {
     status?: string, // uno o varios separados por coma
     auditId?: string,
     search?: string,
+    mine = false,
   ) {
     limit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
     page = Math.max(page, 1);
@@ -221,7 +222,10 @@ export class WorkingPapersService {
     const scope = {
       audit: visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
       ...(auditId && { auditId }),
-      ...(term && { OR: [{ title: term }, { code: term }, { audit: { title: term } }] }),
+      AND: [
+        ...(term ? [{ OR: [{ title: term }, { code: term }, { audit: { title: term } }] }] : []),
+        ...(mine ? [{ OR: [{ preparedById: user.id }, { reviewedById: user.id }] }] : []),
+      ],
     };
     const where = { ...scope, ...(estados.length > 0 && { status: { in: estados } }) };
 

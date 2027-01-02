@@ -48,6 +48,17 @@ describe('Papeles de trabajo · modo investigación', () => {
     expect((await papers.findAllForOrg(user('ADMIN', 'u-admin'))).data).toHaveLength(2);
   });
 
+  it('«Solo los míos»: los que preparo o reviso, sin abrir investigaciones ajenas y junto con la búsqueda', async () => {
+    const { fake, papers } = setup();
+    fake.seedPaper({ id: 'wp3', auditId: 'aud2', code: 'B-1', title: 'Bancos', preparedById: 'u-fuera' });
+    fake.seedPaper({ id: 'wp4', auditId: 'aud2', code: 'C-1', title: 'Caja', reviewedById: 'u-fuera' });
+    fake.seedPaper({ id: 'wp5', auditId: 'aud1', code: 'D-1', title: 'Entrevista', preparedById: 'u-fuera' });
+    const ids = async (search?: string) =>
+      (await papers.findAllForOrg(outsider, 1, 50, undefined, undefined, search, true)).data.map((p: any) => p.id).sort();
+    expect(await ids()).toEqual(['wp3', 'wp4']);
+    expect(await ids('Caja')).toEqual(['wp4']);
+  });
+
   it('borrar: fuera del equipo no; y un papel con actas enviadas a firma se conserva como evidencia', async () => {
     const { fake, papers } = setup();
     await expect(papers.remove('wp1', outsider)).rejects.toThrow(/modo investigación/);

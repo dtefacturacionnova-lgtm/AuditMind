@@ -180,6 +180,7 @@ export class AuditsService {
     status?: string,
     type?: string,
     subtype?: string,
+    mine = false,
   ) {
     const skip = (page - 1) * limit;
     const base: Prisma.AuditWhereInput = {
@@ -187,6 +188,7 @@ export class AuditsService {
       AND: [
         visibleAuditWhere(user), // sin las auditorías en modo investigación ajenas a su equipo
         ...(search ? [{ OR: [{ title: { contains: search, mode: 'insensitive' as const } }] }] : []),
+        ...(mine ? [{ OR: [{ leadAuditorId: user.id }, { team: { some: { userId: user.id } } }] }] : []),
       ],
       ...(type    && { type:    type    as any }),
       ...(subtype && { subtype }),

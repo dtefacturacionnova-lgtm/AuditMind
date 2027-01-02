@@ -12,9 +12,10 @@ import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { AiService } from '../ai/ai.service';
 import {
   BUDGETS, assessPaperContext, buildPaperBrief, buildRagBlock, clip, frameworkFor, insufficientInstruction, insufficientMessage,
-  loadPaperAiInput, parseInsufficient, ragBaseFor, ragQueryFor, usesFinancialAssertions, valueSummary,
+  loadPaperAiInput, parseInsufficient, ragQueryFor, usesFinancialAssertions, valueSummary,
 } from '../working-papers/paper-ai-context';
 import { coverageNote, tableForAi } from '../working-papers/table-for-ai';
+import { lookupNorms } from '../working-papers/norms-lookup';
 import {
   ProcStatus, StepStatus, StepConclusion, TestType, AuditNature, AuditTiming,
 } from '@prisma/client';
@@ -516,12 +517,8 @@ export class AuditProceduresService {
     const auditType = paperInput.audit.type;
     const paperLabel = section.label ?? 'Programa de Auditoría';
 
-    let ragBlock = '';
-    const ragBase = ragBaseFor(auditType);
-    if (ragBase && this.aiService) {
-      const hits = await this.aiService.searchRag(ragQueryFor([paperInput.paper.title, paperLabel]), [ragBase], 3);
-      ragBlock = buildRagBlock(hits);
-    }
+    const { hits, norms } = await lookupNorms(this.aiService, auditType, ragQueryFor([paperInput.paper.title, paperLabel]), 3);
+    const ragBlock = buildRagBlock(hits);
 
     // Lo que la sección ya tiene, para no repetirlo (solo descripciones recortadas).
     const existing = await this.prisma.auditProcedure.findMany({
@@ -604,7 +601,7 @@ timing values: INTERIM, YEAR_END, ROLLFORWARD
 
     if (procedures.length === 0) throw new BadRequestException('La IA no pudo generar procedimientos válidos. Intente de nuevo.');
 
-    return { procedures, risks };
+    return { procedures, risks, norms };
   }
 
   /** Crea juntos los procedimientos que el auditor aceptó de la propuesta, con la numeración que sigue en la sección. */

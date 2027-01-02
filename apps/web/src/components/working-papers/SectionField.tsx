@@ -30,6 +30,7 @@ import type { FlowchartValue } from './FlowchartPanel';
 import { CaatsAnalysisPanel } from './CaatsAnalysisPanel';
 import type { CaatsAnalysisValue } from './CaatsAnalysisPanel';
 import { useLeaveWarning } from '@/hooks/useLeaveWarning';
+import { NormsNote, type Norms } from './NormsNote';
 import { OriginalLink } from './OriginalLink';
 import { formatDate } from '@/lib/utils';
 
@@ -154,6 +155,7 @@ function SectionAiDraft({
 }) {
   const [draft,      setDraft]      = useState<string | null>(null);
   const [usedAI,     setUsedAI]     = useState(false);
+  const [norms,      setNorms]      = useState<Norms>();
   const [error,      setError]      = useState('');
   const [userPrompt, setUserPrompt] = useState('');
 
@@ -172,6 +174,7 @@ function SectionAiDraft({
       });
       setDraft(res.suggestion);
       setUsedAI(res.usedAI);
+      setNorms(res.norms);
     } catch (e: unknown) {
       setError((e as Error).message ?? 'Error al generar borrador');
     }
@@ -229,6 +232,7 @@ function SectionAiDraft({
           <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 max-h-56 overflow-y-auto">
             <p className="text-[12px] text-gray-700 leading-relaxed whitespace-pre-wrap">{draft}</p>
           </div>
+          {usedAI && <NormsNote norms={norms} />}
 
           {/* User refinement prompt */}
           <div className="flex items-center gap-1.5">

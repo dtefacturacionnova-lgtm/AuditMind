@@ -267,7 +267,7 @@ function ProcedureCard({
     try {
       const res = await draft.mutateAsync({ paperId, title, statement, paperTitle, paperType, paperCode: paperCode ?? undefined });
       if (res.insufficientContext) setAiNotice(res.message ?? 'La IA no tiene contexto suficiente de este papel.');
-      else if (res.development) setDevelopment(res.development);
+      else if (res.development) { setDevelopment(res.development); setAiNotice(res.norms?.text ?? ''); }
     } catch (e) {
       setAiNotice(e instanceof Error && e.message ? e.message : 'No se pudo generar el borrador. Intenta de nuevo.');
     }
@@ -438,7 +438,7 @@ function AddProcedureForm({
     try {
       const res = await draft.mutateAsync({ paperId, title, statement, paperTitle, paperType, paperCode: paperCode ?? undefined });
       if (res.insufficientContext) setAiNotice(res.message ?? 'La IA no tiene contexto suficiente de este papel.');
-      else if (res.development) setDevelopment(res.development);
+      else if (res.development) { setDevelopment(res.development); setAiNotice(res.norms?.text ?? ''); }
     } catch (e) {
       setAiNotice(e instanceof Error && e.message ? e.message : 'No se pudo generar el borrador. Intenta de nuevo.');
     }

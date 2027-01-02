@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Send, Bot, Sparkles, ChevronDown, Loader2 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { apiClient } from '@/lib/api-client';
+import { NormsNote, type Norms } from '@/components/working-papers/NormsNote';
 import { cn } from '@/lib/utils';
 
 // badge tiers: 'Flash' = gemini-2.5-flash standard | 'Flash ✦' = flash con reasoning depth (análisis complejo)
@@ -128,6 +129,7 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  norms?: Norms;
 }
 
 // Gemini model badge styles
@@ -175,7 +177,7 @@ export default function AIPage() {
 
     try {
       const history = messages.map((m) => ({ role: m.role, content: m.content }));
-      const res = await apiClient.post<{ response: string }>('/ai/chat', {
+      const res = await apiClient.post<{ response: string; norms?: Norms }>('/ai/chat', {
         agentType: selectedAgentId,
         message: text,
         history,
@@ -185,6 +187,7 @@ export default function AIPage() {
         id: crypto.randomUUID(),
         role: 'assistant',
         content: res.response,
+        norms: res.norms,
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -315,6 +318,7 @@ export default function AIPage() {
                     : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm shadow-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
+                  <NormsNote norms={msg.norms} />
                   <p className={cn('text-xs mt-1', msg.role === 'user' ? 'text-white/90' : 'text-gray-400')}>
                     {msg.timestamp.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit' })}
                   </p>

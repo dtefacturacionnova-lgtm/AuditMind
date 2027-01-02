@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Loader2, ShieldAlert } from 'lucide-react';
+import { NormsNote, type Norms } from './NormsNote';
 
 interface ProposedStep {
   description: string; assertions: string[]; testType: string; nature: string; timing: string; extent: string | null; population: string | null;
@@ -9,9 +10,11 @@ interface ProposedStep {
 export interface ProposedProcedure {
   description: string; assertions: string[]; significantRisk: boolean; rmmLevel: string | null; steps: ProposedStep[];
 }
+
 export interface ProgramProposal {
   procedures: ProposedProcedure[];
   risks: { considered: number; total: number };
+  norms?: Norms;
 }
 
 function riskNotice({ considered, total }: ProgramProposal['risks']): string {
@@ -54,6 +57,7 @@ export function ProgramProposalReview({ proposal, onAccept, onDiscard }: {
       <p className={`mt-2 rounded-lg border px-3 py-2 text-xs ${proposal.risks.considered < proposal.risks.total || proposal.risks.total === 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-gray-200 bg-gray-50 text-gray-700'}`}>
         {riskNotice(proposal.risks)}
       </p>
+      <NormsNote norms={proposal.norms} />
 
       <ul className="mt-3 space-y-2">
         {proposal.procedures.map((p, i) => (

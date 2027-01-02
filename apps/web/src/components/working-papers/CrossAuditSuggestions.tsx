@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type MouseEvent } from 'react';
+import { NormsNote } from './NormsNote';
 import {
   Sparkles, Loader2, ChevronDown, ChevronUp, BookMarked,
   TrendingUp, Lightbulb, CheckCircle2, AlertTriangle,
@@ -205,6 +206,7 @@ export function CrossAuditSuggestions({ auditId, paperId, onApply }: CrossAuditS
           {result.notice}
         </div>
       )}
+      {result?.norms && <div className="mx-4 mt-3"><NormsNote norms={result.norms} /></div>}
 
       {/* Recurring areas */}
       {result?.recurringAreas && result.recurringAreas.length > 0 && (

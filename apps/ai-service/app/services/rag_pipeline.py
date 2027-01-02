@@ -616,6 +616,10 @@ async def ingest_pdf(
 
 # ─── Search (RAG retrieval) ───────────────────────────────────────────────────
 
+class KnowledgeSearchError(Exception):
+    """La búsqueda normativa falló. No es lo mismo que no encontrar nada: al auditor se le dice cuál de las dos pasó."""
+
+
 async def search_knowledge(
     query: str,
     organization_id: Optional[str] = None,
@@ -634,14 +638,21 @@ async def search_knowledge(
     umbral se ajusta por proveedor (ver embedding_router.effective_threshold).
 
     Returns:
-        Lista de dicts con: content, section_title, rag_base, similarity, doc_title
+        Lista de dicts con: content, section_title, rag_base, similarity, doc_title (vacía si no hay nada aplicable)
+
+    Raises:
+        KnowledgeSearchError: no se pudo buscar
     """
     if not query.strip():
         return []
 
-    conn = await asyncpg.connect(settings.DATABASE_URL)
+    try:
+        conn = await asyncpg.connect(settings.DATABASE_URL)
+    except Exception as e:
+        raise KnowledgeSearchError("sin conexión a la base de conocimiento") from e
     try:
         all_results: list[dict] = []
+        failed = None
 
         rag_base_list = rag_base if isinstance(rag_base, list) else ([rag_base] if rag_base else None)
         # Un fragmento migrado a Jina conserva su vector de Gemini hasta que se anule (scripts/reembed_chunks.py --anular-gemini):
@@ -670,13 +681,17 @@ async def search_knowledge(
                     rag_base, organization_id, extra_provider=provider.value,
                 )
             except Exception as e:
+                failed = e
                 print(f"[RAG] Error en la búsqueda con {provider.value}: {e}")
 
+        if failed and not all_results:
+            raise KnowledgeSearchError("el proveedor de búsqueda no respondió") from failed
         all_results.sort(key=lambda r: r["similarity"], reverse=True)
         return all_results[:top_k]
+    except KnowledgeSearchError:
+        raise
     except Exception as e:
-        print(f"[RAG] Search error: {e}")
-        return []
+        raise KnowledgeSearchError("la consulta a la base de conocimiento falló") from e
     finally:
         await conn.close()
 

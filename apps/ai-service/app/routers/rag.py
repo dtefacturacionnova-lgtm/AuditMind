@@ -13,7 +13,7 @@ import pdfplumber
 
 from app.config import settings
 from app.services.auth import verify_internal_key
-from app.services.rag_pipeline import ingest_text, ingest_pdf, search_knowledge
+from app.services.rag_pipeline import KnowledgeSearchError, ingest_text, ingest_pdf, search_knowledge
 from app.services.url_guard import UnsafeUrlError, safe_get
 
 router = APIRouter()
@@ -41,13 +41,16 @@ async def search_knowledge_endpoint(request: SearchRequest):
     """Búsqueda semántica — internamente usa search_knowledge() de rag_pipeline,
     que ya maneja la cascada de proveedores (Gemini + respaldo) de forma
     transparente. Mismo motor que usan los agentes IA vía /agents/chat."""
-    rows = await search_knowledge(
-        query=request.query,
-        organization_id=request.org_id,
-        rag_base=request.rag_bases,
-        top_k=request.limit,
-        threshold=request.threshold,
-    )
+    try:
+        rows = await search_knowledge(
+            query=request.query,
+            organization_id=request.org_id,
+            rag_base=request.rag_bases,
+            top_k=request.limit,
+            threshold=request.threshold,
+        )
+    except KnowledgeSearchError as e:
+        raise HTTPException(status_code=503, detail=f"Búsqueda normativa no disponible: {e}")
     return [SearchResult(**row) for row in rows]
 
 

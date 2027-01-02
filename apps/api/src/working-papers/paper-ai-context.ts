@@ -55,13 +55,15 @@ export const INSUFFICIENT_MARK = 'SIN_CONTEXTO';
 
 // ─── Tipo de encargo → marco normativo y base RAG ────────────────────────────
 
-/** Misma tabla que usa el asistente por sección (`paper-sections.service.ts`): cada marco es independiente, no se mezclan. */
+/** Única tabla de bases del API (el asistente tiene la suya en `agents.py`): cada marco es independiente, no se mezclan. */
 export const RAG_BASE_BY_AUDIT_TYPE: Record<string, string> = {
   FISCAL: 'FISCAL_SV',
   AML: 'AML_SV',
   INTERNAL: 'IIA_STANDARDS_2024',
   INTERNAL_GOVERNMENTAL: 'NAIG_CCR_SV',
   EXTERNAL_FINANCIAL: 'CVPCPA_SV',
+  EXTERNAL: 'CVPCPA_SV',
+  FINANCIAL: 'CVPCPA_SV',
 };
 
 export function ragBaseFor(auditType?: string | null): string | undefined {
@@ -74,8 +76,8 @@ const FRAMEWORK_BY_AUDIT_TYPE: Record<string, string> = {
   INTERNAL: 'Normas Globales de Auditoría Interna del IIA (2024)',
   INTERNAL_GOVERNMENTAL: 'Normas de Auditoría Interna Gubernamental (NAIG, Corte de Cuentas de la República)',
   EXTERNAL_FINANCIAL: 'NIA (IAASB) y guías del CVPCPA de El Salvador',
-  FINANCIAL: 'NIA (IAASB)',
-  EXTERNAL: 'NIA (IAASB)',
+  FINANCIAL: 'NIA (IAASB) y guías del CVPCPA de El Salvador',
+  EXTERNAL: 'NIA (IAASB) y guías del CVPCPA de El Salvador',
   IT_SECURITY: 'ISO 27001:2022 y NRP-23/32',
   IT_SYSTEMS: 'COBIT 2019',
   BCP_CONTINUITY: 'ISO 22301:2019 y NRP-24',

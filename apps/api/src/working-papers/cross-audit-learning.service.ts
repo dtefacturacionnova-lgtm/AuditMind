@@ -6,9 +6,10 @@ import { AuthUser } from '../auth/jwt.strategy';
 import { assertInvestigationAccess, visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { AiService } from '../ai/ai.service';
+import { lookupNorms, type NormsNote } from './norms-lookup';
 import {
   BUDGETS, PaperAiInput, assessPaperContext, buildPaperBrief, buildRagBlock, frameworkFor, insufficientInstruction, insufficientMessage,
-  loadPaperAiInput, parseInsufficient, ragBaseFor, ragQueryFor,
+  loadPaperAiInput, parseInsufficient, ragQueryFor,
 } from './paper-ai-context';
 import { PAPER_LIBRARY, PaperLibrary, librarySuggestionsFor } from './paper-library';
 import { OrgLibraryDb, effectiveEntry, loadMergedPaper } from './paper-library/org-library';
@@ -46,6 +47,8 @@ export interface CrossAuditSuggestionsResult {
   /** Con papel: la IA (o el servidor) avisa que no hay contexto suficiente / que la IA no respondió, en vez de rellenar con reglas genéricas. */
   insufficientContext?: boolean;
   notice?:          string;
+  /** Normativa consultada para las sugerencias de la IA. */
+  norms?:           NormsNote;
   /** Con papel: cuántas sugerencias vienen de la biblioteca del papel. */
   libraryCount?:    number;
   /** Con biblioteca: se puede pedir a la IA que AMPLÍE (nuevas sugerencias que no repitan las de la biblioteca). */
@@ -212,7 +215,7 @@ export class CrossAuditLearningService {
         if ('insufficient' in out) {
           return { ...base, suggestions: lib.suggestions, aiGenerated: true, libraryCount: lib.suggestions.length, canExpand: lib.total > 0, insufficientContext: true, notice: insufficientMessage([out.insufficient]) };
         }
-        return { ...base, suggestions: [...lib.suggestions, ...out.suggestions], aiGenerated: true, libraryCount: lib.suggestions.length, canExpand: lib.total > 0 };
+        return { ...base, suggestions: [...lib.suggestions, ...out.suggestions], aiGenerated: true, libraryCount: lib.suggestions.length, canExpand: lib.total > 0, norms: out.norms };
       } catch (err) {
         this.logger.warn('[CrossAudit] LLM failed (con papel), sin relleno genérico', String(err));
         return { ...base, suggestions: lib.suggestions, aiGenerated: false, libraryCount: lib.suggestions.length, canExpand: lib.total > 0, notice: 'La IA no respondió. Intenta de nuevo; no se muestran sugerencias genéricas que no correspondan a este papel.' };
@@ -376,16 +379,12 @@ INSTRUCCIONES:
     recurringAreas: string[],
     paper:          PaperAiInput,
     exclude:        string[] = [],
-  ): Promise<{ suggestions: AiProcedureSuggestion[] } | { insufficient: string }> {
+  ): Promise<{ suggestions: AiProcedureSuggestion[]; norms: NormsNote } | { insufficient: string }> {
     const brief = buildPaperBrief(paper, BUDGETS.estandar);
 
-    let ragBlock = '';
-    const ragBase = ragBaseFor(audit.type);
-    if (ragBase && this.aiService) {
-      const labels = paper.sections.map((sec) => sec.label).slice(0, 3);
-      const hits = await this.aiService.searchRag(ragQueryFor([paper.paper.title, ...labels]), [ragBase], 3);
-      ragBlock = buildRagBlock(hits);
-    }
+    const labels = paper.sections.map((sec) => sec.label).slice(0, 3);
+    const { hits, norms } = await lookupNorms(this.aiService, audit.type, ragQueryFor([paper.paper.title, ...labels]), 3);
+    const ragBlock = buildRagBlock(hits);
 
     const findingsSummary = pastFindings.slice(0, 10).map((f, i) =>
       `${i + 1}. [${f.severity}] ${f.title}${f.condition ? ` — ${f.condition.slice(0, 120)}` : ''}`,
@@ -452,6 +451,7 @@ Verbos de acción (verificar, comparar, recalcular, indagar, confirmar). Solo el
           ? `Ficha del papel + ${pastFindings.length} hallazgo(s) en auditorías anteriores`
           : 'Ficha del papel y del encargo',
       })),
+      norms,
     };
   }
 

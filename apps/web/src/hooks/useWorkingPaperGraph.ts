@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import type { Norms } from '@/components/working-papers/NormsNote';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -491,6 +492,8 @@ export interface SectionAssistResponse {
   suggestion:    string;
   usedAI:        boolean;
   isStructured?: boolean;
+  /** Normativa consultada para esta respuesta. */
+  norms?:        Norms;
 }
 
 export function useAssistSection() {
@@ -663,6 +666,7 @@ export interface CrossAuditSuggestionsResult {
   /** Con papel: la IA no tiene contexto suficiente (o no respondió) y por eso no hay sugerencias; `notice` explica qué falta. */
   insufficientContext?: boolean;
   notice?:       string;
+  norms?:        Norms;
   /** Con papel: cuántas sugerencias vienen de la biblioteca del papel. */
   libraryCount?: number;
   /** El papel tiene biblioteca y se puede pedir a la IA que amplíe sin repetirla. */
@@ -789,7 +793,7 @@ export function useDraftProcedure() {
       title?: string; statement?: string;
       paperTitle?: string; paperType?: string; paperCode?: string; auditType?: string;
     }) =>
-      apiClient.post<{ development: string; insufficientContext?: boolean; message?: string }>(
+      apiClient.post<{ development: string; insufficientContext?: boolean; message?: string; norms?: Norms }>(
         `/working-papers/ai/draft-procedure`, body,
       ),
   });

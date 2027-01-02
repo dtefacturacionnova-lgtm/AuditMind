@@ -30,7 +30,14 @@ _AUDIT_TYPE_TO_RAG_BASE = {
     "INTERNAL": "IIA_STANDARDS_2024",
     "INTERNAL_GOVERNMENTAL": "NAIG_CCR_SV",
     "EXTERNAL_FINANCIAL": "CVPCPA_SV",
+    "EXTERNAL": "CVPCPA_SV",
+    "FINANCIAL": "CVPCPA_SV",
 }
+
+_NO_NORMS = (
+    "\n\nEn esta respuesta no se consultó ninguna base normativa. No cites números de artículo ni de numeral; "
+    "si mencionas una norma, indica que el auditor debe verificarla en la fuente."
+)
 
 
 class ChatRequest(BaseModel):
@@ -51,6 +58,8 @@ class ChatResponse(BaseModel):
     input_tokens: int
     output_tokens: int
     agent_type: str
+    norms_status: str = "NONE"  # USED | EMPTY (no hubo nada aplicable) | FAILED (no se pudo buscar) | NONE (no se buscó)
+    norms_sources: list[str] = []
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -64,6 +73,8 @@ async def chat(
 
     # ── RAG context injection ─────────────────────────────────────────────────
     rag_text = request.rag_context or ""
+    norms_status = "USED" if rag_text else "NONE"
+    norms_sources: list[str] = []
 
     if (
         not rag_text
@@ -81,26 +92,32 @@ async def chat(
         if last_user_msg and len(last_user_msg) > 10:
             audit_type = ctx.get("auditType") or ctx.get("audit_type")
             rag_base = _AUDIT_TYPE_TO_RAG_BASE.get(str(audit_type).upper()) if audit_type else None
-            try:
-                chunks = await search_knowledge(
-                    query=last_user_msg,
-                    organization_id=request.organization_id,
-                    rag_base=rag_base,
-                    top_k=5,
-                    threshold=0.65,
-                )
-                if chunks:
-                    rag_text = format_rag_context(chunks)
-                    print(f"[RAG] {len(chunks)} chunks injected for agent {request.agent_type}")
-            except Exception as e:
-                # RAG failure is non-fatal — continue without context
-                print(f"[RAG] Skipping RAG search: {e}")
+            # Un encargo cuyo tipo no tiene base propia no busca en las de otros marcos; sin encargo, se busca en todas.
+            if rag_base or not audit_type:
+                try:
+                    chunks = await search_knowledge(
+                        query=last_user_msg,
+                        organization_id=request.organization_id,
+                        rag_base=rag_base,
+                        top_k=5,
+                        threshold=0.65,
+                    )
+                    norms_status = "USED" if chunks else "EMPTY"
+                    if chunks:
+                        rag_text = format_rag_context(chunks)
+                        norms_sources = list(dict.fromkeys(c["doc_title"] for c in chunks if c.get("doc_title")))[:3]
+                except Exception as e:
+                    # Sin normativa se puede responder, pero la respuesta lo dice
+                    norms_status = "FAILED"
+                    print(f"[RAG] La búsqueda normativa falló: {type(e).__name__}: {e}")
 
     if rag_text:
         ctx["rag_context"] = rag_text
 
     # ── Build system prompt and call LLM ─────────────────────────────────────
     system_prompt = get_agent_system_prompt(request.agent_type, ctx)
+    if not rag_text:
+        system_prompt += _NO_NORMS
 
     override = None
     if request.override_complexity:
@@ -123,6 +140,8 @@ async def chat(
         input_tokens=result["input_tokens"],
         output_tokens=result["output_tokens"],
         agent_type=request.agent_type,
+        norms_status=norms_status,
+        norms_sources=norms_sources,
     )
 
 

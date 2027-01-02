@@ -6,6 +6,7 @@ import {
   MessageSquare, RefreshCw,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { NormsNote, type Norms } from '@/components/working-papers/NormsNote';
 import { cn } from '@/lib/utils';
 import type { WorkingPaper } from '@/hooks/useWorkingPapers';
 
@@ -131,6 +132,7 @@ interface PanelMessage {
   id:      string;
   role:    'user' | 'assistant';
   content: string;
+  norms?:  Norms;
 }
 
 export interface PaperAgentPanelProps {
@@ -193,7 +195,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
 
     try {
       const history = messages.map(m => ({ role: m.role, content: m.content }));
-      const res = await apiClient.post<{ response: string }>('/ai/chat', {
+      const res = await apiClient.post<{ response: string; norms?: Norms }>('/ai/chat', {
         agentType: agent.agentId,
         message:   trimmed,
         context:   buildContext(),
@@ -203,6 +205,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
         id:      crypto.randomUUID(),
         role:    'assistant',
         content: res.response,
+        norms: res.norms,
       }]);
     } catch {
       setMessages(prev => [...prev, {
@@ -318,6 +321,7 @@ export function PaperAgentPanel({ wp, onClose, autoMessage }: PaperAgentPanelPro
                     : 'bg-gray-50 border border-gray-200 text-gray-700 rounded-tl-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
+                  <NormsNote norms={msg.norms} />
                 </div>
               </div>
             ))}

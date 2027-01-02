@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { getAgentSystemPrompt } from './agent-prompts';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
+import { normsNote, type NormsNote } from '../working-papers/norms-lookup';
 import { Metered, mediaWeight } from '../billing/metered.decorator';
 import { UsageService } from '../billing/usage.service';
 
@@ -55,7 +56,7 @@ export class AiService {
     history: { role: string; content: string }[],
     context: Record<string, unknown> = {},
     authorization: string,
-  ): Promise<{ response: string; model: string }> {
+  ): Promise<{ response: string; model: string; norms: NormsNote }> {
     // Build messages array for the AI service
     const messages = [
       ...history,
@@ -91,11 +92,14 @@ export class AiService {
         input_tokens: number;
         output_tokens: number;
         agent_type: string;
+        norms_status?: NormsNote['status'];
+        norms_sources?: string[];
       };
 
       return {
         response: data.content,
         model: data.model,
+        norms: normsNote(data.norms_status ?? 'NONE', (data.norms_sources ?? []).map((docTitle) => ({ content: '', sectionTitle: null, docTitle }))),
       };
     } catch (err: unknown) {
       if (err instanceof HttpException) throw err;
@@ -117,7 +121,7 @@ export class AiService {
     message: string,
     history: { role: string; content: string }[],
     context: Record<string, unknown>,
-  ): Promise<{ response: string; model: string }> {
+  ): Promise<{ response: string; model: string; norms: NormsNote }> {
     if (!isLlmConfigured(this.config)) {
       throw new HttpException(
         'El asistente de IA no está configurado (falta OPENROUTER_API_KEY o GEMINI_API_KEY).',
@@ -133,7 +137,7 @@ export class AiService {
 
     try {
       const text = await generateText(this.config, { system: systemPrompt, messages, temperature: 0.6, maxTokens: 1400, timeoutMs: 45_000 });
-      return { response: text, model: 'respaldo del API (OpenRouter/Gemini)' };
+      return { response: text, model: 'respaldo del API (OpenRouter/Gemini)', norms: normsNote('FAILED') };
     } catch (err) {
       this.logger.error('Fallback de chat falló', err as Error);
       throw new HttpException(
@@ -301,13 +305,13 @@ export class AiService {
   // ─── RAG — Búsqueda semántica en la base de conocimiento normativo ──────────
   // Usado por los flujos de asistencia IA de papeles de trabajo (PI.3, consolidación)
   // para inyectar normativa real recuperada (no memorizada por el modelo) antes de
-  // generar contenido. Nunca lanza — si el servicio RAG falla o no hay resultados,
-  // retorna [] silenciosamente; el llamador debe seguir funcionando sin contexto.
+  // generar contenido. Nunca lanza: sin resultados devuelve []; si la búsqueda falla,
+  // null. Quien llama usa `lookupNorms`, que se lo dice al auditor.
   async searchRag(
     query: string,
     ragBases: string[],
     limit = 6,
-  ): Promise<Array<{ content: string; sectionTitle: string | null; similarity: number }>> {
+  ): Promise<Array<{ content: string; sectionTitle: string | null; docTitle: string | null; similarity: number }> | null> {
     try {
       const res = await fetch(`${this.aiServiceUrl}/rag/search`, {
         method: 'POST',
@@ -317,13 +321,13 @@ export class AiService {
       });
       if (!res.ok) {
         this.logger.warn(`[RAG search] HTTP ${res.status} — continuando sin contexto normativo`);
-        return [];
+        return null;
       }
-      const rows = await res.json() as Array<{ content: string; section_title: string | null; similarity: number }>;
-      return rows.map(r => ({ content: r.content, sectionTitle: r.section_title, similarity: r.similarity }));
+      const rows = await res.json() as Array<{ content: string; section_title: string | null; doc_title?: string | null; similarity: number }>;
+      return rows.map(r => ({ content: r.content, sectionTitle: r.section_title, docTitle: r.doc_title ?? null, similarity: r.similarity }));
     } catch (err) {
       this.logger.warn('[RAG search] Falló, continuando sin contexto normativo', String(err));
-      return [];
+      return null;
     }
   }
 

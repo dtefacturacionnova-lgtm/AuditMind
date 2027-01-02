@@ -2,9 +2,10 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { AuthUser } from '../auth/jwt.strategy';
+import { lookupNorms } from './norms-lookup';
 import { INVESTIGATION_SELECT, assertInvestigationAccess } from '../common/utils/investigation-scope.util';
 import {
-  BUDGETS, assessPaperContext, buildPaperBrief, buildRagBlock, insufficientMessage, loadPaperAiInput, ragBaseFor, ragQueryFor,
+  BUDGETS, assessPaperContext, buildPaperBrief, buildRagBlock, insufficientMessage, loadPaperAiInput, ragQueryFor,
 } from './paper-ai-context';
 
 export interface ImproveTextInput {
@@ -85,15 +86,11 @@ export class PaperAiAssistService {
       return { insufficientContext: true, message: insufficientMessage(check.missing), missing: check.missing } satisfies InsufficientContextReply;
     }
 
-    let ragBlock = '';
-    const base = ragBaseFor(ctx.audit.type);
-    if (base) {
-      const hits = await this.aiService.searchRag(ragQueryFor([ctx.paper.title, input.title, input.statement]), [base], 3);
-      ragBlock = buildRagBlock(hits);
-    }
+    const { hits, norms } = await lookupNorms(this.aiService, ctx.audit.type, ragQueryFor([ctx.paper.title, input.title, input.statement]), 3);
+    const ragBlock = buildRagBlock(hits);
 
     const { paperId: _omit, ...rest } = input;
-    return this.aiService.draftProcedure({
+    const reply = await this.aiService.draftProcedure({
       ...rest,
       paperTitle: ctx.paper.title,
       paperCode: ctx.paper.code ?? rest.paperCode,
@@ -102,5 +99,6 @@ export class PaperAiAssistService {
       contextBrief: buildPaperBrief(ctx, BUDGETS.estandar),
       ragBlock,
     });
+    return { ...(reply as object), norms };
   }
 }

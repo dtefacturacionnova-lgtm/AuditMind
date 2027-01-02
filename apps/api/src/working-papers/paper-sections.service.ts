@@ -13,6 +13,7 @@ import { pendingProposal, readRecord } from './consolidation-proposals';
 import { coverageNote, tableForAi } from './table-for-ai';
 import { PAPER_TEMPLATES } from './paper-templates';
 import { AiService } from '../ai/ai.service';
+import { NO_NORMS_RULE, lookupNorms, type NormsNote } from './norms-lookup';
 import { ContentLibraryService } from '../content-library/content-library.service';
 import { binomialUpperRate, exceedsTolerableRate, requiredAttributeSample } from './reliability-factor';
 import { mergeDeficiencies } from './keep-auditor-work';
@@ -311,7 +312,7 @@ export class PaperSectionsService {
     sectionKey: string,
     user:       AuthUser,
     userPrompt?: string,
-  ): Promise<{ suggestion: string; usedAI: boolean; isStructured?: boolean }> {
+  ): Promise<{ suggestion: string; usedAI: boolean; isStructured?: boolean; norms?: NormsNote }> {
     const wp = await this.assertPaperAccess(paperId, user);
 
     const section = await this.prisma.paperSection.findUnique({
@@ -332,52 +333,15 @@ export class PaperSectionsService {
       select: { title: true, scope: true, type: true, subtype: true },
     });
 
-    // Especialista normativo grounded en RAG (PI.3): para encargos de tipo FISCAL,
-    // AML, INTERNAL, INTERNAL_GOVERNMENTAL o EXTERNAL_FINANCIAL, recupera normativa
-    // real de la base de conocimiento correspondiente antes de generar la
-    // sugerencia — nunca depende de que el modelo "recuerde" la ley/norma de
-    // memoria. Guardado por auditType: un encargo Financiero jamás dispara esta
-    // búsqueda ni recibe este contexto, así que no hay riesgo de mezclar la
-    // normativa de una plantilla con otra.
-    // AML usa 'AML_SV' (Ley Especial PLD/FT/FP Decreto 426/2025 + NRP-36 +
-    // Reglamento LCDA de vigencia transitoria) — mismo mecanismo que FISCAL_SV,
-    // agregado junto con el papel PT-PLD. INTERNAL usa 'IIA_STANDARDS_2024'
-    // (Normas Globales de Auditoría Interna, texto completo del IIA leído
-    // verbatim e ingerido a la base de conocimiento). INTERNAL_GOVERNMENTAL es
-    // un marco DISTINTO — lo rige la CCR con las NAIG (Normas de Auditoría
-    // Gubernamental), no el IIA — por eso NO comparte base con INTERNAL; usa
-    // 'NAIG_CCR_SV' (Decreto No. 7 de la Corte de Cuentas de la República,
-    // texto completo de los 206 artículos) en vez de citar por error el marco
-    // IIA equivocado (bug real corregido: antes ambos caían en IIA_STANDARDS_2024).
-    // EXTERNAL_FINANCIAL usa 'CVPCPA_SV' (guías oficiales del Consejo de
-    // Vigilancia de la Profesión de Contaduría Pública y Auditoría: gestión de
-    // calidad NIGC 1/2, encargos de compilación, checklist PYMES).
-    let ragContext = '';
-    let ragDomain: 'FISCAL' | 'AML' | 'INTERNAL' | 'INTERNAL_GOVERNMENTAL' | 'EXTERNAL_FINANCIAL' | undefined;
-    if (
-      audit?.type === 'FISCAL' || audit?.type === 'AML' ||
-      audit?.type === 'INTERNAL' || audit?.type === 'INTERNAL_GOVERNMENTAL' ||
-      audit?.type === 'EXTERNAL_FINANCIAL'
-    ) {
-      ragDomain = audit.type;
-    }
-    if (ragDomain) {
-      const RAG_BASE_BY_DOMAIN: Record<typeof ragDomain & string, string> = {
-        FISCAL: 'FISCAL_SV',
-        AML: 'AML_SV',
-        INTERNAL: 'IIA_STANDARDS_2024',
-        INTERNAL_GOVERNMENTAL: 'NAIG_CCR_SV',
-        EXTERNAL_FINANCIAL: 'CVPCPA_SV',
-      };
-      const ragBase = RAG_BASE_BY_DOMAIN[ragDomain];
-      const query = [section.label, section.aiHint, wp.title].filter(Boolean).join(' — ');
-      const hits = await this.aiService.searchRag(query, [ragBase], 6);
-      if (hits.length > 0) {
-        ragContext = hits
-          .map(h => `${h.sectionTitle ? `[${h.sectionTitle}] ` : ''}${h.content}`)
-          .join('\n---\n');
-      }
-    }
+    // Normativa real de la base de conocimiento, no de memoria del modelo. Cada marco tiene la suya y no se mezclan: la gubernamental
+    // se rige por las NAIG de la Corte de Cuentas, no por el IIA (ver RAG_BASE_BY_AUDIT_TYPE).
+    const type = audit?.type;
+    const ragDomain = type === 'EXTERNAL' || type === 'FINANCIAL' ? 'EXTERNAL_FINANCIAL' as const
+      : type === 'FISCAL' || type === 'AML' || type === 'INTERNAL' || type === 'INTERNAL_GOVERNMENTAL' || type === 'EXTERNAL_FINANCIAL' ? type
+      : undefined;
+    const query = [section.label, section.aiHint, wp.title].filter(Boolean).join(' — ');
+    const { hits, norms } = await lookupNorms(this.aiService, type, query, 6);
+    const ragContext = hits.map(h => `${h.sectionTitle ? `[${h.sectionTitle}] ` : ''}${h.content}`).join('\n---\n');
 
     const baseCtx = {
       paperTitle:   wp.title,
@@ -411,7 +375,7 @@ export class PaperSectionsService {
       }
       try {
         const rows = await this.callLlmJson(this.buildMatrixAssistPrompt(baseCtx));
-        return { suggestion: JSON.stringify(rows), usedAI: true, isStructured: true };
+        return { suggestion: JSON.stringify(rows), usedAI: true, isStructured: true, norms };
       } catch (err) {
         this.logger.error('[AssistSection] LLM matrix generation failed, using empty fallback', String(err));
         return { suggestion: '[]', usedAI: false, isStructured: true };
@@ -430,7 +394,7 @@ export class PaperSectionsService {
 
     try {
       const text = await this.callLlmText(prompt);
-      return { suggestion: text, usedAI: true };
+      return { suggestion: text, usedAI: true, norms };
     } catch (err) {
       this.logger.error('[AssistSection] LLM failed, using fallback', String(err));
       return {
@@ -631,7 +595,7 @@ export class PaperSectionsService {
       : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL'
       ? 'Eres un Especialista en Auditoría Gubernamental de El Salvador bajo las Normas de Auditoría Interna del Sector Gubernamental (NAIG, Decreto No. 7 de la Corte de Cuentas de la República) — un marco distinto de las Normas Globales del IIA.'
       : ctx.ragDomain === 'EXTERNAL_FINANCIAL'
-      ? 'Eres un Especialista en Auditoría Financiera Externa bajo supervisión del Consejo de Vigilancia de la Profesión de Contaduría Pública y Auditoría (CVPCPA) de El Salvador: gestión de calidad del despacho (NIGC 1/2), encargos de compilación y procedimientos de auditoría para PYMES.'
+      ? 'Eres un Especialista en Auditoría Financiera Externa con las NIA (IAASB), bajo supervisión del Consejo de Vigilancia de la Profesión de Contaduría Pública y Auditoría (CVPCPA) de El Salvador: gestión de calidad del despacho (NIGC 1/2), encargos de compilación y procedimientos de auditoría para PYMES.'
       : 'Eres un experto en auditoría (NIA/IAASB/COSO).';
     const ragLabel = ctx.ragDomain === 'FISCAL'
       ? 'NORMATIVA FISCAL REAL RECUPERADA (base de conocimiento NACOT/CT/LISR/Ley IVA'
@@ -675,7 +639,7 @@ INSTRUCCIONES DE REDACCIÓN:
 - NO inventes datos específicos del cliente (NIT, montos, nombres) que no estén en el contexto.
 - Si necesitas referenciar otra sección o papel, usa el formato [CODE::SXX].
 - Si la Instrucción o el Hint IA mencionan más de un área/norma (ej. "Área X: ... Área Y: ..." — plantillas genéricas reutilizadas para varios temas), usa EXCLUSIVAMENTE la guía que corresponda al título real de este papel ("${ctx.paperTitle}") e ignora por completo la de las otras áreas mencionadas.
-${hasRag ? `- Cita artículo/norma (ej. "${ctx.ragDomain === 'FISCAL' ? 'Art. 65 Ley IVA' : ctx.ragDomain === 'AML' ? 'Art. 15 Ley Especial PLD/FT/FP' : ctx.ragDomain === 'EXTERNAL_FINANCIAL' ? 'sección aplicable de la guía CVPCPA de gestión de calidad' : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL' ? 'numeral aplicable de las NAIG' : 'Norma 13.2 Evaluación de riesgos del trabajo'}") ÚNICAMENTE si aparece textualmente en la ${ctx.ragDomain === 'FISCAL' ? 'NORMATIVA FISCAL' : ctx.ragDomain === 'AML' ? 'NORMATIVA PLD/FT' : ctx.ragDomain === 'EXTERNAL_FINANCIAL' ? 'GUÍA CVPCPA' : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL' ? 'NAIG' : 'NORMAS DE AUDITORÍA INTERNA'} REAL RECUPERADA arriba o en el contexto del papel — si no tienes la cita exacta ahí, describe el requisito sin inventar un número de artículo, norma o sección.` : ''}
+${hasRag ? `- Cita artículo/norma (ej. "${ctx.ragDomain === 'FISCAL' ? 'Art. 65 Ley IVA' : ctx.ragDomain === 'AML' ? 'Art. 15 Ley Especial PLD/FT/FP' : ctx.ragDomain === 'EXTERNAL_FINANCIAL' ? 'sección aplicable de la guía CVPCPA de gestión de calidad' : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL' ? 'numeral aplicable de las NAIG' : 'Norma 13.2 Evaluación de riesgos del trabajo'}") ÚNICAMENTE si aparece textualmente en la ${ctx.ragDomain === 'FISCAL' ? 'NORMATIVA FISCAL' : ctx.ragDomain === 'AML' ? 'NORMATIVA PLD/FT' : ctx.ragDomain === 'EXTERNAL_FINANCIAL' ? 'GUÍA CVPCPA' : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL' ? 'NAIG' : 'NORMAS DE AUDITORÍA INTERNA'} REAL RECUPERADA arriba o en el contexto del papel — si no tienes la cita exacta ahí, describe el requisito sin inventar un número de artículo, norma o sección.` : NO_NORMS_RULE}
 - Máximo 400 palabras.`;
   }
 
@@ -706,7 +670,7 @@ ${hasRag ? `- Cita artículo/norma (ej. "${ctx.ragDomain === 'FISCAL' ? 'Art. 65
       : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL'
       ? 'Eres un Especialista en Auditoría Gubernamental de El Salvador bajo las Normas de Auditoría Interna del Sector Gubernamental (NAIG, Decreto No. 7 de la Corte de Cuentas de la República) — un marco distinto de las Normas Globales del IIA.'
       : ctx.ragDomain === 'EXTERNAL_FINANCIAL'
-      ? 'Eres un Especialista en Auditoría Financiera Externa bajo supervisión del Consejo de Vigilancia de la Profesión de Contaduría Pública y Auditoría (CVPCPA) de El Salvador: gestión de calidad del despacho (NIGC 1/2), encargos de compilación y procedimientos de auditoría para PYMES.'
+      ? 'Eres un Especialista en Auditoría Financiera Externa con las NIA (IAASB), bajo supervisión del Consejo de Vigilancia de la Profesión de Contaduría Pública y Auditoría (CVPCPA) de El Salvador: gestión de calidad del despacho (NIGC 1/2), encargos de compilación y procedimientos de auditoría para PYMES.'
       : 'Eres un experto en auditoría (NIA/IAASB/COSO).';
     const ragLabel = ctx.ragDomain === 'FISCAL'
       ? 'NORMATIVA FISCAL REAL RECUPERADA (base de conocimiento NACOT/CT/LISR/Ley IVA'
@@ -750,7 +714,7 @@ INSTRUCCIONES DE SALIDA:
 - Si la instrucción pide filtrar (ej. solo cuentas que disparan una alerta, o con variación significativa), evalúa CADA fila de la fuente contra el criterio y genera una fila de salida únicamente para las que califican — no generes una fila por cada fila de la fuente si el criterio es selectivo.
 - Máximo 40 filas.
 - NO inventes datos específicos del cliente (NIT, montos, nombres) que no estén en el contexto — usa "Pendiente de evidencia" o similar cuando falte información y el campo sea obligatorio.
-${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/norma/sección ÚNICAMENTE si aparece textualmente en la ${ctx.ragDomain === 'FISCAL' ? 'NORMATIVA FISCAL' : ctx.ragDomain === 'AML' ? 'NORMATIVA PLD/FT' : ctx.ragDomain === 'EXTERNAL_FINANCIAL' ? 'GUÍA CVPCPA' : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL' ? 'NAIG' : 'NORMAS DE AUDITORÍA INTERNA'} REAL RECUPERADA arriba — si no la tienes ahí, deja la celda genérica ("Ver normativa aplicable") en vez de inventar un número de artículo o norma.` : ''}`;
+${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/norma/sección ÚNICAMENTE si aparece textualmente en la ${ctx.ragDomain === 'FISCAL' ? 'NORMATIVA FISCAL' : ctx.ragDomain === 'AML' ? 'NORMATIVA PLD/FT' : ctx.ragDomain === 'EXTERNAL_FINANCIAL' ? 'GUÍA CVPCPA' : ctx.ragDomain === 'INTERNAL_GOVERNMENTAL' ? 'NAIG' : 'NORMAS DE AUDITORÍA INTERNA'} REAL RECUPERADA arriba — si no la tienes ahí, deja la celda genérica ("Ver normativa aplicable") en vez de inventar un número de artículo o norma.` : NO_NORMS_RULE}`;
   }
 
   private async callLlmJson(prompt: string): Promise<unknown[]> {

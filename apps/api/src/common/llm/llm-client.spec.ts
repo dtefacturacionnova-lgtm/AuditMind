@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LlmUnavailableError, generateText, isLlmConfigured, stripJsonFences } from './llm-client';
+import { DOCUMENTS_ARE_DATA, LlmUnavailableError, generateText, isLlmConfigured, stripJsonFences } from './llm-client';
 
 const CLAVE_OR = 'sk-or-v1-CLAVE-DE-PRUEBA-no-es-real';
 const CLAVE_GEM = 'AIza-CLAVE-DE-PRUEBA-no-es-real';
@@ -49,7 +49,7 @@ describe('generateText — OpenRouter primero', () => {
     expect(c.body.model).toBe('openai/gpt-6-luna'); // el modelo barato elegido por benchmark
     expect(c.body.max_tokens).toBe(500);
     expect(c.body.temperature).toBe(0.3);
-    expect(c.body.messages.map((m: any) => [m.role, m.content])).toEqual([['system', 'SISTEMA'], ['user', 'uno'], ['assistant', 'dos'], ['user', 'tres']]);
+    expect(c.body.messages.map((m: any) => [m.role, m.content])).toEqual([['system', `SISTEMA\n\n${DOCUMENTS_ARE_DATA}`], ['user', 'uno'], ['assistant', 'dos'], ['user', 'tres']]);
   });
 
   it('pide solo proveedores que no guardan ni entrenan con los datos; «allow» u «off» no envían la preferencia', async () => {
@@ -127,7 +127,7 @@ describe('generateText — Gemini de respaldo', () => {
     expect(c.url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
     expect(c.url).not.toContain(CLAVE_GEM);
     expect(c.headers['x-goog-api-key']).toBe(CLAVE_GEM);
-    expect(c.body.systemInstruction).toEqual({ parts: [{ text: 'SISTEMA' }] });
+    expect(c.body.systemInstruction).toEqual({ parts: [{ text: `SISTEMA\n\n${DOCUMENTS_ARE_DATA}` }] });
     expect(c.body.contents).toEqual([{ role: 'user', parts: [{ text: 'uno' }] }, { role: 'model', parts: [{ text: 'dos' }] }]);
     expect(c.body.generationConfig).toEqual({ temperature: 0.3, maxOutputTokens: 500, responseMimeType: 'application/json' });
   });

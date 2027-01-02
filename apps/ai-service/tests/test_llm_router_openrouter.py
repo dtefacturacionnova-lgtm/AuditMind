@@ -131,7 +131,7 @@ class Chat(Base):
         self.assertEqual(b["model"], "anthropic/claude-sonnet-5.5")
         self.assertEqual(b["max_tokens"], 321)
         self.assertEqual([(m["role"], m["content"]) for m in b["messages"]],
-                         [("system", "SISTEMA"), ("user", "uno"), ("assistant", "dos"), ("user", "tres")])
+                         [("system", f"SISTEMA\n\n{lr.DOCUMENTS_ARE_DATA}"), ("user", "uno"), ("assistant", "dos"), ("user", "tres")])
 
     def test_pide_solo_proveedores_que_no_guardan_ni_entrenan_con_los_datos(self):
         correr(lr.chat_with_agent("MINERVA", "s", [{"role": "user", "content": "x"}]))

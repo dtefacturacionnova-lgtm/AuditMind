@@ -11,6 +11,7 @@ import {
 } from '@/hooks/useWorkingPaperGraph';
 import { usePbcLinksForRow, useLinkPbcToRow, useUnlinkPbc } from '@/hooks/useWorkingPaperSignOff';
 import { padMatrixRows } from '@/lib/matrix-rows';
+import { NormsNote, type Norms } from './NormsNote';
 import { reconcileLinkedRows } from '@/lib/linked-rows';
 import { ordenarColumnas, parseColumnsFromAiHint } from '@/lib/matrix-columns';
 
@@ -618,6 +619,7 @@ export function MatrixGridPanel({
   const [aiError,    setAiError]    = useState('');
   const [aiPreview,  setAiPreview]  = useState<MatrixRow[] | null>(null);
   const [aiUsedReal, setAiUsedReal] = useState(true);
+  const [aiNorms, setAiNorms] = useState<Norms>();
   const [usingSuggested, setUsingSuggested] = useState(initialRows.length === 0 && suggestedShort.length > 0);
   // Display-only sort — never reorders the persisted rows, just the render order.
   const [sortColumn, setSortColumn] = useState<string | null>(null);
@@ -785,6 +787,7 @@ export function MatrixGridPanel({
       );
       setAiPreview(cleanRows);
       setAiUsedReal(res.usedAI);
+      setAiNorms(res.norms);
     } catch (e) {
       setAiError((e as Error).message || 'Error al generar con IA');
     }
@@ -870,6 +873,7 @@ export function MatrixGridPanel({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
+          {aiUsedReal && <NormsNote norms={aiNorms} />}
           <div className="overflow-x-auto bg-white rounded-lg border border-gray-100 mb-2">
             <table className="w-full text-[11px]">
               <thead>

@@ -7,6 +7,7 @@ import {
   ExternalLink, Bot, TrendingUp, AlertTriangle, FileText,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { NormsNote, type Norms } from '@/components/working-papers/NormsNote';
 import { cn } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -122,6 +123,7 @@ interface MinervaMessage {
   id:      string;
   role:    'user' | 'assistant';
   content: string;
+  norms?:  Norms;
 }
 
 export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
@@ -156,7 +158,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
 
     try {
       const history = messages.map(m => ({ role: m.role, content: m.content }));
-      const res = await apiClient.post<{ response: string }>('/ai/chat', {
+      const res = await apiClient.post<{ response: string; norms?: Norms }>('/ai/chat', {
         agentType: 'MINERVA',
         message:   trimmed,
         context:   buildContext(audit),
@@ -166,6 +168,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
         id:      crypto.randomUUID(),
         role:    'assistant',
         content: res.response,
+        norms: res.norms,
       }]);
     } catch {
       setMessages(prev => [...prev, {
@@ -298,6 +301,7 @@ export function MinervaAuditPanel({ audit }: { audit: AuditSnapshot }) {
                     : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm shadow-sm',
                 )}>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
+                  <NormsNote norms={msg.norms} />
                 </div>
               </div>
             ))}

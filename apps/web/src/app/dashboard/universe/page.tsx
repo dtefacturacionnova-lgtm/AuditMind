@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Plus, Trash2, ChevronRight, ChevronDown, Edit2,
@@ -17,6 +18,7 @@ import {
   ENTITY_TYPE_CONFIG, ORG_ENTITY_TYPES, RISK_LEVEL_CONFIG,
   type AuditEntityNode, type AuditProcess, type AuditableUnit, type AuditableUnitAssessment,
 } from '@/hooks/useAuditUniverse2';
+import { useConfirmRemove } from '@/hooks/useConfirmRemove';
 import { useCreateProject } from '@/hooks/useAuditProjects';
 import { useEntityTypeConfigs, useProcessCategoryConfigs, type EntityTypeConfig, type ProcessCategoryConfig } from '@/hooks/useCatalogs';
 import { useStrategicObjectives } from '@/hooks/useStrategic';
@@ -186,7 +188,7 @@ function ScoringModal({ unit, onClose }: { unit: AuditableUnit; onClose: () => v
         <div className="px-6 py-5 space-y-6">
           <div className={cn('rounded-lg border p-4 flex items-center justify-between', rl.bg, rl.border)}>
             <div>
-              <p className="text-xs text-slate-500">Score Total (preview)</p>
+              <p className="text-xs text-slate-500">Puntaje total (vista previa)</p>
               <p className={cn('text-2xl font-bold', rl.color)}>{totalScore.toFixed(1)}</p>
             </div>
             <span className={cn('px-3 py-1 rounded-[3px] text-sm font-semibold border', rl.bg, rl.color, rl.border)}>
@@ -886,7 +888,7 @@ function PlanCandidatesView() {
       {altoRiesgo.length > 0 && (
         <TierSection
           icon={<TrendingUp className="w-4 h-4" />}
-          title="Alta Prioridad — Score ≥ 55 o Cobertura Vencida > 1 Año"
+          title="Alta Prioridad — Puntaje ≥ 55 o Cobertura Vencida > 1 Año"
           count={altoRiesgo.length}
           headerCls="bg-sem-naranja text-sem-ink"
           expandedId={expandedId}
@@ -1188,7 +1190,7 @@ function EntityCard({
   ancestorIsLast: boolean[];
   onAddChild: (id: string, name: string) => void;
   onEdit: (node: AuditEntityNode) => void;
-  onDelete: (id: string) => void;
+  onDelete: (node: AuditEntityNode) => void;
   onSelect: (node: AuditEntityNode) => void;
   selectedId: string | undefined;
   catalog: EntityTypeConfig[];
@@ -1312,7 +1314,7 @@ function EntityCard({
                 className="p-1.5 rounded hover:bg-amber-50 text-slate-400 hover:text-amber-600 transition-colors" title="Editar">
                 <Edit2 className="h-3.5 w-3.5" />
               </button>
-              <button onClick={() => onDelete(node.id)}
+              <button onClick={() => onDelete(node)} aria-label={`Quitar ${node.name}`}
                 className="p-1.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -1578,6 +1580,7 @@ function EntityTreeView() {
   const { data: tree = [], isLoading } = useEntityTree();
   const { data: catalog = [] } = useEntityTypeConfigs();
   const deleteEntity = useDeleteAuditEntity();
+  const { askRemove, dialog } = useConfirmRemove();
   const [detailNode, setDetailNode] = useState<AuditEntityNode | null>(null);
 
   type ModalState =
@@ -1621,7 +1624,11 @@ function EntityTreeView() {
               ancestorIsLast={[]}
               onAddChild={(id, name) => setModal({ mode: 'add', parentId: id, parentName: name })}
               onEdit={(node) => setModal({ mode: 'edit', node })}
-              onDelete={(id) => { deleteEntity.mutateAsync(id); if (detailNode?.id === id) setDetailNode(null); }}
+              onDelete={(node) => askRemove({
+                title: `¿Quitar «${node.name}» del organigrama?`,
+                detail: `Deja de verse en el universo; los encargos y papeles que ya la usan no se tocan.${node.children?.length ? ` Ojo: ${node.children.length === 1 ? 'otra entidad depende' : `${node.children.length} entidades dependen`} de ella.` : ''}`,
+                run: async () => { await deleteEntity.mutateAsync(node.id); if (detailNode?.id === node.id) setDetailNode(null); },
+              })}
               onSelect={(node) => setDetailNode(prev => prev?.id === node.id ? null : node)}
               selectedId={detailNode?.id}
               catalog={catalog}
@@ -1629,6 +1636,8 @@ function EntityTreeView() {
           ))}
         </div>
       )}
+
+      {dialog}
 
       {/* Detail overlay modal */}
       {detailNode && (
@@ -1763,7 +1772,7 @@ function ProcessCategoryCard({
   processes: AuditProcess[];
   theme: 'strategic' | 'support';
   onAdd: () => void;
-  onDelete: (id: string) => void;
+  onDelete: (process: { id: string; name: string }) => void;
 }) {
   const t = theme === 'strategic' ? {
     card:  'border-nc-accent-hover bg-nc-accent',
@@ -1811,8 +1820,8 @@ function ProcessCategoryCard({
             <div key={p.id} className={cn('flex items-center gap-1 rounded-lg border px-1.5 py-1 group/p', t.proc)}>
               <span className={cn('text-[9px] font-mono shrink-0', t.pcode)}>{p.code}</span>
               <span className="flex-1 text-[10px] font-medium leading-tight truncate">{p.name}</span>
-              <button onClick={() => onDelete(p.id)}
-                className={cn('opacity-0 group-hover/p:opacity-100 p-0.5 rounded shrink-0 transition-all', t.del)}>
+              <button onClick={() => onDelete(p)} aria-label={`Quitar ${p.name}`}
+                className={cn('opacity-60 hover:opacity-100 focus-visible:opacity-100 p-0.5 rounded shrink-0 transition-all', t.del)}>
                 <Trash2 className="h-2.5 w-2.5" />
               </button>
             </div>
@@ -1833,7 +1842,7 @@ function OperatingChevronCard({
   cat: ProcessCategoryConfig;
   processes: AuditProcess[];
   onAdd: () => void;
-  onDelete: (id: string) => void;
+  onDelete: (process: { id: string; name: string }) => void;
   isFirst: boolean;
   isLast: boolean;
 }) {
@@ -1882,7 +1891,7 @@ function OperatingChevronCard({
               <div key={p.id} className="flex items-center gap-1 bg-white/70 rounded px-1.5 py-0.5 group/p border border-blue-200/60">
                 <span className="text-[9px] font-mono text-blue-500 shrink-0">{p.code}</span>
                 <span className="flex-1 text-[10px] font-medium text-slate-700 truncate">{p.name}</span>
-                <button onClick={() => onDelete(p.id)}
+                <button onClick={() => onDelete(p)} aria-label={`Quitar ${p.name}`}
                   className="opacity-0 group-hover/p:opacity-100 text-red-400 shrink-0 transition-opacity">
                   <Trash2 className="h-2.5 w-2.5" />
                 </button>
@@ -1919,6 +1928,12 @@ function ProcessesTab() {
   const { data: processes = [], isLoading: loadingProcs } = useAuditProcesses();
   const { data: catalogCats = [], isLoading: loadingCats } = useProcessCategoryConfigs();
   const deleteProcess = useDeleteAuditProcess();
+  const { askRemove, dialog } = useConfirmRemove();
+  const removeProcess = (process: { id: string; name: string }) => askRemove({
+    title: `¿Quitar el proceso «${process.name}»?`,
+    detail: 'Deja de verse en el mapa de procesos; las unidades y los encargos que ya lo usan no se tocan.',
+    run: () => deleteProcess.mutateAsync(process.id),
+  });
   const [createModal, setCreateModal] = useState<string | null>(null);
 
   const strategicCats = catalogCats.filter(c => c.type === 'STRATEGIC');
@@ -1974,9 +1989,9 @@ function ProcessesTab() {
               <div className="flex items-center gap-2 text-blue-400/50 text-xs py-2">
                 <Target className="h-4 w-4" />
                 <span>Sin categorías estratégicas · </span>
-                <a href="/dashboard/admin/catalogs" className="underline hover:text-blue-300 transition-colors">
+                <Link href="/dashboard/admin/catalogs" className="underline hover:text-blue-300 transition-colors">
                   Configurar en Catálogos →
-                </a>
+                </Link>
               </div>
             ) : (
               <div className="flex gap-3" style={{ minWidth: 'max-content' }}>
@@ -1985,7 +2000,7 @@ function ProcessesTab() {
                     key={cat.id} cat={cat} theme="strategic"
                     processes={byCategory(cat.code)}
                     onAdd={() => setCreateModal(cat.code)}
-                    onDelete={id => deleteProcess.mutateAsync(id)}
+                    onDelete={removeProcess}
                   />
                 ))}
               </div>
@@ -2019,7 +2034,7 @@ function ProcessesTab() {
                     key={cat.id} cat={cat}
                     processes={byCategory(cat.code)}
                     onAdd={() => setCreateModal(cat.code)}
-                    onDelete={id => deleteProcess.mutateAsync(id)}
+                    onDelete={removeProcess}
                     isFirst={i === 0}
                     isLast={i === operatingCats.length - 1}
                   />
@@ -2055,7 +2070,7 @@ function ProcessesTab() {
                     key={cat.id} cat={cat} theme="support"
                     processes={byCategory(cat.code)}
                     onAdd={() => setCreateModal(cat.code)}
-                    onDelete={id => deleteProcess.mutateAsync(id)}
+                    onDelete={removeProcess}
                   />
                 ))}
               </div>
@@ -2078,8 +2093,8 @@ function ProcessesTab() {
                 <span className="flex-1 text-sm text-slate-700">{p.name}</span>
                 {p.description && <span className="text-xs text-slate-400 truncate max-w-xs">{p.description}</span>}
                 <span className="text-[11px] text-slate-400">{p._count?.auditableUnits ?? 0} uds</span>
-                <button onClick={() => deleteProcess.mutateAsync(p.id)}
-                  className="p-1 rounded text-slate-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button onClick={() => removeProcess(p)} aria-label={`Quitar ${p.name}`}
+                  className="p-1 rounded text-slate-400 hover:text-red-500 hover:bg-red-50">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -2088,6 +2103,7 @@ function ProcessesTab() {
         </div>
       )}
 
+      {dialog}
       {createModal !== null && (
         <ProcessCreateModal
           defaultApqcCode={createModal || undefined}
@@ -2271,6 +2287,7 @@ function AuditableUnitsTab() {
   const { data: objectives = [] } = useStrategicObjectives();
   const createUnit = useCreateAuditableUnit();
   const deleteUnit = useDeleteAuditableUnit();
+  const { askRemove, dialog } = useConfirmRemove();
   const [scoringUnit, setScoringUnit] = useState<AuditableUnit | null>(null);
   const [editUnit, setEditUnit] = useState<AuditableUnit | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -2349,7 +2366,7 @@ function AuditableUnitsTab() {
                 <li>Historial de cobertura de auditoría <em>(10%)</em></li>
               </ul>
               <p className="text-[10px] text-blue-600 font-mono bg-blue-100 rounded px-2 py-1">
-                Score Final = A×0.30 + B×0.70<br />
+                Puntaje final = A×0.30 + B×0.70<br />
                 CRÍTICO ≥75 · ALTO ≥55 · MEDIO ≥35 · BAJO &lt;35
               </p>
             </div>
@@ -2513,7 +2530,7 @@ function AuditableUnitsTab() {
                 <th className="px-4 py-3 text-left">Auditoría</th>
                 <th className="px-4 py-3 text-left">Proceso</th>
                 <th className="px-4 py-3 text-left">Tipo</th>
-                <th className="px-4 py-3 text-center">Score / Riesgo</th>
+                <th className="px-4 py-3 text-center">Puntaje / Riesgo</th>
                 <th className="px-4 py-3 text-center">Cobertura</th>
                 <th className="px-4 py-3 text-center">Acciones</th>
               </tr>
@@ -2601,7 +2618,12 @@ function AuditableUnitsTab() {
                           title="Editar unidad">
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
-                        <button onClick={() => deleteUnit.mutateAsync(u.id)}
+                        <button onClick={() => askRemove({
+                            title: `¿Quitar la unidad «${u.name}»?`,
+                            detail: 'Deja de verse en el universo y de proponerse para el plan; los encargos que ya la usan no se tocan.',
+                            run: () => deleteUnit.mutateAsync(u.id),
+                          })}
+                          aria-label={`Quitar ${u.name}`}
                           className="rounded p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-500"
                           title="Eliminar">
                           <Trash2 className="h-3.5 w-3.5" />
@@ -2616,6 +2638,7 @@ function AuditableUnitsTab() {
         </div>
       )}
 
+      {dialog}
       {scoringUnit && <ScoringModal unit={scoringUnit} onClose={() => setScoringUnit(null)} />}
       {editUnit    && <EditUnitModal unit={editUnit}   onClose={() => setEditUnit(null)} />}
     </div>

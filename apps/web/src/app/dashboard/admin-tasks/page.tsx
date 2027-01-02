@@ -12,6 +12,7 @@ import {
   BOARD_STATUSES, ADMIN_TASK_STATUS_CONFIG, NEXT_STATUS,
   AdminTask, AdminTaskStatus, CreateAdminTaskData,
 } from '@/hooks/useAdminTasks';
+import { useConfirmRemove } from '@/hooks/useConfirmRemove';
 import { formatDateUTC } from '@/lib/utils';
 
 const MANAGER_ROLES = ['AUDIT_MANAGER', 'CAE', 'ADMIN', 'SUPER_ADMIN'];
@@ -93,6 +94,7 @@ function NewTaskModal({ onClose }: { onClose: () => void }) {
 function TaskCard({ task }: { task: AdminTask }) {
   const advanceStatus = useUpdateAdminTaskStatus();
   const deleteTask = useDeleteAdminTask();
+  const { askRemove, dialog } = useConfirmRemove();
   const next = NEXT_STATUS[task.status];
   const overdue = isOverdue(task);
 
@@ -101,13 +103,18 @@ function TaskCard({ task }: { task: AdminTask }) {
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-gray-900 line-clamp-2">{task.title}</p>
         <button
-          onClick={() => deleteTask.mutateAsync(task.id)}
+          onClick={() => askRemove({
+            title: `¿Eliminar la tarea «${task.title}»?`, detail: 'Se borra por completo y no se puede recuperar.', confirmLabel: 'Eliminar',
+            run: () => deleteTask.mutateAsync(task.id),
+          })}
+          aria-label={`Eliminar la tarea ${task.title}`}
           disabled={deleteTask.isPending}
           className="shrink-0 text-gray-300 hover:text-red-500 disabled:opacity-40"
           title="Eliminar tarea"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
+        {dialog}
       </div>
       {task.description && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{task.description}</p>}
 

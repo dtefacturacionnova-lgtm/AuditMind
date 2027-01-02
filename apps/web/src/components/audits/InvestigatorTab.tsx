@@ -10,6 +10,7 @@ import {
   useInvestigationReports, useCreateInvestigationReport, useInvestigationReport,
   type ClusterHallazgos, type VeredictoClaim,
 } from '@/hooks/useInvestigationReport';
+import { useConfirmRemove } from '@/hooks/useConfirmRemove';
 import { formatDate } from '@/lib/utils';
 import { CaatsAutoRunPanel } from './CaatsAutoRunPanel';
 
@@ -36,6 +37,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
   const notas = useInvestigationContext(auditId);
   const crearContexto = useCreateInvestigationContext(auditId);
   const eliminarContexto = useDeleteInvestigationContext(auditId);
+  const { askRemove, dialog } = useConfirmRemove();
 
   const [modoContexto, setModoContexto] = useState<'texto' | 'audio'>('texto');
   const [textoContexto, setTextoContexto] = useState('');
@@ -138,7 +140,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
             Describa (texto o voz) lo que ya cree saber — antecedentes, hipótesis, hechos previos. SHERLOCK
-            verificará cada afirmación contra el grafo de evidencia real, de forma independiente al objetivo.
+            verificará cada afirmación contra el mapa de evidencia real, de forma independiente al objetivo.
           </p>
         </div>
 
@@ -229,7 +231,7 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
                   </p>
                 </div>
                 <button
-                  onClick={() => eliminarContexto.mutateAsync(n.id)}
+                  onClick={() => askRemove({ title: '¿Eliminar esta nota de contexto?', detail: 'El investigador dejará de tenerla en cuenta y no se puede recuperar.', confirmLabel: 'Eliminar', run: () => eliminarContexto.mutateAsync(n.id) })}
                   className="shrink-0 text-gray-300 hover:text-red-600"
                   aria-label="Eliminar nota de contexto"
                 >
@@ -240,6 +242,8 @@ export function InvestigatorTab({ auditId }: InvestigatorTabProps) {
           </div>
         )}
       </div>
+
+      {dialog}
 
       {/* Fase 2c — análisis CAATs auto-detectado desde una hoja de cálculo */}
       <CaatsAutoRunPanel auditId={auditId} />
@@ -301,7 +305,7 @@ function ReporteDetalle({ report }: { report: NonNullable<ReturnType<typeof useI
     return (
       <div className="bg-white rounded-2xl border border-gray-200 p-10 flex flex-col items-center gap-3">
         <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
-        <p className="text-sm text-gray-600 font-medium">Sherlock está analizando el grafo de evidencia…</p>
+        <p className="text-sm text-gray-600 font-medium">Sherlock está analizando el mapa de evidencia…</p>
         <p className="text-xs text-gray-400">Esto puede tardar uno o dos minutos.</p>
       </div>
     );

@@ -23,6 +23,7 @@ import {
 } from '@/hooks/useQaip';
 import { useAudits } from '@/hooks/useAudits';
 import { useOrgUsersList } from '@/hooks/useCapacity';
+import { useConfirmRemove } from '@/hooks/useConfirmRemove';
 import { useMyProfile, useUser } from '@/hooks/useUser';
 import { formatDate, formatDateUTC } from '@/lib/utils';
 
@@ -1023,6 +1024,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
   const removeCert = useRemoveCertification();
   const removeSkill = useRemoveCompetency();
   const removeCpe = useRemoveCpeRecord();
+  const { askRemove, dialog } = useConfirmRemove();
 
   if (isLoading || !profile) return <div className="py-12 text-center text-sm text-gray-400">Cargando…</div>;
 
@@ -1030,6 +1032,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
 
   return (
     <div className="space-y-6">
+      {dialog}
       <div className={`rounded-2xl border-2 p-4 ${cpe.compliant ? 'border-emerald-300 bg-emerald-50' : 'border-red-300 bg-red-50'}`}>
         <p className={`text-sm font-bold ${cpe.compliant ? 'text-emerald-700' : 'text-red-700'}`}>
           Educación Profesional Continua {cpe.year}: {cpe.hours}h de {cpe.minRequired}h mínimas
@@ -1050,7 +1053,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
                   <span className="font-medium text-gray-700">{CERTIFICATION_LABEL[c.type]}</span>
                   {c.certNumber && <span className="text-xs text-gray-400 ml-2">#{c.certNumber}</span>}
                 </div>
-                <button onClick={() => removeCert.mutateAsync({ id: c.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
+                <button onClick={() => askRemove({ title: `¿Quitar la certificación ${CERTIFICATION_LABEL[c.type]}?`, detail: 'Se borra del expediente de competencias y no se puede recuperar: habría que escribirlo otra vez.', run: () => removeCert.mutateAsync({ id: c.id, userId }) })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
               </div>
             ))}
             {profile.certifications.length === 0 && <p className="text-xs text-gray-400">Sin certificaciones registradas.</p>}
@@ -1070,7 +1073,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
                   <span className="font-medium text-gray-700">{c.area}</span>
                   <span className="text-xs text-gray-400 ml-2">Nivel {c.expertiseLevel}/5 · {c.yearsExperience} años</span>
                 </div>
-                <button onClick={() => removeSkill.mutateAsync({ id: c.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
+                <button onClick={() => askRemove({ title: `¿Quitar la competencia «${c.area}»?`, detail: 'Se borra del expediente de competencias y no se puede recuperar: habría que escribirlo otra vez.', run: () => removeSkill.mutateAsync({ id: c.id, userId }) })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
               </div>
             ))}
             {profile.competencies.length === 0 && <p className="text-xs text-gray-400">Sin áreas de competencia registradas.</p>}
@@ -1091,7 +1094,7 @@ function CompetencyProfilePanel({ userId, profile, isLoading }: { userId: string
                 <span className="font-medium text-gray-700">{r.description}</span>
                 <span className="text-xs text-gray-400 ml-2">{CPE_CATEGORY_LABEL[r.category] ?? r.category} · {r.hours}h · {formatDateUTC(r.completedAt)} · {r.year}</span>
               </div>
-              <button onClick={() => removeCpe.mutateAsync({ id: r.id, userId })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
+              <button onClick={() => askRemove({ title: `¿Quitar «${r.description}» (${r.hours} h)?`, detail: 'Se borra del expediente de competencias y no se puede recuperar: habría que escribirlo otra vez.', run: () => removeCpe.mutateAsync({ id: r.id, userId }) })} className="text-xs text-gray-400 hover:text-red-600">Quitar</button>
             </div>
           ))}
           {profile.cpeRecords.length === 0 && <p className="text-xs text-gray-400">Sin horas CPE registradas.</p>}

@@ -13,6 +13,7 @@ import {
   useAttachToProcedure, useRemoveAttachment, useAddCrossRef, useRemoveCrossRef,
 } from '@/hooks/useWorkingPaperGraph';
 import { useWorkingPapersForAudit } from '@/hooks/useWorkingPapers';
+import { useConfirmRemove } from '@/hooks/useConfirmRemove';
 import { useUser } from '@/hooks/useUser';
 import { useCreateLibraryItem } from '@/hooks/usePaperLibrary';
 import { PaperLibraryItemForm, errorText } from './PaperLibraryItemForm';
@@ -245,6 +246,7 @@ function ProcedureCard({
 
   const update  = useUpdateProcedure();
   const remove  = useRemoveProcedure();
+  const { askRemove, dialog } = useConfirmRemove();
   const draft   = useDraftProcedure();
   const [aiNotice, setAiNotice] = useState('');
   // Guardar este procedimiento en la biblioteca del papel (solo Gerente o superior, igual que el servidor).
@@ -365,10 +367,15 @@ function ProcedureCard({
               className="p-1.5 rounded-lg text-gray-300 hover:text-gray-600 hover:bg-gray-50 transition-colors" title="Editar">
               <Pencil className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => remove.mutateAsync({ paperId, procedureId: proc.id })} disabled={remove.isPending}
+            <button onClick={() => askRemove({
+                title: `¿Quitar el procedimiento «${proc.title ?? proc.area ?? 'sin título'}»?`,
+                detail: 'Se va con lo que tenga escrito, sus referencias y sus adjuntos. No se puede deshacer desde aquí.',
+                run: () => remove.mutateAsync({ paperId, procedureId: proc.id }),
+              })} disabled={remove.isPending} aria-label="Quitar procedimiento"
               className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50" title="Quitar">
               {remove.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
             </button>
+            {dialog}
           </div>
         )}
       </div>

@@ -8,6 +8,7 @@ import { PaperConsolidationService } from './paper-consolidation.service';
 import { PaperQualityService } from './paper-quality.service';
 import { PaperLiveService } from './paper-live.service';
 import { CrossAuditLearningService } from './cross-audit-learning.service';
+import { ExceptionTransferService } from './exception-transfer.service';
 import { PaperReferencesService } from './paper-references.service';
 import { PaperVersionsService } from './paper-versions.service';
 import { PaperFileViewerService } from './paper-file-viewer.service';
@@ -29,6 +30,7 @@ import { PaperLibraryAdminService } from './paper-library/paper-library-admin.se
     PaperFileViewerService,        // Vista previa de Word/Excel/PowerPoint: convertida en el servidor y (opcional) visor de Microsoft
     PaperGraphService,
     PaperSectionsService,
+    ExceptionTransferService,      // De la excepción del programa a la tabla de diferencias o al hallazgo
     PaperAiAssistService,          // IA con el contexto del papel: mejorar redacción + borrador de desarrollo
     PaperConsolidationService,     // Sprint 2: AI consolidation engine
     PaperQualityService,           // Sprint 3: Semantic quality gate
@@ -40,6 +42,7 @@ import { PaperLibraryAdminService } from './paper-library/paper-library-admin.se
     ExcelTemplateEngineService,    // EXC-02: motor genérico de plantillas Excel
   ],
   exports: [
+    ExceptionTransferService,
     WorkingPapersService,
     PaperGraphService,
     PaperSectionsService,

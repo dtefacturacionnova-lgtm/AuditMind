@@ -88,10 +88,11 @@ describe('PT-NIA530: recálculo', () => {
   });
 });
 
-async function consolidate(papers: any[], materialidad: any = MATERIALIDAD, previa: any[] = []) {
+async function consolidate(papers: any[], materialidad: any = MATERIALIDAD, previa: any[] = [], excepciones: any[] = []) {
   const saved: Record<string, any> = {};
   const prisma = {
     workingPaper: { findMany: jest.fn().mockResolvedValue(papers) },
+    auditStep: { findMany: jest.fn().mockResolvedValue(excepciones) },
     paperSection: {
       findUnique: jest.fn().mockResolvedValue({ value: previa }),
       update: jest.fn().mockImplementation(({ where, data }) => { saved[where.paperId_sectionKey.sectionKey] = data.value; }),
@@ -254,6 +255,14 @@ describe('PT-FIN-B08: cuándo no puede ser verde y qué no se suma', () => {
 
   it('con todo evaluado y sin diferencias es verde', async () => {
     expect((await consolidate([sust(), nia530([dirigido('A', 0, 'NINGUNA')])])).saved.S3).toBe(VERDE);
+  });
+
+  it('una excepción del programa sin registrar queda pendiente y no se suma', async () => {
+    const excepcion = { refNumber: 'P-01-A', exceptionAmount: '18000', procedure: { section: { paper: { code: 'A-08' } } } };
+    const { res, saved } = await consolidate([sust(), nia530([dirigido('A', 0, 'NINGUNA')])], MATERIALIDAD, [], [excepcion]);
+    expect(saved.S3).not.toBe(VERDE);
+    expect(res.grandTotal).toBe(0);
+    expect(res.pendientes.join()).toContain('excepción P-01-A de A-08 ($18000.00)');
   });
 
   it('muchos errores pequeños que juntos alcanzan la UAE se acumulan', async () => {

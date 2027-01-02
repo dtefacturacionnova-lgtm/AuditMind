@@ -16,6 +16,7 @@ import {
 } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AuditProceduresService } from './audit-procedures.service';
+import { ExceptionTransferService } from '../working-papers/exception-transfer.service';
 import { MAX_DESCRIPTION, MAX_PROPOSED_PROCEDURES, MAX_PROPOSED_STEPS, RMM_LEVELS, type ProposedProcedure } from './program-proposal';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUser } from '../auth/jwt.strategy';
@@ -281,6 +282,13 @@ class CreateStepDto {
 
 class UpdateStepDto extends CreateStepDto {}
 
+class RegisterDifferenceDto {
+  @IsString() @IsNotEmpty() paperId: string;
+  @IsString() @IsNotEmpty() @MaxLength(300) area: string;
+  @IsString() @IsNotEmpty() @MaxLength(MAX_DESCRIPTION) description: string;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Type(() => Number) amount: number;
+}
+
 // ─── Controller ────────────────────────────────────────────────────────────
 
 @ApiTags('Programa de Auditoría — Procedimientos')
@@ -289,7 +297,7 @@ class UpdateStepDto extends CreateStepDto {}
 @LocksWithAudit({ sectionId: 'section', id: 'procedure', procedureId: 'procedure', stepId: 'step' })
 @Controller('audit-procedures')
 export class AuditProceduresController {
-  constructor(private readonly svc: AuditProceduresService) {}
+  constructor(private readonly svc: AuditProceduresService, private readonly exceptions: ExceptionTransferService) {}
 
   // Procedures
 
@@ -399,6 +407,18 @@ export class AuditProceduresController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.svc.deleteStep(stepId, user);
+  }
+
+  @Get('steps/:stepId/exception')
+  @ApiOperation({ summary: 'Datos de una excepción para registrarla como diferencia o hallazgo (no escribe)' })
+  getException(@Param('stepId') stepId: string, @CurrentUser() user: AuthUser) {
+    return this.exceptions.getException(stepId, user);
+  }
+
+  @Post('steps/:stepId/difference')
+  @ApiOperation({ summary: 'Registrar la excepción en la tabla de diferencias de otro papel del encargo' })
+  registerDifference(@Param('stepId') stepId: string, @Body() dto: RegisterDifferenceDto, @CurrentUser() user: AuthUser) {
+    return this.exceptions.registerDifference(stepId, dto, user);
   }
 
   // Evidence

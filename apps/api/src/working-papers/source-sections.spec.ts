@@ -32,14 +32,14 @@ describe('traer de la fuente', () => {
   });
 
   it('no ajustadas: rechazadas y sin respuesta, cada asiento una vez, y avisa de las parciales', () => {
-    const r = PULLS['PT-FIN-B08::S6'].build(new Map(), b08, header)!;
+    const r = PULLS['PT-FIN-B08::S6'].build(new Map(), b08, header, [], new Date())!;
     expect(r.value).toBe(1070);
     expect(r.notes!.join(' ')).toContain('AJE-003');
   });
 
   it('comunicación al gobierno: agrega los ajustes que faltan sin tocar las filas del auditor', () => {
     const mine = { 'AJE / Referencia': 'AJE-002', 'Descripción': 'Mi texto', 'Monto': '200', 'Estado': 'Aceptado' };
-    const rows = PULLS['PT-NIA260::S6'].build(b08, values({ S6: [mine] }), header)!.value as Record<string, string>[];
+    const rows = PULLS['PT-NIA260::S6'].build(b08, values({ S6: [mine] }), header, [], new Date())!.value as Record<string, string>[];
     expect(rows[0]).toEqual(mine);
     expect(rows.map((r) => r['AJE / Referencia'])).toEqual(['AJE-002', 'AJE-001', 'AJE-003', 'AJE-004']);
     expect(rows[3].Estado).toBe('Pendiente');
@@ -50,7 +50,7 @@ describe('traer de la fuente', () => {
       { 'Descripción de la deficiencia': 'Sin conciliaciones', 'Severidad': 'DEFICIENCIA_SIGNIFICATIVA' },
       { 'Descripción de la deficiencia': 'Archivo incompleto', 'Severidad': 'DEFICIENCIA_MENOR' },
       { 'Descripción de la deficiencia': 'Accesos sin revisar' },
-    ] }), new Map(), header)!;
+    ] }), new Map(), header, [], new Date())!;
     expect(r.value).toContain('1. Sin conciliaciones (deficiencia significativa)');
     expect(r.value).toContain('1 deficiencia menor.');
     expect(r.value).not.toContain('Archivo incompleto');
@@ -58,8 +58,8 @@ describe('traer de la fuente', () => {
   });
 
   it('tipo de opinión: traduce a la lista del dictamen', () => {
-    expect(PULLS['PT-FIN-DICT::S6'].build(values({ S8: 'OPINION_SIN_MODIFICAR' }), new Map(), header)!.value).toBe('SIN_MODIFICAR');
-    expect(PULLS['PT-FIN-DICT::S6'].build(values({ S8: 'SALVEDAD_INCORRECCIÓN_MATERIAL' }), new Map(), header)!.value).toBe('SALVEDAD_INCORRECCIÓN_MATERIAL');
-    expect(PULLS['PT-FIN-DICT::S6'].build(new Map(), new Map(), header)).toBeNull();
+    expect(PULLS['PT-FIN-DICT::S6'].build(values({ S8: 'OPINION_SIN_MODIFICAR' }), new Map(), header, [], new Date())!.value).toBe('SIN_MODIFICAR');
+    expect(PULLS['PT-FIN-DICT::S6'].build(values({ S8: 'SALVEDAD_INCORRECCIÓN_MATERIAL' }), new Map(), header, [], new Date())!.value).toBe('SALVEDAD_INCORRECCIÓN_MATERIAL');
+    expect(PULLS['PT-FIN-DICT::S6'].build(new Map(), new Map(), header, [], new Date())).toBeNull();
   });
 });

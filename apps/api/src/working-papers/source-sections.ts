@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { celda } from './matrix-cell';
+import { communicatedFindings, followUpMatrix, overdueList, ratesByArea, responseStatus, type SourceFinding } from './findings-source';
 import { PAPER_TEMPLATES } from './paper-templates';
 
 /**
@@ -100,7 +101,14 @@ export function referenceText(ref: string, header: HeaderData, papers: SourcePap
 // ─── «Traer de la fuente» ─────────────────────────────────────────────────────
 
 export interface Pulled { value: unknown; notes?: string[] }
-interface Pull { from: string | null; build: (src: Values, own: Values, header: HeaderData) => Pulled | null }
+interface Pull {
+  from: string | null;
+  /** Necesita los hallazgos del encargo (módulo de Hallazgos). */
+  findings?: true;
+  /** Nombre de la fuente cuando no es otro papel. */
+  source?: string;
+  build: (src: Values, own: Values, header: HeaderData, findings: SourceFinding[], now: Date) => Pulled | null;
+}
 
 const amount = (v: string): number => {
   const n = parseFloat(v.replace(/[^\d.-]/g, ''));
@@ -188,6 +196,14 @@ export const PULLS: Record<string, Pull> = {
         ],
       };
     },
+  },
+  'PT-HALL-RESP::S1': { from: null, findings: true, source: 'el módulo de Hallazgos', build: (_s, own, _h, f, now) => followUpMatrix(rowsOf(own.get('S1')), f, now) },
+  'PT-HALL-RESP::S2': { from: null, source: 'la matriz de S1', build: (_s, own) => ratesByArea(rowsOf(own.get('S1'))) },
+  'PT-HALL-RESP::S3': { from: null, source: 'la matriz de S1', build: (_s, own) => overdueList(rowsOf(own.get('S3')), rowsOf(own.get('S1'))) },
+  'PT-HALL-COM::S2':  { from: null, findings: true, source: 'el módulo de Hallazgos', build: (_s, own, _h, f) => communicatedFindings(rowsOf(own.get('S2')), f) },
+  'PT-HALL-COM::S5':  {
+    from: null, findings: true, source: 'el módulo de Hallazgos',
+    build: (_s, own, _h, f, now) => responseStatus(rowsOf(own.get('S5')), rowsOf(own.get('S2')), f, now),
   },
   'PT-REP580::S1': { from: null, build: (_s, _o, h) => ({ value: headerText(h), notes: ['Agregue el destinatario, los firmantes y la fecha de la carta.'] }) },
   'PT-FISC-RISK::S2': {

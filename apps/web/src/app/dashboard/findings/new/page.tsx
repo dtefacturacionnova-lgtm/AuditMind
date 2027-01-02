@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense, type Dispatch, type SetStateAction } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import type { ExceptionData } from '@/components/working-papers/ExceptionTransfer';
 import Link from 'next/link';
 import {
   ArrowLeft, Sparkles, Loader2, CheckCircle2, AlertTriangle,
@@ -87,6 +88,21 @@ function NewFindingForm() {
     if (prefilledAuditId && !auditId) setAuditId(prefilledAuditId);
   }, [prefilledAuditId, auditId]);
 
+  // Viene de una excepción del programa: se prellena y, al crear el hallazgo, la actividad queda con su referencia.
+  const stepId = searchParams.get('actividad');
+  const [sourcePaperId, setSourcePaperId] = useState<string>();
+  const [stepError, setStepError] = useState('');
+  useEffect(() => {
+    if (!stepId) return;
+    apiClient.get<ExceptionData>(`/audit-procedures/steps/${stepId}/exception`).then((x) => {
+      setAuditId(x.auditId);
+      setSourcePaperId(x.paperId);
+      setDescription((v) => v || x.description);
+      setCondition((v) => v || x.description);
+      if (x.amount) setEffectAmount((v) => v || String(x.amount));
+    }).catch((e: Error) => setStepError(`No se pudo leer la excepción: ${e.message}`));
+  }, [stepId]);
+
   async function handleGenerateWithAI() {
     if (!description.trim()) {
       setGenerateError('Escribe una descripción breve antes de generar.');
@@ -146,6 +162,7 @@ function NewFindingForm() {
       title,
       severity,
       auditId,
+      workingPaperId: sourcePaperId,
       condition,
       criteria,
       cause,
@@ -159,6 +176,10 @@ function NewFindingForm() {
 
     try {
       const creado = await createFinding.mutateAsync(data);
+      if (stepId) {
+        await apiClient.patch(`/audit-procedures/steps/${stepId}`, { difRef: `Hallazgo: ${title}`.slice(0, 200) })
+          .catch((e: Error) => alert(`El hallazgo se creó, pero la actividad no quedó enlazada: ${e.message}`));
+      }
       router.push(`/dashboard/findings/${creado.id}`);
     } catch (err) {
       alert((err as Error).message || 'No se pudo crear el hallazgo. Lo escrito sigue en pantalla.');
@@ -172,6 +193,7 @@ function NewFindingForm() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Nuevo Hallazgo" />
+      {stepError && <p role="alert" className="px-6 pt-3 text-sm text-red-600">{stepError}</p>}
 
       <div className="flex-1 overflow-auto">
         <div className="max-w-4xl mx-auto px-6 py-6 space-y-6">

@@ -9,6 +9,7 @@ import {
   Link2, Target, UserCheck,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { ExceptionTransfer } from './ExceptionTransfer';
 import { isProgramDone } from '@/lib/section-complete';
 import { ProgramProposalReview, type ProgramProposal, type ProposedProcedure } from './ProgramProposalReview';
 import { useUser, useMyProfile } from '@/hooks/useUser';
@@ -51,7 +52,7 @@ interface AuditStep {
   resultDescription?: string;
   conclusion:       StepConclusion;
   exceptionText?:   string;
-  exceptionAmount?: number;
+  exceptionAmount?: number | string | null;
   difRef?:          string;
   hoursPlanned?:    number;
   hoursActual?:     number;
@@ -342,6 +343,8 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
     resultDescription: initial?.resultDescription ?? '',
     conclusion:    initial?.conclusion    ?? 'PENDING',
     exceptionText: initial?.exceptionText ?? '',
+    exceptionAmount: initial?.exceptionAmount ?? null,
+    difRef:        initial?.difRef ?? '',
     hoursPlanned:  initial?.hoursPlanned  ?? undefined,
     hoursActual:   initial?.hoursActual   ?? undefined,
     status:        initial?.status        ?? 'DRAFT',
@@ -589,12 +592,23 @@ function StepForm({ initial, procedureRef, papers, onSave, onCancel, saving }: S
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Referencia PT-DIFS</label>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Monto de la excepción ($)</label>
+            <input
+              type="number"
+              step={0.01}
+              className="mt-1 w-full text-sm border border-red-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white"
+              value={form.exceptionAmount ?? ''}
+              onChange={e => set('exceptionAmount', e.target.value ? Number(e.target.value) : null)}
+              placeholder="Deje vacío si no tiene efecto monetario"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Dónde quedó registrada</label>
             <input
               className="mt-1 w-full text-sm border border-red-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white"
               value={form.difRef ?? ''}
               onChange={e => set('difRef', e.target.value)}
-              placeholder="DIF-001"
+              placeholder="Diferencia, hallazgo o «Sin efecto monetario»"
             />
           </div>
         </div>
@@ -914,6 +928,7 @@ function StepRow({ step, papers, onUpdate, onDelete, onAddEvidence, onDeleteEvid
               </span>
             )}
           </div>
+          {step.conclusion === 'EXCEPTION' && <ExceptionTransfer step={step} readOnly={readOnly} onRegistered={onUpdate} />}
         </div>
 
         {/* Right: actions */}

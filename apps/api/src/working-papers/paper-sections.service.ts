@@ -21,6 +21,7 @@ import { binomialUpperRate, exceedsTolerableRate, requiredAttributeSample } from
 import { mergeDeficiencies } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, balanceChanged, classificationOutdated } from './balance-drift';
 import { celda } from './matrix-cell';
+import { loadFindings } from './findings-source';
 import { PULLS, REFERENCE_SECTIONS, loadSources, parseSourceRef, referenceText } from './source-sections';
 import { evaluateMus, samplingSummary } from './mus-evaluation';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
@@ -231,13 +232,14 @@ export class PaperSectionsService {
     if (!pull) throw new BadRequestException('Esta sección no tiene una fuente de donde traer datos.');
     const { header, papers } = await loadSources(this.prisma, wp.auditId, pull.from ? [pull.from] : []);
     const own = new Map((await this.prisma.paperSection.findMany({ where: { paperId }, select: { sectionKey: true, value: true } })).map(s => [s.sectionKey, s.value as unknown]));
-    const sourceName = pull.from ? paperName(pull.from) : 'este encargo';
+    const sourceName = pull.from ? paperName(pull.from) : pull.source ?? 'este encargo';
+    const findings = pull.findings ? await loadFindings(this.prisma, wp.auditId) : [];
     if (pull.from && papers.length === 0) return { value: null, source: sourceName, notes: [`El encargo no tiene el papel «${sourceName}».`] };
     for (const p of pull.from ? papers : [null]) {
-      const pulled = pull.build(new Map((p?.sections ?? []).map(s => [s.sectionKey, s.value as unknown])), own, header);
+      const pulled = pull.build(new Map((p?.sections ?? []).map(s => [s.sectionKey, s.value as unknown])), own, header, findings, new Date());
       if (pulled) return { value: pulled.value, source: p ? `${p.code} — ${sourceName}` : sourceName, notes: pulled.notes ?? [] };
     }
-    return { value: null, source: sourceName, notes: [`No hay datos nuevos que traer de ${pull.from ? `«${sourceName}»` : 'este papel'}.`] };
+    return { value: null, source: sourceName, notes: [`No hay datos nuevos que traer de ${pull.from ? `«${sourceName}»` : pull.source ?? 'este papel'}.`] };
   }
 
   /** Un papel inteligente sin formato ni secciones pasa a papel de texto libre para poder escribir en él. */
@@ -1512,6 +1514,15 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
     if (sinLeer.length > 0) {
       avisos.push(`Este botón no lee ${sinLeer.map(p => norm(p.code)).join(', ')}: si tienen diferencias, agrégalas a mano en S1 `
         + '(las filas escritas a mano se conservan).');
+    }
+    const excepciones = await this.prisma.auditStep.findMany({
+      where: { conclusion: 'EXCEPTION', OR: [{ difRef: null }, { difRef: '' }], procedure: { section: { paper: { auditId: wp.auditId } } } },
+      select: { refNumber: true, exceptionAmount: true, procedure: { select: { section: { select: { paper: { select: { code: true } } } } } } },
+      orderBy: { refNumber: 'asc' },
+    });
+    // No se suman solas: el auditor decide si son diferencia, hallazgo o no tienen efecto monetario.
+    for (const e of excepciones) {
+      pendientes.push(`excepción ${e.refNumber} de ${e.procedure.section.paper.code}${e.exceptionAmount != null ? ` ($${Number(e.exceptionAmount).toFixed(2)})` : ''} sin diferencia ni hallazgo registrado`);
     }
     if (repetido > 0) avisos.push(`$${repetido.toFixed(2)} ya estaban en las pruebas sustantivas y no se sumaron dos veces.`);
     if (cerradas.length > 0) avisos.push(`${cerradas.length} diferencia(s) corregidas o explicadas ($${total(cerradas).toFixed(2)}) no se suman.`);

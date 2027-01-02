@@ -23,7 +23,9 @@ import {
 } from '@/hooks/useWorkingPaperGraph';
 import { useSectionSaves } from '@/hooks/useSectionSaves';
 import { ApiError } from '@/lib/api-client';
+import { isSectionComplete } from '@/lib/section-complete';
 import { InitPaperPanel } from './InitPaperPanel';
+import { PaperNextSteps } from './PaperNextSteps';
 import { SectionField } from './SectionField';
 import type { AiDraftConfig } from './SectionField';
 import { WorkOfflinePanel } from './WorkOfflinePanel';
@@ -705,29 +707,11 @@ class SectionErrorBoundary extends Component<
   }
 }
 
-// ─── Progress bar ─────────────────────────────────────────────────────────────
-
-function SectionProgressBar({ filled, total }: { filled: number; total: number }) {
-  const pct = total === 0 ? 0 : Math.round((filled / total) * 100);
-  const color = pct === 100 ? 'bg-emerald-500' : pct >= 60 ? 'bg-blue-500' : 'bg-amber-400';
-
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${color}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <span className="text-xs text-gray-500 shrink-0 font-medium">
-        {filled}/{total} secciones completas
-      </span>
-      {pct === 100 && (
-        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-      )}
-    </div>
-  );
-}
+/** Ancla de la sección, para llegar a ella desde «Falta». */
+const withAnchor = (key: string, render: () => ReactNode) => {
+  const content = render();
+  return content ? <div key={key} id={`seccion-${key}`} className="scroll-mt-24">{content}</div> : null;
+};
 
 function mensajeDeGuardado(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return 'Tu sesión venció: inicia sesión en otra pestaña y pulsa Reintentar.';
@@ -795,7 +779,7 @@ export function SmartPaperSections({
   const fallidos = pendientes.filter(([, p]) => p.estado === 'error');
   const guardando = pendientes.filter(([, p]) => p.estado === 'guardando');
   const required = sorted.filter(s => s.isRequired);
-  const filled = required.filter(s => s.value !== null && s.value !== undefined && s.value !== '');
+  const missing = required.filter(s => !isSectionComplete(s));
 
   // Lookup helpers for PT-FIN-B00 specialized rendering
   const s1Section = sorted.find(s => s.sectionKey === 'S1');
@@ -810,9 +794,16 @@ export function SmartPaperSections({
   const visibleSections = effectiveTab ? sorted.filter(s => s.tab === effectiveTab) : sorted;
   const tabRequiredCount = (t: string) => {
     const inTab = sorted.filter(s => s.tab === t && s.isRequired);
-    const done  = inTab.filter(s => s.value !== null && s.value !== undefined && s.value !== '');
+    const done  = inTab.filter(isSectionComplete);
     return { done: done.length, total: inTab.length };
   };
+
+  function goToSection(sectionKey: string) {
+    const tab = sections?.find(s => s.sectionKey === sectionKey)?.tab;
+    if (tab) setActiveTab(tab);
+    // Si cambió de pestaña, la sección aparece en el siguiente dibujo.
+    setTimeout(() => document.getElementById(`seccion-${sectionKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  }
 
   function handleSave(sectionKey: string, value: unknown) {
     return cola.push(sectionKey, value);
@@ -820,13 +811,13 @@ export function SmartPaperSections({
 
   return (
     <div className="space-y-4" onBlur={() => cola.flush()}>
-      {/* Progress */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-          Completitud de secciones requeridas
-        </p>
-        <SectionProgressBar filled={filled.length} total={required.length} />
-      </div>
+      <PaperNextSteps
+        paperId={paperId}
+        total={required.length}
+        missing={missing}
+        optionalEmpty={sorted.filter(s => !s.isRequired && !s.isAutoFilled && !isSectionComplete(s)).length}
+        onGo={goToSection}
+      />
 
       {/* Trabajar fuera de línea (EXC-24..27) — plantilla Excel genérica */}
       <WorkOfflinePanel paperId={paperId} sections={sorted} readonly={readonly} />
@@ -915,7 +906,7 @@ export function SmartPaperSections({
       {/* Sections */}
       {effectiveTab !== VISITS_TAB && (
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-5 divide-y divide-gray-100">
-        {visibleSections.map(section => {
+        {visibleSections.map(section => withAnchor(section.sectionKey, () => {
           // PT-FIN-B00: S1 → importador de balance, S2 → clasificador de cuentas
           if (paperCode === 'PT-FIN-B00') {
             if (section.sectionKey === 'S1') {
@@ -1404,7 +1395,7 @@ export function SmartPaperSections({
               />
             </SectionErrorBoundary>
           );
-        })}
+        }))}
       </div>
       )}
     </div>

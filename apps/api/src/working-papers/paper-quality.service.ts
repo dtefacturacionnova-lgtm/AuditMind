@@ -5,6 +5,9 @@ import { UsageService } from '../billing/usage.service';
 import { AuthUser } from '../auth/jwt.strategy';
 import { assertInvestigationAccess, INVESTIGATION_SELECT } from '../common/utils/investigation-scope.util';
 import { generateText, isLlmConfigured } from '../common/llm/llm-client';
+import { PAPER_TEMPLATES } from './paper-templates';
+import { programStatus } from './program-status';
+import { isSectionComplete, SectionState } from './section-complete';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,6 +47,8 @@ interface GeminiQualityResponse {
   recommendation: string;
 }
 
+interface RuleSection extends SectionState { sectionKey: string; label: string; isRequired: boolean }
+
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 @Injectable()
@@ -72,7 +77,12 @@ export class PaperQualityService {
     if (wp.audit.organizationId !== user.organizationId) throw new ForbiddenException();
     assertInvestigationAccess(wp.audit, user); // modo investigación (2026-10-25): manda las secciones a la IA y escribe la nota de calidad
 
-    const sections = wp.sections;
+    const grids = await programStatus(this.prisma, wp.sections);
+    const linked = new Map((PAPER_TEMPLATES[wp.paperCode ?? ''] ?? []).map((t) => [t.sectionKey, t.linkedFrom ?? null]));
+    const sections = wp.sections.map((s) => ({
+      ...s, gridDone: grids.get(s.id)?.done, linkedFrom: linked.get(s.sectionKey),
+      value: grids.has(s.id) ? grids.get(s.id)!.summary : s.value,
+    }));
     if (sections.length === 0) {
       return this.emptyResult(paperId, 'Este papel no tiene secciones. Inicializa desde una plantilla primero.');
     }
@@ -104,55 +114,25 @@ export class PaperQualityService {
 
   // ─── Rule-based scoring ───────────────────────────────────────────────────
 
-  private computeRuleScore(sections: Array<{ value: unknown; isRequired: boolean; label: string }>): number {
+  private computeRuleScore(sections: RuleSection[]): number {
     if (sections.length === 0) return 0;
-
-    const required = sections.filter(s => s.isRequired);
-    const optional = sections.filter(s => !s.isRequired);
-
-    const isFilled = (s: { value: unknown }) => {
-      const v = s.value;
-      if (!v) return false;
-      const str = typeof v === 'string' ? v : JSON.stringify(v);
-      return str.trim().length > 20; // at least 20 chars = substantive
-    };
-
-    const reqFilled = required.filter(isFilled).length;
-    const optFilled = optional.filter(isFilled).length;
-
-    const reqScore = required.length > 0 ? (reqFilled / required.length) * 70 : 70;
-    const optScore = optional.length > 0 ? (optFilled / optional.length) * 30 : 30;
-
-    return Math.round(reqScore + optScore);
+    const share = (list: RuleSection[], points: number) => (list.length ? (list.filter(isSectionComplete).length / list.length) * points : points);
+    return Math.round(share(sections.filter((s) => s.isRequired), 70) + share(sections.filter((s) => !s.isRequired), 30));
   }
 
-  private computeRuleIssues(sections: Array<{ sectionKey: string; label: string; value: unknown; isRequired: boolean }>): QualityIssue[] {
-    const issues: QualityIssue[] = [];
-
-    for (const s of sections) {
-      const v = s.value;
-      const str = !v ? '' : (typeof v === 'string' ? v : JSON.stringify(v));
-
-      if (s.isRequired && str.trim().length < 20) {
-        issues.push({
-          sectionKey: s.sectionKey,
-          label:      s.label,
-          type:       'COMPLETENESS',
-          message:    `La sección "${s.label}" es obligatoria y está incompleta o vacía.`,
-          severity:   'ERROR',
-        });
-      } else if (!s.isRequired && str.trim().length > 0 && str.trim().length < 15) {
-        issues.push({
-          sectionKey: s.sectionKey,
-          label:      s.label,
-          type:       'DEPTH',
-          message:    `La sección "${s.label}" tiene contenido muy breve (${str.trim().length} chars). Considera expandirlo.`,
-          severity:   'WARNING',
-        });
+  private computeRuleIssues(sections: RuleSection[]): QualityIssue[] {
+    return sections.flatMap((s): QualityIssue[] => {
+      if (!isSectionComplete(s)) {
+        return s.isRequired
+          ? [{ sectionKey: s.sectionKey, label: s.label, type: 'COMPLETENESS', message: `La sección «${s.label}» es obligatoria y está vacía o sin terminar.`, severity: 'ERROR' }]
+          : [];
       }
-    }
-
-    return issues;
+      // Solo un texto libre puede quedar «corto»: un monto, una fecha o un «No» están bien como están.
+      if (s.fieldType === 'TEXTAREA' && typeof s.value === 'string' && s.value.trim().length < 15) {
+        return [{ sectionKey: s.sectionKey, label: s.label, type: 'DEPTH', message: `«${s.label}» tiene muy poco texto: explique el motivo (por ejemplo, «No aplica, porque…»).`, severity: 'WARNING' }];
+      }
+      return [];
+    });
   }
 
   /**

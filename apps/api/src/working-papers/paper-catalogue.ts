@@ -185,6 +185,8 @@ export const ALLOWED_CODES_BY_AUDIT_TYPE: Record<string, string[]> = {
   BCP_DRP:               _INTERNAL,
   INTERNAL_GOVERNMENTAL: _NAIG,
   IT_SECURITY:           _IT,
+  IT_SYSTEMS:            [..._IT, 'PT-A2'],
+  BCP_CONTINUITY:        [..._IT, 'PT-A2', 'PT-COSO'],
   AML:                   _AML,
   FORENSIC:              _FORENSIC,
 };

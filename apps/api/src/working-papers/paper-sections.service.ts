@@ -12,6 +12,7 @@ import { PaperGraphService } from './paper-graph.service';
 import { pendingProposal, readRecord } from './consolidation-proposals';
 import { coverageNote, tableForAi } from './table-for-ai';
 import { PAPER_TEMPLATES } from './paper-templates';
+import { programStatus } from './program-status';
 import { PAPER_CATALOGUE } from './paper-catalogue';
 import { AiService } from '../ai/ai.service';
 import { NO_NORMS_RULE, lookupNorms, type NormsNote } from './norms-lookup';
@@ -193,8 +194,10 @@ export class PaperSectionsService {
       ? new Map(PAPER_TEMPLATES[paper.paperCode].map(t => [t.sectionKey, t]))
       : null;
     const record = readRecord(paper?.content);
+    const grids = await programStatus(this.prisma, sections);
     return sections.map(s => ({
       ...s,
+      gridDone:   grids.get(s.id)?.done,
       proposal:   pendingProposal(s, record),
       linkedFrom: tplByKey?.get(s.sectionKey)?.linkedFrom ?? null,
       tab:        tplByKey?.get(s.sectionKey)?.tab ?? null,
@@ -794,41 +797,6 @@ ${hasRag ? `- En columnas de tipo "Base Normativa" o similar, cita artículo/nor
 
   private fallbackSuggestion(label: string, description: string, aiHint: string): string {
     return `[Sugerencia de plantilla — IA no disponible]\n\n${label}\n\n${description || aiHint || 'Documente esta sección con base en las normas NIA aplicables, evidencia obtenida y juicio profesional del auditor.'}\n\nEl asistente de IA no está disponible en este momento.`;
-  }
-
-  /**
-   * Compute a quality score (0-100) for a SMART paper based on section completeness.
-   * Score = (completed required sections / total required sections) × 70
-   *       + (completed optional sections / total optional sections) × 30
-   */
-  async computeQualityScore(paperId: string): Promise<number> {
-    const sections = await this.prisma.paperSection.findMany({
-      where: { paperId },
-    });
-
-    if (sections.length === 0) return 0;
-
-    const required = sections.filter((s) => s.isRequired);
-    const optional = sections.filter((s) => !s.isRequired);
-
-    const isComplete = (s: { value: unknown }) =>
-      s.value !== null && s.value !== undefined && s.value !== '' && s.value !== '{}';
-
-    const reqCompleted = required.filter(isComplete).length;
-    const optCompleted = optional.filter(isComplete).length;
-
-    const reqScore = required.length > 0 ? (reqCompleted / required.length) * 70 : 70;
-    const optScore = optional.length > 0 ? (optCompleted / optional.length) * 30 : 30;
-
-    const score = Math.round(reqScore + optScore);
-
-    // Persist quality score to DB
-    await this.prisma.workingPaper.update({
-      where: { id: paperId },
-      data:  { qualityScore: score },
-    });
-
-    return score;
   }
 
   // ─── Auditoría Financiera: propagación determinista de balances ───────────

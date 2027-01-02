@@ -56,6 +56,8 @@ export interface PaperSection {
   // section in the same paper (e.g. "Pruebas de Controles" seeded from
   // "Controles Clave Identificados") — computed from the template, not stored.
   linkedFrom?: { sectionKey: string; keyColumns: string[] } | null;
+  /** Cuadro de procedimientos terminado (se guarda aparte, no en `value`). */
+  gridDone?: boolean;
   /** Tiene una fuente de donde «traer» una propuesta. */
   canPull?: boolean;
   // Groups sections into named tabs within the paper editor (e.g. PT-FIN-B00's

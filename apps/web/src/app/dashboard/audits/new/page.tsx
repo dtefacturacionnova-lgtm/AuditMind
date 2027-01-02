@@ -72,13 +72,17 @@ export default function NewAuditPage() {
   const [form, setForm] = useState<FormData>(INITIAL_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
-  const [templateId, setTemplateId] = useState<string>('');
+  const [chosenTemplate, setChosenTemplate] = useState<string>('');
   const [scaffoldMode, setScaffoldMode] = useState<'FULL' | 'STRUCTURE_ONLY'>('FULL');
 
   const [submitError, setSubmitError] = useState('');
   const createAudit = useCreateAudit();
   const { data: universeData } = useAuditUniverse({ limit: 100 });
-  const { data: templates } = useAuditTemplates(form.type);
+  const { data: templates, isLoading: loadingTemplates } = useAuditTemplates(form.type);
+  // Se propone la plantilla predeterminada del tipo; si la persona elige otra (o ninguna), se respeta hasta que cambie de tipo.
+  const [templateTouched, setTemplateTouched] = useState(false);
+  const suggestedTemplate = (templates?.find((t) => t.isDefault) ?? templates?.[0])?.id ?? '';
+  const templateId = templateTouched ? chosenTemplate : suggestedTemplate;
 
   // Crear aquí la unidad que el alta exige: en varios planes el Universo no está en el menú.
   const queryClient = useQueryClient();
@@ -114,7 +118,7 @@ export default function NewAuditPage() {
       ...(field === 'type' ? { subtype: '' } : {}),
     }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
-    if (field === 'type') setTemplateId('');
+    if (field === 'type') setTemplateTouched(false);
   }
 
   function validate(): boolean {
@@ -330,7 +334,8 @@ export default function NewAuditPage() {
                   <select
                     value={templateId}
                     onChange={(e) => {
-                      setTemplateId(e.target.value);
+                      setChosenTemplate(e.target.value);
+                      setTemplateTouched(true);
                       // Reset to FULL when template changes
                       setScaffoldMode('FULL');
                     }}
@@ -346,7 +351,7 @@ export default function NewAuditPage() {
                   <p className="mt-1 text-xs text-slate-500">
                     {templateId
                       ? 'La plantilla define qué papeles de trabajo se crean automáticamente'
-                      : 'Sin plantilla: se iniciará con una carpeta vacía "Plantilla de Índice"'}
+                      : 'Sin plantilla: el expediente inicia vacío y usted agrega las carpetas y los papeles'}
                   </p>
                 </div>
 
@@ -635,7 +640,7 @@ export default function NewAuditPage() {
               </Link>
               <button
                 type="submit"
-                disabled={createAudit.isPending}
+                disabled={createAudit.isPending || loadingTemplates}
                 className="px-6 py-2.5 bg-nc-accent text-white rounded-xl text-sm font-semibold hover:bg-nc-accent-hover disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {createAudit.isPending ? (

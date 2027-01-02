@@ -1,4 +1,4 @@
-import { FieldType, WpKind } from '@prisma/client';
+import { AuditType, FieldType, WpKind } from '@prisma/client';
 import { linkSections } from '../working-papers/link-fields';
 import { ALLOWED_CODES_BY_AUDIT_TYPE, PAPER_CATALOGUE } from '../working-papers/paper-catalogue';
 import { PAPER_TEMPLATES } from '../working-papers/paper-templates';
@@ -7,7 +7,7 @@ import { parseColumnsFromAiHint } from '../../../web/src/lib/matrix-columns';
 import { AuditTemplatesService } from './audit-templates.service';
 
 /** Red para las plantillas: cada regla evita un papel que el auditor abriría vacío, roto o con una promesa falsa. */
-interface Seed { name: string; auditTypes: string[]; papers: { code: string; wpKind: WpKind; paperCode?: string }[]; links?: { sourceCode: string; targetCode: string; sourceField: string; targetField: string }[] }
+interface Seed { name: string; auditTypes: string[]; sections: { weight?: number }[]; papers: { code: string; wpKind: WpKind; paperCode?: string }[]; links?: { sourceCode: string; targetCode: string; sourceField: string; targetField: string }[] }
 const seeds = (new AuditTemplatesService(null as never, null as never) as unknown as { getSystemTemplates(): Seed[] }).getSystemTemplates();
 const all = Object.entries(PAPER_TEMPLATES).flatMap(([code, list]) => list.map((s) => ({ id: `${code}::${s.sectionKey}`, code, s })));
 
@@ -23,6 +23,15 @@ const isReference = (code: string, key: string) => !!REFERENCE_SECTIONS[code]?.i
 describe('coherencia de las plantillas del sistema', () => {
   it('todo papel inteligente tiene su formato', () => {
     expect(seeds.flatMap((t) => t.papers.filter((p) => p.wpKind === WpKind.SMART && !PAPER_TEMPLATES[p.paperCode ?? '']).map((p) => `${t.name} ${p.code}`))).toEqual([]);
+  });
+
+  it('los pesos de avance de cada plantilla suman 100', () => {
+    for (const t of seeds) expect([t.name, t.sections.reduce((s, x) => s + (x.weight ?? 0), 0)]).toEqual([t.name, 100]);
+  });
+
+  it('todos los tipos de auditoría tienen plantilla', () => {
+    const covered = new Set(seeds.flatMap((t) => t.auditTypes));
+    expect(Object.values(AuditType).filter((x) => !covered.has(x))).toEqual([]);
   });
 
   it('los vínculos apuntan a papeles de la plantilla y a secciones que existen', () => {

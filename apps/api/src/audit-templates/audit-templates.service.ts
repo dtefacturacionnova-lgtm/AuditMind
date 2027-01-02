@@ -14,7 +14,7 @@ import { AuditFoldersService } from '../audit-folders/audit-folders.service';
 import { visibleAuditWhere } from '../common/utils/investigation-scope.util';
 import { salvadorDay } from '../pbc/pbc-reminders.util';
 import {
-  AML_PLD_LEGACY_TEMPLATE_NAMES, AML_PLD_TEMPLATE_CODE, AML_PLD_TEMPLATE_NAME, EXTERNAL_FINANCIAL_TEMPLATE_CODE,
+  AML_PLD_LEGACY_TEMPLATE_NAMES, AML_PLD_TEMPLATE_CODE, AML_PLD_TEMPLATE_NAME, EXTERNAL_FINANCIAL_TEMPLATE_CODE, BCP_CONTINUITY_TEMPLATE_CODE, IT_SYSTEMS_TEMPLATE_CODE, RETIRED_TEMPLATE_NAMES,
 } from './system-template-codes';
 
 /** Nombre de una copia, dentro de los 150 caracteres de la columna. */
@@ -140,8 +140,10 @@ export class AuditTemplatesService {
 
     // Filter by auditType in the JSON array field (done in JS since JSON array filtering is DB-specific)
     return templates.filter((t) => {
+      if (t.isSystem && RETIRED_TEMPLATE_NAMES.includes(t.name)) return false; // los encargos que ya la usan la conservan
       const types = t.auditTypes as AuditType[];
-      return types.includes(auditType);
+      // Las organizaciones sembradas antes no tienen este tipo en la Externa v1.0.
+      return types.includes(auditType) || (auditType === AuditType.EXTERNAL_FINANCIAL && t.code === EXTERNAL_FINANCIAL_TEMPLATE_CODE);
     });
   }
 
@@ -283,7 +285,7 @@ export class AuditTemplatesService {
     });
 
     if (existing > 0) {
-      this.logger.debug(`[AuditTemplates] System templates already exist for org ${organizationId}`);
+      await this.addNewSystemTemplates(organizationId, userId);
       return;
     }
 
@@ -308,6 +310,22 @@ export class AuditTemplatesService {
       });
     }
     this.logger.log(`[AuditTemplates] ${seeds.length} system templates created for org ${organizationId}`);
+  }
+
+  /** Agrega a una organización ya sembrada las plantillas que son nuevas en el catálogo. No toca ninguna existente. */
+  private async addNewSystemTemplates(organizationId: string, userId: string): Promise<void> {
+    const codes = [BCP_CONTINUITY_TEMPLATE_CODE, IT_SYSTEMS_TEMPLATE_CODE];
+    const have = await this.prisma.auditTemplate.findMany({ where: { organizationId, isSystem: true, code: { in: codes } }, select: { code: true } });
+    const missing = this.getSystemTemplates().filter((s) => s.code && codes.includes(s.code) && !have.some((h) => h.code === s.code));
+    if (!missing.length) return;
+    // `skipDuplicates`: dos pantallas abiertas a la vez no crean dos (código único por organización).
+    await this.prisma.auditTemplate.createMany({
+      skipDuplicates: true,
+      data: missing.map((s) => ({
+        organizationId, name: s.name, code: s.code, description: s.description, createdById: userId, isDefault: true, isSystem: true,
+        auditTypes: s.auditTypes as any, papers: s.papers as any, sections: s.sections as any,
+      })),
+    });
   }
 
   // ─── Reseed system templates ───────────────────────────────────────────────
@@ -621,291 +639,113 @@ export class AuditTemplatesService {
       },
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 2. Auditoría Externa / Financiera (NIA/ISA) — ÍNDICE-03
-      //    Secciones: A (Planificación) · B (EEFF/Sumarias) · C (Pruebas) · D (Cierre) · E (Informe)
+      // Continuidad del Negocio y Sistemas de Información: antes solo existían como índice en el código, sin carpetas ni plantilla que elegir.
       // ═══════════════════════════════════════════════════════════════════════
       {
-        name: 'Auditoría Externa (NIA/ISA)',
-        description:
-          '[EN DESARROLLO — para encargos financieros use "Auditoría Financiera Externa v1.0"; ' +
-          'esta plantilla no tiene lead schedules automáticos (B-01..B-04 sin plantilla asignada)] ' +
-          'Índice completo para Auditoría Externa de Estados Financieros según NIA/ISA + CVPCPA El Salvador. ' +
-          'Incluye planificación, EEFF, sumarias, pruebas sustantivas, cierre e informe del auditor. ' +
-          'Aplica a: Externa, Financiera.',
-        auditTypes: [AuditType.EXTERNAL, AuditType.FINANCIAL],
+        name: 'Auditoría de Continuidad del Negocio (ISO 22301)',
+        code: BCP_CONTINUITY_TEMPLATE_CODE,
+        description: 'Planificación con análisis de impacto (BIA), revisión de planes, sitio alterno y simulacros, cumplimiento normativo e informe. Aplica a: Continuidad del Negocio.',
+        auditTypes: [AuditType.BCP_CONTINUITY],
         sections: [
-          { ref: 'A', name: 'Planificación y Estrategia Global',      phaseType: 'PLANNING' },
-          { ref: 'B', name: 'Estados Financieros y Cédulas Sumarias', phaseType: 'FIELDWORK',
-            children: [
-              { ref: 'B-EEFF', name: 'Cédula Madre y Ajustes' },
-              { ref: 'B-ACT',  name: 'Activos' },
-              { ref: 'B-PAS',  name: 'Pasivos' },
-              { ref: 'B-PAT',  name: 'Patrimonio' },
-              { ref: 'B-ING',  name: 'Ingresos y Costos' },
-            ],
-          },
-          { ref: 'C', name: 'Pruebas Sustantivas por Área',           phaseType: 'FIELDWORK',
-            children: [
-              { ref: 'C-01', name: 'Caja y Bancos' },
-              { ref: 'C-02', name: 'Cuentas por Cobrar' },
-              { ref: 'C-03', name: 'Inventarios' },
-              { ref: 'C-04', name: 'Activo Fijo / PP&E' },
-              { ref: 'C-05', name: 'Inversiones y Valores' },
-              { ref: 'C-06', name: 'Intangibles y Diferidos' },
-              { ref: 'C-07', name: 'Cuentas por Pagar' },
-              { ref: 'C-08', name: 'Obligaciones Financieras' },
-              { ref: 'C-09', name: 'Otros Pasivos' },
-              { ref: 'C-10', name: 'Capital y Reservas' },
-              { ref: 'C-11', name: 'Ingresos' },
-              { ref: 'C-12', name: 'Costos y Gastos' },
-              { ref: 'C-13', name: 'Partes Relacionadas' },
-              { ref: 'C-14', name: 'Estimaciones y Provisiones' },
-              { ref: 'C-15', name: 'Continuidad Operativa' },
-            ],
-          },
-          { ref: 'D', name: 'Cierre de la Auditoría',                 phaseType: 'REPORTING' },
-          { ref: 'E', name: 'Informe del Auditor Independiente',      phaseType: 'REPORTING' },
+          { ref: 'A', name: 'Planificación',                          phaseType: 'PLANNING',  weight: 25 },
+          { ref: 'B', name: 'Evaluación del Plan y Pruebas',          phaseType: 'FIELDWORK', weight: 45 },
+          { ref: 'C', name: 'Cumplimiento Normativo',                 phaseType: 'FIELDWORK', weight: 10 },
+          { ref: 'D', name: 'Informe',                                phaseType: 'REPORTING', weight: 20 },
         ],
         papers: [
-          // ── A — Planificación ───────────────────────────────────────────
           { code: 'A-01', indexSection: 'A',
-            title:     'Carta de Encargo / Términos del Trabajo (NIA 210)',
-            type:      WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-ENCARGO' },
+            title: 'Alcance del SGCN y Términos del Trabajo (ISO 22301 cl. 4)',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.STANDARD },
           { code: 'A-02', indexSection: 'A',
-            title:     'Evaluación de Independencia y Ética (NIA 220 / ISA 220 Rev. / IESBA)',
-            type:      WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-INDEP' },
+            title: 'Entendimiento de la Organización y Contexto de Continuidad',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART, paperCode: 'PT-A1' },
           { code: 'A-03', indexSection: 'A',
-            title:    'Entendimiento de la Entidad y su Entorno (NIA 315)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-A1' },
+            title: 'BIA — Análisis de Impacto en el Negocio (ISO 22301 cl. 8.3)',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART, paperCode: 'PT-BIA' },
           { code: 'A-04', indexSection: 'A',
-            title:    'Evaluación del Control Interno sobre RF (NIA 315.25)',
-            type:     WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.SMART,
-            paperCode: 'PT-A3' },
-          { code: 'A-04b', indexSection: 'A',
-            title:    'Evaluación COSO 2013 — Sistema de Control Interno (NIA 315)',
-            type:     WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.SMART,
-            paperCode: 'PT-COSO' },
+            title: 'Evaluación de Riesgos de Continuidad (ISO 22301 cl. 6.1)',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART, paperCode: 'PT-A2' },
           { code: 'A-05', indexSection: 'A',
-            title:    'Evaluación y Respuesta a los Riesgos de Incorrección Material (NIA 315/330/240)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-A2' },
+            title: 'Evaluación del SCI — Gestión de Continuidad (COSO)',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.SMART, paperCode: 'PT-COSO' },
           { code: 'A-06', indexSection: 'A',
-            title:    'Cálculo de Materialidad (NIA 320)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-A4' },
+            title: 'Memorando de Planificación BCP',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.MASTER, paperCode: 'PT-MEMO' },
           { code: 'A-07', indexSection: 'A',
-            title:    'Memorando de Planificación — Estrategia Global (NIA 300)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.MASTER,
-            paperCode: 'PT-MEMO' },
-          { code: 'A-08', indexSection: 'A',
-            title:    'Programa de Auditoría por Área / Aserción (NIA 330)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.MASTER,
-            paperCode: 'PT-PROG' },
-          { code: 'A-09', indexSection: 'A',
-            title:    'Evaluación de Cumplimiento con Leyes y Regulaciones (NIA 250)',
-            type:     WorkingPaperType.NORMATIVE_ANALYSIS, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA250' },
-          { code: 'A-10', indexSection: 'A',
-            title:    'Plan Maestro de Muestreo Estadístico (NIA 530)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA530' },
-          { code: 'A-12', indexSection: 'A',
-            title:    'Uso del Trabajo de Auditoría Interna (NIA 610)',
-            type:     WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA610' },
-          // ── B — Estados Financieros y Sumarias ──────────────────────────
-          { code: 'B-00', indexSection: 'B-EEFF',
-            title:    'PT de Estados Financieros — Cédula Madre (EEFF)',
-            type:     WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-B00' },
-          { code: 'B-05', indexSection: 'B-EEFF',
-            title:  'Cédula de Ajustes y Reclasificaciones',
-            type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-ADJ-RECLASIF' },
-          { code: 'B-06', indexSection: 'B-EEFF',
-            title:    'Cédula de Diferencias y Ajustes vs. Materialidad',
-            type:     WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.MASTER,
-            paperCode: 'PT-DIFS' },
-          { code: 'B-01', indexSection: 'B-ACT',
-            title:  'Cédula Sumaria de Activos',
-            type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.MASTER },
-          { code: 'B-02', indexSection: 'B-PAS',
-            title:  'Cédula Sumaria de Pasivos',
-            type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.MASTER },
-          { code: 'B-03', indexSection: 'B-PAT',
-            title:  'Cédula Sumaria de Patrimonio',
-            type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.MASTER },
-          { code: 'B-04', indexSection: 'B-ING',
-            title:  'Cédula Sumaria de Ingresos y Costos',
-            type:   WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.MASTER },
-          // ── C — Pruebas Sustantivas por Área ────────────────────────────
-          { code: 'C-01', indexSection: 'C-01',
-            title:     'Caja y Bancos — Conciliaciones Bancarias (NIA 505)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-02', indexSection: 'C-02',
-            title:     'Cuentas por Cobrar — Circularización (NIA 505)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-CIRC' },
-          { code: 'C-03', indexSection: 'C-03',
-            title:     'Inventarios — Observación de Conteo Físico (NIA 501)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-04', indexSection: 'C-04',
-            title:     'Activos Fijos / Propiedad, Planta y Equipo (NIA 500)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-05', indexSection: 'C-05',
-            title:     'Inversiones y Valores — Confirmación y Valuación (NIA 501)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-06', indexSection: 'C-06',
-            title:     'Activos Intangibles y Gastos Diferidos (NIIF 38)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-07', indexSection: 'C-07',
-            title:     'Cuentas por Pagar y Pasivos Corrientes (NIA 505)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-08', indexSection: 'C-08',
-            title:     'Obligaciones Bancarias y Financieras — Conciliación (NIA 505)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-09', indexSection: 'C-09',
-            title:     'Pasivos de Largo Plazo — Verificación de Términos y Garantías',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-10', indexSection: 'C-10',
-            title:     'Capital Contable, Reservas y Dividendos (NIA 500)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-11', indexSection: 'C-11',
-            title:     'Ingresos — Reconocimiento y Corte (NIA 240 / Sec. 23 NIIF-PYMES)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-12', indexSection: 'C-12',
-            title:     'Costos de Ventas y Gastos de Operación — Análisis de Variaciones',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-SUST' },
-          { code: 'C-13', indexSection: 'C-13',
-            title:     'Partes Relacionadas (NIA 550)',
-            type:      WorkingPaperType.NORMATIVE_ANALYSIS, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA550' },
-          { code: 'C-14', indexSection: 'C-14',
-            title:     'Estimaciones Contables — Provisiones y Valor Razonable (NIA 540 Rev. 2019)',
-            type:      WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.SMART,
-            paperCode: 'PT-FIN-C-ESTIM' },
-          { code: 'C-15', indexSection: 'C-15',
-            title:     'Continuidad Operativa (NIA 570)',
-            type:      WorkingPaperType.NORMATIVE_ANALYSIS, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA570' },
-          // ── D — Cierre ───────────────────────────────────────────────────
+            title: 'Programa de Auditoría BCP / ISO 22301',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.MASTER, paperCode: 'PT-PROG' },
+          { code: 'B-01', indexSection: 'B',
+            title: 'Revisión Cláusula por Cláusula ISO 22301:2019',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
+          { code: 'B-02', indexSection: 'B',
+            title: 'Revisión de Planes de Recuperación — RTO / RPO / MTPoD',
+            type: WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.STANDARD },
+          { code: 'B-03', indexSection: 'B',
+            title: 'Revisión Sitio Alterno / Infraestructura de Recuperación',
+            type: WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.STANDARD },
+          { code: 'B-04', indexSection: 'B',
+            title: 'Evidencia de Pruebas y Simulacros (BCI GPG 7.0)',
+            type: WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.STANDARD },
+          { code: 'C-01', indexSection: 'C',
+            title: 'Checklist de Cumplimiento NRP-24 (BCR/SSF El Salvador)',
+            type: WorkingPaperType.NORMATIVE_ANALYSIS, wpKind: WpKind.STANDARD },
           { code: 'D-01', indexSection: 'D',
-            title:  'Carta de Representación de la Administración (NIA 580)',
-            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.SMART,
-            paperCode: 'PT-REP580' },
-          { code: 'D-02', indexSection: 'D',
-            title:    'Cédula Final de Diferencias y Ajustes (NIA 450)',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-DIFS' },
-          { code: 'D-03', indexSection: 'D',
-            title:    'Eventos Posteriores al Cierre (NIA 560)',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA560' },
-          { code: 'D-04', indexSection: 'D',
-            title:    'Carta de Debilidades de Control Interno (NIA 265)',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-NIA265' },
-          { code: 'D-05', indexSection: 'D',
-            title:    'Comunicación con Encargados del Gobierno Corporativo (NIA 260)',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA260' },
-          { code: 'D-06', indexSection: 'D',
-            title:    'Uso del Trabajo de un Experto del Auditor (NIA 620)',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.SMART,
-            paperCode: 'PT-NIA620' },
-          { code: 'D-07', indexSection: 'D',
-            title:    'Hallazgo de Auditoría (5 Elementos + Seguimiento de Respuesta)',
-            type:     WorkingPaperType.FINDING, wpKind: WpKind.SMART,
-            paperCode: 'PT-HALL' },
-          { code: 'D-08', indexSection: 'D',
-            title:    'Comunicación Formal de Hallazgos al Cliente / Administración',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.SMART,
-            paperCode: 'PT-HALL-COM' },
-          { code: 'D-09', indexSection: 'D',
-            title:    'Cédula de Seguimiento — Hallazgos Respondidos, Vigentes y Vencidos',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-HALL-RESP' },
-          // ── E — Informe ──────────────────────────────────────────────────
-          { code: 'E-01', indexSection: 'E',
-            title:    'Borrador del Informe del Auditor Independiente (NIA 700-720)',
-            type:     WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.MASTER,
-            paperCode: 'PT-FIN-DICT' },
-          { code: 'E-02', indexSection: 'E',
-            title:  'Informe Final con Firma Digital del Socio / CP',
-            type:   WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, isCompletionTrigger: true },
-        ],
-        // ─── Grafo NIA/ISA ───────────────────────────────────────────────────
-        links: [
-          // Entendimiento → riesgos, memo
-          { sourceCode: 'A-03', targetCode: 'A-05', sourceField: 'S1', targetField: 'S1', mappingType: 'DIRECT',       description: 'Entidad → Aserciones de riesgo' },
-          { sourceCode: 'A-03', targetCode: 'A-07', sourceField: 'S1', targetField: 'S2', mappingType: 'AI_GENERATED', description: 'Entendimiento → Memo' },
-          // Control interno → COSO → riesgos
-          { sourceCode: 'A-04',  targetCode: 'A-04b', sourceField: 'S3', targetField: 'S1', mappingType: 'DIRECT',       description: 'Controles por área → Análisis COSO' },
-          { sourceCode: 'A-04',  targetCode: 'A-05',  sourceField: 'S3', targetField: 'S2', mappingType: 'DIRECT',       description: 'CI → RIM' },
-          { sourceCode: 'A-04',  targetCode: 'A-07',  sourceField: 'S3', targetField: 'S5', mappingType: 'AI_GENERATED', description: 'CI → Enfoque del Memo' },
-          { sourceCode: 'A-04b', targetCode: 'A-05',  sourceField: 'S7', targetField: 'S2', mappingType: 'DIRECT',       description: 'Enfoque COSO → Respuesta a riesgos IM' },
-          { sourceCode: 'A-04b', targetCode: 'A-07',  sourceField: 'S9', targetField: 'S5', mappingType: 'AI_GENERATED', description: 'Conclusión SCI → Estrategia en Memo' },
-          // Riesgos → memo, programa
-          { sourceCode: 'A-05', targetCode: 'A-07', sourceField: 'S4', targetField: 'S3', mappingType: 'AI_GENERATED', description: 'Riesgos → Sección RI del Memo' },
-          { sourceCode: 'A-05', targetCode: 'A-08', sourceField: 'S4', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'Riesgos → Procedimientos' },
-          // Materialidad → memo, programa, sumarias, cierre
-          { sourceCode: 'A-06', targetCode: 'A-07', sourceField: 'S3', targetField: 'S4', mappingType: 'DIRECT',       description: 'Materialidad → Memo' },
-          { sourceCode: 'A-06', targetCode: 'A-08', sourceField: 'S4', targetField: 'S2', mappingType: 'AGGREGATED',   description: 'ME → Tamaños muestra' },
-          { sourceCode: 'A-06', targetCode: 'D-02', sourceField: 'S3', targetField: 'S2', mappingType: 'DIRECT',       description: 'MG → Cédula final de diferencias' },
-          // EEFF (B-00) alimenta sumarias via S4 (propagación automática PT-FIN-B00)
-          { sourceCode: 'B-00', targetCode: 'B-01', sourceField: 'S4', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'TB Activos → Sumaria Activos' },
-          { sourceCode: 'B-00', targetCode: 'B-02', sourceField: 'S4', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'TB Pasivos → Sumaria Pasivos' },
-          { sourceCode: 'B-00', targetCode: 'B-03', sourceField: 'S4', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'TB Patrimonio → Sumaria Patrimonio' },
-          { sourceCode: 'B-00', targetCode: 'B-04', sourceField: 'S4', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'TB Ingresos/Costos → Sumaria Resultados' },
-          // Programa → pruebas C-*
-          { sourceCode: 'A-08', targetCode: 'C-01', sourceField: 'S1', targetField: 'S1', mappingType: 'DIRECT',       description: 'Programa → Caja/Bancos' },
-          { sourceCode: 'A-08', targetCode: 'C-02', sourceField: 'S1', targetField: 'S1', mappingType: 'DIRECT',       description: 'Programa → CxC' },
-          { sourceCode: 'A-08', targetCode: 'C-03', sourceField: 'S1', targetField: 'S1', mappingType: 'DIRECT',       description: 'Programa → Inventarios' },
-          // Ajustes B-05 → sumarias (Saldo Ajustado) y cédula final NIA 450
-          { sourceCode: 'B-05', targetCode: 'B-01', sourceField: 'S2', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'Ajustes → Sumaria Activos (Saldo Ajustado)' },
-          { sourceCode: 'B-05', targetCode: 'B-02', sourceField: 'S2', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'Ajustes → Sumaria Pasivos (Saldo Ajustado)' },
-          { sourceCode: 'B-05', targetCode: 'B-03', sourceField: 'S2', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'Ajustes → Sumaria Patrimonio (Saldo Ajustado)' },
-          { sourceCode: 'B-05', targetCode: 'B-04', sourceField: 'S2', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'Ajustes → Sumaria Resultados (Saldo Ajustado)' },
-          { sourceCode: 'B-05', targetCode: 'D-02', sourceField: 'S3', targetField: 'S3', mappingType: 'AGGREGATED',   description: 'AJEs rechazados → Cédula final NIA 450' },
-          // NIA 250 (A-09) → Memo y Programa
-          { sourceCode: 'A-09', targetCode: 'A-07', sourceField: 'S5', targetField: 'S9', mappingType: 'AI_GENERATED', description: 'Cumplimiento legal → Memo' },
-          { sourceCode: 'A-09', targetCode: 'A-08', sourceField: 'S3', targetField: 'S1', mappingType: 'AGGREGATED',   description: 'Incumplimientos → Programa de auditoría' },
-          // NIA 530 (A-10) → Programa y C-xx
-          { sourceCode: 'A-10', targetCode: 'A-08', sourceField: 'S2', targetField: 'S2', mappingType: 'DIRECT',       description: 'Plan de muestreo → Tamaños muestra en programa' },
-          { sourceCode: 'A-06', targetCode: 'A-10', sourceField: 'S3', targetField: 'S1', mappingType: 'DIRECT',       description: 'Materialidad → Parámetros de muestreo' },
-          // NIA 610 (A-12) → Programa y evaluación CI
-          { sourceCode: 'A-12', targetCode: 'A-08', sourceField: 'S6', targetField: 'S5', mappingType: 'DIRECT',       description: 'Uso AI interna → Ajuste alcance programa' },
-          { sourceCode: 'A-04', targetCode: 'A-12', sourceField: 'S1', targetField: 'S1', mappingType: 'DIRECT',       description: 'Evaluación CI → Evaluación función AI' },
-          // NIA 560 (D-03) → Informe
-          { sourceCode: 'D-03', targetCode: 'E-01', sourceField: 'S5', targetField: 'S3', mappingType: 'AI_GENERATED', description: 'Hechos posteriores → Párrafo énfasis/modificación opinión' },
-          // NIA 260 (D-05) → Informe
-          { sourceCode: 'D-05', targetCode: 'E-01', sourceField: 'S3', targetField: 'S2', mappingType: 'AI_GENERATED', description: 'Asuntos significativos → Informe' },
-          // Carta debilidades alimenta informe y D-05
-          { sourceCode: 'D-04', targetCode: 'E-01', sourceField: 'S1', targetField: 'S2', mappingType: 'AI_GENERATED', description: 'Debilidades CI → Informe' },
-          { sourceCode: 'D-04', targetCode: 'D-05', sourceField: 'S1', targetField: 'S4', mappingType: 'DIRECT',       description: 'Debilidades CI → Comunicación TCWG' },
-          // NIA 620 (D-06) → Informe y TCWG
-          { sourceCode: 'D-06', targetCode: 'E-01', sourceField: 'S4', targetField: 'S2', mappingType: 'AI_GENERATED', description: 'Evaluación trabajo experto → Informe' },
-          { sourceCode: 'D-06', targetCode: 'D-05', sourceField: 'S5', targetField: 'S3', mappingType: 'DIRECT',       description: 'Conclusión experto → Asuntos significativos TCWG' },
-          { sourceCode: 'D-02', targetCode: 'E-01', sourceField: 'S1', targetField: 'S3', mappingType: 'AI_GENERATED', description: 'Diferencias → Opinión del Informe' },
-          // Carta de Representación
-          { sourceCode: 'B-05', targetCode: 'D-01', sourceField: 'S3', targetField: 'S6', mappingType: 'DIRECT',       description: 'AJEs rechazados → Representaciones' },
+            title: 'Informe de Auditoría BCP / ISO 22301',
+            type: WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, paperCode: 'PT-INFORME-FINAL', isCompletionTrigger: true },
         ],
       },
-
+      {
+        name: 'Auditoría de Sistemas de Información (COBIT 2019)',
+        code: IT_SYSTEMS_TEMPLATE_CODE,
+        description: 'Planificación, controles generales y aplicativos, accesos, respaldos, cambios, segregación de funciones en el ERP e informe. Aplica a: Sistemas de Información y BD.',
+        auditTypes: [AuditType.IT_SYSTEMS],
+        sections: [
+          { ref: 'A', name: 'Planificación',                          phaseType: 'PLANNING',  weight: 25 },
+          { ref: 'B', name: 'Evaluación de Controles de TI',          phaseType: 'FIELDWORK', weight: 55 },
+          { ref: 'C', name: 'Informe',                                phaseType: 'REPORTING', weight: 20 },
+        ],
+        papers: [
+          { code: 'A-01', indexSection: 'A',
+            title: 'Alcance y Objetivos — Auditoría de Sistemas (COBIT 2019)',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.STANDARD },
+          { code: 'A-02', indexSection: 'A',
+            title: 'Entendimiento del Entorno TI — Arquitectura y Habilitadores COBIT',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART, paperCode: 'PT-A1' },
+          { code: 'A-03', indexSection: 'A',
+            title: 'Evaluación de Riesgo TI (COBIT EDM03 / ISACA ITAF)',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.SMART, paperCode: 'PT-A2' },
+          { code: 'A-04', indexSection: 'A',
+            title: 'Evaluación de Controles TI — Generales y Aplicativos (COBIT DSS05)',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.SMART, paperCode: 'PT-A3' },
+          { code: 'A-05', indexSection: 'A',
+            title: 'Memorando de Planificación — Auditoría de Sistemas',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.MASTER, paperCode: 'PT-MEMO' },
+          { code: 'A-06', indexSection: 'A',
+            title: 'Programa de Auditoría de Sistemas de Información',
+            type: WorkingPaperType.PLANNING_UNDERSTANDING, wpKind: WpKind.MASTER, paperCode: 'PT-PROG' },
+          { code: 'B-01', indexSection: 'B',
+            title: 'Revisión de Control de Acceso a Bases de Datos (COBIT DSS05)',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
+          { code: 'B-02', indexSection: 'B',
+            title: 'Revisión de Pistas de Auditoría — Logging y Monitoreo (COBIT DSS06)',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
+          { code: 'B-03', indexSection: 'B',
+            title: 'Gestión de Respaldos y Pruebas de Recuperación (COBIT DSS04)',
+            type: WorkingPaperType.SUBSTANTIVE_TEST, wpKind: WpKind.STANDARD },
+          { code: 'B-04', indexSection: 'B',
+            title: 'Gestión de Cambios y Versiones de Sistemas (COBIT BAI06)',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
+          { code: 'B-05', indexSection: 'B',
+            title: 'Segregación de Funciones en ERP — SAP / Oracle (ISACA ITAF)',
+            type: WorkingPaperType.CONTROL_EVALUATION, wpKind: WpKind.STANDARD },
+          { code: 'B-06', indexSection: 'B',
+            title: 'Cumplimiento Ley de Protección de Datos Personales D.L. 144/2024',
+            type: WorkingPaperType.NORMATIVE_ANALYSIS, wpKind: WpKind.STANDARD },
+          { code: 'C-01', indexSection: 'C',
+            title: 'Informe de Auditoría de Sistemas de Información',
+            type: WorkingPaperType.CLOSURE_CONCLUSION, wpKind: WpKind.STANDARD, paperCode: 'PT-INFORME-FINAL', isCompletionTrigger: true },
+        ],
+      },
       // ═══════════════════════════════════════════════════════════════════════
       // 3. Auditoría Interna Gubernamental (NAIG) — ACA + ACP
       //    Secciones: ACA · PL · EJ · COM · INF · SEG
@@ -918,7 +758,7 @@ export class AuditTemplatesService {
           'Aplica a: Interna Gubernamental.',
         auditTypes: [AuditType.INTERNAL_GOVERNMENTAL],
         sections: [
-          { ref: 'ACA', name: 'Archivo Corriente de Control Administrativo', phaseType: 'PLANNING',
+          { ref: 'ACA', name: 'Archivo Corriente de Control Administrativo', phaseType: 'PLANNING', weight: 5,
             children: [
               { ref: 'ACA-01', name: 'Orden de Trabajo y Modificaciones' },
               { ref: 'ACA-02', name: 'Correspondencia Remitida' },
@@ -928,8 +768,8 @@ export class AuditTemplatesService {
               { ref: 'ACA-07', name: 'Instrucciones del Supervisor' },
             ],
           },
-          { ref: 'PL',  name: 'Planificación',                               phaseType: 'PLANNING' },
-          { ref: 'EJ',  name: 'Ejecución',                                   phaseType: 'FIELDWORK',
+          { ref: 'PL',  name: 'Planificación',                               phaseType: 'PLANNING', weight: 25 },
+          { ref: 'EJ',  name: 'Ejecución',                                   phaseType: 'FIELDWORK', weight: 45,
             children: [
               { ref: 'EJ-F',  name: 'Ejecución Presupuestaria (SAFI)' },
               { ref: 'EJ-OP', name: 'Indicadores de Gestión — 7E' },
@@ -937,9 +777,9 @@ export class AuditTemplatesService {
               { ref: 'EJ-NM', name: 'Nómina Institucional' },
             ],
           },
-          { ref: 'COM', name: 'Hallazgos y Comunicaciones',                  phaseType: 'REPORTING' },
-          { ref: 'INF', name: 'Informe',                                     phaseType: 'REPORTING' },
-          { ref: 'SEG', name: 'Seguimiento de Recomendaciones',              phaseType: 'FOLLOWUP' },
+          { ref: 'COM', name: 'Hallazgos y Comunicaciones',                  phaseType: 'REPORTING', weight: 10 },
+          { ref: 'INF', name: 'Informe',                                     phaseType: 'REPORTING', weight: 10 },
+          { ref: 'SEG', name: 'Seguimiento de Recomendaciones',              phaseType: 'FOLLOWUP', weight: 5 },
         ],
         papers: [
           // ── ACA — Archivo Corriente de Control Administrativo ────────────
@@ -1066,8 +906,8 @@ export class AuditTemplatesService {
           'entrevistas estructuradas e informe forense. Aplica a: Forense.',
         auditTypes: [AuditType.FORENSIC],
         sections: [
-          { ref: 'A', name: 'Planificación e Investigación Preliminar', phaseType: 'PLANNING' },
-          { ref: 'B', name: 'Investigación y Evidencia Forense',        phaseType: 'FIELDWORK',
+          { ref: 'A', name: 'Planificación e Investigación Preliminar', phaseType: 'PLANNING', weight: 20 },
+          { ref: 'B', name: 'Investigación y Evidencia Forense',        phaseType: 'FIELDWORK', weight: 55,
             children: [
               { ref: 'B-EVD', name: 'Evidencia Digital y Cadena de Custodia' },
               { ref: 'B-INT', name: 'Entrevistas Forenses' },
@@ -1075,8 +915,8 @@ export class AuditTemplatesService {
               { ref: 'B-TXN', name: 'Análisis de Transacciones' },
             ],
           },
-          { ref: 'D', name: 'Hallazgos Forenses',                       phaseType: 'REPORTING' },
-          { ref: 'E', name: 'Informe Forense',                          phaseType: 'REPORTING' },
+          { ref: 'D', name: 'Hallazgos Forenses',                       phaseType: 'REPORTING', weight: 10 },
+          { ref: 'E', name: 'Informe Forense',                          phaseType: 'REPORTING', weight: 15 },
         ],
         papers: [
           // ── A — Planificación (7 papeles) ────────────────────────────────
@@ -1231,8 +1071,8 @@ export class AuditTemplatesService {
           'D.L. 143/2024. Aplica a: IT Security.',
         auditTypes: [AuditType.IT_SECURITY],
         sections: [
-          { ref: 'A', name: 'Planificación del SGSI',           phaseType: 'PLANNING' },
-          { ref: 'B', name: 'Evaluación Técnica de Controles',  phaseType: 'FIELDWORK',
+          { ref: 'A', name: 'Planificación del SGSI',           phaseType: 'PLANNING', weight: 20 },
+          { ref: 'B', name: 'Evaluación Técnica de Controles',  phaseType: 'FIELDWORK', weight: 45,
             children: [
               { ref: 'B-IAM',    name: 'Gestión de Identidades y Accesos (IAM/PAM)' },
               { ref: 'B-VULN',   name: 'Vulnerabilidades y Parches' },
@@ -1242,14 +1082,14 @@ export class AuditTemplatesService {
               { ref: 'B-BCP',    name: 'Continuidad y DRP' },
             ],
           },
-          { ref: 'C', name: 'Cumplimiento Normativo',            phaseType: 'FIELDWORK',
+          { ref: 'C', name: 'Cumplimiento Normativo',            phaseType: 'FIELDWORK', weight: 15,
             children: [
               { ref: 'C-NRP',   name: 'NRP-23 / NRP-32 (BCR/SSF)' },
               { ref: 'C-CIBER', name: 'Ley Ciberseguridad D.L. 143/2024' },
               { ref: 'C-COBIT', name: 'COBIT 2019' },
             ],
           },
-          { ref: 'D', name: 'Hallazgos e Informe de Seguridad', phaseType: 'REPORTING' },
+          { ref: 'D', name: 'Hallazgos e Informe de Seguridad', phaseType: 'REPORTING', weight: 20 },
         ],
         papers: [
           // ── A — Planificación (6 papeles) ────────────────────────────────
@@ -1408,8 +1248,8 @@ export class AuditTemplatesService {
           'Aplica a: AML.',
         auditTypes: [AuditType.AML],
         sections: [
-          { ref: 'A', name: 'Planificación ALD/PLD',               phaseType: 'PLANNING' },
-          { ref: 'B', name: 'Ejecución — Pruebas de Cumplimiento', phaseType: 'FIELDWORK',
+          { ref: 'A', name: 'Planificación ALD/PLD',               phaseType: 'PLANNING', weight: 25 },
+          { ref: 'B', name: 'Ejecución — Pruebas de Cumplimiento', phaseType: 'FIELDWORK', weight: 45,
             children: [
               { ref: 'B-DDC',  name: 'Debida Diligencia del Cliente (KYC/CDD/EDD)' },
               { ref: 'B-PEPS', name: 'PEPs y Listas de Sanciones' },
@@ -1420,8 +1260,8 @@ export class AuditTemplatesService {
               { ref: 'B-PROD', name: 'Productos, Servicios y Canales de Alto Riesgo' },
             ],
           },
-          { ref: 'C', name: 'Cumplimiento Normativo NRP-36',       phaseType: 'FIELDWORK' },
-          { ref: 'D', name: 'Informe ALD y Plan de Subsanación',   phaseType: 'REPORTING' },
+          { ref: 'C', name: 'Cumplimiento Normativo NRP-36',       phaseType: 'FIELDWORK', weight: 15 },
+          { ref: 'D', name: 'Informe ALD y Plan de Subsanación',   phaseType: 'REPORTING', weight: 15 },
         ],
         papers: [
           // ── A — Planificación (6 papeles) ────────────────────────────────
@@ -1578,7 +1418,7 @@ export class AuditTemplatesService {
           '(DTE/libros) y Dictamen Fiscal SDF. Aplica a: Fiscal.',
         auditTypes: [AuditType.FISCAL],
         sections: [
-          { ref: 'APF', name: 'Archivo Permanente Fiscal',                 phaseType: 'PLANNING',
+          { ref: 'APF', name: 'Archivo Permanente Fiscal',                 phaseType: 'PLANNING', weight: 5,
             children: [
               { ref: 'APF-01', name: 'Nombramiento y Credencial CVPCPA' },
               { ref: 'APF-02', name: 'Términos del Encargo' },
@@ -1592,8 +1432,8 @@ export class AuditTemplatesService {
               { ref: 'APF-10', name: 'Situación Legal y Societaria (Código de Comercio)' },
             ],
           },
-          { ref: 'A', name: 'Planificación Fiscal',                        phaseType: 'PLANNING' },
-          { ref: 'ISR', name: 'Ejecución — Impuesto Sobre la Renta (ISR)', phaseType: 'FIELDWORK',
+          { ref: 'A', name: 'Planificación Fiscal',                        phaseType: 'PLANNING', weight: 20 },
+          { ref: 'ISR', name: 'Ejecución — Impuesto Sobre la Renta (ISR)', phaseType: 'FIELDWORK', weight: 20,
             children: [
               { ref: 'ISR-01', name: 'Ingresos Gravados y Exentos' },
               { ref: 'ISR-02', name: 'Gastos Deducibles (Art. 28-29 LISR)' },
@@ -1607,7 +1447,7 @@ export class AuditTemplatesService {
               { ref: 'ISR-10', name: 'Precios de Transferencia (F982)' },
             ],
           },
-          { ref: 'IVA', name: 'Ejecución — IVA (Impuesto Transferencia BM)', phaseType: 'FIELDWORK',
+          { ref: 'IVA', name: 'Ejecución — IVA (Impuesto Transferencia BM)', phaseType: 'FIELDWORK', weight: 20,
             children: [
               { ref: 'IVA-01', name: 'Ventas / Débito Fiscal vs. Declaraciones F07' },
               { ref: 'IVA-02', name: 'Compras / Crédito Fiscal — Requisitos Art. 65' },
@@ -1618,7 +1458,7 @@ export class AuditTemplatesService {
               { ref: 'IVA-07', name: 'Libros de IVA — Compras y Ventas' },
             ],
           },
-          { ref: 'RET', name: 'Retenciones en la Fuente',                    phaseType: 'FIELDWORK',
+          { ref: 'RET', name: 'Retenciones en la Fuente',                    phaseType: 'FIELDWORK', weight: 5,
             children: [
               { ref: 'RET-01', name: 'Retenciones sobre Dividendos y Utilidades (Art. 74-A LISR)' },
               { ref: 'RET-02', name: 'Retenciones a No Domiciliados (Art. 158 CT)' },
@@ -1626,7 +1466,7 @@ export class AuditTemplatesService {
               { ref: 'RET-04', name: 'Conciliación Global de Retenciones — F-14 vs. Mayor' },
             ],
           },
-          { ref: 'OF', name: 'Obligaciones Formales',                       phaseType: 'FIELDWORK',
+          { ref: 'OF', name: 'Obligaciones Formales',                       phaseType: 'FIELDWORK', weight: 10,
             children: [
               { ref: 'OF-01', name: 'Libros Contables — Registro y Autorización' },
               { ref: 'OF-02', name: 'Inventario — Registros y Valuación' },
@@ -1639,7 +1479,7 @@ export class AuditTemplatesService {
               { ref: 'OF-09', name: 'Impuestos Municipales y Aportes Patronales (ISSS/AFP/INSAFORP)' },
             ],
           },
-          { ref: 'AF', name: 'Análisis Especiales y Antifraude Fiscal',     phaseType: 'FIELDWORK',
+          { ref: 'AF', name: 'Análisis Especiales y Antifraude Fiscal',     phaseType: 'FIELDWORK', weight: 5,
             children: [
               { ref: 'AF-01', name: 'Red Flags de Evasión Fiscal (NIA 240 / ACFE)' },
               { ref: 'AF-02', name: 'Transacciones Inusuales y Testaferros' },
@@ -1651,7 +1491,7 @@ export class AuditTemplatesService {
               { ref: 'AF-08', name: 'Dictamen Semestral — Zonas Francas / Servicios Internacionales' },
             ],
           },
-          { ref: 'D', name: 'Comunicación, Dictamen e Informe Fiscal',     phaseType: 'REPORTING' },
+          { ref: 'D', name: 'Comunicación, Dictamen e Informe Fiscal',     phaseType: 'REPORTING', weight: 15 },
         ],
         papers: [
           // ── APF — Archivo Permanente Fiscal (7 papeles) ──────────────────
@@ -1997,7 +1837,7 @@ export class AuditTemplatesService {
           'semáforo de opinión Verde/Amarillo/Rojo (B-08), y produce el Libro de AJEs con base ' +
           'técnica NIIF/NIA (B-09). Cumple NIA 315, 320, 330, 450, 505, 520, 700-720. ' +
           'Aplica a: Auditoría Externa, Financiera.',
-        auditTypes: [AuditType.EXTERNAL, AuditType.FINANCIAL],
+        auditTypes: [AuditType.EXTERNAL, AuditType.FINANCIAL, AuditType.EXTERNAL_FINANCIAL],
         sections: [
           { ref: 'APE', name: 'Archivo Permanente del Cliente',            phaseType: 'PLANNING', weight: 5,
             children: [

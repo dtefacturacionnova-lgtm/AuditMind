@@ -15,3 +15,9 @@ export const EXTERNAL_FINANCIAL_TEMPLATE_NAME = 'Auditoría Financiera Externa v
 export const AML_PLD_TEMPLATE_CODE = 'AUDIT_AML_PLD_V1';
 export const AML_PLD_TEMPLATE_NAME = 'Auditoría AML/Prevención de LD/FT/FP';
 export const AML_PLD_LEGACY_TEMPLATE_NAMES: readonly string[] = ['Auditoría AML/Prevención LD (LCDA/NRP-36)'];
+
+export const BCP_CONTINUITY_TEMPLATE_CODE = 'AUDIT_BCP_CONTINUITY_V1';
+export const IT_SYSTEMS_TEMPLATE_CODE = 'AUDIT_IT_SYSTEMS_V1';
+
+/** Plantillas de sistema que ya no se ofrecen para encargos nuevos. Su fila se conserva: los encargos que la usan siguen igual. */
+export const RETIRED_TEMPLATE_NAMES: readonly string[] = ['Auditoría Externa (NIA/ISA)'];

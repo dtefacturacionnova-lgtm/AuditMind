@@ -63,12 +63,11 @@ suite('Externa · papel disparador, EQR y devengo (Postgres real)', () => {
     expect(await triggers(a.id)).toEqual([{ code: 'E-02', title: 'Informe Final con Firma Digital del Socio' }]);
   });
 
-  it('sin plantilla, el índice por tipo EXTERNAL_FINANCIAL marca D-03 (informe del auditor) como disparador', async () => {
+  it('sin plantilla el expediente queda vacío, y con una plantilla que ya no existe falla sin crear papeles', async () => {
     const a = await newAudit('EXTERNAL_FINANCIAL');
-    await index.scaffold(a.id, 'EXTERNAL_FINANCIAL' as any, manager.id);
-    const t = await triggers(a.id);
-    expect(t).toHaveLength(1);
-    expect(t[0].code).toBe('D-03');
+    expect(await index.scaffold(a.id, 'EXTERNAL_FINANCIAL' as any, manager.id)).toMatchObject({ created: 0, failed: [] });
+    await expect(index.scaffold(a.id, 'EXTERNAL_FINANCIAL' as any, manager.id, 'no-existe')).rejects.toThrow('ya no existe');
+    expect(await prisma.workingPaper.count({ where: { auditId: a.id } })).toBe(0);
   });
 
   it('Auditoría Interna NO cambia: su disparador sigue siendo E-03 (PT-INFORME-FINAL) y es el único', async () => {

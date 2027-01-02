@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown, ChevronRight, Plus, Trash2, Save, X,
   CheckCircle2, Clock, AlertCircle, MinusCircle, Loader2,
@@ -8,6 +9,7 @@ import {
   Link2, Target, UserCheck,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { isProgramDone } from '@/lib/section-complete';
 import { ProgramProposalReview, type ProgramProposal, type ProposedProcedure } from './ProgramProposalReview';
 import { useUser, useMyProfile } from '@/hooks/useUser';
 import { semToneClass } from '@/lib/brand/semaforo';
@@ -1200,6 +1202,16 @@ export function ProcedureGridPanel({ sectionId, readOnly = false }: ProcedureGri
   }, [sectionId]);
 
   useEffect(() => { load(); }, [load]);
+
+  // El avance del papel cuenta este cuadro: se vuelve a leer cuando pasa de pendiente a terminado o al revés.
+  const qc = useQueryClient();
+  const done = isProgramDone(procedures);
+  const lastDone = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (loading) return;
+    if (lastDone.current !== null && lastDone.current !== done) void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'wp' && q.queryKey[2] === 'sections' });
+    lastDone.current = done;
+  }, [done, loading, qc]);
 
   // Picker data (referencia cruzada + riesgos vinculables) — solo para lectura/edición,
   // no bloquea la carga de procedimientos si fallan.

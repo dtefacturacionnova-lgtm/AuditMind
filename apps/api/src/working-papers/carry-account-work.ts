@@ -16,6 +16,9 @@ const isMoved = (r: Row) => !!r.reclasificada_a;
 const received = (r: Row) => String(r.traslado_recibido) === 'true';
 /** Las filas que salen de la balanza traen variación; las escritas a mano, no. */
 const fromBalance = (r: Row) => r.var_abs !== undefined;
+/** Aviso que se agrega a la fila trasladada cuando la cédula de destino está firmada. */
+export const lockedNote = (paperCode: string) => ` (${paperCode} está firmado: reábralo y reconsolídelo para recoger lo trasladado)`;
+const SUFFIX = / \(\S+ está firmado: reábralo[^)]*\)$/;
 const PREFIX = /^(Pasó a \S+|Sin cédula en B-00)( \(ajuste trasladado:[^)]*\))? — /;
 
 export function hasAuditorWork(row: Row, evidence: Record<string, unknown>): boolean {
@@ -32,6 +35,24 @@ function workOf(row: Row): Row {
   if (!isMoved(row)) return row;
   const transfer = (row.traslado ?? {}) as Transfer;
   return { ...row, ajuste_debito: transfer.ajuste_debito, ajuste_credito: transfer.ajuste_credito };
+}
+
+/**
+ * «Sobrescribir todo» borra el trabajo de esta cédula, pero no las marcas de traslado: sin ellas, lo que ya se recogió volvería a
+ * entrar en la próxima reconsolidación, y lo enviado a otra cédula que todavía no lo recoge se perdería.
+ */
+export function keepTransferMarks(keys: string[], fresh: Record<string, unknown>, own: Map<string, Row[]>): Record<string, unknown> {
+  const before = [...own.values()].flat();
+  const taken = new Set(before.filter((r) => !isMoved(r) && received(r)).map(account));
+  const rowsIn = (key: string) => (Array.isArray(fresh[key]) ? (fresh[key] as Row[]) : []);
+  const present = new Set(keys.flatMap(rowsIn).map(account));
+  const out = { ...fresh };
+  for (const key of keys) {
+    const sent = (own.get(key) ?? []).filter((r) => isMoved(r) && !present.has(account(r)));
+    if (!sent.length && !rowsIn(key).some((r) => taken.has(account(r)))) continue;
+    out[key] = [...rowsIn(key).map((r) => (taken.has(account(r)) ? { ...r, traslado_recibido: true } : r)), ...sent];
+  }
+  return out;
 }
 
 export function carryAccountWork(input: {
@@ -107,7 +128,7 @@ export function carryAccountWork(input: {
       // Escrita a mano (nunca vino de la balanza): no se toca.
       if (!target && !fromBalance(row)) { kept.push(row); continue; }
       const work = workOf(row);
-      const description = String(row.descripcion ?? '').replace(PREFIX, '');
+      const description = String(row.descripcion ?? '').replace(PREFIX, '').replace(SUFFIX, '');
       const amounts = [['débito', work.ajuste_debito], ['crédito', work.ajuste_credito]]
         .filter(([, v]) => Number(v)).map(([k, v]) => `${k} ${v}`).join(', ');
       const where = target ? `Pasó a ${target}` : 'Sin cédula en B-00';

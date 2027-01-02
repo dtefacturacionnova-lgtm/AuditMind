@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { carryAccountWork } from './carry-account-work';
+import { carryAccountWork, keepTransferMarks, lockedNote } from './carry-account-work';
 
 const fresh = (cuenta: string) => ({ cuenta, descripcion: 'Anticipos', saldo_actual: 500, saldo_anterior: 400 });
 const worked = { id: 'r1', cuenta: '1190', descripcion: 'Anticipos', saldo_actual: 500, nota_auditor: 'revisada', ajuste_debito: 20 };
@@ -53,5 +53,20 @@ describe('una cuenta que cambia de cédula no pierde el trabajo del auditor', ()
   it('una cuenta sin trabajo que sale no deja rastro', () => {
     const out = carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [{ cuenta: '1190', saldo_actual: 5 }]]]), others: [] });
     expect(out.sections).toEqual({});
+  });
+
+  it('«Sobrescribir todo» conserva la marca de recibido y lo enviado a otra cédula, no las notas', () => {
+    const own = new Map<string, any[]>([['S4', [{ ...fresh('1190'), nota_auditor: 'mía', traslado_recibido: 'true' }, { cuenta: '1200', reclasificada_a: 'B-03a', traslado: { ajuste_debito: 9 } }]]]);
+    const rows = keepTransferMarks(['S4'], { S4: [fresh('1190'), fresh('1195')], S5: 'texto' }, own).S4 as any[];
+    expect(rows[0]).toEqual({ ...fresh('1190'), traslado_recibido: true });
+    expect(rows[1]).toEqual(fresh('1195'));
+    expect(rows[2]).toMatchObject({ cuenta: '1200', traslado: { ajuste_debito: 9 } });
+  });
+
+  it('el aviso de destino firmado no se repite al reconsolidar otra vez', () => {
+    const marker = (carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [worked]]]), others: [] }).sections.S5 as any[])[0];
+    const warned = { ...marker, descripcion: marker.descripcion + lockedNote('PT-FIN-B02') };
+    const again = carryAccountWork({ ...base, paperId: 'b01', keys: ['S5'], fresh: {}, own: new Map([['S5', [warned]]]), others: [] });
+    expect((again.sections.S5 as any[])[0].descripcion).toBe(marker.descripcion);
   });
 });

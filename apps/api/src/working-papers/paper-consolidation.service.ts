@@ -9,7 +9,7 @@ import { generateText, isLlmConfigured } from '../common/llm/llm-client';
 import { isPaperLocked } from '../common/utils/paper-lock.util';
 import { balancesChanged, writtenTexts } from './keep-auditor-work';
 import { BALANCE_CHANGED_MESSAGE, classificationOutdated } from './balance-drift';
-import { carryAccountWork, PriorRow } from './carry-account-work';
+import { carryAccountWork, keepTransferMarks, lockedNote, PriorRow } from './carry-account-work';
 import { coverageNote, rankedRows, tableForAi } from './table-for-ai';
 import { CONSOLIDATION_KEY, COVERAGE_KEY, PROPOSAL_REASON, planConsolidation, readRecord } from './consolidation-proposals';
 
@@ -200,6 +200,10 @@ export class PaperConsolidationService {
           const kept = await this.keepWrittenTexts(paperId, lsConfig, sections);
           sections = kept.sections;
           staleTexts = kept.stale;
+        } else {
+          const keys = lsConfig.detailSections.map(d => d.key);
+          const stored = await this.prisma.paperSection.findMany({ where: { paperId, sectionKey: { in: keys } }, select: { sectionKey: true, value: true } });
+          sections = keepTransferMarks(keys, sections, new Map(stored.map(s => [s.sectionKey, Array.isArray(s.value) ? (s.value as Record<string, unknown>[]) : []])));
         }
       } else {
         const coverage: string[] = [];
@@ -455,6 +459,18 @@ export class PaperConsolidationService {
         carried.sections[key] = (rows as Array<Record<string, unknown>>).map((r) => (codes.has(String(r.cuenta))
           ? { ...r, descripcion: `${r.descripcion} (también figura en ${locked.paperCode}, firmado: reábralo y reconsolídelo)` }
           : r));
+      }
+    }
+    // Lo que esta cédula envió a una firmada no se recoge hasta reabrirla: se dice en la fila, con el nombre del papel.
+    for (const locked of behind.filter((p) => isPaperLocked(p))) {
+      const { prefix } = LEAD_SCHEDULE_CONFIG[locked.paperCode!];
+      for (const key of keys) {
+        const rows = carried.sections[key];
+        if (!Array.isArray(rows)) continue;
+        carried.sections[key] = (rows as Array<Record<string, unknown>>).map((r) => {
+          const sentTo = String(r.reclasificada_a ?? '');
+          return carried.pending.targets.has(sentTo) && sentTo.startsWith(prefix) ? { ...r, descripcion: `${r.descripcion}${lockedNote(locked.paperCode!)}` } : r;
+        });
       }
     }
     return carried.sections;
